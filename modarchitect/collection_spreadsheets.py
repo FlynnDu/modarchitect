@@ -18,6 +18,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from xml.etree.ElementTree import ParseError
 
 from .collection_tasks import BUSINESS_ZONE, CollectionSubmission, _rule, _task_view
+from .collection_forms import EntryFormat, LEGACY_ENTRY, RESULT_ENTRY, entry_form
 from .contracts.identifiers import identity_sha256
 
 MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -27,12 +28,10 @@ FIXED = {"task_id": "任务UUID（勿改）", "business_date": "观测业务日�
 RECORD = {"record_ref": "实际记录编号（必填）", "observed_at": "实际观测时刻（北京时间，必填）", "evidence_refs": "测量证据引用（多项用换行分隔）"}
 
 
-def _fields(rule: dict) -> dict:
-    """仅展示本任务所需原始字段，派生量及未选指标不接收人工代填。"""
-    form = rule.get("form_contract")
-    if form:
-        return {key: value for key, value in form["fields"].items() if key not in form["calculations"]}
-    return {item["field_code"]: {"name": item["display_name"], "unit": item["variable"]["unit"], "schema": item["validation_schema"]} for item in rule["indicators"]}
+def _fields(rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
+    """默认只填写任务最终指标；旧工作簿按显式版本采用原始字段。"""
+    form = entry_form(rule, entry_format)
+    return {key: value for key, value in form["fields"].items() if key not in form["calculations"]}
 
 
 def _fixed(task: dict) -> list[str]:
@@ -41,24 +40,25 @@ def _fixed(task: dict) -> list[str]:
     return [str(values[key]) if values.get(key) is not None else "" for key in FIXED]
 
 
-def _headers(rule: dict) -> tuple[list[str], list[str]]:
+def _headers(rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> tuple[list[str], list[str]]:
     """机器字段与中文单位分两行，上传时同时验证，避免移列或改单位。"""
-    fields = _fields(rule)
+    fields = _fields(rule, entry_format)
+    record = {**RECORD, "evidence_refs": "测量记录引用（选填）"} if entry_format == RESULT_ENTRY else RECORD
     return ([*FIXED, *RECORD, *("value:" + key for key in fields)],
-            [*FIXED.values(), *RECORD.values(), *(value["name"] + (" · " + value["unit"] if value["unit"] else "") + "（必填）" for value in fields.values())])
+            [*FIXED.values(), *record.values(), *(value["name"] + (" · " + value["unit"] if value["unit"] else "") + "（必填）" for value in fields.values())])
 
 
-def _metadata(study_id: UUID, rule: dict) -> list[str]:
+def _metadata(study_id: UUID, rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> list[str]:
     """格式版本和准确规则摘要可核对，但不作为客户端授权凭证。"""
-    return ["manual-task-excel-v1", str(study_id), rule["rule_code"], identity_sha256(rule)]
+    return ["manual-task-excel-v2" if entry_format == RESULT_ENTRY else "manual-task-excel-v1", str(study_id), rule["rule_code"], identity_sha256(rule)]
 
 
-def template_bytes(study_id: UUID, rule: dict, tasks: list[dict]) -> bytes:
+def template_bytes(study_id: UUID, rule: dict, tasks: list[dict], entry_format: EntryFormat = RESULT_ENTRY) -> bytes:
     """生成任务行及字段说明，实际数值、时刻和证据留空。"""
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "采集填报"
-    keys, labels = _headers(rule)
+    keys, labels = _headers(rule, entry_format)
     sheet.append(keys)
     sheet.append(labels)
     sheet.freeze_panes = "M3"
@@ -85,13 +85,15 @@ def template_bytes(study_id: UUID, rule: dict, tasks: list[dict]) -> bytes:
         ["时刻", "YYYY-MM-DD HH:MM:SS，按北京时间解释；必须属于固定业务日且不能在未来。"],
         ["多记录", "同一天同一任务多条真实观测可复制该任务行，每条记录编号必须不同；不可改任务身份。"],
         ["上传", "先预检再确认。任何错误整批不入库，成功回执不可覆盖；相同内容重传复用回执。"],
-        ["证据", "需要证据的指标必须填写可回查引用，不是随意填写备注。"],
+        ["测量", "填写已测定/核算的最终指标，记录引用选填。平台不复算外部测量过程。" if entry_format == RESULT_ENTRY else "旧原始协议要求的测量证据须保留可回查引用。"],
         ["训练", "导入成功不代表训练成功，仍须满足配对、完整性、训练/留出数量和可辨识性要求。"],
     ]:
         notes.append(row)
-    for code, field in _fields(rule).items():
+    for code, field in _fields(rule, entry_format).items():
         notes.append([code, field["name"], field["unit"] or "文本", json.dumps(field["schema"], ensure_ascii=False)])
-    notes.append(["跨字段规则", json.dumps((rule.get("form_contract") or {}).get("validation_rules", []), ensure_ascii=False)])
+        if field.get("guidance"):
+            notes.append([field["name"] + " · 测量与换算参考", field["guidance"]])
+    notes.append(["跨字段规则", json.dumps(entry_form(rule, entry_format)["validation_rules"], ensure_ascii=False)])
     for row in notes:
         for cell in row:
             if isinstance(cell.value, str):
@@ -99,7 +101,7 @@ def template_bytes(study_id: UUID, rule: dict, tasks: list[dict]) -> bytes:
     notes.column_dimensions["A"].width = 30
     notes.column_dimensions["B"].width = 100
     meta = workbook.create_sheet("_合同")
-    for value in _metadata(study_id, rule):
+    for value in _metadata(study_id, rule, entry_format):
         meta.append([value])
     meta.sheet_state = "hidden"
     output = BytesIO()
@@ -197,19 +199,20 @@ def parse_observation(row: dict, fields: dict) -> dict:
                    "measurements": measurements, "context": context}
 
 
-def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, list[tuple[int, dict, list[str]]]], int]:
+def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, list[tuple[int, dict, list[str]]]], int, EntryFormat]:
     """解析填写行，保留Excel行号；任务归属及科学质量由调用方验证。"""
     workbook = _open(content)
     try:
         meta = [row[0] for row in workbook["_合同"].iter_rows(values_only=True)]
-        if meta != _metadata(study_id, rule):
+        entry_format = RESULT_ENTRY if meta and meta[0] == "manual-task-excel-v2" else LEGACY_ENTRY
+        if meta != _metadata(study_id, rule, entry_format):
             raise ValueError("Excel study, collection rule or frozen contract differs")
         rows = iter(workbook["采集填报"].iter_rows(values_only=True))
-        keys, labels = _headers(rule)
+        keys, labels = _headers(rule, entry_format)
         if list(next(rows, ())) != keys or list(next(rows, ())) != labels:
             raise ValueError("Excel columns or units differ from the frozen template")
         grouped, skipped = {}, 0
-        fields = _fields(rule)
+        fields = _fields(rule, entry_format)
         for number, raw in enumerate(rows, 3):
             row = dict(zip(keys, raw))
             if not any(row.get("value:" + field) is not None for field in fields):
@@ -223,7 +226,7 @@ def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, l
                 raise ValueError("Excel row %s: %s" % (number, exc)) from exc
         if not grouped or len(grouped) > 500:
             raise ValueError("Excel must contain filled observations for 1 to 500 issued tasks")
-        return grouped, skipped
+        return grouped, skipped, entry_format
     finally:
         workbook.close()
 
@@ -252,7 +255,7 @@ class CollectionSpreadsheets:
         self.manual.studies.applied(owner, study_id, for_execution=True)
         plan = self.manual.plan(owner, study_id)
         rule = _rule(plan, rule_code)
-        grouped, skipped = parse_rows(content, study_id, rule)
+        grouped, skipped, entry_format = parse_rows(content, study_id, rule)
         entries = []
         for identity, rows in grouped.items():
             try:
@@ -260,7 +263,7 @@ class CollectionSpreadsheets:
                 if detail["rule"]["rule_code"] != rule_code or any(fixed != _fixed(detail) for _, _, fixed in rows):
                     raise ValueError("Task, date, crop, variety, location, sample or personnel differs from the frozen task")
                 body = CollectionSubmission.model_validate({key: detail.get(key) for key in ("object", "point_ref", "sample_ref", "variety_no")} | {
-                    "observations": [observation for _, observation, _ in rows]})
+                    "observations": [observation for _, observation, _ in rows], "entry_format": entry_format})
                 task, records = self.manual.validate_submission(owner, study_id, identity, body, plan)
                 key = "excel:" + identity_sha256([str(identity), records])
                 entries.append((task, key, records))

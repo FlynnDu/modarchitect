@@ -17,7 +17,7 @@ import pytest
 import httpx
 
 import test_design_api
-from modarchitect.collection_forms import validate_form_record
+from modarchitect.collection_forms import RESULT_ENTRY, LEGACY_ENTRY, entry_form, validate_form_record
 from modarchitect.persistence.collection_catalog_store import CollectionCatalogStore
 from modarchitect.study_templates import template, template_view
 from modarchitect.system_inputs import configure_input
@@ -165,8 +165,15 @@ def apply_study(client, plan: dict, end: str) -> str:
     return ROOT + "/studies/" + response.json()["study_id"]
 
 
-def submission(row: dict, rule: dict) -> dict:
+def submission(row: dict, rule: dict, entry_format: str = LEGACY_ENTRY) -> dict:
     """从明确模拟真值准备真实表单要求的原始测量，派生干物质不直接上传。"""
+    if entry_format == RESULT_ENTRY:
+        return {"entry_format": RESULT_ENTRY, "object": row["object"], "point_ref": row["sample"]["point_ref"],
+                "sample_ref": row["sample"]["sample_ref"] if rule["unit_kind"] != "point" else None,
+                "variety_no": row["sample"]["variety_no"], "observations": [{"record_ref": "simulated-result",
+                    "observed_at": row["business_date"] + "T09:30:00+08:00", "evidence_refs": [], "context": {},
+                    "measurements": {item["field_code"]: {"value": row["values"][item["code"]], "unit": item["unit"]}
+                                     for item in rule["indicators"]}}]}
     raw, context = {}, {}
     fields = {item["field_code"]: row["values"][item["code"]] for item in rule["indicators"]}
     for code, field in rule["form_contract"]["fields"].items():
@@ -252,7 +259,7 @@ def reject_bad_entries(client, study: str, task: dict, body: dict, rule: dict) -
     return len(invalid)
 
 
-def collection_cycle(client, monkeypatch, tmp_path, crop: str, definition: dict, table: dict, method: str) -> dict:
+def collection_cycle(client, monkeypatch, tmp_path, crop: str, definition: dict, table: dict, method: str, entry_format: str = LEGACY_ENTRY) -> dict:
     """把真实任务回执逐行追到冻结数据、算法训练、保存状态及无标签独立预测。"""
     monkeypatch.setenv("MODARCHITECT_WORKER_KEY", WORKER["X-Research-Worker-Key"])
     monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "profiles.json")))
@@ -292,10 +299,10 @@ def collection_cycle(client, monkeypatch, tmp_path, crop: str, definition: dict,
                         assert client.post(study + "/collection-tasks", headers=AUTH, json={**order, "growth_stage": stage}).status_code == 422
             task = client.post(study + "/collection-tasks", headers=AUTH, json=order).raise_for_status().json()
             task_ids.append(task["task_id"])
-            body = submission(row, rule)
+            body = submission(row, rule, entry_format)
             path = study + "/collection-tasks/" + task["task_id"] + "/submission"
             if len(task_ids) == 1:
-                rejected += reject_bad_entries(client, study, task, body, rule)
+                rejected += reject_bad_entries(client, study, task, body, {**rule, "form_contract": entry_form(rule, entry_format)})
             elif delayed is None:
                 delayed = path, body
             else:
@@ -414,3 +421,14 @@ def test_crop_organ_identity_cannot_be_replaced_by_numeric_compatibility(runtime
     }).raise_for_status().json()
     assert [entry["key"] for entry in resolved["unresolved"]] == [key]
     assert not [item for category in resolved["categories"] for item in category["items"]]
+
+
+@pytest.mark.parametrize("crop", CROPS)
+def test_final_results_freeze_train_and_predict_for_four_crops(live_design_api, monkeypatch, tmp_path, crop):  # noqa: F811
+    """最终指标无原始依赖或证据引用即可归档构表，任务身份及训练复用保持完整。"""
+    client, state = live_design_api
+    crop_gateway(monkeypatch, state, crop)
+    definition, table = organ_case(crop)
+    proof = collection_cycle(client, monkeypatch, tmp_path, crop, definition, table, "multivariate_linear_training", RESULT_ENTRY)
+    assert proof["pending_task_blocks_dataset"] and proof["frozen_dataset_unchanged"]
+    report("direct-result-" + crop, proof)

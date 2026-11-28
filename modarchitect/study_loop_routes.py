@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from .business import BusinessUnavailable
 from .collection_scheduler import require_collection_instance, require_collection_schedule
 from .collection_tasks import CollectionSubmission, CollectionSubmissionView
+from .collection_forms import EntryFormat, RESULT_ENTRY
 from .collection_groups import CollectionGroups, CollectionGroupSubmission
 from .collection_group_spreadsheets import CollectionGroupSpreadsheets
 from .collection_spreadsheets import CollectionSpreadsheets, MEDIA_TYPE
@@ -114,9 +115,9 @@ def collection_routes(owner_dependency) -> APIRouter:
         return service.confirm_stage(owner, study_id, event_id, body)
 
     @router.get("/collection-calendar/{event_id}/form")
-    def group_form(study_id: UUID, event_id: UUID, owner: owner_dependency, service: Loop) -> dict:
-        """查询同一采集项本次应填指标、原始依赖及计划阶段。"""
-        return CollectionGroups(service).detail(owner, study_id, event_id)
+    def group_form(study_id: UUID, event_id: UUID, owner: owner_dependency, service: Loop, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
+        """查询同次采集的最终指标与方法说明；显式旧协议保留原始字段。"""
+        return CollectionGroups(service).detail(owner, study_id, event_id, entry_format)
 
     @router.post("/collection-calendar/{event_id}/submission")
     def group_submit(study_id: UUID, event_id: UUID, body: CollectionGroupSubmission,

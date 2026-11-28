@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "业务采集表单、计划与任务 API",
-    "version": "0.5.7"
+    "version": "0.5.8"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -6028,6 +6028,15 @@
             "maxItems": 200,
             "minItems": 1,
             "title": "Observations"
+          },
+          "entry_format": {
+            "type": "string",
+            "enum": [
+              "indicator_results_v1",
+              "legacy_raw_v1"
+            ],
+            "title": "Entry Format",
+            "default": "legacy_raw_v1"
           }
         },
         "additionalProperties": false,

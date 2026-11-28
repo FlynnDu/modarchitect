@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "modarchitect",
-    "version": "0.5.7"
+    "version": "0.5.8"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -14034,7 +14034,7 @@
           "研究采集日历与训练"
         ],
         "summary": "Group Form",
-        "description": "查询同一采集项本次应填指标、原始依赖及计划阶段。",
+        "description": "查询同次采集的最终指标与方法说明；显式旧协议保留原始字段。",
         "operationId": "group_form_api_v1_research_studies__study_id__collection_calendar__event_id__form_get",
         "security": [
           {
@@ -14060,6 +14060,20 @@
               "type": "string",
               "format": "uuid",
               "title": "Event Id"
+            }
+          },
+          {
+            "name": "entry_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "indicator_results_v1",
+                "legacy_raw_v1"
+              ],
+              "type": "string",
+              "default": "indicator_results_v1",
+              "title": "Entry Format"
             }
           },
           {
@@ -19028,7 +19042,7 @@
           "单研究采集页面会话"
         ],
         "summary": "Group Form",
-        "description": "查询同一采集项本次应填指标、原始依赖及计划阶段。",
+        "description": "查询同次采集的最终指标与方法说明；显式旧协议保留原始字段。",
         "operationId": "group_form_api_v1_collection_workspace_studies__study_id__collection_calendar__event_id__form_get",
         "parameters": [
           {
@@ -19049,6 +19063,20 @@
               "type": "string",
               "format": "uuid",
               "title": "Event Id"
+            }
+          },
+          {
+            "name": "entry_format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "indicator_results_v1",
+                "legacy_raw_v1"
+              ],
+              "type": "string",
+              "default": "indicator_results_v1",
+              "title": "Entry Format"
             }
           }
         ],
@@ -23476,6 +23504,15 @@
             "maxItems": 200,
             "minItems": 1,
             "title": "Observations"
+          },
+          "entry_format": {
+            "type": "string",
+            "enum": [
+              "indicator_results_v1",
+              "legacy_raw_v1"
+            ],
+            "title": "Entry Format",
+            "default": "indicator_results_v1"
           }
         },
         "additionalProperties": false,
@@ -24113,6 +24150,15 @@
             "maxItems": 200,
             "minItems": 1,
             "title": "Observations"
+          },
+          "entry_format": {
+            "type": "string",
+            "enum": [
+              "indicator_results_v1",
+              "legacy_raw_v1"
+            ],
+            "title": "Entry Format",
+            "default": "legacy_raw_v1"
           }
         },
         "additionalProperties": false,

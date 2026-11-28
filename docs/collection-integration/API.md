@@ -225,7 +225,7 @@ Response 200：[完整冻结计划](examples/plan-response.json)。重复调用�
 |window_start/window_end/interval_days|实际可执行日期及频率，任务日必须落在该日历|
 |growth_stages|存在时任务需 growth_stage 实测证据|
 |indicators[]|本次要求的指标、来源、单位、规程和单字段校验|
-|form_contract.fields|本次全部指标展开后的原始测量、面积、配对证据等字段闭包|
+|form_contract.fields|保留的历史原始测量合同；当前录入采用任务响应entry_form，不展开未选原始依赖|
 |form_contract.calculations|由平台计算的只读字段，客户端不得提交|
 |form_contract.validation_rules/sha256|冻结跨字段规则与摘要|
 
@@ -263,7 +263,7 @@ export TASK_ID=$(jq -r .task_id task.json)
 |business_date|是|冻结范围及频率允许的日期|
 |growth_stage|条件|规则有阶段子集时必填 `{"code":"允许代码","evidence_ref":"实测阶段记录引用"}`|
 
-Response：task_id/study_id/business_date/object/point_ref/可选sample_ref/variety_no/rule/status/submission，阶段存在时附 growth_stage。pending 表示未验收；completed 必须有 submission。
+Response：task_id/study_id/business_date/object/point_ref/可选sample_ref/variety_no/rule/entry_form/status/submission，阶段存在时附 growth_stage。pending 表示未验收；completed 必须有 submission。
 
 同实例、规则、对象、单元、样本和日期自动去重；重复201返回原任务。相同身份换品种/阶段等冻结作用域返回409。
 
@@ -281,6 +281,10 @@ Response 200 同第07节任务结构。完成时 submission 为 `{"submission_id
 ## 09 提交采集并验收入库
 
 **POST `/api/v1/research/studies/{study_id}/collection-tasks/{task_id}/submission`**，Idempotency-Key 必填。
+
+当前最终值协议：传`entry_format: "indicator_results_v1"`，严格按任务响应`entry_form.fields`提交全部指标值；无需原始称重、面积及代表样编号，除非它们本身就是任务选中的指标。`evidence_refs`选填、`context`通常省略。方法/换算参考见`entry_form.fields.<code>.guidance`。
+
+下列存量示例为`legacy_raw_v1`兼容协议；单任务请求省略entry_format仍按旧协议解释。新调用方必须显式传最终值协议，不能依据历史目录read_only自行增加或移除任务字段。联合表单和新Excel默认最终值，见[当前录入协议](loop/excel-backfill.md)。
 
 ```sh
 curl --fail-with-body -sS -X POST "$API/api/v1/research/studies/$STUDY_ID/collection-tasks/$TASK_ID/submission?$SCOPE" \
@@ -329,7 +333,7 @@ keys(measurements) 必须等于 numeric
 keys(context)      必须等于 textual
 ```
 
-平台按同一记录的原始鲜干重、面积和配对编号计算派生量，检查范围和 dry≤fresh 等冻结规则。未知科学阈值不编造。凭证引用的存在性检查不等于平台已审查其图像内容。
+旧原始协议按同一记录的鲜干重、面积及编号换算并执行相应约束；最终值协议直接保存已测定/核算结果，只执行本次指标及任务范围校验。未知科学阈值不编造。引用字段仅保存文本，不核验附件存在或内容真实性。最终值回执records增加entry_format与entry_contract_sha256，旧回执不重写。
 
 Response 200：[完整回执](examples/submission-response.json)。
 

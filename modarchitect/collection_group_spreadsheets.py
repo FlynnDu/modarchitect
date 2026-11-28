@@ -21,6 +21,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from .collection_groups import CollectionGroups, CollectionGroupSubmission, collection_group_id, combined_form
 from .collection_spreadsheets import _open, _text, parse_observation
 from .collection_tasks import BUSINESS_ZONE
+from .collection_forms import EntryFormat, LEGACY_ENTRY, RESULT_ENTRY
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Contract
 
@@ -47,10 +48,11 @@ def fixed_values(event: dict, detail: dict) -> list[str]:
             request.get("point_ref") or "整地块", request.get("collector_ref") or "", "、".join(s["name"] for s in stages)]
 
 
-def headers(form: dict) -> tuple[list[str], list[str]]:
+def headers(form: dict, entry_format: EntryFormat = RESULT_ENTRY) -> tuple[list[str], list[str]]:
     """结果指标优先排成列，原始依赖在其后；非本行字段保持灰色空白。"""
     codes = list(dict.fromkeys([*(i["field_code"] for i in form["indicators"]), *form["fields"]]))
-    return ([*FIXED, *RECORD, *("value:" + code for code in codes)], [*FIXED.values(), *RECORD.values(), *(
+    record = {**RECORD, "evidence_refs": "测量记录引用（选填）"} if entry_format == RESULT_ENTRY else RECORD
+    return ([*FIXED, *record, *("value:" + code for code in codes)], [*FIXED.values(), *record.values(), *(
         form["fields"][code]["name"] + (" · " + form["fields"][code]["unit"] if form["fields"][code]["unit"] else "")
         + ("（自动换算）" if code in form["calculations"] else "（黄色单元格必填）") for code in codes)])
 
@@ -93,9 +95,9 @@ class CollectionGroupSpreadsheets:
         return self.workbook(study_id, entries, combined_form(selected))
 
     @staticmethod
-    def workbook(study_id: UUID, entries: list, form: dict) -> bytes:
+    def workbook(study_id: UUID, entries: list, form: dict, entry_format: EntryFormat = RESULT_ENTRY) -> bytes:
         """生成冻结身份、目标指标、黄色原始字段与可读规则说明。"""
-        keys, labels = headers(form)
+        keys, labels = headers(form, entry_format)
         if len(keys) > 120:
             raise ValueError("联合表单超过120列，请通过日历逐项填写。")
         workbook = Workbook()
@@ -161,12 +163,14 @@ class CollectionGroupSpreadsheets:
                     ["范围", "按本研究截至今天实际待补任务自动生成。同日同采集项同位置只填一行；不会从播种日起补造任务。"],
                     ["填写", "黄色单元格填写真实资料；灰色身份和自动换算列不可修改。完全未填测量的一行保留待补，填写任一指标后该行必须完整。"],
                     ["阶段", "阶段由封存播种日期及品种阶段时长推算，无需填写，不代表实际物候观测。"],
-                    ["换算", "自动换算列不接受直接填值；填写同一样本的原始重量、面积与证据，入库时由服务端计算。"],
+                    ["测量", "直接填写指标最终值，单位按表头。测定及核算由采集人员负责，平台校验必填、范围和任务归属；记录引用选填。" if entry_format == RESULT_ENTRY else "自动换算列不接受直接填值；按旧合同填写原始重量、面积与证据。"],
                     ["时刻", "预填计划时刻，请改为实际采集时刻（北京时间），必须属于该日期且不得晚于当前时刻。"],
                     ["提交", "先预检再确认。任一已填行非法整批不入库；相同内容重传复用回执，已验收记录不可覆盖。"]]:
             notes.append(row)
         for code, field in form["fields"].items():
             notes.append([field["name"], (field["unit"] or "文本") + "；" + json.dumps(field["schema"], ensure_ascii=False)])
+            if field.get("guidance"):
+                notes.append([field["name"] + " · 测量与换算参考", field["guidance"]])
         for rule in form["validation_rules"]:
             if rule.get("rule") == "lte":
                 notes.append(["配对检查", form["fields"][rule["left"]]["name"] + "不得大于" + form["fields"][rule["right"]]["name"]])
@@ -177,7 +181,8 @@ class CollectionGroupSpreadsheets:
                 cell.alignment = Alignment(wrap_text=True, vertical="center")
             notes.row_dimensions[row[0].row].height = 40
         meta = workbook.create_sheet("_合同")
-        for value in ("manual-group-excel-v1", str(study_id), json.dumps(keys), json.dumps(labels), *(json.dumps(item) for item in manifest)):
+        version = "manual-group-excel-v2" if entry_format == RESULT_ENTRY else "manual-group-excel-v1"
+        for value in (version, str(study_id), json.dumps(keys), json.dumps(labels), *(json.dumps(item) for item in manifest)):
             meta.append([value])
         meta.sheet_state = "veryHidden"
         output = BytesIO()
@@ -191,8 +196,9 @@ class CollectionGroupSpreadsheets:
         workbook = _open(content)
         try:
             meta = [row[0] for row in workbook["_合同"].iter_rows(values_only=True)]
-            if not 5 <= len(meta) <= 504 or meta[:2] != ["manual-group-excel-v1", str(study_id)]:
+            if not 5 <= len(meta) <= 504 or meta[0] not in {"manual-group-excel-v1", "manual-group-excel-v2"} or meta[1] != str(study_id):
                 raise ValueError("Excel research or grouped collection format differs")
+            entry_format = RESULT_ENTRY if meta[0] == "manual-group-excel-v2" else LEGACY_ENTRY
             keys, labels = [json.loads(value) for value in meta[2:4]]
             manifest = [WorkbookMember.model_validate_json(value).model_dump(mode="json") for value in meta[4:]]
             if not isinstance(manifest, list) or not 1 <= len(manifest) <= 500:
@@ -206,7 +212,7 @@ class CollectionGroupSpreadsheets:
                 if detail["collection_group_id"] in group_ids:
                     raise ValueError("Excel contains repeated collection groups")
                 group_ids.add(detail["collection_group_id"])
-                own = combined_form(selected)
+                own = combined_form(selected, entry_format)
                 event = next(row for row in members if row["event_id"] == event_id)
                 if event["business_date"] > datetime.now(BUSINESS_ZONE).date() or fixed_values(event, detail) != item["fixed"] or identity_sha256(own) != item["form_sha256"]:
                     raise ValueError("Excel frozen identity, date or form differs")
@@ -214,7 +220,7 @@ class CollectionGroupSpreadsheets:
                     raise ValueError("Excel contains repeated collection groups")
                 contracts[item["event_id"]] = (item, own)
                 events.extend(selected)
-            if (keys, labels) != headers(combined_form(events)):
+            if (keys, labels) != headers(combined_form(events, entry_format), entry_format):
                 raise ValueError("Excel columns or units differ from frozen collection contracts")
             rows = iter(workbook["采集填报"].iter_rows(values_only=True))
             if list(next(rows, ())) != keys or list(next(rows, ())) != labels:
@@ -239,8 +245,8 @@ class CollectionGroupSpreadsheets:
                         continue
                     row["record_ref"] = "excel:" + identity
                     observation = parse_observation(row, raw)
-                    payload = CollectionGroupSubmission.model_validate({"event_ids": item["event_ids"], "observations": [observation]})
-                    key = "excel:" + identity_sha256(payload.model_dump(mode="json"))
+                    payload = CollectionGroupSubmission.model_validate({"event_ids": item["event_ids"], "observations": [observation], "entry_format": entry_format})
+                    key = "excel:" + identity_sha256(payload.model_dump(mode="json", exclude={"entry_format"} if entry_format == LEGACY_ENTRY else set()))
                     _, prepared, _ = self.groups.prepare(owner, study_id, UUID(identity), key, payload)
                     entries.extend(prepared)
                 except (KeyError, TypeError, ValueError, LookupError) as exc:

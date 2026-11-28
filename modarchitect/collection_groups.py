@@ -10,6 +10,7 @@ from uuid import UUID
 from pydantic import Field
 
 from .collection_schedule import planned_growth_stage
+from .collection_forms import EntryFormat, RESULT_ENTRY, entry_form
 from .collection_tasks import CollectionSubmission, TaskObservation
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Contract
@@ -21,6 +22,7 @@ class CollectionGroupSubmission(Contract):
 
     event_ids: Annotated[tuple[UUID, ...], Field(min_length=1, max_length=100)]
     observations: Annotated[tuple[TaskObservation, ...], Field(min_length=1, max_length=200)]
+    entry_format: EntryFormat = RESULT_ENTRY
 
 
 def collection_group_id(event: dict) -> str:
@@ -36,14 +38,12 @@ def collection_group_id(event: dict) -> str:
         sample_identity])
 
 
-def combined_form(events: list[dict]) -> dict:
+def combined_form(events: list[dict], entry_format: EntryFormat = RESULT_ENTRY) -> dict:
     """只联合准确冻结字段；同名合同或派生式不一致时明确拒绝。"""
     fields, calculations, rules, indicators = {}, {}, [], {}
     for event in events:
         rule = event["spec"]["rule"]
-        form = rule.get("form_contract") or {"fields": {
-            item["field_code"]: {"name": item["name"], "unit": item["unit"], "schema": item["validation_schema"]}
-            for item in rule["indicators"]}, "calculations": {}, "validation_rules": []}
+        form = entry_form(rule, entry_format)
         for code, field in form["fields"].items():
             if code in fields and (fields[code] != field or calculations.get(code) != form["calculations"].get(code)):
                 raise ValueError("Collection group has conflicting frozen field contracts: %s" % code)
@@ -81,14 +81,14 @@ class CollectionGroups:
             offset += len(rows)
         return study, members
 
-    def detail(self, owner, study_id: UUID, event_id: UUID) -> dict:
+    def detail(self, owner, study_id: UUID, event_id: UUID, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
         """只读联合表单，已验收成员保留回执，仅待填成员提供编辑字段。"""
         study, members = self.members(owner, study_id, event_id)
         views = [self.loop.event_view(owner, row) for row in members]
         pending = [row for row, view in zip(members, views, strict=True) if view["status"] not in {"completed", "not_applicable"}]
         first = members[0]
         return {"collection_group_id": collection_group_id(first), "members": views,
-                "event_ids": [row["event_id"] for row in pending], "form": combined_form(pending),
+                "event_ids": [row["event_id"] for row in pending], "form": combined_form(pending, entry_format), "entry_format": entry_format,
                 "planned_growth_stage": planned_growth_stage(study["context_json"], first["spec"]["rule"], first["business_date"]),
                 "can_submit": bool(pending) and all(row["task_id"] and row["status"] != "not_applicable" for row in pending)}
 
@@ -113,24 +113,24 @@ class CollectionGroups:
                for row in applicable):
             raise ValueError("Collection submission must include every pending group member")
         selected = [row for row in members if row["event_id"] in chosen]
-        form = combined_form(selected)
+        form = combined_form(selected, body.entry_format)
         raw = form["fields"].keys() - form["calculations"].keys()
         numeric = {code for code in raw if form["fields"][code]["unit"] is not None}
         for record in body.observations:
             if set(record.measurements) != numeric or set(record.context) != raw - numeric:
-                raise ValueError("Collection group requires all selected indicators and raw fields; missing or unexpected fields")
+                raise ValueError("Collection group requires all fields in its entry contract; missing or unexpected fields")
         plan = self.loop.manual.plan(owner, study_id)
         entries = []
         for event in selected:
             task = self.loop.manual.detail(owner, study_id, event["task_id"])
-            own = combined_form([event])
+            own = combined_form([event], body.entry_format)
             expected = own["fields"].keys() - own["calculations"].keys()
             observations = [record.model_copy(update={
                 "measurements": {code: value for code, value in record.measurements.items() if code in expected},
                 "context": {code: value for code, value in record.context.items() if code in expected},
             }) for record in body.observations]
             payload = CollectionSubmission(object=task["object"], point_ref=task["point_ref"], sample_ref=task.get("sample_ref"),
-                                           variety_no=task["variety_no"], observations=tuple(observations))
+                                           variety_no=task["variety_no"], observations=tuple(observations), entry_format=body.entry_format)
             stored, records = self.loop.manual.validate_submission(owner, study_id, task["task_id"], payload, plan)
             entries.append((stored, key, records))
         if not entries:
