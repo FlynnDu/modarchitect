@@ -3,6 +3,28 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { datedSamples, monthDays, mountCollectionWorkspace, renderComparison } from "../modarchitect/web/designer/collection-calendar.js";
 
+test("训练日历初次显示最新记录，独立切换月份且不触发业务写入", async () => {
+  const dom = new JSDOM('<h1 id="study-name"></h1><p id="study-period"></p><main></main>'), previous = globalThis.document; globalThis.document = dom.window.document;
+  try {
+    const calls = [], host = document.querySelector("main");
+    await mountCollectionWorkspace({ host, view: "training", access: "read", api: async (path) => {
+      calls.push(path); assert.equal(path, "/training");
+      return { name: "苏沁研究", observation_start: "2027-03-15", observation_end: "2027-05-25", application: { settings_json: { daily_training_time: "08:00" } }, training: { status: "collecting_data" }, daily_training: [
+        { scheduled_date: "2026-12-01", training_json: { status: "collecting_data", message: "十二月等待" } },
+        { scheduled_date: "2026-11-28", training_json: { status: "collecting_data", message: "十一月等待" } }
+      ] };
+    } });
+    const picker = () => host.querySelector('[aria-label="训练记录月份"]');
+    const click = (name) => [...host.querySelectorAll("button")].find((el) => el.textContent === name).click();
+    assert.equal(picker().value, "2026-12"); assert.match(host.textContent, /十二月等待/);
+    click("下个月"); assert.equal(picker().value, "2027-01"); assert.equal(host.querySelectorAll(".calendar-event").length, 0);
+    click("上个月"); assert.equal(picker().value, "2026-12");
+    picker().value = "2026-11"; picker().dispatchEvent(new dom.window.Event("change"));
+    assert.match(host.textContent, /十一月等待/);
+    assert.deepEqual(calls, ["/training"]);
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
+
 test("破坏性取样按日期保留实际样本，不默认为跨日同一样本", () => {
   assert.deepEqual(datedSamples("2026-11-01=a,b\n2026-11-03=c，d"), { "2026-11-01": ["a", "b"], "2026-11-03": ["c", "d"] });
   assert.throws(() => datedSamples("2026-11-01=a\n2026-11-01=b"));

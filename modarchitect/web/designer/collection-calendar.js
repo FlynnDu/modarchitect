@@ -66,7 +66,7 @@ export function renderComparison(host, observed, diagnostics) {
 }
 
 export async function mountCollectionWorkspace({ host, api, access = "read", view = "overview" }) {
-  const state = { dashboard: null, required: null, events: [], month: null, kind: new Set(["manual", "automatic"]), busy: false };
+  const state = { dashboard: null, required: null, events: [], month: null, trainingMonth: null, kind: new Set(["manual", "automatic"]), busy: false };
   host.replaceChildren(); const message = node("p", "", "status"); message.setAttribute("role", "status"); message.setAttribute("aria-live", "polite"); host.append(message);
   const setup = node("section", "", "panel"), calendar = node("section", "", "panel"), taskPanel = node("section", "", "panel task-panel"), training = node("section", "", "panel"); taskPanel.hidden = true; if (view === "overview") host.append(setup); if (view !== "training") host.append(calendar, taskPanel); if (view !== "calendar") host.append(training);
   const report = (text, error = false) => { message.textContent = text; message.classList.toggle("error", error); };
@@ -143,8 +143,14 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
       training.append(node("p", "每日 " + dailyTime + "（北京时间）检查截至前一日的资料；不足时等待，合格后训练。", "caption"));
       const cycles = state.dashboard.daily_training || [];
       if (cycles.length) {
-        training.append(node("h3", "每日训练记录 · " + state.month));
-        training.append(monthGrid(state.month, cycles, { dateOf: (row) => row.scheduled_date, card: (row) => {
+        state.trainingMonth ||= cycles.map((row) => row.scheduled_date).sort().at(-1).slice(0, 7);
+        const historyHeading = node("div", "", "panel-heading"), nav = node("div", "", "toolbar"), month = node("input");
+        month.type = "month"; month.value = state.trainingMonth; month.setAttribute("aria-label", "训练记录月份");
+        const move = (offset) => { const [year, number] = state.trainingMonth.split("-").map(Number); state.trainingMonth = new Date(Date.UTC(year, number - 1 + offset, 1)).toISOString().slice(0, 7); renderTraining(); };
+        nav.append(button("上个月", () => move(-1)), month, button("下个月", () => move(1)));
+        month.addEventListener("change", () => { if (month.value) { state.trainingMonth = month.value; renderTraining(); } });
+        historyHeading.append(node("h3", "每日训练记录 · " + state.trainingMonth), nav); training.append(historyHeading);
+        training.append(monthGrid(state.trainingMonth, cycles, { dateOf: (row) => row.scheduled_date, card: (row) => {
           const card = node("div", "", "calendar-event"); card.append(node("span", dailyTime + " · " + labelStatus(row.training_json.status), "event-title"), node("span", row.training_json.message || (row.run_id ? "已保存运行记录" : "检查资料完整性"), "event-detail")); return card;
         } }));
       }
