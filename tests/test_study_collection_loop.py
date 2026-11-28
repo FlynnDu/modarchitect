@@ -128,6 +128,16 @@ def test_application_calendar_and_initial_training_are_recoverable(maize, monkey
     assert started["run_id"]
     assert {row["run_id"] for row in starts} == {started["run_id"]}
     assert maize.post(study + "/initial-training", headers=AUTH).json()["run_id"] == started["run_id"]
+    dispatch_next = maize.app.state.research_runtime.store.next_dispatch
+
+    def named_dispatch():
+        """实际RLS队列携带本实施名称，计算输入和原领取协议不变。"""
+        job = dispatch_next()
+        assert job["workflow_scope"]["study_id"] == study.split("/")[-1]
+        assert job["workflow_scope"]["name"] and job["workflow_scope"]["activity"] == "模型训练"
+        return job
+
+    monkeypatch.setattr(maize.app.state.research_runtime.store, "next_dispatch", named_dispatch)
     calculate_next(maize, ScientificRunner())
     finished = maize.post(study + "/collection-application/advance", headers=AUTH).raise_for_status().json()
     assert finished["model_id"] and finished["training_json"]["status"] == "succeeded"
@@ -183,6 +193,10 @@ def test_automatic_calendar_waits_for_verified_tick_and_provider_receipt(maize, 
     event = queued[0]
     identity = UUID(event["acquisition"]["acquisition_id"])
     sources = maize.app.state.research_runtime.sources
+    queued_job = sources.next_dispatch()
+    assert queued_job["workflow_scope"]["study_id"] == study.split("/")[-1]
+    assert "采集" in queued_job["workflow_scope"]["activity"]
+    assert queued_job["workflow_scope"]["name"]
     with sources.store.engine.connect() as connection:
         token = connection.execute(select(dispatch.c.dispatch_token).where(dispatch.c.acquisition_id == identity)).scalar_one()
     claim = sources.claim(identity, token)

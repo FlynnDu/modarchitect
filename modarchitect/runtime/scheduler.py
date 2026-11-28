@@ -11,12 +11,13 @@ import time
 
 import httpx
 from .environments import read_environment
+from .scheduler_workflows import scoped_workflow
 
 logger = logging.getLogger("modarchitect.scheduler")
 
 
 class DolphinScheduler:
-    """固定工作流接收准确运行身份，启动返回的实例身份独立持久化。"""
+    """按实施封存执行工作流，准确运行身份与启动返回的实例身份独立持久化。"""
 
     def __init__(self):
         """端点、凭据及项目均来自本项目部署环境。"""
@@ -38,7 +39,8 @@ class DolphinScheduler:
 
     def submit(self, job: dict) -> str:
         """不重试结果未知的启动请求，返回真实工作流实例编号。"""
-        return self._start(self.workflow, {"run_id": job["run_id"], "dispatch_token": job["dispatch_token"]})
+        workflow = scoped_workflow(self.client, self.project, self.workflow, job.get("workflow_scope"))
+        return self._start(workflow, {"run_id": job["run_id"], "dispatch_token": job["dispatch_token"]})
 
     def submit_acquisition(self, job: dict) -> str:
         """采集使用独立工作流，不把采集任务伪装成科研训练。"""
@@ -46,7 +48,8 @@ class DolphinScheduler:
             raise ValueError("Source acquisition workflow is not configured")
         if self.source_environment_code is None:
             self.prepare_source_environment()
-        return self._start(self.source_workflow, {"acquisition_id": job["acquisition_id"], "dispatch_token": job["dispatch_token"]}, environment=self.source_environment_code)
+        workflow = scoped_workflow(self.client, self.project, self.source_workflow, job.get("workflow_scope"))
+        return self._start(workflow, {"acquisition_id": job["acquisition_id"], "dispatch_token": job["dispatch_token"]}, environment=self.source_environment_code)
 
     def prepare_source_environment(self) -> None:
         """认领来源队列前验证环境，配置错误不伪装成已提交后结果未知。"""

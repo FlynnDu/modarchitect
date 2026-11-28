@@ -471,6 +471,8 @@ class RuntimeStore:
 
     def next_dispatch(self) -> dict | None:
         """内部消费者在短事务内认领一个尚未发送的调度记录。"""
+        from ..persistence.dispatch_context import workflow_scope
+
         self.expire_inactive()
         with self.store.engine.begin() as connection:
             row = (
@@ -485,12 +487,16 @@ class RuntimeStore:
             )
             if row is None:
                 return None
+            with self.store.transaction(internal_principal(row["owner_json"])) as tx:
+                run = tx.connection.execute(select(runs.c.study_id, runs.c.kind).where(runs.c.run_id == row["run_id"])).mappings().one()
+                activity = {"train": "模型训练", "predict": "模型预测", "analyze": "分析", "simulate": "模拟", "calibrate": "校准"}[run["kind"]]
+                scope = workflow_scope(tx.connection, run["study_id"], activity)
             connection.execute(
                 update(queue)
                 .where(queue.c.run_id == row["run_id"])
                 .values(status="dispatching", claimed_at=now())
             )
-            return {**dict(row), "run_id": str(row["run_id"])}
+            return {**dict(row), "run_id": str(row["run_id"]), **({"workflow_scope": scope} if scope else {})}
 
     def dispatch_result(
         self, run_id: UUID, scheduler_id: str | None, error: str | None

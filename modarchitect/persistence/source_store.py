@@ -300,6 +300,8 @@ class SourceStore:
 
     def next_dispatch(self) -> dict | None:
         """内部队列只存投递凭据，原始资料始终受 RLS 保护。"""
+        from .dispatch_context import workflow_scope
+
         self.expire_inactive()
         with self.store.engine.begin() as connection:
             row = (
@@ -314,6 +316,12 @@ class SourceStore:
             )
             if row is None:
                 return None
+            with self.store.transaction(internal_principal(row["owner_json"])) as tx:
+                acquisition = tx.connection.execute(select(acquisitions.c.study_id, acquisitions.c.input_json).where(
+                    acquisitions.c.acquisition_id == row["acquisition_id"],
+                )).mappings().one()
+                sources = sorted({item["entry"]["source"]["name"] for item in acquisition["input_json"]["items"]})
+                scope = workflow_scope(tx.connection, acquisition["study_id"], "、".join(sources) + "采集")
             connection.execute(
                 update(dispatch)
                 .where(dispatch.c.acquisition_id == row["acquisition_id"])
@@ -322,6 +330,7 @@ class SourceStore:
             return {
                 "acquisition_id": str(row["acquisition_id"]),
                 "dispatch_token": row["dispatch_token"],
+                **({"workflow_scope": scope} if scope else {}),
             }
 
     def _owner(self, identity: UUID, token: str | None = None) -> VerifiedPrincipal:
