@@ -208,8 +208,8 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       group.append(element("p", "field-note", "阶段清单由作物类型规定，各阶段参考天数在品种登记时填写。实际执行日期和阶段以本次任务为准。"));
       if (stages.note) group.append(element("p", "field-note", stages.note));
       for (const source of stages.sources || []) {
-        const link = element("a", "field-note", source.title);
-        link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+        const link = element(source.url ? "a" : "p", "field-note", source.title);
+        if (source.url) { link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer"; }
         group.append(link);
       }
     }

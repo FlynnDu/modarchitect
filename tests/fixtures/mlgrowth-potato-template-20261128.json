@@ -1,0 +1,2650 @@
+{
+  "template_version": "2026-11-28.1",
+  "status": "published",
+  "model": {
+    "status": "candidate",
+    "qualification_allowed": true,
+    "reason": "匹配上游参数存在；限声明单季过程，须每个品种实际验收，尚未授予工程支持。",
+    "parameter_source_ref": "wofost_parameters",
+    "completion_goal": "harvest",
+    "biomass_output": "TWSO",
+    "accuracy_status": "not_evaluated",
+    "start_types": [
+      "sowing",
+      "emergence"
+    ],
+    "engine": "pcse",
+    "engine_version": "6.0.13",
+    "model_class": "Wofost81_WLP_CWB",
+    "parameter_contract": "wofost81_wlp_cwb@1.0.0",
+    "execution_adapter": "registered_variety_cwb@1.1.0",
+    "execution_adapter_sha256": "cd21a9bac73632091a0c201e14126a3931750d1b7477c012fc1c1e8bed50feff"
+  },
+  "parameter_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "AMAX_LNB": {
+        "title": "无光合作用的比叶氮阈值",
+        "description": "无光合作用的比叶氮阈值",
+        "x-unit": "kg N ha-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "AMAX_REF": {
+        "title": "参考最大CO2同化率",
+        "description": "参考最大CO2同化率",
+        "x-unit": "kg.ha-1.hr-1",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "AMAX_SLP": {
+        "title": "最大叶片同化率对比叶氮的响应斜率",
+        "description": "最大叶片同化率对比叶氮的响应斜率",
+        "x-unit": "kg CO2 ha-1 h-1 (kg N m-2)-1",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "CFET": {
+        "title": "蒸腾校正因子",
+        "description": "蒸腾校正因子",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 0
+      },
+      "CO2AMAXTB": {
+        "title": "CO2浓度同化增益表",
+        "description": "CO2浓度同化增益表",
+        "x-unit": "PPM; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "CO2EFFTB": {
+        "title": "CO2浓度光效增益表",
+        "description": "CO2浓度光效增益表",
+        "x-unit": "PPM; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "CO2TRATB": {
+        "title": "CO2浓度蒸腾削减表",
+        "description": "CO2浓度蒸腾削减表",
+        "x-unit": "PPM; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "CVL": {
+        "title": "叶干物质转换效率",
+        "description": "叶干物质转换效率",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1
+      },
+      "CVO": {
+        "title": "器官干物质转换效率",
+        "description": "器官干物质转换效率",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1
+      },
+      "CVR": {
+        "title": "根干物质转换效率",
+        "description": "根干物质转换效率",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1
+      },
+      "CVS": {
+        "title": "茎干物质转换效率",
+        "description": "茎干物质转换效率",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 1
+      },
+      "DEPNR": {
+        "title": "易利用土壤水分作物分组",
+        "description": "PCSE SWEAF 的作物分组，范围1至5，不是根深。",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "DLC": {
+        "title": "临界昼长",
+        "description": "临界昼长；仅IDSL>=1生效，未启用时模型构造占位值为-99。",
+        "x-unit": "hr",
+        "type": "number"
+      },
+      "DLO": {
+        "title": "最适昼长",
+        "description": "最适昼长；仅IDSL>=1生效，未启用时模型构造占位值为-99。",
+        "x-unit": "hr",
+        "type": "number"
+      },
+      "DTSMTB": {
+        "title": "日发育温度响应表",
+        "description": "日发育温度响应表",
+        "x-unit": "C; C",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "DVSEND": {
+        "title": "发育终止阶段",
+        "description": "发育终止阶段",
+        "x-unit": "-",
+        "type": "number"
+      },
+      "DVSI": {
+        "title": "初始发育阶段",
+        "description": "初始发育阶段",
+        "x-unit": "-",
+        "type": "number"
+      },
+      "DVS_N_TRANSL": {
+        "title": "氮转移起始阶段",
+        "description": "氮转移起始阶段",
+        "x-unit": "-",
+        "type": "number"
+      },
+      "EFFTB": {
+        "title": "光能利用率表",
+        "description": "光能利用率表",
+        "x-unit": "C; kg.ha-1.hr-1.J-1.m2.s1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "FLTB": {
+        "title": "叶分配系数表",
+        "description": "叶分配系数表",
+        "x-unit": "-; mass.mass-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "FOTB": {
+        "title": "器官分配系数表",
+        "description": "器官分配系数表",
+        "x-unit": "-; mass.mass-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "FRTB": {
+        "title": "根分配系数表",
+        "description": "根分配系数表",
+        "x-unit": "-; mass.mass-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "FSTB": {
+        "title": "茎分配系数表",
+        "description": "茎分配系数表",
+        "x-unit": "-; mass.mass-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "IAIRDU": {
+        "title": "空气管道标识",
+        "description": "空气管道标识",
+        "x-unit": "NA",
+        "type": "integer",
+        "enum": [
+          0,
+          1
+        ]
+      },
+      "IDSL": {
+        "title": "光周期响应开关",
+        "description": "光周期响应开关",
+        "x-unit": "NA",
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2
+        ]
+      },
+      "IOX": {
+        "title": "缺氧敏感标识",
+        "description": "缺氧敏感标识",
+        "x-unit": "NA",
+        "type": "integer",
+        "enum": [
+          0,
+          1
+        ]
+      },
+      "KDIFTB": {
+        "title": "消光系数表",
+        "description": "消光系数表",
+        "x-unit": "-; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "KN": {
+        "title": "氮素冠层消光系数",
+        "description": "氮素冠层消光系数",
+        "x-unit": "-",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "NFIX_FR": {
+        "title": "生物固氮比例",
+        "description": "生物固氮比例",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NMAXLV_TB": {
+        "title": "叶片最大氮浓度表",
+        "description": "叶片最大氮浓度表",
+        "x-unit": "-; mass.mass-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "NMAXRT_FR": {
+        "title": "根系最大氮比例",
+        "description": "根系最大氮比例",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NMAXSO": {
+        "title": "器官最大储氮浓度",
+        "description": "器官最大储氮浓度",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NMAXST_FR": {
+        "title": "茎干最大氮比例",
+        "description": "茎干最大氮比例",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NRESIDLV": {
+        "title": "叶片残留氮浓度",
+        "description": "叶片残留氮浓度",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NRESIDRT": {
+        "title": "根系残留氮浓度",
+        "description": "根系残留氮浓度",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NRESIDST": {
+        "title": "茎秆残留氮浓度",
+        "description": "茎秆残留氮浓度",
+        "x-unit": "mass.mass-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "NSLLV_TB": {
+        "title": "氮限制比叶面积表",
+        "description": "氮限制比叶面积表",
+        "x-unit": "-",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "PERDL": {
+        "title": "最大相对死亡率",
+        "description": "最大相对死亡率",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "Q10": {
+        "title": "维持呼吸温度系数",
+        "description": "维持呼吸温度系数",
+        "x-unit": "-",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "RDI": {
+        "title": "初始生根深度",
+        "description": "初始生根深度",
+        "x-unit": "cm",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "RDMCR": {
+        "title": "最大生根深度",
+        "description": "最大生根深度",
+        "x-unit": "cm",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "RDRRTB": {
+        "title": "根系衰老死亡表",
+        "description": "根系衰老死亡表",
+        "x-unit": "-; kg.kg-1.d-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "RDRSTB": {
+        "title": "茎秆衰老死亡表",
+        "description": "茎秆衰老死亡表",
+        "x-unit": "-; kg.kg-1.d-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "REALLOC_DVS": {
+        "title": "重分配启动阶段",
+        "description": "重分配启动阶段",
+        "x-unit": "-",
+        "type": "number"
+      },
+      "REALLOC_EFFICIENCY": {
+        "title": "重分配转换效率",
+        "description": "重分配转换效率",
+        "x-unit": "kg.kg-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "REALLOC_LEAF_FRACTION": {
+        "title": "叶片可重分配池",
+        "description": "叶片可重分配池",
+        "x-unit": "kg.kg-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "REALLOC_LEAF_RATE": {
+        "title": "叶片重分配速率",
+        "description": "叶片重分配速率",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "REALLOC_STEM_FRACTION": {
+        "title": "茎干可重分配池",
+        "description": "茎干可重分配池",
+        "x-unit": "kg.kg-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "REALLOC_STEM_RATE": {
+        "title": "茎秆重分配速率",
+        "description": "茎秆重分配速率",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "RFSETB": {
+        "title": "衰老呼吸削减表",
+        "description": "衰老呼吸削减表",
+        "x-unit": "-; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "RGRLAI": {
+        "title": "初始叶面积最大增长率",
+        "description": "初始叶面积最大增长率",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RGRLAI_MIN": {
+        "title": "最小叶面积增长率",
+        "description": "最小叶面积增长率",
+        "x-unit": "ha.ha-1.d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RML": {
+        "title": "叶片维持呼吸系数",
+        "description": "叶片维持呼吸系数",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RMO": {
+        "title": "器官维持呼吸系数",
+        "description": "器官维持呼吸系数",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RMR": {
+        "title": "根系维持呼吸系数",
+        "description": "根系维持呼吸系数",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RMS": {
+        "title": "茎秆维持呼吸系数",
+        "description": "茎秆维持呼吸系数",
+        "x-unit": "d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RNUPTAKEMAX": {
+        "title": "日最大吸氮量",
+        "description": "日最大吸氮量",
+        "x-unit": "kg.ha-1.d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "RRI": {
+        "title": "根系日最大伸长率",
+        "description": "根系日最大伸长率",
+        "x-unit": "cm.d-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "SLATB": {
+        "title": "比叶面积表",
+        "description": "比叶面积表",
+        "x-unit": "-; ha.kg-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "SPA": {
+        "title": "荚果比表面积",
+        "description": "荚果比表面积",
+        "x-unit": "ha.kg-1",
+        "type": "number",
+        "minimum": 0
+      },
+      "SPAN": {
+        "title": "叶片参考寿命",
+        "description": "叶片参考寿命",
+        "x-unit": "d",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "SSATB": {
+        "title": "茎干比表面积表",
+        "description": "茎干比表面积表",
+        "x-unit": "-; ha.kg-1",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "TBASE": {
+        "title": "衰老基础温度",
+        "description": "衰老基础温度",
+        "x-unit": "C",
+        "type": "number"
+      },
+      "TBASEM": {
+        "title": "出苗基础温度",
+        "description": "出苗基础温度",
+        "x-unit": "C",
+        "type": "number"
+      },
+      "TCNT": {
+        "title": "氮素转移时间常数",
+        "description": "氮素转移时间常数",
+        "x-unit": "d",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "TDWI": {
+        "title": "初始干重",
+        "description": "初始干重",
+        "x-unit": "kg.ha-1",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "TEFFMX": {
+        "title": "最大出苗率温度",
+        "description": "最大出苗率温度",
+        "x-unit": "C",
+        "type": "number"
+      },
+      "TMNFTB": {
+        "title": "同化夜温修正表",
+        "description": "同化夜温修正表",
+        "x-unit": "C; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "TMPFTB": {
+        "title": "同化日温修正表",
+        "description": "同化日温修正表",
+        "x-unit": "C; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "TSUM1": {
+        "title": "开花前发育积温",
+        "description": "开花前发育积温",
+        "x-unit": "C.d",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "TSUM2": {
+        "title": "开花后发育积温",
+        "description": "开花后发育积温",
+        "x-unit": "C.d",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "TSUMEM": {
+        "title": "出苗积温",
+        "description": "出苗积温",
+        "x-unit": "C.d",
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "VERNBASE": {
+        "title": "基础春化天数",
+        "description": "春化开始促进发育前所需的有效春化天数，不是温度。",
+        "x-unit": "d",
+        "type": "number",
+        "minimum": 0
+      },
+      "VERNDVS": {
+        "title": "春化作用终止期",
+        "description": "春化作用终止期",
+        "x-unit": "-",
+        "type": "number",
+        "minimum": 0
+      },
+      "VERNRTB": {
+        "title": "春化速率响应表",
+        "description": "春化速率响应表",
+        "x-unit": "C; -",
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 1000,
+        "items": {
+          "type": "number"
+        },
+        "x-layout": "flat_xy_pairs",
+        "x-x-strictly-increasing": true
+      },
+      "VERNSAT": {
+        "title": "春化饱和天数",
+        "description": "春化饱和天数",
+        "x-unit": "d",
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "AMAX_LNB",
+      "AMAX_REF",
+      "AMAX_SLP",
+      "CFET",
+      "CO2AMAXTB",
+      "CO2EFFTB",
+      "CO2TRATB",
+      "CVL",
+      "CVO",
+      "CVR",
+      "CVS",
+      "DEPNR",
+      "DTSMTB",
+      "DVSEND",
+      "DVSI",
+      "DVS_N_TRANSL",
+      "EFFTB",
+      "FLTB",
+      "FOTB",
+      "FRTB",
+      "FSTB",
+      "IAIRDU",
+      "IDSL",
+      "IOX",
+      "KDIFTB",
+      "KN",
+      "NFIX_FR",
+      "NMAXLV_TB",
+      "NMAXRT_FR",
+      "NMAXSO",
+      "NMAXST_FR",
+      "NRESIDLV",
+      "NRESIDRT",
+      "NRESIDST",
+      "NSLLV_TB",
+      "PERDL",
+      "Q10",
+      "RDI",
+      "RDMCR",
+      "RDRRTB",
+      "RDRSTB",
+      "REALLOC_DVS",
+      "REALLOC_EFFICIENCY",
+      "REALLOC_LEAF_FRACTION",
+      "REALLOC_LEAF_RATE",
+      "REALLOC_STEM_FRACTION",
+      "REALLOC_STEM_RATE",
+      "RFSETB",
+      "RGRLAI",
+      "RGRLAI_MIN",
+      "RML",
+      "RMO",
+      "RMR",
+      "RMS",
+      "RNUPTAKEMAX",
+      "RRI",
+      "SLATB",
+      "SPA",
+      "SPAN",
+      "SSATB",
+      "TBASE",
+      "TBASEM",
+      "TCNT",
+      "TDWI",
+      "TEFFMX",
+      "TMNFTB",
+      "TMPFTB",
+      "TSUM1",
+      "TSUM2",
+      "TSUMEM"
+    ],
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "IDSL": {
+              "const": 2
+            }
+          },
+          "required": [
+            "IDSL"
+          ]
+        },
+        "then": {
+          "required": [
+            "VERNBASE",
+            "VERNDVS",
+            "VERNRTB",
+            "VERNSAT"
+          ]
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "IDSL": {
+              "minimum": 1
+            }
+          },
+          "required": [
+            "IDSL"
+          ]
+        },
+        "then": {
+          "required": [
+            "DLO",
+            "DLC"
+          ],
+          "properties": {
+            "DLO": {
+              "minimum": 0,
+              "maximum": 24
+            },
+            "DLC": {
+              "minimum": 0,
+              "maximum": 24
+            }
+          }
+        }
+      }
+    ]
+  },
+  "parameter_fields": {
+    "AMAX_LNB": {
+      "label": "无光合作用的比叶氮阈值",
+      "asset_unit": "kg N ha-1"
+    },
+    "AMAX_REF": {
+      "label": "参考最大CO2同化率",
+      "asset_unit": "kg.ha-1.hr-1"
+    },
+    "AMAX_SLP": {
+      "label": "最大叶片同化率对比叶氮的响应斜率",
+      "asset_unit": "kg CO2 ha-1 h-1 (kg N m-2)-1"
+    },
+    "CFET": {
+      "label": "蒸腾校正因子",
+      "asset_unit": "-"
+    },
+    "CO2AMAXTB": {
+      "label": "CO2浓度同化增益表",
+      "asset_unit": "PPM; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "CO2EFFTB": {
+      "label": "CO2浓度光效增益表",
+      "asset_unit": "PPM; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "CO2TRATB": {
+      "label": "CO2浓度蒸腾削减表",
+      "asset_unit": "PPM; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "CVL": {
+      "label": "叶干物质转换效率",
+      "asset_unit": "mass.mass-1"
+    },
+    "CVO": {
+      "label": "器官干物质转换效率",
+      "asset_unit": "mass.mass-1"
+    },
+    "CVR": {
+      "label": "根干物质转换效率",
+      "asset_unit": "mass.mass-1"
+    },
+    "CVS": {
+      "label": "茎干物质转换效率",
+      "asset_unit": "mass.mass-1"
+    },
+    "DEPNR": {
+      "label": "易利用土壤水分作物分组",
+      "asset_unit": "-",
+      "description": "PCSE SWEAF 的作物分组，范围1至5，不是根深。"
+    },
+    "DLC": {
+      "label": "临界昼长",
+      "asset_unit": "hr"
+    },
+    "DLO": {
+      "label": "最适昼长",
+      "asset_unit": "hr"
+    },
+    "DTSMTB": {
+      "label": "日发育温度响应表",
+      "asset_unit": "C; C",
+      "form_widget": "paired_numeric_table"
+    },
+    "DVSEND": {
+      "label": "发育终止阶段",
+      "asset_unit": "-"
+    },
+    "DVSI": {
+      "label": "初始发育阶段",
+      "asset_unit": "-"
+    },
+    "DVS_N_TRANSL": {
+      "label": "氮转移起始阶段",
+      "asset_unit": "-"
+    },
+    "EFFTB": {
+      "label": "光能利用率表",
+      "asset_unit": "C; kg.ha-1.hr-1.J-1.m2.s1",
+      "form_widget": "paired_numeric_table"
+    },
+    "FLTB": {
+      "label": "叶分配系数表",
+      "asset_unit": "-; mass.mass-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "FOTB": {
+      "label": "器官分配系数表",
+      "asset_unit": "-; mass.mass-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "FRTB": {
+      "label": "根分配系数表",
+      "asset_unit": "-; mass.mass-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "FSTB": {
+      "label": "茎分配系数表",
+      "asset_unit": "-; mass.mass-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "IAIRDU": {
+      "label": "空气管道标识",
+      "asset_unit": "NA"
+    },
+    "IDSL": {
+      "label": "光周期响应开关",
+      "asset_unit": "NA"
+    },
+    "IOX": {
+      "label": "缺氧敏感标识",
+      "asset_unit": "NA"
+    },
+    "KDIFTB": {
+      "label": "消光系数表",
+      "asset_unit": "-; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "KN": {
+      "label": "氮素冠层消光系数",
+      "asset_unit": "-"
+    },
+    "NFIX_FR": {
+      "label": "生物固氮比例",
+      "asset_unit": "-"
+    },
+    "NMAXLV_TB": {
+      "label": "叶片最大氮浓度表",
+      "asset_unit": "-; mass.mass-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "NMAXRT_FR": {
+      "label": "根系最大氮比例",
+      "asset_unit": "-"
+    },
+    "NMAXSO": {
+      "label": "器官最大储氮浓度",
+      "asset_unit": "mass.mass-1"
+    },
+    "NMAXST_FR": {
+      "label": "茎干最大氮比例",
+      "asset_unit": "-"
+    },
+    "NRESIDLV": {
+      "label": "叶片残留氮浓度",
+      "asset_unit": "mass.mass-1"
+    },
+    "NRESIDRT": {
+      "label": "根系残留氮浓度",
+      "asset_unit": "mass.mass-1"
+    },
+    "NRESIDST": {
+      "label": "茎秆残留氮浓度",
+      "asset_unit": "mass.mass-1"
+    },
+    "NSLLV_TB": {
+      "label": "氮限制比叶面积表",
+      "asset_unit": "-",
+      "form_widget": "paired_numeric_table"
+    },
+    "PERDL": {
+      "label": "最大相对死亡率",
+      "asset_unit": "-"
+    },
+    "Q10": {
+      "label": "维持呼吸温度系数",
+      "asset_unit": "-"
+    },
+    "RDI": {
+      "label": "初始生根深度",
+      "asset_unit": "cm"
+    },
+    "RDMCR": {
+      "label": "最大生根深度",
+      "asset_unit": "cm"
+    },
+    "RDRRTB": {
+      "label": "根系衰老死亡表",
+      "asset_unit": "-; kg.kg-1.d-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "RDRSTB": {
+      "label": "茎秆衰老死亡表",
+      "asset_unit": "-; kg.kg-1.d-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "REALLOC_DVS": {
+      "label": "重分配启动阶段",
+      "asset_unit": "-"
+    },
+    "REALLOC_EFFICIENCY": {
+      "label": "重分配转换效率",
+      "asset_unit": "kg.kg-1"
+    },
+    "REALLOC_LEAF_FRACTION": {
+      "label": "叶片可重分配池",
+      "asset_unit": "kg.kg-1"
+    },
+    "REALLOC_LEAF_RATE": {
+      "label": "叶片重分配速率",
+      "asset_unit": "d-1"
+    },
+    "REALLOC_STEM_FRACTION": {
+      "label": "茎干可重分配池",
+      "asset_unit": "kg.kg-1"
+    },
+    "REALLOC_STEM_RATE": {
+      "label": "茎秆重分配速率",
+      "asset_unit": "d-1"
+    },
+    "RFSETB": {
+      "label": "衰老呼吸削减表",
+      "asset_unit": "-; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "RGRLAI": {
+      "label": "初始叶面积最大增长率",
+      "asset_unit": "d-1"
+    },
+    "RGRLAI_MIN": {
+      "label": "最小叶面积增长率",
+      "asset_unit": "ha.ha-1.d-1"
+    },
+    "RML": {
+      "label": "叶片维持呼吸系数",
+      "asset_unit": "d-1"
+    },
+    "RMO": {
+      "label": "器官维持呼吸系数",
+      "asset_unit": "d-1"
+    },
+    "RMR": {
+      "label": "根系维持呼吸系数",
+      "asset_unit": "d-1"
+    },
+    "RMS": {
+      "label": "茎秆维持呼吸系数",
+      "asset_unit": "d-1"
+    },
+    "RNUPTAKEMAX": {
+      "label": "日最大吸氮量",
+      "asset_unit": "kg.ha-1.d-1"
+    },
+    "RRI": {
+      "label": "根系日最大伸长率",
+      "asset_unit": "cm.d-1"
+    },
+    "SLATB": {
+      "label": "比叶面积表",
+      "asset_unit": "-; ha.kg-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "SPA": {
+      "label": "荚果比表面积",
+      "asset_unit": "ha.kg-1"
+    },
+    "SPAN": {
+      "label": "叶片参考寿命",
+      "asset_unit": "d"
+    },
+    "SSATB": {
+      "label": "茎干比表面积表",
+      "asset_unit": "-; ha.kg-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "TBASE": {
+      "label": "衰老基础温度",
+      "asset_unit": "C"
+    },
+    "TBASEM": {
+      "label": "出苗基础温度",
+      "asset_unit": "C"
+    },
+    "TCNT": {
+      "label": "氮素转移时间常数",
+      "asset_unit": "d"
+    },
+    "TDWI": {
+      "label": "初始干重",
+      "asset_unit": "kg.ha-1"
+    },
+    "TEFFMX": {
+      "label": "最大出苗率温度",
+      "asset_unit": "C"
+    },
+    "TMNFTB": {
+      "label": "同化夜温修正表",
+      "asset_unit": "C; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "TMPFTB": {
+      "label": "同化日温修正表",
+      "asset_unit": "C; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "TSUM1": {
+      "label": "开花前发育积温",
+      "asset_unit": "C.d"
+    },
+    "TSUM2": {
+      "label": "开花后发育积温",
+      "asset_unit": "C.d"
+    },
+    "TSUMEM": {
+      "label": "出苗积温",
+      "asset_unit": "C.d"
+    },
+    "VERNBASE": {
+      "label": "基础春化天数",
+      "asset_unit": "d",
+      "description": "春化开始促进发育前所需的有效春化天数，不是温度。"
+    },
+    "VERNDVS": {
+      "label": "春化作用终止期",
+      "asset_unit": "-"
+    },
+    "VERNRTB": {
+      "label": "春化速率响应表",
+      "asset_unit": "C; -",
+      "form_widget": "paired_numeric_table"
+    },
+    "VERNSAT": {
+      "label": "春化饱和天数",
+      "asset_unit": "d"
+    }
+  },
+  "table_y_limits": {
+    "FLTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "FSTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "FOTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "FRTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "NMAXLV_TB": {
+      "minimum": 0,
+      "maximum": 1,
+      "exclusive_minimum": 0
+    },
+    "RDRRTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "RDRSTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "TMNFTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "TMPFTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "RFSETB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "VERNRTB": {
+      "minimum": 0,
+      "maximum": 1
+    },
+    "KDIFTB": {
+      "exclusive_minimum": 0
+    },
+    "SLATB": {
+      "exclusive_minimum": 0
+    },
+    "CO2AMAXTB": {
+      "minimum": 0
+    },
+    "CO2EFFTB": {
+      "minimum": 0
+    },
+    "CO2TRATB": {
+      "minimum": 0
+    },
+    "EFFTB": {
+      "minimum": 0
+    },
+    "DTSMTB": {
+      "minimum": 0
+    },
+    "NSLLV_TB": {
+      "minimum": 0
+    },
+    "SSATB": {
+      "minimum": 0
+    }
+  },
+  "unit_reference": {
+    "url": "https://github.com/ajwdewit/WOFOST_crop_parameters/blob/4b816681e9bf38bdf558a3964bafe7151ae00f3b/maize.yaml",
+    "sha256": "f1bf8e3202418f294873bb3236727e07a10cd2b91c297b3660d46341a84f469d",
+    "usage": "Parameter units only; no calibrated crop defaults are copied into templates"
+  },
+  "request_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "template_version": {
+        "type": "string",
+        "const": "2026-11-28.1"
+      },
+      "template_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "variety_name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100,
+        "title": "品种名称"
+      },
+      "variety_name_cn": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 100,
+        "title": "品种中文名"
+      },
+      "max_growth_cycle": {
+        "anyOf": [
+          {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3660,
+            "title": "模型单次运行日数上限",
+            "x-unit": "day",
+            "description": "仅约束一次模型运行；不等于品种参考周期、建植年限或多年生植物寿命。"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "parameters": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/parameters"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "scientific_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 2000,
+        "title": "学名"
+      },
+      "growing_region": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 2000,
+        "title": "适用区域"
+      },
+      "production_use": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 2000,
+        "title": "生产用途"
+      },
+      "evidence_reference": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "minLength": 1,
+        "maxLength": 2000,
+        "title": "参数来源与证据"
+      },
+      "profile_code": {
+        "const": "market_tuber"
+      },
+      "reference_cycles": {
+        "type": "object",
+        "properties": {
+          "production": {
+            "type": "object",
+            "properties": {
+              "planting": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "种植或定植期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              },
+              "emergence": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "出苗期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              },
+              "leaf_development": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "展叶与苗期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              },
+              "tuber_initiation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "块茎形成期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              },
+              "tuber_growth": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "块茎膨大期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              },
+              "tuber_mass_complete": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "块茎生长完成期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              },
+              "skin_set": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3660,
+                "title": "块茎表皮成熟期",
+                "description": "至下一参考起点的间隔；末项至本周期结束；单位日。",
+                "x-unit": "day"
+              }
+            },
+            "required": [
+              "planting",
+              "emergence",
+              "leaf_development",
+              "tuber_initiation",
+              "tuber_growth",
+              "tuber_mass_complete",
+              "skin_set"
+            ],
+            "additionalProperties": false,
+            "description": "形态过程可并行；这里填写参考起点间隔，0表示同日起点，不表示该形态不存在。"
+          }
+        },
+        "required": [
+          "production"
+        ],
+        "additionalProperties": false,
+        "description": "每个连续参考周期独立填写；不等于植物寿命或模型积温。"
+      },
+      "model_start_type": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "sowing",
+          "emergence",
+          null
+        ],
+        "description": "模型初始状态，省略时为sowing。emergence需要另行提供田间启动计划日期；不模拟育苗。"
+      }
+    },
+    "required": [
+      "template_version",
+      "template_sha256",
+      "variety_name",
+      "profile_code",
+      "reference_cycles"
+    ],
+    "$defs": {
+      "parameters": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "AMAX_LNB": {
+            "title": "无光合作用的比叶氮阈值",
+            "description": "无光合作用的比叶氮阈值",
+            "x-unit": "kg N ha-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "AMAX_REF": {
+            "title": "参考最大CO2同化率",
+            "description": "参考最大CO2同化率",
+            "x-unit": "kg.ha-1.hr-1",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "AMAX_SLP": {
+            "title": "最大叶片同化率对比叶氮的响应斜率",
+            "description": "最大叶片同化率对比叶氮的响应斜率",
+            "x-unit": "kg CO2 ha-1 h-1 (kg N m-2)-1",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "CFET": {
+            "title": "蒸腾校正因子",
+            "description": "蒸腾校正因子",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 0
+          },
+          "CO2AMAXTB": {
+            "title": "CO2浓度同化增益表",
+            "description": "CO2浓度同化增益表",
+            "x-unit": "PPM; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "CO2EFFTB": {
+            "title": "CO2浓度光效增益表",
+            "description": "CO2浓度光效增益表",
+            "x-unit": "PPM; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "CO2TRATB": {
+            "title": "CO2浓度蒸腾削减表",
+            "description": "CO2浓度蒸腾削减表",
+            "x-unit": "PPM; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "CVL": {
+            "title": "叶干物质转换效率",
+            "description": "叶干物质转换效率",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "CVO": {
+            "title": "器官干物质转换效率",
+            "description": "器官干物质转换效率",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "CVR": {
+            "title": "根干物质转换效率",
+            "description": "根干物质转换效率",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "CVS": {
+            "title": "茎干物质转换效率",
+            "description": "茎干物质转换效率",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "DEPNR": {
+            "title": "易利用土壤水分作物分组",
+            "description": "PCSE SWEAF 的作物分组，范围1至5，不是根深。",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "DLC": {
+            "title": "临界昼长",
+            "description": "临界昼长；仅IDSL>=1生效，未启用时模型构造占位值为-99。",
+            "x-unit": "hr",
+            "type": "number"
+          },
+          "DLO": {
+            "title": "最适昼长",
+            "description": "最适昼长；仅IDSL>=1生效，未启用时模型构造占位值为-99。",
+            "x-unit": "hr",
+            "type": "number"
+          },
+          "DTSMTB": {
+            "title": "日发育温度响应表",
+            "description": "日发育温度响应表",
+            "x-unit": "C; C",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "DVSEND": {
+            "title": "发育终止阶段",
+            "description": "发育终止阶段",
+            "x-unit": "-",
+            "type": "number"
+          },
+          "DVSI": {
+            "title": "初始发育阶段",
+            "description": "初始发育阶段",
+            "x-unit": "-",
+            "type": "number"
+          },
+          "DVS_N_TRANSL": {
+            "title": "氮转移起始阶段",
+            "description": "氮转移起始阶段",
+            "x-unit": "-",
+            "type": "number"
+          },
+          "EFFTB": {
+            "title": "光能利用率表",
+            "description": "光能利用率表",
+            "x-unit": "C; kg.ha-1.hr-1.J-1.m2.s1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "FLTB": {
+            "title": "叶分配系数表",
+            "description": "叶分配系数表",
+            "x-unit": "-; mass.mass-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "FOTB": {
+            "title": "器官分配系数表",
+            "description": "器官分配系数表",
+            "x-unit": "-; mass.mass-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "FRTB": {
+            "title": "根分配系数表",
+            "description": "根分配系数表",
+            "x-unit": "-; mass.mass-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "FSTB": {
+            "title": "茎分配系数表",
+            "description": "茎分配系数表",
+            "x-unit": "-; mass.mass-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "IAIRDU": {
+            "title": "空气管道标识",
+            "description": "空气管道标识",
+            "x-unit": "NA",
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "IDSL": {
+            "title": "光周期响应开关",
+            "description": "光周期响应开关",
+            "x-unit": "NA",
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ]
+          },
+          "IOX": {
+            "title": "缺氧敏感标识",
+            "description": "缺氧敏感标识",
+            "x-unit": "NA",
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "KDIFTB": {
+            "title": "消光系数表",
+            "description": "消光系数表",
+            "x-unit": "-; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "KN": {
+            "title": "氮素冠层消光系数",
+            "description": "氮素冠层消光系数",
+            "x-unit": "-",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "NFIX_FR": {
+            "title": "生物固氮比例",
+            "description": "生物固氮比例",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NMAXLV_TB": {
+            "title": "叶片最大氮浓度表",
+            "description": "叶片最大氮浓度表",
+            "x-unit": "-; mass.mass-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "NMAXRT_FR": {
+            "title": "根系最大氮比例",
+            "description": "根系最大氮比例",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NMAXSO": {
+            "title": "器官最大储氮浓度",
+            "description": "器官最大储氮浓度",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NMAXST_FR": {
+            "title": "茎干最大氮比例",
+            "description": "茎干最大氮比例",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NRESIDLV": {
+            "title": "叶片残留氮浓度",
+            "description": "叶片残留氮浓度",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NRESIDRT": {
+            "title": "根系残留氮浓度",
+            "description": "根系残留氮浓度",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NRESIDST": {
+            "title": "茎秆残留氮浓度",
+            "description": "茎秆残留氮浓度",
+            "x-unit": "mass.mass-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "NSLLV_TB": {
+            "title": "氮限制比叶面积表",
+            "description": "氮限制比叶面积表",
+            "x-unit": "-",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "PERDL": {
+            "title": "最大相对死亡率",
+            "description": "最大相对死亡率",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "Q10": {
+            "title": "维持呼吸温度系数",
+            "description": "维持呼吸温度系数",
+            "x-unit": "-",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "RDI": {
+            "title": "初始生根深度",
+            "description": "初始生根深度",
+            "x-unit": "cm",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "RDMCR": {
+            "title": "最大生根深度",
+            "description": "最大生根深度",
+            "x-unit": "cm",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "RDRRTB": {
+            "title": "根系衰老死亡表",
+            "description": "根系衰老死亡表",
+            "x-unit": "-; kg.kg-1.d-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "RDRSTB": {
+            "title": "茎秆衰老死亡表",
+            "description": "茎秆衰老死亡表",
+            "x-unit": "-; kg.kg-1.d-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "REALLOC_DVS": {
+            "title": "重分配启动阶段",
+            "description": "重分配启动阶段",
+            "x-unit": "-",
+            "type": "number"
+          },
+          "REALLOC_EFFICIENCY": {
+            "title": "重分配转换效率",
+            "description": "重分配转换效率",
+            "x-unit": "kg.kg-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "REALLOC_LEAF_FRACTION": {
+            "title": "叶片可重分配池",
+            "description": "叶片可重分配池",
+            "x-unit": "kg.kg-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "REALLOC_LEAF_RATE": {
+            "title": "叶片重分配速率",
+            "description": "叶片重分配速率",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "REALLOC_STEM_FRACTION": {
+            "title": "茎干可重分配池",
+            "description": "茎干可重分配池",
+            "x-unit": "kg.kg-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "REALLOC_STEM_RATE": {
+            "title": "茎秆重分配速率",
+            "description": "茎秆重分配速率",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "RFSETB": {
+            "title": "衰老呼吸削减表",
+            "description": "衰老呼吸削减表",
+            "x-unit": "-; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "RGRLAI": {
+            "title": "初始叶面积最大增长率",
+            "description": "初始叶面积最大增长率",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RGRLAI_MIN": {
+            "title": "最小叶面积增长率",
+            "description": "最小叶面积增长率",
+            "x-unit": "ha.ha-1.d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RML": {
+            "title": "叶片维持呼吸系数",
+            "description": "叶片维持呼吸系数",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RMO": {
+            "title": "器官维持呼吸系数",
+            "description": "器官维持呼吸系数",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RMR": {
+            "title": "根系维持呼吸系数",
+            "description": "根系维持呼吸系数",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RMS": {
+            "title": "茎秆维持呼吸系数",
+            "description": "茎秆维持呼吸系数",
+            "x-unit": "d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RNUPTAKEMAX": {
+            "title": "日最大吸氮量",
+            "description": "日最大吸氮量",
+            "x-unit": "kg.ha-1.d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "RRI": {
+            "title": "根系日最大伸长率",
+            "description": "根系日最大伸长率",
+            "x-unit": "cm.d-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "SLATB": {
+            "title": "比叶面积表",
+            "description": "比叶面积表",
+            "x-unit": "-; ha.kg-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "SPA": {
+            "title": "荚果比表面积",
+            "description": "荚果比表面积",
+            "x-unit": "ha.kg-1",
+            "type": "number",
+            "minimum": 0
+          },
+          "SPAN": {
+            "title": "叶片参考寿命",
+            "description": "叶片参考寿命",
+            "x-unit": "d",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "SSATB": {
+            "title": "茎干比表面积表",
+            "description": "茎干比表面积表",
+            "x-unit": "-; ha.kg-1",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "TBASE": {
+            "title": "衰老基础温度",
+            "description": "衰老基础温度",
+            "x-unit": "C",
+            "type": "number"
+          },
+          "TBASEM": {
+            "title": "出苗基础温度",
+            "description": "出苗基础温度",
+            "x-unit": "C",
+            "type": "number"
+          },
+          "TCNT": {
+            "title": "氮素转移时间常数",
+            "description": "氮素转移时间常数",
+            "x-unit": "d",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "TDWI": {
+            "title": "初始干重",
+            "description": "初始干重",
+            "x-unit": "kg.ha-1",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "TEFFMX": {
+            "title": "最大出苗率温度",
+            "description": "最大出苗率温度",
+            "x-unit": "C",
+            "type": "number"
+          },
+          "TMNFTB": {
+            "title": "同化夜温修正表",
+            "description": "同化夜温修正表",
+            "x-unit": "C; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "TMPFTB": {
+            "title": "同化日温修正表",
+            "description": "同化日温修正表",
+            "x-unit": "C; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "TSUM1": {
+            "title": "开花前发育积温",
+            "description": "开花前发育积温",
+            "x-unit": "C.d",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "TSUM2": {
+            "title": "开花后发育积温",
+            "description": "开花后发育积温",
+            "x-unit": "C.d",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "TSUMEM": {
+            "title": "出苗积温",
+            "description": "出苗积温",
+            "x-unit": "C.d",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "VERNBASE": {
+            "title": "基础春化天数",
+            "description": "春化开始促进发育前所需的有效春化天数，不是温度。",
+            "x-unit": "d",
+            "type": "number",
+            "minimum": 0
+          },
+          "VERNDVS": {
+            "title": "春化作用终止期",
+            "description": "春化作用终止期",
+            "x-unit": "-",
+            "type": "number",
+            "minimum": 0
+          },
+          "VERNRTB": {
+            "title": "春化速率响应表",
+            "description": "春化速率响应表",
+            "x-unit": "C; -",
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 1000,
+            "items": {
+              "type": "number"
+            },
+            "x-layout": "flat_xy_pairs",
+            "x-x-strictly-increasing": true
+          },
+          "VERNSAT": {
+            "title": "春化饱和天数",
+            "description": "春化饱和天数",
+            "x-unit": "d",
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "AMAX_LNB",
+          "AMAX_REF",
+          "AMAX_SLP",
+          "CFET",
+          "CO2AMAXTB",
+          "CO2EFFTB",
+          "CO2TRATB",
+          "CVL",
+          "CVO",
+          "CVR",
+          "CVS",
+          "DEPNR",
+          "DTSMTB",
+          "DVSEND",
+          "DVSI",
+          "DVS_N_TRANSL",
+          "EFFTB",
+          "FLTB",
+          "FOTB",
+          "FRTB",
+          "FSTB",
+          "IAIRDU",
+          "IDSL",
+          "IOX",
+          "KDIFTB",
+          "KN",
+          "NFIX_FR",
+          "NMAXLV_TB",
+          "NMAXRT_FR",
+          "NMAXSO",
+          "NMAXST_FR",
+          "NRESIDLV",
+          "NRESIDRT",
+          "NRESIDST",
+          "NSLLV_TB",
+          "PERDL",
+          "Q10",
+          "RDI",
+          "RDMCR",
+          "RDRRTB",
+          "RDRSTB",
+          "REALLOC_DVS",
+          "REALLOC_EFFICIENCY",
+          "REALLOC_LEAF_FRACTION",
+          "REALLOC_LEAF_RATE",
+          "REALLOC_STEM_FRACTION",
+          "REALLOC_STEM_RATE",
+          "RFSETB",
+          "RGRLAI",
+          "RGRLAI_MIN",
+          "RML",
+          "RMO",
+          "RMR",
+          "RMS",
+          "RNUPTAKEMAX",
+          "RRI",
+          "SLATB",
+          "SPA",
+          "SPAN",
+          "SSATB",
+          "TBASE",
+          "TBASEM",
+          "TCNT",
+          "TDWI",
+          "TEFFMX",
+          "TMNFTB",
+          "TMPFTB",
+          "TSUM1",
+          "TSUM2",
+          "TSUMEM"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "IDSL": {
+                  "const": 2
+                }
+              },
+              "required": [
+                "IDSL"
+              ]
+            },
+            "then": {
+              "required": [
+                "VERNBASE",
+                "VERNDVS",
+                "VERNRTB",
+                "VERNSAT"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "IDSL": {
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "IDSL"
+              ]
+            },
+            "then": {
+              "required": [
+                "DLO",
+                "DLC"
+              ],
+              "properties": {
+                "DLO": {
+                  "minimum": 0,
+                  "maximum": 24
+                },
+                "DLC": {
+                  "minimum": 0,
+                  "maximum": 24
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "required": [
+            "parameters"
+          ],
+          "properties": {
+            "parameters": {
+              "type": "object"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "parameters",
+            "max_growth_cycle"
+          ],
+          "properties": {
+            "max_growth_cycle": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3660,
+              "title": "模型单次运行日数上限",
+              "x-unit": "day",
+              "description": "仅约束一次模型运行；不等于品种参考周期、建植年限或多年生植物寿命。"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "max_growth_cycle"
+          ],
+          "properties": {
+            "max_growth_cycle": {
+              "type": "integer"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "parameters"
+          ],
+          "properties": {
+            "parameters": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "required": [
+            "parameters"
+          ],
+          "properties": {
+            "parameters": {
+              "type": "object"
+            }
+          },
+          "not": {
+            "required": [
+              "model_start_type"
+            ],
+            "properties": {
+              "model_start_type": {
+                "const": "emergence"
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "parameters": {
+              "properties": {
+                "TSUMEM": {
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        }
+      }
+    ],
+    "description": "观测登记不要求模型参数；若提交parameters，须同时提交max_growth_cycle，并满足指定模型合同。参考日数与模型最大运行日数分别校验。"
+  },
+  "validation_rules": [
+    "只接受所选作物的准确模板版本及摘要，参数不设自动默认值。",
+    "70项始终必填；IDSL>=1再要求2项昼长参数，IDSL=2时再要求4项春化参数。",
+    "IDSL=0且省略DLO、DLC时，仅为PCSE构造器补入未启用字段的-99占位，不填充任何生效的农艺参数。回读返回实际冻结的模型输入。",
+    "土壤参数、大气CO2和播种收获日历由执行上下文提供，不属于品种模板。",
+    "成对表格使用扁平[x1,y1,x2,y2,...]，至少两对，横轴严格递增，所有数值有限。",
+    "叶、茎、贮藏器官地上分配比例之和为1；根比例的分母另行处理。",
+    "DLO>DLC仅在IDSL>=1时要求；TEFFMX>TBASEM、DVSEND>DVSI、RDMCR>=RDI、RGRLAI_MIN<=RGRLAI；启用春化时VERNSAT>VERNBASE。",
+    "通过校验表明参数符合当前输入合同，不代表品种或地域已经科学校准。"
+  ],
+  "stages": {
+    "crop_observation_stage_catalog_version": "2026-11-28.1",
+    "crop_observation_stages_status": "reviewed_specific",
+    "crop_observation_stages": [
+      {
+        "code": "planting",
+        "name": "种植或定植期",
+        "description": "以该作业发生为阶段起点，参考长度在品种中填写，至下一阶段起点。",
+        "kind": "reference_phase",
+        "source_ref": "local_reference",
+        "review_status": "reference_only",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      },
+      {
+        "code": "emergence",
+        "name": "出苗期",
+        "description": "幼芽或幼苗出土。",
+        "kind": "phenological",
+        "bbch_code": "09",
+        "source_ref": "bbch2001",
+        "source_locator": {
+          "pdf_pages": [
+            44,
+            49
+          ]
+        },
+        "review_status": "reviewed",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      },
+      {
+        "code": "leaf_development",
+        "name": "展叶与苗期",
+        "description": "按真实叶片展开情况判定。",
+        "kind": "phenological",
+        "bbch_code": "11",
+        "source_ref": "bbch2001",
+        "source_locator": {
+          "pdf_pages": [
+            44,
+            49
+          ]
+        },
+        "review_status": "reviewed",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      },
+      {
+        "code": "tuber_initiation",
+        "name": "块茎形成期",
+        "description": "观察匍匐茎端开始形成块茎。",
+        "kind": "phenological",
+        "bbch_code": "40",
+        "source_ref": "bbch2001",
+        "source_locator": {
+          "pdf_pages": [
+            44,
+            49
+          ]
+        },
+        "review_status": "reviewed",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      },
+      {
+        "code": "tuber_growth",
+        "name": "块茎膨大期",
+        "description": "块茎已形成并持续生长。",
+        "kind": "phenological",
+        "bbch_code": "41",
+        "bbch_end_code": "47",
+        "source_ref": "bbch2001",
+        "source_locator": {
+          "pdf_pages": [
+            44,
+            49
+          ]
+        },
+        "review_status": "reviewed",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      },
+      {
+        "code": "tuber_mass_complete",
+        "name": "块茎生长完成期",
+        "description": "块茎总量增长完成，表皮成熟尚需另判。",
+        "kind": "phenological",
+        "bbch_code": "48",
+        "source_ref": "bbch2001",
+        "source_locator": {
+          "pdf_pages": [
+            44,
+            49
+          ]
+        },
+        "review_status": "reviewed",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      },
+      {
+        "code": "skin_set",
+        "name": "块茎表皮成熟期",
+        "description": "按块茎表皮牢固程度判定。",
+        "kind": "phenological",
+        "bbch_code": "49",
+        "source_ref": "bbch2001",
+        "source_locator": {
+          "pdf_pages": [
+            44,
+            49
+          ]
+        },
+        "review_status": "reviewed",
+        "collection_allowed": true,
+        "cycle_code": "production"
+      }
+    ],
+    "crop_observation_stages_note": "生物多年生、单季栽培；块茎结皮49不是浆果成熟。",
+    "identity_fields": [
+      "crop_code",
+      "profile_code",
+      "cycle_code",
+      "code"
+    ]
+  },
+  "domain_catalog_version": "2026-11-28.1",
+  "crop_code": "potato",
+  "crop_name_cn": "马铃薯",
+  "defaults": {},
+  "calibrated_defaults_status": "not_published",
+  "crop_domain": {
+    "name": "马铃薯",
+    "taxon": {
+      "scope": "species",
+      "scientific_name": "Solanum tuberosum",
+      "resolution_status": "resolved"
+    },
+    "agricultural_use_group": "staple_root",
+    "icc11_codes": [
+      "5.01"
+    ],
+    "classification_source_ref": "icc11",
+    "biological_habits": [
+      "perennial"
+    ],
+    "default_profile_code": "market_tuber",
+    "scope_note": "生物多年生、单季栽培；块茎结皮49不是浆果成熟。"
+  },
+  "profile_code": "market_tuber",
+  "available_profiles": [
+    {
+      "code": "market_tuber",
+      "name": "茎块茎采收",
+      "harvested_organ": "stem_tuber",
+      "cycle_type": "single_production_season"
+    }
+  ],
+  "production_profile": {
+    "code": "market_tuber",
+    "name": "茎块茎采收",
+    "production_use": "茎块茎采收",
+    "harvested_organ": "stem_tuber",
+    "cycle_type": "single_production_season",
+    "stage_review_status": "reviewed_specific",
+    "stage_review_gaps": [],
+    "collection_eligible": true,
+    "cycles": [
+      {
+        "code": "production",
+        "name": "一次生产季",
+        "scope": "production_season",
+        "timing_semantics": "adjacent_onset_interval",
+        "stages": [
+          {
+            "code": "planting",
+            "name": "种植或定植期",
+            "description": "以该作业发生为阶段起点，参考长度在品种中填写，至下一阶段起点。",
+            "kind": "reference_phase",
+            "source_ref": "local_reference",
+            "review_status": "reference_only",
+            "collection_allowed": true
+          },
+          {
+            "code": "emergence",
+            "name": "出苗期",
+            "description": "幼芽或幼苗出土。",
+            "kind": "phenological",
+            "bbch_code": "09",
+            "source_ref": "bbch2001",
+            "source_locator": {
+              "pdf_pages": [
+                44,
+                49
+              ]
+            },
+            "review_status": "reviewed",
+            "collection_allowed": true
+          },
+          {
+            "code": "leaf_development",
+            "name": "展叶与苗期",
+            "description": "按真实叶片展开情况判定。",
+            "kind": "phenological",
+            "bbch_code": "11",
+            "source_ref": "bbch2001",
+            "source_locator": {
+              "pdf_pages": [
+                44,
+                49
+              ]
+            },
+            "review_status": "reviewed",
+            "collection_allowed": true
+          },
+          {
+            "code": "tuber_initiation",
+            "name": "块茎形成期",
+            "description": "观察匍匐茎端开始形成块茎。",
+            "kind": "phenological",
+            "bbch_code": "40",
+            "source_ref": "bbch2001",
+            "source_locator": {
+              "pdf_pages": [
+                44,
+                49
+              ]
+            },
+            "review_status": "reviewed",
+            "collection_allowed": true
+          },
+          {
+            "code": "tuber_growth",
+            "name": "块茎膨大期",
+            "description": "块茎已形成并持续生长。",
+            "kind": "phenological",
+            "bbch_code": "41",
+            "bbch_end_code": "47",
+            "source_ref": "bbch2001",
+            "source_locator": {
+              "pdf_pages": [
+                44,
+                49
+              ]
+            },
+            "review_status": "reviewed",
+            "collection_allowed": true
+          },
+          {
+            "code": "tuber_mass_complete",
+            "name": "块茎生长完成期",
+            "description": "块茎总量增长完成，表皮成熟尚需另判。",
+            "kind": "phenological",
+            "bbch_code": "48",
+            "source_ref": "bbch2001",
+            "source_locator": {
+              "pdf_pages": [
+                44,
+                49
+              ]
+            },
+            "review_status": "reviewed",
+            "collection_allowed": true
+          },
+          {
+            "code": "skin_set",
+            "name": "块茎表皮成熟期",
+            "description": "按块茎表皮牢固程度判定。",
+            "kind": "phenological",
+            "bbch_code": "49",
+            "source_ref": "bbch2001",
+            "source_locator": {
+              "pdf_pages": [
+                44,
+                49
+              ]
+            },
+            "review_status": "reviewed",
+            "collection_allowed": true
+          }
+        ],
+        "overlap_note": "形态过程可并行；这里填写参考起点间隔，0表示同日起点，不表示该形态不存在。"
+      }
+    ]
+  },
+  "domain_sources": {
+    "bbch2001": {
+      "title": "Meier (ed.), BBCH Monograph, 2nd edition, 2001",
+      "url": "https://www.masaf.gov.it/flex/AppData/WebLive/Agrometeo/MIEPFY800/BBCHengl2001.pdf",
+      "scope": "General scale and crop-specific chapters; common stage names and morphology, no fixed calendar durations",
+      "sha256": "db1ad5c6d9aa5c30d611742e9350f215be6f7ca4f20e7c81b245829971c8cfac"
+    },
+    "icc11": {
+      "title": "FAO ICC1.1",
+      "url": "https://www.fao.org/statistics/caliper/tools/download/en",
+      "sha256": "d651149d25545ef11f23e633d9d259bb8bc68cc675a925e6af5dc68ce8f61c6c"
+    },
+    "local_reference": {
+      "title": "MLGrowth管理与观测参考点定义2026-11-26.2",
+      "url": null,
+      "scope": "非BBCH形态标准；只用于明确标注的管理或观测边界"
+    },
+    "alfalfa_scale": {
+      "title": "University of Minnesota: In-field alfalfa assessment",
+      "url": "https://extension.umn.edu/agriculture/crop-production/forages/in-field-alfalfa-assessment"
+    },
+    "medicinal_identity": {
+      "title": "香港卫生署中医药规管办公室：苍术来源身份",
+      "url": "https://www.cmro.gov.hk/html/b5/useful_information/public_health/publication/AdverseEvents25.html"
+    },
+    "wofost_parameters": {
+      "title": "WOFOST81 crop parameter repository",
+      "url": "https://github.com/ajwdewit/WOFOST_crop_parameters/tree/4b816681e9bf38bdf558a3964bafe7151ae00f3b",
+      "scope": "只证明匹配参数资料存在，不证明模型适配或精度"
+    },
+    "botanical_habits": {
+      "title": "Kew Plants of the World Online",
+      "url": "https://powo.science.kew.org/",
+      "scope": "生物习性；生产周期由用途配置另行确定"
+    },
+    "wofost72_parameters": {
+      "title": "WUR WOFOST72 parameter repository",
+      "url": "https://github.com/ajwdewit/WOFOST_crop_parameters/tree/fc6eda46ea0081eb0ad31fa92ea49fea60e11075",
+      "scope": "准确72参数来源；仅潜在生产模拟，不证明水分胁迫、淹水管理或地域精度。"
+    }
+  },
+  "template_sha256": "c857d355a024020c30e4f36359505d30e5dcfbd6160cff14222020a2ffc60dae"
+}
