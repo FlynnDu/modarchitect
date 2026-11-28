@@ -1,12 +1,13 @@
-import { api, applicationsBase, button, cropNames, link, node, openApplied, showError } from "./portal.js?v=applications1";
-import { bindingForm } from "./collection-bindings.js?v=annual1";
+import { api, applicationsBase, button, cropNames, link, node, openApplied } from "./portal.js?v=applications1";
+import { bindingEditor } from "./collection-bindings.js?v=binding-review1";
+import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 import { mountCollectionLocations } from "./collection-locations.js?v=uniform-defaults1";
-import { mountTaskPreview } from "./collection-task-preview.js?v=coverage1";
+import { mountTaskPreview } from "./collection-task-preview.js?v=binding-review1";
 
 const json = (value) => JSON.stringify(value, null, 2);
 
 export async function mountDirectBinding(main, { designId, request = api, source, workspace, navigate = openApplied, storage = sessionStorage, renderMap, simulation = false }) {
-  const plan = source.definition, error = node("div"); error.hidden = true; main.append(error);
+  const plan = source.definition, reportError = createErrorDialog(main);
   main.append(node("p", simulation ? "本地模拟业务请求 · 接收业务地块种植周期和已有采样位置，校验后保存。" : "填写地块种植周期，按采集项绑定采样位置与人员，预览任务日历后确认实施。", simulation ? "notice warning" : "notice"));
   const layout = node("div", "", "apply-layout"), content = node("div"), summary = node("aside", "", "panel summary");
   summary.append(node("p", "本次实施的准确版本", "eyebrow"), node("h2", plan.name), node("p", source.version_name, "muted"), node("p", "研究作物：" + (cropNames.get(plan.crop_code) || plan.crop_code), "notice"));
@@ -59,7 +60,7 @@ export async function mountDirectBinding(main, { designId, request = api, source
     geometry.value = json(defaults.geometry); locations.setValue(defaults);
     panel.insertBefore(node("p", "已填入统一默认值，可修改地块、种植周期与采集点，并补充采集人员。", "notice"), form);
   }
-  const run = async (action) => { if (busy) return; busy = true; error.hidden = true; main.setAttribute("aria-busy", "true"); try { await action(); } catch (exc) { showError(error, exc); } finally { busy = false; main.setAttribute("aria-busy", "false"); } };
+  const run = async (action) => { if (busy) return; busy = true; main.setAttribute("aria-busy", "true"); try { await action(); } catch (exc) { reportError(exc); } finally { busy = false; main.setAttribute("aria-busy", "false"); } };
   const readLocations = () => {
     const boundary = JSON.parse(geometry.value), selected = locations.value();
     map.replaceChildren(renderMap({ field_name: fields.name.value || "本次地块", geometry: boundary, sampling_geometries: Object.fromEntries(selected.sampling_points.map((row) => [row.point_ref, row.geometry])) }));
@@ -83,17 +84,23 @@ export async function mountDirectBinding(main, { designId, request = api, source
     const study = { design_id: designId, design_version_id: source.design_version_id, ...Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.type === "number" ? Number(field.value) : field.value.trim()])), geometry: JSON.parse(geometry.value), ...locations.value() };
     const required = await request(applicationsBase + "/plans/" + designId + "/preview", { method: "POST", body: study }); panel.hidden = true;
     study.design_version_id = required.design_version_id || source.design_version_id;
-    const confirm = node("section", "", "panel binding-section"); confirm.append(node("h2", "补充采样细节并预览"), node("p", required.observation_start + " 至 " + required.observation_end + " · 沿用方案采集安排。补齐实际样本或事件日期后生成任务预览，此时不下达。", "notice"), button("返回修改研究对象", () => { confirm.remove(); panel.hidden = false; }));
-    const detailsForm = bindingForm(required, plan.purpose, (collection) => run(async () => {
+    const confirm = node("section", "", "panel binding-section"), heading = node("h2", "核对采集安排"), hint = node("p", "位置、品种与人员已沿用前一步。仅在有独立子样或事件采集时补充，确认日历后才下达。", "notice");
+    confirm.append(heading, hint, button("返回修改研究对象", () => { confirm.remove(); panel.hidden = false; next.focus(); }));
+    const showPreview = async (collection) => {
       const payload = { study, collection }, url = applicationsBase + "/plans/" + designId + "/collection-preview";
       const preview = await request(url, { method: "POST", body: payload });
-      const view = await mountTaskPreview(confirm, { data: preview, payload, request, url, onBack() { view.remove(); detailsForm.hidden = false; }, onConfirm: (checksum) => run(async () => {
+      const view = await mountTaskPreview(confirm, { data: preview, payload, request, url, onBack() { view.remove(); editor.form.hidden = false; heading.hidden = hint.hidden = false; heading.focus(); }, onConfirm: (checksum) => run(async () => {
         const confirmed = { ...payload, preview_sha256: checksum }, previous = storage.getItem(pendingKey), saved = previous ? JSON.parse(previous) : null;
         if (saved && JSON.stringify(saved.payload) !== JSON.stringify(confirmed)) throw Error("上次下达结果尚未确认，请恢复原设置后重试。");
         const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, JSON.stringify({ payload: confirmed, key }));
         try { await submitPayload(confirmed, key); } catch (exc) { if (exc.status && exc.status < 500) storage.removeItem(pendingKey); throw exc; }
-      }) }); detailsForm.hidden = true;
-    }), { submitLabel: "生成采集任务预览" }); confirm.append(detailsForm); content.append(confirm);
+      }) }); editor.form.hidden = true; heading.hidden = hint.hidden = true;
+    };
+    const editor = bindingEditor(required, plan.purpose, (collection) => run(() => showPreview(collection)), { submitLabel: "生成采集任务预览", onError: reportError });
+    heading.tabIndex = -1; confirm.append(editor.form); content.append(confirm);
+    heading.focus({ preventScroll: true });
+    if (!editor.needsInput) await showPreview(editor.value());
+    else { heading.focus({ preventScroll: true }); confirm.scrollIntoView?.({ block: "start" }); }
   }); });
-  return { form, error, panel };
+  return { form, panel };
 }

@@ -1,6 +1,7 @@
-import { api, applicationsBase, button, cropNames, emptyState, href, link, node, openApplied, session, shell, showError } from "./portal.js?v=applications1";
-import { bindingForm } from "./collection-bindings.js?v=annual1";
-import { mountDirectBinding } from "./direct-binding.js?v=production-direct1";
+import { api, applicationsBase, button, cropNames, emptyState, href, link, node, openApplied, session, shell } from "./portal.js?v=applications1";
+import { bindingForm } from "./collection-bindings.js?v=binding-review1";
+import { mountDirectBinding } from "./direct-binding.js?v=binding-review1";
+import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 
 function input(parent, label, type, value = "", options = {}) {
   const wrap = node("label", label, "field"), field = node("input"); field.type = type; field.required = true; field.value = value;
@@ -24,7 +25,7 @@ export function fieldMap(field) {
 
 export async function mountApplication(main, { designId, request = api, access, source, workspace, navigate = openApplied, storage = sessionStorage }) {
   if (["local_simulation", "workspace_direct"].includes(access.mode)) return mountDirectBinding(main, { designId, request, source, workspace, navigate, storage, renderMap: fieldMap, simulation: access.mode === "local_simulation" });
-  const plan = source.definition, error = node("div"); error.hidden = true; main.append(error);
+  const plan = source.definition, reportError = createErrorDialog(main);
   const steps = node("ol", "", "stepbar"); ["绑定研究对象", "确认采集与下达"].forEach((text, index) => { const li = node("li"); li.append(node("span", String(index + 1)), document.createTextNode(text)); if (!index) { li.className = "current"; li.setAttribute("aria-current", "step"); } steps.append(li); }); main.append(steps);
   if (!access.authorized) main.append(node("p", "尚未获得业务端实施授权。可核对本方案的版本与计划；接通企业、地块和采样区域授权后才能下达任务。", "notice warning"));
   else if (access.evidence_kind === "engineering_simulation") main.append(node("p", "隔离工程模拟 · 当前企业、地块和采集资料为测试数据，不属于正式业务任务。", "notice warning"));
@@ -48,7 +49,7 @@ export async function mountApplication(main, { designId, request = api, access, 
   const bounds = ring.length ? [Math.min(...ring.map((p) => p[0])), Math.min(...ring.map((p) => p[1])), Math.max(...ring.map((p) => p[0])), Math.max(...ring.map((p) => p[1]))] : ["", "", "", ""];
   const box = ["最小经度", "最小纬度", "最大经度", "最大纬度"].map((name, index) => input(coords, name, "number", bounds[index], { min: index % 2 ? -90 : -180, max: index % 2 ? 90 : 180, step: "any" })); region.append(coords); controls.append(region);
   const candidates = node("div"), selection = new Map(); let resolvedQuery = null, busy = false;
-  const run = async (action) => { if (busy) return; busy = true; main.setAttribute("aria-busy", "true"); error.hidden = true; try { await action(); } catch (exc) { showError(error, exc); } finally { busy = false; main.setAttribute("aria-busy", "false"); } };
+  const run = async (action) => { if (busy) return; busy = true; main.setAttribute("aria-busy", "true"); try { await action(); } catch (exc) { reportError(exc); } finally { busy = false; main.setAttribute("aria-busy", "false"); } };
   const search = button("读取授权地块", () => { if (form.reportValidity()) run(loadFields); }); controls.append(node("div", "", "actions")); controls.lastChild.append(search); controls.append(candidates);
   const next = node("button", "继续确认采集计划", "button primary"); next.type = "submit"; next.disabled = !access.authorized; const actions = node("div", "", "actions"); actions.append(next, link("返回我的研究", "")); controls.append(actions); form.append(controls); panel.append(form);
   const queryBody = () => { const [x0, y0, x1, y1] = box.map((input) => Number(input.value)); if (!(x0 < x1 && y0 < y1)) throw Error("检索区域的最大经纬度应大于最小经纬度。"); return { geometry: { type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] }, crop_code: plan.crop_code, season_start: seasonStart.value, season_end: seasonEnd.value }; };
@@ -81,18 +82,18 @@ export async function mountApplication(main, { designId, request = api, access, 
       if (saved && JSON.stringify(saved.payload) !== JSON.stringify(payload)) throw Error("上次下达结果尚未确认，请恢复原采集设置后重试，或从实施研究查看结果。");
       const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, JSON.stringify({ payload, key }));
       try { await submitPayload(payload, key); } catch (exc) { if (exc.status && exc.status < 500) storage.removeItem(pendingKey); throw exc; }
-    }), { submitLabel: "确认下达采集任务" }));
+    }), { submitLabel: "确认下达采集任务", onError: reportError }));
     content.append(confirm); steps.children[0].classList.remove("current"); steps.children[1].classList.add("current"); confirm.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }); });
-  return { form, error, panel };
+  return { form, panel };
 }
 
 async function start() {
   const params = new URLSearchParams(location.search), fragment = new URLSearchParams(location.hash.slice(1)), ticket = fragment.get("application_ticket"), designId = params.get("design");
   if (ticket) history.replaceState(null, "", location.pathname + location.search);
-  const main = shell({ title: "实施研究", description: "将发布版本绑定到实际研究对象，确认后统一生成采集任务。", active: "applications", actions: [link("返回我的研究", "")] }), error = node("div"); error.hidden = true; main.append(error);
+  const main = shell({ title: "实施研究", description: "将发布版本绑定到实际研究对象，确认后统一生成采集任务。", active: "applications", actions: [link("返回我的研究", "")] }), reportError = createErrorDialog(main);
   try { const current = await session(); if (ticket) await api(applicationsBase + "/access", { method: "POST", body: { ticket } }); if (!designId || !/^[a-f0-9-]{36}$/i.test(designId)) { emptyState(main, "选择一份已发布的研究方案", "在方案列表中点击“实施研究”，核对准确版本后开始。", link("选择我的研究", "", "button primary")); return; }
     const [source, access, crops] = await Promise.all([api(applicationsBase + "/plans/" + designId), api(applicationsBase + "/access"), api("/api/v1/model-center/crop-types")]); for (const crop of crops.items) cropNames.set(crop.crop_code, crop.name); await mountApplication(main, { designId, source, access, workspace: current.workspace });
-  } catch (exc) { showError(error, exc); main.append(link("返回原方案", "create.html?study=" + encodeURIComponent(designId || ""))); }
+  } catch (exc) { reportError(exc); main.append(link("返回原方案", "create.html?study=" + encodeURIComponent(designId || ""))); }
 }
 if (typeof document !== "undefined" && document.getElementById("portal-root") && document.body.dataset.page === "apply") start();
