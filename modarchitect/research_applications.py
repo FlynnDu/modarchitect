@@ -22,10 +22,10 @@ from .persistence.design_store import DesignConflict
 def _require_direct_access(owner, business, grant: dict, design_id: UUID, body: DirectStudyStart) -> None:
     """首次实施和幂等回放都核验当前主体与准确方案路径。"""
     mode = grant.get("mode")
-    permitted = (mode == "local_simulation" and owner.company.source == "modarchitect_workspace") or (
+    permitted = (mode in {"local_simulation", "workspace_direct"} and owner.company.source == "modarchitect_workspace") or (
         mode == "business_direct" and owner.company.source != "modarchitect_workspace")
     if not permitted or business != owner:
-        raise ValueError("Direct browser simulation requires the explicit private preview mode")
+        raise ValueError("Direct implementation is not authorized for this principal")
     if body.design_id != design_id:
         raise ValueError("Implementation request and path must identify the same saved research plan")
 
@@ -44,6 +44,8 @@ class ResearchApplications:
 
     def fields(self, owner, business, grant: dict, design_id: UUID, query) -> list[dict]:
         """业务实时核权与短期实施授权的地块范围取交集。"""
+        if "field_assignments" not in grant:
+            raise ValueError("Field lookup requires a business application grant")
         source = self.source(owner, design_id)
         plan = source["definition"]["research_plan"]
         if query.crop_code != plan["crop_code"]:
@@ -59,6 +61,8 @@ class ResearchApplications:
             source = self.source(owner, design_id, body.design_version_id)
             plan = source["definition"]["research_plan"]
             context = self.studies.prepare_context(owner, body.model_copy(update={"design_version_id": source["design_version_id"]}), plan)
+            if grant.get("mode") == "local_simulation":
+                context["evidence_kind"] = "engineering_simulation"
             start, end = plan_execution_period(plan, context)
             required = self.loop.rules_for({"study_id": None, "context_json": context, "observation_start": start, "observation_end": end}, plan)
             required.pop("study_id")
@@ -68,6 +72,8 @@ class ResearchApplications:
             if context.get("variety_stage_schedule"):
                 required["variety_stage_schedule"] = context["variety_stage_schedule"]
             return source, context, required
+        if grant.get("mode") in {"local_simulation", "workspace_direct"}:
+            raise ValueError("Direct implementation requires business context and geometry")
         source = self.source(owner, design_id, body.design_version_id)
         plan = source["definition"]["research_plan"]
         context = self.studies.prepare_context(business, body, plan)

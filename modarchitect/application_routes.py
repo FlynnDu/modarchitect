@@ -5,6 +5,9 @@
 """方案列表、受信实施会话及正式实施协议，浏览器不接触服务Key。"""
 
 from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
 import time
 from typing import Annotated, Literal
 from uuid import UUID
@@ -72,7 +75,12 @@ def application_access(request: Request, owner: Owner) -> tuple:
     """恢复短期受信企业主体，后续对象仍逐次在线核验。"""
     if local_simulation(request):
         return owner, {"mode": "local_simulation", "evidence_kind": "engineering_simulation"}
-    value = access_claims(request, owner)
+    try:
+        value = access_claims(request, owner)
+    except HTTPException as exc:
+        if exc.status_code == 401 and os.getenv("MODARCHITECT_WORKSPACE_DIRECT_IMPLEMENTATION") == "1":
+            return owner, {"mode": "workspace_direct", "evidence_kind": "user_supplied"}
+        raise
     instant = datetime.now(timezone.utc)
     business_owner = VerifiedPrincipal(CompanyIdentity(value["source"], value["company_id"]), value["subject"],
                                        "modarchitect_application_ui", "business_application_session_v1", instant,
@@ -128,16 +136,16 @@ def exchange_access(body: ExchangeTicket, request: Request, response: Response, 
 
 @workspace.get("/access")
 def current_access(request: Request, response: Response, owner: Owner) -> dict:
-    """缺接入时返回真实未授权状态，不给匿名工作区默认企业权限。"""
+    """工作区直接实施与企业授权分开，填写企业资料不产生企业访问权。"""
     response.headers["Cache-Control"] = "no-store"
-    if local_simulation(request):
-        return {"authorized": True, "mode": "local_simulation", "evidence_kind": "engineering_simulation"}
     try:
-        value = access_claims(request, owner)
+        _, value = application_access(request, owner)
     except HTTPException as exc:
         if exc.status_code != 401:
             raise
         return {"authorized": False, "business_configured": bool(request.app.state.api_key and request.app.state.gateway.settings.selection_url)}
+    if value.get("mode"):
+        return {"authorized": True, **value}
     return {"authorized": True, **{key: value[key] for key in ("source", "company_id", "expires_at", "selection", "field_assignments", "evidence_kind")}}
 
 
@@ -171,6 +179,14 @@ def source(design_id: UUID, request: Request, response: Response, owner: Owner, 
         initial = getattr(request.app.state, "implementation_defaults", None)
         if initial is not None:
             result["implementation_defaults"] = initial.model_dump(mode="json", exclude={"design_id", "design_version_id", "collection_locations"})
+    elif os.getenv("MODARCHITECT_WORKSPACE_DIRECT_IMPLEMENTATION") == "1" and os.getenv("MODARCHITECT_IMPLEMENTATION_DEFAULTS_FILE"):
+        try:
+            defaults = json.loads(Path(os.environ["MODARCHITECT_IMPLEMENTATION_DEFAULTS_FILE"]).read_text(encoding="utf-8"))
+            if defaults["workspace"] == owner.subject:
+                initial = DirectStudyStart.model_validate(defaults["study"])
+                result["implementation_defaults"] = initial.model_dump(mode="json", exclude={"design_id", "design_version_id", "collection_locations"})
+        except (OSError, ValueError, KeyError):
+            raise HTTPException(503, "Implementation defaults are not configured correctly") from None
     return result
 
 

@@ -5,6 +5,7 @@
 """直接基础信息与GeoJSON从方案、实施到任务的正反例及生产隔离。"""
 
 from copy import deepcopy
+import json
 from uuid import uuid4
 
 import httpx
@@ -67,6 +68,79 @@ def preview_and_bind(client, saved, body):
                                  "variety_no": required["business_binding"]["crop_variety_no"], "collector_ref": collector,
                                  **({"sample_refs": ["Q1"]} if rule["unit_kind"] in {"plant", "quadrat"} else {})})
     return required, {"study": body, "collection": {"bindings": bindings, "auto_train": False}}
+
+
+def public_direct(client, monkeypatch):
+    """公开域名只开启工作区实施，不开启本地工程映射许可。"""
+    monkeypatch.delenv("MODARCHITECT_LOCAL_BUSINESS_SIMULATION", raising=False)
+    monkeypatch.setenv("MODARCHITECT_WORKSPACE_DIRECT_IMPLEMENTATION", "1")
+    token = client.cookies.get("modarchitect_workspace")
+    client.cookies.clear()
+    client.base_url = httpx.URL("https://example.com")
+    client._transport.client = ("8.8.8.8", 50000)
+    client.cookies.set("modarchitect_workspace", token, domain="example.com", path="/")
+
+
+def test_public_workspace_direct_implements_without_business_grant(direct, monkeypatch):
+    """正式工作区直接实施可预览、下达及回读，伪造企业编号不改变所有权。"""
+    client, saved, _, body = direct
+    public_direct(client, monkeypatch)
+    assert client.get(BASE + "/access").json() == {"authorized": True, "mode": "workspace_direct", "evidence_kind": "user_supplied"}
+    assert client.post(BASE + "/plans/" + saved["design_id"] + "/preview", json=body).status_code == 403
+    assert client.post(BASE + "/plans/" + str(uuid4()) + "/preview", headers=WRITE, json=body).status_code == 422
+    required, payload = preview_and_bind(client, saved, body)
+    assert required["evidence_kind"] == "user_supplied"
+    assert client.get(BASE).json()["items"] == []
+    result, prefix, rows = open_calendar(client, saved, payload)
+    assert rows and result["study"]["evidence_kind"] == "user_supplied"
+    assert client.get(prefix + "/collection-calendar?start_date=2025-04-01&end_date=2025-04-20").status_code == 200
+    client.cookies.clear()
+    assert client.get(BASE + "/access").status_code == 401
+    client.get("/api/v1/workspace/session").raise_for_status()
+    assert client.get(BASE).json()["items"] == []
+    assert client.get(BASE + "/plans/" + saved["design_id"]).status_code == 404
+    assert client.post(BASE + "/studies/" + result["study"]["study_id"] + "/open", headers=WRITE).status_code == 404
+
+
+def test_public_defaults_are_workspace_scoped_and_independent_of_plan_version(direct, monkeypatch, tmp_path):
+    """统一默认资料适用于同工作区的不同方案，私有内容不跨工作区传播。"""
+    client, saved, _, body = direct
+    public_direct(client, monkeypatch)
+    workspace = client.get("/api/v1/workspace/session").json()["workspace"]
+    path = tmp_path / "defaults.json"
+    path.write_text(json.dumps({"workspace": workspace, "study": {**body, "design_id": str(uuid4()), "design_version_id": str(uuid4())}}), encoding="utf-8")
+    monkeypatch.setenv("MODARCHITECT_IMPLEMENTATION_DEFAULTS_FILE", str(path))
+    response = client.get(BASE + "/plans/" + saved["design_id"]).raise_for_status()
+    initial = response.json()["implementation_defaults"]
+    assert response.headers["cache-control"] == "no-store"
+    assert initial["geometry"] == body["geometry"] and initial["sampling_points"] == body["sampling_points"]
+    assert not {"design_id", "design_version_id", "collection_locations"} & initial.keys()
+    for same_workspace in (True, False):
+        if not same_workspace:
+            client.cookies.clear()
+            client.get("/api/v1/workspace/session").raise_for_status()
+        other = client.post("/api/v1/workspace/plans", headers={**WRITE, "Idempotency-Key": str(uuid4())}, json={"definition": saved["configuration"]["definition"]}).raise_for_status().json()
+        client.post("/api/v1/workspace/plans/" + other["design_id"] + "/publish", headers=WRITE, json={"expected_revision": other["revision"]}).raise_for_status()
+        details = client.get(BASE + "/plans/" + other["design_id"]).raise_for_status().json()
+        assert (details.get("implementation_defaults") == initial) is same_workspace
+
+
+def test_public_direct_does_not_promote_unapproved_mapping(direct, monkeypatch):
+    """正式直接实施不能沿本地映射捷径执行未审核采集关系。"""
+    from modarchitect.persistence.collection_catalog_store import CollectionCatalogStore
+
+    client, saved, _, body = direct
+    public_direct(client, monkeypatch)
+    original = CollectionCatalogStore.read
+
+    def unapproved(self, *args, **kwargs):
+        """仅撤去正式资格，保持已通过的准确字段关系。"""
+        return [{**row, "eligible_for_new_plan": False, "binding_state": "source_matched"} for row in original(self, *args, **kwargs)]
+
+    monkeypatch.setattr(CollectionCatalogStore, "read", unapproved)
+    response = client.post(BASE + "/plans/" + saved["design_id"] + "/preview", headers=WRITE, json=body)
+    assert response.status_code == 422
+    assert client.get(BASE).json()["items"] == []
 
 
 def open_calendar(client, saved, payload):

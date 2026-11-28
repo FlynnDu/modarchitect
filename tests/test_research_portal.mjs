@@ -128,7 +128,7 @@ test("破坏性取样日期格式错误时留在表单显示错误，不发起�
   } finally { env.close(); }
 });
 
-test("实施逐点人员与任务预览确认后才下达，研究保持作物范围", async () => {
+for (const mode of ["local_simulation", "workspace_direct"]) test(mode + " 实施逐点人员与任务预览确认后才下达，研究保持作物范围", async () => {
   const env = environment(), calls = [];
   try {
     const source = { design_version_id: "v", version_name: "1.0", collection: { categories: [{ items: [{ item_code: "manual", item_version: "1", display_name: "人工", indicators: [], requires_sampling_points: true, is_automatic: false }] }], unresolved: [] }, definition: { name: "玉米研究", crop_code: "maize", purpose: "train", variables: [], collection_requirements: [], collection_plan: [{ item_code: "manual", item_version: "1", collector_ref: "plan-owner", interval_days: 3, local_time: "09:00", execution_window: { start_date: "2026-11-01", end_date: "2026-11-20" } }] } };
@@ -140,7 +140,7 @@ test("实施逐点人员与任务预览确认后才下达，研究保持作物�
       throw Error(path);
     };
     source.implementation_defaults = { name: "此前提交的地块", provider_name: "provided-company", company_id: 2003, site_id: 19618, entity_id: 1, entity_info_id: 0, crop_variety_no: "provided-variety", sowing_date: "2026-11-01", harvest_date: "2027-05-27", geometry: { type: "Polygon", coordinates: [[[116,39],[116.01,39],[116.01,39.01],[116,39.01],[116,39]]] }, sampling_points: [{ point_ref: "P01", name: "此前提交的采集点", geometry: { type: "Polygon", coordinates: [[[116.001,39.001],[116.002,39.001],[116.002,39.002],[116.001,39.001]]] } }], collection_locations: [{ item_code: "manual", item_version: "1", point_refs: ["P01"] }] };
-    const mounted = await mountApplication(env.host, { designId: "design", access: { authorized: true, mode: "local_simulation" }, source, workspace: "own", request });
+    const mounted = await mountApplication(env.host, { designId: "design", access: { authorized: true, mode }, source, workspace: "own", request });
     assert.equal(env.host.querySelector('[name=name]').value, "此前提交的地块");
     assert.equal(env.host.querySelector('[name=entity_info_id]').value, "0");
     assert.equal(env.host.querySelector('[name=crop_variety_no]').value, "provided-variety");
@@ -151,7 +151,8 @@ test("实施逐点人员与任务预览确认后才下达，研究保持作物�
     const season = env.host.querySelector("[data-field-season]");
     for (const name of ["site_id", "crop_variety_no", "sowing_date", "harvest_date"]) assert.ok(season.querySelector('[name="' + name + '"]'));
     assert.doesNotMatch(env.host.textContent, /采样位置库|GeoJSON 数组/);
-    click(env.host, "填入模拟业务请求"); await tick();
+    if (mode === "local_simulation") { click(env.host, "填入模拟业务请求"); await tick(); }
+    else { assert.doesNotMatch(env.host.textContent, /本地模拟|模拟预览|填入模拟业务请求|尚未获得业务端/); }
     const row = env.host.querySelector(".sampling-location-row");
     assert.equal(row.querySelector('[name=collector_ref]').value, "plan-owner");
     row.querySelector('[name=collector_ref]').value = "chosen-person";
