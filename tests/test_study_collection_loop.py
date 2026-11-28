@@ -349,6 +349,12 @@ def test_observed_stage_applies_atomically_to_field_day_and_rejects_future(maize
     assert maize.post(path, headers=AUTH, json={**observed, "code": "sowing"}).status_code == 409
     related = [row for row in _calendar(maize, study) if row["business_date"] == event["business_date"] and row["field_ref"] == event["field_ref"]]
     assert all(row["stage_json"] == observed and row["task_id"] for row in related)
+    other = next(row for row in _calendar(maize, study) if row["business_date"] != event["business_date"])
+    other_path = study + "/collection-calendar/" + other["event_id"]
+    maize.post(other_path + "/observed-stage", headers=AUTH, json={"code": "sowing", "evidence_ref": "actual-sowing"}).raise_for_status()
+    form = maize.get(other_path + "/form", headers=AUTH).raise_for_status().json()
+    assert form["event_ids"] == [] and not form["can_submit"]
+    assert all(row["status"] == "not_applicable" for row in form["members"])
 
 
 def test_existing_task_study_is_not_silently_adopted_into_calendar(maize, monkeypatch):

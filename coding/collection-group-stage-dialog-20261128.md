@@ -31,7 +31,7 @@
 3. 组表单由准确成员冻结字段取并集，任何同名字段合同冲突拒绝；服务端按成员拆分并调用既有校验，再交既有 submit_many。提交明确成员集合，不能漏掉待填写成员，重试不增加记录。旧部分完成组允许只补剩余成员，已验收内容不可覆盖。
 4. 原生日历弹框显示日期、位置、人员、预计阶段、依据、目标指标、原始依赖和字段/跨字段限制；输入保留，失败在框内显示，键盘可关闭并回到触发卡片。
 
-## 验收清单（结果随后补记）
+## 验收清单
 
 用户补充：历史Excel不再选采集项或日期；自动导出截至今天的未完成人工业务采集组，一行对应日期和位置，指标按列展开。同样沿实际计划首日（本例10-11）而不是播种日起补造任务。复用安全Excel解析器和联合表单校验，整份工作簿经一次事务验收；原单规则Excel API继续兼容。导出固定身份、预计阶段、只读派生列，黄色原始字段及范围提示；无对应任务的日期、未来日期、篡改成员、缺字段及跨组部分失败均拒绝。
 
@@ -46,5 +46,7 @@
 
 - WSL Ubuntu独立Docker Engine、一次性PostgreSQL 18.4、低权限应用身份，运行 `python .ops/collection-form-20261128/run_tests.py -q tests/test_collection_groups.py tests/test_annual_collection_schedule.py tests/test_annual_collection_application.py tests/test_collection_tasks_api.py tests/test_collection_sample_contracts.py tests/test_collection_spreadsheets.py tests/test_study_collection_loop.py tests/test_collection_implementation_preview.py tests/test_collection_frequency_alignment.py tests/test_collection_loop_documentation.py`：168 passed，无跳过，一条已有Starlette弃用警告；专用容器已清理。
 - `npm test`：208 passed；真实Chrome 1440/390宽度验证弹框、无横向溢出、阶段与字段显示、Escape及焦点返回。UI资料明确为隔离模拟。
-- Ruff通过；本次11个产品/测试Python与验收执行器共12个文件头检查通过；`git diff --check`通过。
-- 业务文档新增联合表单与自动Excel接口，更新规范、清单摘要和交付ZIP。0.5.6制品准备完成；生产回读记录另存本地运维验收，不能以隔离测试代替田间观测。
+- Ruff通过；最终12个产品/测试Python与5个验收发布执行器共17个文件头检查通过；`git diff --check`通过。
+- 业务文档新增联合表单与自动Excel接口，更新规范、清单摘要和交付ZIP。最终发布候选版本0.5.7；生产回读记录另存本地运维验收，不能以隔离测试代替田间观测。
+
+- 上线前补充旧实际阶段已标记“不适用”的兼容：不进入待补Excel、不阻塞适用成员、不显示为已采集。针对联合表单及旧阶段行为补测23 passed；前端日历与实施入口补测35 passed。此前完整回归结果仍为168/208，补测不累加成独立用例总数。

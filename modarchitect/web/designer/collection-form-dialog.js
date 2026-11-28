@@ -20,11 +20,12 @@ export function groupedCalendarEvents(events) {
     const key = row.collection_group_id || row.event_id || row.spec_sha256 || "ungrouped-" + index, existing = result.get(key);
     if (!existing) result.set(key, { ...row, members: [row] });
     else {
-      existing.members.push(row); if (row.status !== "completed") existing.status = row.status;
+      existing.members.push(row);
       if (row.indicators) existing.indicators = [...new Map([...existing.indicators, ...row.indicators].map((item) => [item.code, item])).values()];
     }
   }
-  return [...result.values()];
+  return [...result.values()].map((row) => ({ ...row, status: row.members.find((member) => !["completed", "not_applicable"].includes(member.status))?.status
+    || (row.members.some((member) => member.status === "completed") ? "completed" : row.status) }));
 }
 
 export async function openCollectionForm({ host, row, api, access, onAccepted }) {
@@ -50,7 +51,7 @@ export async function openCollectionForm({ host, row, api, access, onAccepted })
     const completed = detail.members.filter((member) => member.status === "completed");
     if (completed.length) body.append(node("p", "已验收：" + completed.flatMap((member) => member.rule.indicators.map((i) => i.name)).join("、"), "notice"));
     if (!detail.can_submit || access !== "manage") {
-      body.append(node("p", !detail.event_ids.length ? "本次采集已完整验收。" : access !== "manage" ? "当前为只读访问。" : "本次采集尚未下达，请刷新任务状态；缺少品种时长依据的旧任务须先补齐计划依据。", "status")); return;
+      body.append(node("p", !detail.event_ids.length ? completed.length ? "本次适用指标已验收。" : "该日期已有实际阶段记录，采集不适用，无需补录。" : access !== "manage" ? "当前为只读访问。" : "本次采集尚未下达，请刷新任务状态；缺少品种时长依据的旧任务须先补齐计划依据。", "status")); return;
     }
     const contract = detail.form, form = node("form"), targets = node("div", "", "collection-targets"), values = new Map(), derived = new Map();
     const selected = new Set(contract.indicators.map((item) => item.field_code));

@@ -85,7 +85,7 @@ class CollectionGroups:
         """只读联合表单，已验收成员保留回执，仅待填成员提供编辑字段。"""
         study, members = self.members(owner, study_id, event_id)
         views = [self.loop.event_view(owner, row) for row in members]
-        pending = [row for row, view in zip(members, views, strict=True) if view["status"] != "completed"]
+        pending = [row for row, view in zip(members, views, strict=True) if view["status"] not in {"completed", "not_applicable"}]
         first = members[0]
         return {"collection_group_id": collection_group_id(first), "members": views,
                 "event_ids": [row["event_id"] for row in pending], "form": combined_form(pending),
@@ -103,13 +103,14 @@ class CollectionGroups:
         """页面与Excel共用无写入验证，调用方可把多组放入同一原子事务。"""
         self.loop.studies.applied(owner, study_id, for_execution=True)
         _, members = self.members(owner, study_id, event_id)
+        applicable = [row for row in members if row["status"] != "not_applicable"]
         chosen = set(body.event_ids)
-        if len(chosen) != len(body.event_ids) or not chosen <= {row["event_id"] for row in members}:
+        if len(chosen) != len(body.event_ids) or not chosen <= {row["event_id"] for row in applicable}:
             raise ValueError("Collection submission contains repeated or foreign group members")
-        if any(not row["task_id"] or row["status"] == "not_applicable" for row in members):
+        if any(not row["task_id"] for row in applicable):
             raise ValueError("Collection group has members that are not issued for execution")
         if any(row["event_id"] not in chosen and self.loop.manual.detail(owner, study_id, row["task_id"])["status"] != "completed"
-               for row in members):
+               for row in applicable):
             raise ValueError("Collection submission must include every pending group member")
         selected = [row for row in members if row["event_id"] in chosen]
         form = combined_form(selected)
