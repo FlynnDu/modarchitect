@@ -1,8 +1,8 @@
-import { bindingForm } from "./collection-bindings.js?v=annual1";
+import { bindingForm } from "./collection-bindings.js?v=binding-review1";
 import { collectionImport } from "./collection-import.js?v=collection-backfill1";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";
-export { datedSamples } from "./collection-bindings.js?v=annual1";
+export { datedSamples } from "./collection-bindings.js?v=binding-review1";
 const node = (tag, text = "", cls = "") => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; return el; };
 const unit = (value) => ({ kg_ha: "kg/ha", m2_m2: "m²/m²", g: "g", cm: "cm" })[value] || value || "";
 export const statusLabels = { planned: "待下达", awaiting_stage: "待确认阶段", not_applicable: "阶段不适用", pending: "待采集", completed: "已完成", queued: "等待海豚执行", dispatching: "正在投递", submitted: "已调度", running: "正在执行", succeeded: "已完成", failed: "执行失败", uncertain: "回执待对账", cancelled: "已取消", collecting_data: "正在积累数据", waiting_collection: "采集尚未完成", waiting_data: "数据尚未齐备", insufficient_data: "数据不足，尚未开始训练", waiting_execution: "运行环境待就绪", ready: "已达到训练门槛", preparing: "正在封存训练资料", no_new_data: "资料未更新，本日不重复训练", not_applied: "尚未实施采集计划" };

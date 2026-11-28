@@ -7,11 +7,15 @@ import { renderPlanList } from "../modarchitect/web/designer/portal-page.js";
 import { mountApplication } from "../modarchitect/web/designer/application-page.js";
 import { mountCollectionWorkspace } from "../modarchitect/web/designer/collection-calendar.js";
 import { shell } from "../modarchitect/web/designer/portal.js";
-import { bindingForm } from "../modarchitect/web/designer/collection-bindings.js";
+import { bindingEditor, bindingForm } from "../modarchitect/web/designer/collection-bindings.js";
+import { createErrorDialog } from "../modarchitect/web/designer/feedback-dialog.js";
 import { mountTaskPreview } from "../modarchitect/web/designer/collection-task-preview.js";
 
 function environment() {
   const dom = new JSDOM('<h1 id="study-name"></h1><p id="study-period"></p><main></main>', { url: "http://localhost/designer/" });
+  // JSDOM lacks the native dialog API; real focus trapping and Escape are browser-verified.
+  dom.window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  dom.window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new dom.window.Event("close")); };
   const previous = Object.fromEntries(["document", "location", "history", "sessionStorage"].map((key) => [key, globalThis[key]]));
   for (const key of Object.keys(previous)) globalThis[key] = dom.window[key];
   return { host: document.querySelector("main"), dom, close() { for (const [key, value] of Object.entries(previous)) globalThis[key] = value; dom.window.close(); } };
@@ -19,6 +23,152 @@ function environment() {
 const tick = async () => { await new Promise(setImmediate); await new Promise(setImmediate); };
 const click = (host, text) => [...host.querySelectorAll("button")].find((button) => button.textContent === text).click();
 const submit = (dom, form) => form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+
+function bindingRequirements() {
+  const object = { field_ref: "field", crop_code: "potato", season_ref: "season" };
+  const base = { item_code: "manual", item_version: "1", display_name: "马铃薯植株与块茎干物质", window_start: "2026-11-01", window_end: "2026-11-20", interval_days: 3, local_time: "09:00" };
+  return { objects: [{ object }], business_binding: { crop_variety_no: "TW001" }, automatic_rules: [],
+    sampling_points: [{ object, point_ref: "P01", name: "样方一", geometry: { type: "Polygon", coordinates: [[[1,1],[2,1],[2,2],[1,1]]] } }],
+    collection_locations: [{ item_code: "manual", item_version: "1", point_refs: ["P01"], collectors: [{ point_ref: "P01", collector_ref: "448" }] }],
+    manual_rules: [{ ...base, rule_code: "cover", unit_kind: "point", indicators: [{ name: "冠层覆盖度" }] }, { ...base, rule_code: "biomass", unit_kind: "quadrat", indicators: [{ name: "块茎干物质" }] }] };
+}
+
+test("同一采集项的多测量规则复用位置、品种与人员，样方沿用区域身份", () => {
+  const env = environment();
+  try {
+    const editor = bindingEditor(bindingRequirements(), "train", () => {}); env.host.append(editor.form);
+    assert.equal(editor.form.querySelectorAll('.collection-binding-card').length, 1);
+    assert.equal(editor.form.querySelectorAll('.binding-identity').length, 1);
+    assert.equal(editor.form.querySelectorAll('input[readonly]').length, 0);
+    assert.equal(editor.needsInput, false);
+    assert.equal(editor.form.querySelector('details').open, false);
+    assert.match(editor.form.textContent, /样方编号沿用 P01/);
+    assert.deepEqual(editor.value(), { auto_train: true, bindings: [
+      { rule_code: "cover", field_ref: "field", point_ref: "P01", variety_no: "TW001", collector_ref: "448" },
+      { rule_code: "biomass", field_ref: "field", point_ref: "P01", variety_no: "TW001", collector_ref: "448", sample_refs: ["P01"] }
+    ] });
+  } finally { env.close(); }
+});
+
+test("多位置、多采集项、跨地块同名位置不串绑；整地块不附带点或子样", () => {
+  const env = environment();
+  try {
+    const required = bindingRequirements(), second = { ...required.objects[0].object, field_ref: "other-field" };
+    required.objects.push({ object: second });
+    required.sampling_points.push({ ...required.sampling_points[0], object: second });
+    required.sampling_points.push({ ...required.sampling_points[0], point_ref: "P02" });
+    required.collection_locations[0].point_refs.push("P02"); required.collection_locations[0].collectors.push({ point_ref: "P02", collector_ref: "449" });
+    required.manual_rules.push({ ...required.manual_rules[0], rule_code: "soil", item_code: "soil", unit_kind: "field_season" });
+    required.collection_locations.push({ item_code: "soil", item_version: "1", point_refs: [], collectors: [{ point_ref: null, collector_ref: "450" }] });
+    const editor = bindingEditor(required, "predict", () => {}); env.host.append(editor.form);
+    const payload = editor.value(); assert.equal(payload.auto_train, false); assert.equal(payload.bindings.length, 8);
+    for (const row of payload.bindings) {
+      assert.equal(row.collector_ref, row.rule_code === "soil" ? "450" : row.point_ref === "P01" ? "448" : "449");
+      if (row.rule_code === "soil") { assert.equal(row.point_ref, null); assert.equal(row.sample_refs, undefined); }
+    }
+    assert.equal(editor.form.querySelectorAll('.collection-binding-card').length, 5);
+  } finally { env.close(); }
+});
+
+test("独立与逐日样本只提交所选模式，切换不混用旧编号，空样本阻止继续", () => {
+  const env = environment();
+  try {
+    const editor = bindingEditor(bindingRequirements(), "train", () => {}); env.host.append(editor.form);
+    const mode = editor.form.querySelector('[name=sample_mode]'), samples = editor.form.querySelector('[name=sample_refs]'), dates = editor.form.querySelector('[name=samples_by_date]');
+    const change = value => { mode.value = value; mode.dispatchEvent(new env.dom.window.Event('change')); };
+    change('samples'); assert.equal(editor.needsInput, true); assert.equal(editor.form.querySelector('details').open, true);
+    samples.value = 'Q01, Q02'; assert.equal(editor.needsInput, false); assert.deepEqual(editor.value().bindings[1].sample_refs, ['Q01','Q02']);
+    change('dated'); assert.equal(editor.needsInput, true); dates.value = '2026-11-01=Q03\n2026-11-04=Q04';
+    assert.deepEqual(editor.value().bindings[1].samples_by_date, { '2026-11-01': ['Q03'], '2026-11-04': ['Q04'] });
+    assert.equal(editor.value().bindings[1].sample_refs, undefined);
+    change('location'); assert.deepEqual(editor.value().bindings[1].sample_refs, ['P01']); assert.equal(editor.value().bindings[1].samples_by_date, undefined);
+  } finally { env.close(); }
+});
+
+test("旧授权方案按规则分派的不同人员保持原绑定，不因界面归组改变", () => {
+  const env = environment();
+  try {
+    const required = bindingRequirements(); delete required.business_binding; delete required.collection_locations;
+    required.manual_rules[0].collector_ref = 'alice'; required.manual_rules[1].collector_ref = 'bob';
+    required.field_assignments = [{ field_ref: 'field', variety_no: 'TW001', collectors: [{ref:'alice',name:'甲'},{ref:'bob',name:'乙'}] }];
+    const editor = bindingEditor(required, 'train', () => {}); env.host.append(editor.form);
+    assert.equal(editor.needsInput, false); assert.deepEqual(editor.value().bindings.map(row=>row.collector_ref), ['alice','bob']);
+  } finally { env.close(); }
+});
+
+for (const kind of ['plant', 'point-quadrat']) test(kind + " 不将位置编号冒充未确定的真实样本", () => {
+  const env = environment();
+  try {
+    const required = bindingRequirements(); required.manual_rules = [required.manual_rules[1]];
+    if (kind === 'plant') required.manual_rules[0].unit_kind = 'plant';
+    else required.sampling_points[0].geometry = { type: 'Point', coordinates: [1,1] };
+    const editor = bindingEditor(required, 'train', () => {}); env.host.append(editor.form);
+    assert.equal(editor.needsInput, true); assert.equal(editor.form.querySelector('[value=location]'), null);
+    editor.form.querySelector('[name=sample_refs]').value = 'actual-sample'; assert.equal(editor.needsInput, false);
+    assert.deepEqual(editor.value().bindings[0].sample_refs, ['actual-sample']);
+  } finally { env.close(); }
+});
+
+test("事件规则必须补充日期，固定频率规则不传入事件日期", async () => {
+  const env = environment(); let submitted;
+  try {
+    const required = bindingRequirements(); required.manual_rules[0].interval_days = null;
+    const editor = bindingEditor(required, 'train', value => { submitted = value; }); env.host.append(editor.form);
+    assert.equal(editor.needsInput, true); submit(env.dom, editor.form); await tick(); assert.equal(submitted, undefined);
+    editor.form.querySelector('[name=event_dates]').value = '2026-11-02,2026-11-08'; submit(env.dom, editor.form); await tick();
+    assert.deepEqual(submitted.bindings[0].event_dates, ['2026-11-02','2026-11-08']); assert.equal(submitted.bindings[1].event_dates, undefined);
+  } finally { env.close(); }
+});
+
+test("错误弹框保留原因与逐项错误，安全展示文本，关闭后恢复焦点", () => {
+  const env = environment();
+  try {
+    const input = document.createElement('input'); input.value = '保留品种'; env.host.append(input); input.focus();
+    const show = createErrorDialog(env.host), error = Error('<img src=x onerror=alert(1)>'); error.issues = [{message: '品种不属于研究作物'}]; show(error);
+    const dialog = env.host.querySelector('dialog'); assert.equal(dialog.open, true); assert.equal(dialog.querySelector('img'), null);
+    assert.match(dialog.textContent, /品种不属于研究作物/); assert.equal(document.activeElement, dialog.querySelector('button'));
+    show(Error('MLGrowth 中不存在该作物品种')); assert.equal(env.host.querySelectorAll('dialog[open]').length, 1); assert.equal(dialog.querySelector('ul').hidden, true);
+    click(dialog, '返回修改'); assert.equal(dialog.open, false); assert.equal(document.activeElement, input); assert.equal(input.value, '保留品种');
+  } finally { env.close(); }
+});
+
+for (const failedStep of ['preview', 'collection-preview', 'activate']) test(failedStep + " 失败弹框保留实施输入，关闭可重试且不会提前下达", async () => {
+  const env = environment(), calls = []; let fail = true;
+  try {
+    const required = bindingRequirements(), location = required.sampling_points[0];
+    const source = { design_version_id: 'version', version_name: '1.0', definition: { name: '马铃薯研究', crop_code: 'potato', purpose: 'train', variables: [], collection_plan: [{ item_code: 'manual', item_version: '1', collector_ref: '448' }] },
+      collection: { categories: [{ items: [{ item_code: 'manual', item_version: '1', display_name: '人工采集', requires_sampling_points: true, is_automatic: false, indicators: [] }] }] },
+      implementation_defaults: { name: '保留地块', provider_name: '测试业务', company_id: 1, site_id: 1, entity_id: 1, entity_info_id: 0, crop_variety_no: 'TW001', sowing_date: '2026-11-01', harvest_date: '2026-11-20', geometry: location.geometry, sampling_points: [location], collection_locations: required.collection_locations } };
+    const request = async (path, options) => {
+      const step = path.split('/').at(-1); calls.push({ step, ...options });
+      if (step === failedStep && fail) { const error = Error('MLGrowth 中不存在该作物品种，请选择研究作物的真实品种。'); error.status = 422; throw error; }
+      if (step === 'preview') return { ...required, business_binding: options.body, observation_start: '2026-11-01', observation_end: '2026-11-20' };
+      if (step === 'collection-preview') return { preview_sha256: 'approved', total: 1, manual_count: 1, automatic_count: 0, offset: 0, has_more: false, items: [{ kind: 'manual', business_date: '2026-11-01', scheduled_at: '2026-11-01T09:00:00+08:00', point_ref: 'P01', collector_ref: '448', sample_ref: 'P01' }] };
+      return { study: { study_id: 'new' }, application: { settings_json: { occurrence_count: 1 } } };
+    };
+    const mounted = await mountApplication(env.host, { designId: 'design', access: {mode: 'workspace_direct'}, source, workspace: 'test', request });
+    submit(env.dom, mounted.form); await tick();
+    if (failedStep === 'activate') { click(env.host.querySelector('.task-preview'), '确认下达采集任务'); await tick(); }
+    const dialog = env.host.querySelector('dialog[open]'); assert.ok(dialog); assert.match(dialog.textContent, /MLGrowth/);
+    assert.equal(env.host.querySelector('.notice.danger'), null);
+    assert.equal(mounted.form.querySelector('[name=crop_variety_no]').value, 'TW001');
+    assert.equal(mounted.form.querySelector('[name=collector_ref]').value, '448');
+    assert.equal(calls.filter(row => row.step === 'activate').length, failedStep === 'activate' ? 1 : 0);
+    click(dialog, '返回修改'); fail = false;
+    if (failedStep === 'preview') { submit(env.dom, mounted.form); await tick(); }
+    else if (failedStep === 'collection-preview') { submit(env.dom, env.host.querySelector('.collection-binding-form')); await tick(); }
+    else { click(env.host.querySelector('.task-preview'), '确认下达采集任务'); await tick(); assert.match(env.host.textContent, /研究已实施/); return; }
+    assert.ok(env.host.querySelector('.task-preview'));
+    click(env.host.querySelector('.task-preview'), '调整采样与训练设置');
+    const form = env.host.querySelector('.collection-binding-form'); assert.equal(form.hidden, false);
+    const mode = form.querySelector('[name=sample_mode]'); mode.value = 'samples'; mode.dispatchEvent(new env.dom.window.Event('change'));
+    form.querySelector('[name=sample_refs]').value = 'independent-Q'; form.querySelector('[name=auto_train]').checked = false;
+    submit(env.dom, form); await tick();
+    assert.deepEqual(calls.at(-1).body.collection.bindings[1].sample_refs, ['independent-Q']);
+    assert.equal(calls.at(-1).body.collection.auto_train, false); assert.match(env.host.querySelector('.task-preview').textContent, /本次不自动启动/);
+    assert.equal(calls.some(row => row.step === 'activate'), false);
+  } finally { env.close(); }
+});
 
 test("我的研究名称在标题与导航保持一致", () => {
   const env = environment();
@@ -87,14 +237,16 @@ test("实施逐地必选采样区域，品种人员来自业务授权，超时�
     click(env.host, "读取授权地块"); await tick();
     const [field, point] = env.host.querySelectorAll('.selection-card input[type="checkbox"]'); field.checked = true; field.dispatchEvent(new env.dom.window.Event("change"));
     submit(env.dom, mounted.form); await tick();
-    assert.match(mounted.error.textContent, /至少一个具体采样区域/);
+    assert.match(env.host.querySelector('dialog[open]').textContent, /至少一个具体采样区域/);
+    click(env.host.querySelector('dialog[open]'), "返回修改");
     assert.equal(calls.filter((row) => row.path.endsWith("preview")).length, 0);
     point.checked = true; point.dispatchEvent(new env.dom.window.Event("change")); submit(env.dom, mounted.form); await tick();
     assert.equal(mounted.panel.hidden, true);
     const confirm = env.host.querySelector(".binding-section form");
-    assert.equal(confirm.querySelector('input[readonly]').value, "TW001");
+    assert.match(confirm.querySelector('.binding-identity').textContent, /TW001/);
     assert.deepEqual([...confirm.querySelectorAll("select option")].map((row) => row.value), ["", "alice"]);
-    submit(env.dom, confirm); await tick(); assert.match(mounted.error.textContent, /尚未确认/);
+    submit(env.dom, confirm); await tick(); assert.match(env.host.querySelector('dialog[open]').textContent, /尚未确认/);
+    click(env.host.querySelector('dialog[open]'), "返回修改");
     assert.equal(sessionStorage.length, 1);
     submit(env.dom, confirm); await tick();
     const activations = calls.filter((row) => row.path.endsWith("activate"));
@@ -121,7 +273,7 @@ test("破坏性取样日期格式错误时留在表单显示错误，不发起�
   try {
     const object = { field_ref: "a", crop_code: "potato", season_ref: "s" }; let submissions = 0;
     const form = bindingForm({ objects: [{ object }], sampling_points: [{ object, point_ref: "p" }], manual_rules: [{ rule_code: "r", display_name: "样方", unit_kind: "quadrat", window_start: "2026-11-01", window_end: "2026-11-20", interval_days: 1, local_time: "09:00" }], automatic_rules: [], field_assignments: [{ field_ref: "a", variety_no: "v", collectors: [{ ref: "user", name: "人员" }] }] }, "train", () => { submissions++; }); env.host.append(form);
-    const byDate = form.querySelector('input[type="checkbox"]'); byDate.checked = true; byDate.dispatchEvent(new env.dom.window.Event("change")); form.querySelector("textarea").value = "错误日期=样方1";
+    const mode = form.querySelector('[name=sample_mode]'); mode.value = "dated"; mode.dispatchEvent(new env.dom.window.Event("change")); form.querySelector("textarea").value = "错误日期=样方1";
     submit(env.dom, form); await tick();
     assert.equal(submissions, 0); assert.match(form.querySelector('[role="alert"]').textContent, /YYYY-MM-DD/);
     assert.equal(document.activeElement, form.querySelector('[role="alert"]'));
@@ -163,8 +315,10 @@ for (const mode of ["local_simulation", "workspace_direct"]) test(mode + " 实�
     assert.equal(preview.sampling_points[0].point_ref, "P01");
     assert.deepEqual(preview.collection_locations[0].collectors, [{ point_ref: "P01", collector_ref: "chosen-person" }]);
     const form = env.host.querySelector(".binding-section form");
-    assert.equal([...form.querySelectorAll("input[readonly]")].at(-1).value, "chosen-person");
-    submit(env.dom, form); await tick();
+    assert.match(form.querySelector('.binding-identity').textContent, /chosen-person/);
+    assert.equal(form.hidden, true);
+    assert.equal(calls[1].body.collection.bindings[0].collector_ref, "chosen-person");
+    assert.equal(calls[1].body.collection.bindings[0].variety_no, "BUSINESS-TW001");
     assert.equal(calls.length, 2); assert.match(env.host.textContent, /采集任务预览/);
     assert.match(env.host.querySelector(".task-preview .calendar-grid").textContent, /chosen-person/);
     assert.equal(env.host.querySelector(".task-preview table"), null);

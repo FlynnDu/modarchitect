@@ -1,5 +1,5 @@
 import { applicationPath } from "./http-path.js?v=proxy1";
-import { mountCollectionWorkspace } from "./collection-calendar.js?v=collection-backfill1";
+import { mountCollectionWorkspace } from "./collection-calendar.js?v=binding-review1";
 import { api, applicationsBase, link, node, session, shell, showError } from "./portal.js?v=applications1";
 import { applicationPicker } from "./portal-page.js?v=applications1";
 

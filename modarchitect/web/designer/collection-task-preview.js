@@ -24,6 +24,7 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
   const indicators = (row) => (row.indicators || []).map((item) => item.name + " · " + item.unit).join("、");
   function render() {
     root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + data.total + " 项：人工 " + data.manual_count + " 项，平台自动 " + data.automatic_count + " 项。预览尚未下达。", "notice"));
+    if (payload.collection) root.append(node("p", payload.collection.auto_train ? "训练安排：数据就绪并通过校验后，自动启动首轮训练。可返回调整采样与训练设置。" : "训练安排：本次不自动启动首轮训练。", "caption"));
     if (coverage) {
       const summary = node("section", "", "coverage-summary"); summary.setAttribute("aria-label", "预计模型数据覆盖");
       summary.append(node("h3", "预计模型数据覆盖"));
@@ -92,7 +93,7 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
         card: (row) => { const card = button("", () => open(row), "calendar-event " + row.kind); card.title = row.display_name + "：" + indicators(row); card.setAttribute("aria-label", card.title + "，" + clock(row.scheduled_at) + "，" + (row.point_ref || "整地块") + "，" + (row.collector_ref || "平台自动")); card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", clock(row.scheduled_at) + " · " + (row.point_ref || "整地块"), "event-detail"), node("span", row.collector_ref || "平台自动", "event-detail")); return card; }
       }), details);
     } else root.append(node("p", "当前计划没有采集任务。", "empty"));
-    const actions = node("div", "", "actions"); actions.append(button("返回修改采样细节", onBack), button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary")); root.append(actions);
+    const actions = node("div", "", "actions"); actions.append(button("调整采样与训练设置", onBack), button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary")); root.append(actions);
   }
   render(); root.tabIndex = -1; root.focus({ preventScroll: true }); root.scrollIntoView?.({ block: "start" }); return root;
 }
