@@ -16,7 +16,7 @@ from .collection_catalog import CollectionIndicator, CollectionResolutionRequest
 from .collection_quality import validate_record_fields
 from .collection_forms import freeze_form, validate_form_record
 from .collection_execution import execution_rows
-from .collection_schedule import date_allowed, schedule_windows
+from .collection_schedule import date_allowed, schedule_windows, planned_growth_stage
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Code, Contract, Text
@@ -176,6 +176,7 @@ class CollectionTaskView(Contract):
     submission: SubmissionReference | None
     growth_stage: ObservedGrowthStage | None = None
     business_context: BusinessContext | None = None
+    planned_growth_stage: dict | None = None
     geometry: dict | None = None
     sampling_geometry: dict | None = None
     collector_ref: str | None = None
@@ -188,7 +189,7 @@ class CollectionTaskView(Contract):
             result.pop("growth_stage", None)
         if self.sample_ref is None:
             result.pop("sample_ref", None)
-        for key in ("business_context", "geometry", "sampling_geometry", "collector_ref"):
+        for key in ("business_context", "geometry", "sampling_geometry", "collector_ref", "planned_growth_stage"):
             if getattr(self, key) is None:
                 result.pop(key, None)
         return result
@@ -379,7 +380,8 @@ def _scope(study: dict, rule: dict, body: CollectionTaskRequest) -> dict:
         raise ValueError("This collection scale does not accept an additional sample reference")
     stage = body.growth_stage
     stages = rule.get("growth_stages")
-    if stages and (stage is None or stage.code not in stages["stage_codes"]):
+    planned = planned_growth_stage(context, rule, body.business_date)
+    if stages and ((stage is None and planned is None) or (stage is not None and stage.code not in stages["stage_codes"])):
         raise ValueError("Collection task requires evidence of a permitted growth stage for this date")
     scope = {"object": obj, "point_ref": body.point_ref, "variety_no": body.variety_no}
     if body.collector_ref is not None:
@@ -392,6 +394,8 @@ def _scope(study: dict, rule: dict, body: CollectionTaskRequest) -> dict:
         scope["sample_ref"] = body.sample_ref
     if stage is not None:
         scope["growth_stage"] = stage.model_dump(mode="json")
+    elif planned is not None:
+        scope["planned_growth_stage"] = planned
     return scope
 
 

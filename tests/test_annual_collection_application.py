@@ -82,7 +82,7 @@ def test_reference_stages_freeze_and_replay_without_upstream(direct, monkeypatch
     path = BASE + "/plans/" + saved["design_id"]
     preview = client.post(path + "/collection-preview", headers=WRITE, json=payload).raise_for_status().json()
     assert {row["business_date"] for row in preview["items"]} == {"2025-04-24", "2025-04-29", "2025-05-04"}
-    assert all(row["requires_stage_confirmation"] and row["expected_stages"][0]["code"] == "organ_growth" for row in preview["items"])
+    assert all(not row["requires_stage_confirmation"] and row["expected_stages"][0]["code"] == "organ_growth" for row in preview["items"])
     payload["preview_sha256"] = preview["preview_sha256"]
     headers = {**WRITE, "Idempotency-Key": str(uuid4())}
     result = client.post(path + "/activate", headers=headers, json=payload).raise_for_status().json()

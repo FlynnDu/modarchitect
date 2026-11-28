@@ -1,0 +1,137 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/11/28 21:58
+# @Author  : Codex
+# @File    : collection_groups.py
+"""把同次业务采集的准确测量成员组成表单，复用原子验收而不合并样本记录。"""
+
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import Field
+
+from .collection_schedule import planned_growth_stage
+from .collection_tasks import CollectionSubmission, TaskObservation
+from .contracts.identifiers import identity_sha256
+from .contracts.model_center.components import Contract
+from .persistence.design_store import DesignConflict
+
+
+class CollectionGroupSubmission(Contract):
+    """显式提交本次完整待填成员；字段合同与对象一律从服务端冻结任务取得。"""
+
+    event_ids: Annotated[tuple[UUID, ...], Field(min_length=1, max_length=100)]
+    observations: Annotated[tuple[TaskObservation, ...], Field(min_length=1, max_length=200)]
+
+
+def collection_group_id(event: dict) -> str:
+    """同表单同次同对象归组；独立子样保留自己的采集组，不复制点位值。"""
+    rule, request = event["spec"]["rule"], event["spec"]["request"]
+    sample = request.get("sample_ref")
+    sample_identity = ([rule["unit_kind"], sample] if sample and (sample != request.get("point_ref") or rule["unit_kind"] == "plant")
+                       else ["location", request.get("point_ref")])
+    return identity_sha256([str(event.get("study_id")),
+        *[rule[key] for key in ("item_code", "item_version", "form_code", "form_version")],
+        event["business_date"].isoformat(), event["scheduled_at"].isoformat(),
+        *[request.get(key) for key in ("field_ref", "point_ref", "variety_no", "collector_ref")],
+        sample_identity])
+
+
+def combined_form(events: list[dict]) -> dict:
+    """只联合准确冻结字段；同名合同或派生式不一致时明确拒绝。"""
+    fields, calculations, rules, indicators = {}, {}, [], {}
+    for event in events:
+        rule = event["spec"]["rule"]
+        form = rule.get("form_contract") or {"fields": {
+            item["field_code"]: {"name": item["name"], "unit": item["unit"], "schema": item["validation_schema"]}
+            for item in rule["indicators"]}, "calculations": {}, "validation_rules": []}
+        for code, field in form["fields"].items():
+            if code in fields and (fields[code] != field or calculations.get(code) != form["calculations"].get(code)):
+                raise ValueError("Collection group has conflicting frozen field contracts: %s" % code)
+            fields[code] = field
+        calculations.update(form["calculations"])
+        for validation in form["validation_rules"]:
+            if validation not in rules:
+                rules.append(validation)
+        indicators.update({item["key"]: item for item in rule["indicators"]})
+    return {"fields": fields, "calculations": calculations, "validation_rules": rules,
+            "indicators": list(indicators.values())}
+
+
+class CollectionGroups:
+    """业务与页面共用的联合表单查询和事务提交，不另存一份任务完成状态。"""
+
+    def __init__(self, loop):
+        """使用已有研究授权、日历和人工任务服务。"""
+        self.loop = loop
+
+    def members(self, owner, study_id: UUID, event_id: UUID) -> tuple[dict, list[dict]]:
+        """从同研究同日的冻结日历确定全组，客户端不能自行扩缩任务范围。"""
+        study, _ = self.loop.studies.applied(owner, study_id)
+        selected = self.loop.store.event(owner, study_id, event_id)
+        if selected["kind"] != "manual":
+            raise ValueError("Automatic collection cannot accept manual form submissions")
+        group = collection_group_id(selected)
+        members, offset = [], 0
+        while True:
+            rows = self.loop.store.list_events(owner, study_id, selected["business_date"], selected["business_date"],
+                                              kind="manual", offset=offset, limit=500)
+            members.extend(row for row in rows if collection_group_id(row) == group)
+            if len(rows) < 500:
+                break
+            offset += len(rows)
+        return study, members
+
+    def detail(self, owner, study_id: UUID, event_id: UUID) -> dict:
+        """只读联合表单，已验收成员保留回执，仅待填成员提供编辑字段。"""
+        study, members = self.members(owner, study_id, event_id)
+        views = [self.loop.event_view(owner, row) for row in members]
+        pending = [row for row, view in zip(members, views, strict=True) if view["status"] != "completed"]
+        first = members[0]
+        return {"collection_group_id": collection_group_id(first), "members": views,
+                "event_ids": [row["event_id"] for row in pending], "form": combined_form(pending),
+                "planned_growth_stage": planned_growth_stage(study["context_json"], first["spec"]["rule"], first["business_date"]),
+                "can_submit": bool(pending) and all(row["task_id"] and row["status"] != "not_applicable" for row in pending)}
+
+    def submit(self, owner, study_id: UUID, event_id: UUID, key: str, body: CollectionGroupSubmission) -> dict:
+        """全组字段校验后复用既有批次事务，缺项或任一成员冲突均不部分落地。"""
+        plan, entries, group = self.prepare(owner, study_id, event_id, key, body)
+        receipts = self.loop.manual.store.submit_many(owner, plan, entries)
+        return {"collection_group_id": group, "status": "completed",
+                "receipts": [self.loop.manual.submission_view(entry[0], receipt) for entry, receipt in zip(entries, receipts, strict=True)]}
+
+    def prepare(self, owner, study_id: UUID, event_id: UUID, key: str, body: CollectionGroupSubmission) -> tuple:
+        """页面与Excel共用无写入验证，调用方可把多组放入同一原子事务。"""
+        self.loop.studies.applied(owner, study_id, for_execution=True)
+        _, members = self.members(owner, study_id, event_id)
+        chosen = set(body.event_ids)
+        if len(chosen) != len(body.event_ids) or not chosen <= {row["event_id"] for row in members}:
+            raise ValueError("Collection submission contains repeated or foreign group members")
+        if any(not row["task_id"] or row["status"] == "not_applicable" for row in members):
+            raise ValueError("Collection group has members that are not issued for execution")
+        if any(row["event_id"] not in chosen and self.loop.manual.detail(owner, study_id, row["task_id"])["status"] != "completed"
+               for row in members):
+            raise ValueError("Collection submission must include every pending group member")
+        selected = [row for row in members if row["event_id"] in chosen]
+        form = combined_form(selected)
+        raw = form["fields"].keys() - form["calculations"].keys()
+        numeric = {code for code in raw if form["fields"][code]["unit"] is not None}
+        for record in body.observations:
+            if set(record.measurements) != numeric or set(record.context) != raw - numeric:
+                raise ValueError("Collection group requires all selected indicators and raw fields; missing or unexpected fields")
+        plan = self.loop.manual.plan(owner, study_id)
+        entries = []
+        for event in selected:
+            task = self.loop.manual.detail(owner, study_id, event["task_id"])
+            own = combined_form([event])
+            expected = own["fields"].keys() - own["calculations"].keys()
+            observations = [record.model_copy(update={
+                "measurements": {code: value for code, value in record.measurements.items() if code in expected},
+                "context": {code: value for code, value in record.context.items() if code in expected},
+            }) for record in body.observations]
+            payload = CollectionSubmission(object=task["object"], point_ref=task["point_ref"], sample_ref=task.get("sample_ref"),
+                                           variety_no=task["variety_no"], observations=tuple(observations))
+            stored, records = self.loop.manual.validate_submission(owner, study_id, task["task_id"], payload, plan)
+            entries.append((stored, key, records))
+        if not entries:
+            raise DesignConflict("Collection group has no selected members")
+        return plan, entries, collection_group_id(members[0])

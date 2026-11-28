@@ -1,5 +1,6 @@
 import { button, node } from "./portal.js?v=applications1";
 import { executionDay, monthGrid } from "./calendar-month.js?v=task-calendar2";
+import { groupedCalendarEvents } from "./collection-form-dialog.js?v=group-form1";
 
 export async function mountTaskPreview(host, { data, payload, request, url, onConfirm, onBack }) {
   const root = node("section", "", "task-preview"), tasks = [...data.items]; host.append(root);
@@ -15,7 +16,7 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
     if (tasks.length !== data.total) throw Error("任务预览尚未完整，请重新生成采集日历。");
   } catch (error) { root.remove(); throw error; }
   root.removeAttribute("aria-busy");
-  const rows = tasks.map((row) => ({ ...row, calendar_date: executionDay(row.scheduled_at) }));
+  const rows = groupedCalendarEvents(tasks.map((row) => ({ ...row, calendar_date: executionDay(row.scheduled_at) })));
   const coverage = data.model_data_coverage, dates = [...rows.map((row) => row.calendar_date), ...(coverage?.days || []).map((row) => row.business_date)].sort();
   const firstMonth = dates[0]?.slice(0, 7), lastMonth = dates.at(-1)?.slice(0, 7);
   let month = rows[0]?.calendar_date.slice(0, 7) || firstMonth, view = "tasks"; const kinds = new Set(["manual", "automatic"]);
@@ -23,7 +24,7 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
   const clock = (value) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
   const indicators = (row) => (row.indicators || []).map((item) => item.name + " · " + item.unit).join("、");
   function render() {
-    root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + data.total + " 项：人工 " + data.manual_count + " 项，平台自动 " + data.automatic_count + " 项。预览尚未下达。", "notice"));
+    root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + rows.length + " 次采集：人工 " + rows.filter((row) => row.kind === "manual").length + " 次，平台自动 " + rows.filter((row) => row.kind === "automatic").length + " 次。预览尚未下达。", "notice"));
     if (payload.collection) root.append(node("p", payload.collection.auto_train ? "训练安排：数据就绪并通过校验后，自动启动首轮训练。可返回调整采样与训练设置。" : "训练安排：本次不自动启动首轮训练。", "caption"));
     if (coverage) {
       const summary = node("section", "", "coverage-summary"); summary.setAttribute("aria-label", "预计模型数据覆盖");

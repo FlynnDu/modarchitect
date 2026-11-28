@@ -13,6 +13,7 @@ from sqlalchemy.exc import ProgrammingError
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
+from ..collection_schedule import planned_growth_stage
 from .collection_catalog_store import CollectionCatalogUnavailable
 from .design_store import DesignConflict, DesignStore
 from .schema import metadata
@@ -112,8 +113,17 @@ class CollectionTaskStore:
                     events.c.kind == "manual", events.c.spec["request"].cast(JSONB).contains(expected)).with_for_update()).mappings().one_or_none()
                 if application != "active" or event is None or event["status"] == "not_applicable":
                     raise ValueError("Collection task is outside the frozen applied calendar")
-                if event["spec"]["rule"].get("growth_stages") and (event["stage_json"] is None or scope.get("growth_stage") != event["stage_json"]):
-                    raise ValueError("Collection task requires the calendar's confirmed observed-stage evidence")
+                if event["spec"]["rule"].get("growth_stages"):
+                    if event["stage_json"] is not None:
+                        if scope.get("growth_stage") != event["stage_json"]:
+                            raise ValueError("Collection task differs from the calendar's observed-stage evidence")
+                    else:
+                        from .schema import studies
+
+                        context = tx.connection.execute(select(studies.c.context_json).where(studies.c.study_id == plan["study_id"])).scalar_one()
+                        planned = planned_growth_stage(context, event["spec"]["rule"], business_date)
+                        if planned is None or scope.get("planned_growth_stage") != planned:
+                            raise ValueError("Collection task requires a permitted frozen reference stage or observed-stage evidence")
             values = {"study_id": plan["study_id"], "rule_code": rule_code, "business_date": business_date,
                       "window_sha256": window, "task_id": new_uuid7(), "scope": scope}
             return dict(tx.connection.execute(insert(tasks).values(**values).returning(tasks)).mappings().one())

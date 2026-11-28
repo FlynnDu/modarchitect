@@ -2,7 +2,43 @@
 
 Base：`/api/v1/research/studies/{study_id}`。认证沿[公共约定](../API.md)。`study_id` 为实施UUID，不是研究方案UUID。
 
-## 下载任务模板
+## 自动联合模板（当前页面）
+
+`GET /collection-import/group-template` 无采集项、开始日期、结束日期参数。按本研究截至北京时间今天已下达未验收的人工采集组自动生成；一组一行、指标按列展开。选定阶段与观察窗口决定首日，不从播种日起补造任务。同采集项同位置同次归组，独立子样不合并。
+
+```sh
+curl --fail-with-body "$API/api/v1/research/studies/$STUDY_ID/collection-import/group-template?$SCOPE" \
+  -H "X-Modarchitect-Api-Key: $KEY" -o collection-history.xlsx
+
+curl --fail-with-body -X POST "$API/api/v1/research/studies/$STUDY_ID/collection-import/groups?$SCOPE&preview=true" \
+  -H "X-Modarchitect-Api-Key: $KEY" \
+  -H 'Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' \
+  --data-binary @collection-history.xlsx
+```
+
+确认时同一文件改 `preview=false`。响应沿本文回执格式；`tasks` 是本次完整业务采集组数量，`records` 是准确测量成员数，`receipts` 按底层任务返回。任一已填行错误整批不入库；已完成内容不可覆盖，相同内容重放复用回执。
+
+黄色格填原始测量；灰色身份、阶段、自动换算列不可改。阶段由封存播种日期与品种时长推算，不再填写。冠层覆盖度为0～1；块茎干物质须填写原始重量、样品编号、有效面积，由平台换算；直接填派生结果拒绝。所有字段以本次冻结表单为准。完全空白测量行保留待补。
+
+限制：4 MB，最多500次待补采集、120列；无待补返回422，越权404/401/403，错误日期、单位、范围、缺项、成员篡改返回422，已验收冲突409。JSON、单任务Excel和联合Excel共用质量校验与原子提交。
+
+## 日历联合表单
+
+日历条目增加 `collection_group_id`。按该字段归组显示，组内的 `event_id/task_id` 不合并或删除。
+
+`GET /collection-calendar/{event_id}/form`：返回 `collection_group_id`、`members`、待填 `event_ids`、`can_submit`、`form`（fields/calculations/validation_rules/indicators）和 `planned_growth_stage`（basis/business_date/stages/sowing_date/variety_no/template_sha256/durations_sha256）。任一组成员的event_id可定位同一表单。
+
+`POST /collection-calendar/{event_id}/submission`，必需 `Idempotency-Key`（1～128字符）：
+
+```json
+{"event_ids":["本次表单返回的待填event_id"],"observations":[{"record_ref":"业务观测唯一编号","observed_at":"2026-10-11T09:00:00+08:00","evidence_refs":["真实测量证据引用"],"measurements":{"准确原始字段编码":{"value":0.5,"unit":"fraction"}},"context":{"准确文本字段编码":"实际样品编号"}}]}
+```
+
+此为结构示例，必须完整使用GET返回的全部待填成员和原始字段；不得直接填写calculations中的派生列。对象、品种、日期和人员由服务端读取，不在此接口重新提交。
+
+成功200：`{"collection_group_id":"sha256","status":"completed","receipts":[{"submission_id":"uuid","task_id":"uuid","accepted_records":1,"status":"completed"}]}`。字段或成员遗漏422；跨组成员422；越权404；重试冲突409；失败无部分回执。
+
+## 旧单规则模板（兼容接口）
 
 `GET /collection-import/template`
 

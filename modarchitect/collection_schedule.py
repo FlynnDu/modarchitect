@@ -10,6 +10,22 @@ from datetime import date, timedelta
 from .contracts.research.collection_settings import AnnualObservationWindow, validate_observation_windows
 
 
+def planned_growth_stage(context: dict, rule: dict, day: date) -> dict | None:
+    """从封存品种日程回读允许阶段，作为计划依据而非实际物候证据。"""
+    snapshot = context.get("variety_stage_schedule")
+    selected = rule.get("growth_stages")
+    if not snapshot or (selected and snapshot["template_sha256"] != selected["template_sha256"]):
+        return None
+    stages = [row for row in snapshot["stages"]
+              if (row["duration_days"] > 0 or row.get("same_day_onset"))
+              and row["start_date"] <= day.isoformat() <= row["end_date"]
+              and (not selected or row["code"] in selected["stage_codes"])]
+    if not stages:
+        return None
+    return {"basis": "variety_reference_days", "business_date": day.isoformat(), "stages": stages,
+            **{key: snapshot[key] for key in ("sowing_date", "variety_no", "template_sha256", "durations_sha256")}}
+
+
 def annual_windows(raw: list, start: date, end: date) -> list[tuple[date, date]]:
     """展开种植期涉及的年份，跨年首段从前一年开始，缺闰日不伪造日期。"""
     windows = tuple(AnnualObservationWindow.model_validate(row) for row in raw)
