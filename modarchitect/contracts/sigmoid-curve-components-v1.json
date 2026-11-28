@@ -1,0 +1,652 @@
+[
+  {
+    "code": "gompertz_curve_training",
+    "revision": 1,
+    "name": "Gompertz 单因素曲线拟合",
+    "category": "training",
+    "summary": "按单一实测输入拟合递增饱和关系，保留采样身份、拟合诊断和应用域。",
+    "algorithm": "Gompertz 有界非线性最小二乘",
+    "mechanism": "固定零下渐近线；一项 X 和一项 Y；归一化多初值拟合并检查可辨识性。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sigmoid_curves.component",
+      "symbol": "train",
+      "source_sha256": "406c73100a20855cfe9f2a7c191c818fbd247429b8a528f30c3f98fc35f2bc40"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "univariate_curve_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "准确公式参数、拟合域、作物与采样尺度、来源及外推政策。",
+        "data_type": {
+          "semantic": "gompertz_curve_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "application_report",
+        "name": "应用范围报告",
+        "description": "逐对象、采样点和日期报告外推标识；不代替独立评价。",
+        "data_type": {
+          "semantic": "curve_application_report",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "requirements": [
+      "拟合需要单一真实数值 X 和非负实测 Y，至少八个不同 X；日期仅作切分。",
+      "相同作物和采样尺度，配对数据须覆盖低值和饱和段；未知标签不作为预测输入。"
+    ],
+    "limitations": [
+      "仅适用于本次观测支持的单调递增饱和关系；不是过程机理或因果模型。",
+      "默认拒绝拟合域外应用；显式允许后逐记录报告外推，不承诺外推精度。",
+      "总表最多 1000 行；跨地块、季节或品种推广需要独立实测验证。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ],
+                "observed": true
+              },
+              "maxItems": 1
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              },
+              "maxItems": 1
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            },
+            "allow_extrapolation": {
+              "title": "允许拟合域外估测",
+              "description": "默认禁止。开启后模型保存此决定，应用报告逐条标识外推。",
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "gompertz_curve_predict",
+            "revision": 1
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "table_outputs": {
+          "predictions": {
+            "predicted": [
+              "targets"
+            ],
+            "fit_through": "training_end"
+          }
+        }
+      },
+      "call_kwargs": {
+        "algorithm": "gompertz"
+      }
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "gompertz_curve_predict",
+    "revision": 1,
+    "name": "Gompertz 曲线独立预测",
+    "category": "learning",
+    "summary": "按已保存曲线状态和单一实测输入独立估测，保留采样身份并报告外推。",
+    "algorithm": "Gompertz 冻结曲线求值",
+    "mechanism": "读取准确公式参数及应用域直接求值，不读取目标标签、不重新拟合。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sigmoid_curves.component",
+      "symbol": "predict",
+      "source_sha256": "406c73100a20855cfe9f2a7c191c818fbd247429b8a528f30c3f98fc35f2bc40"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "按完整对象、采样身份和业务日期对齐的模型输入 X；不需要目标标签。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "准确公式参数、拟合域、作物与采样尺度、来源及外推政策。",
+        "data_type": {
+          "semantic": "gompertz_curve_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "application_report",
+        "name": "应用范围报告",
+        "description": "逐对象、采样点和日期报告外推标识；不代替独立评价。",
+        "data_type": {
+          "semantic": "curve_application_report",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "requirements": [
+      "输入已保存的准确曲线状态，以及同单位、同作物、同采样尺度的单一实测 X。",
+      "应用日期晚于原训练截止；默认只允许拟合范围内输入，域外应用遵守状态中封存的政策。"
+    ],
+    "limitations": [
+      "仅适用于本次观测支持的单调递增饱和关系；不是过程机理或因果模型。",
+      "默认拒绝拟合域外应用；显式允许后逐记录报告外推，不承诺外推精度。",
+      "总表最多 1000 行；跨地块、季节或品种推广需要独立实测验证。"
+    ],
+    "configuration": {
+      "call_kwargs": {
+        "algorithm": "gompertz"
+      },
+      "research_model": {
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      }
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "richards_curve_training",
+    "revision": 1,
+    "name": "Richards 单因素曲线拟合",
+    "category": "training",
+    "summary": "按单一实测输入拟合递增饱和关系，保留采样身份、拟合诊断和应用域。",
+    "algorithm": "Richards 有界非线性最小二乘",
+    "mechanism": "固定零下渐近线；一项 X 和一项 Y；归一化多初值拟合并检查可辨识性。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sigmoid_curves.component",
+      "symbol": "train",
+      "source_sha256": "406c73100a20855cfe9f2a7c191c818fbd247429b8a528f30c3f98fc35f2bc40"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "univariate_curve_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "准确公式参数、拟合域、作物与采样尺度、来源及外推政策。",
+        "data_type": {
+          "semantic": "richards_curve_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "application_report",
+        "name": "应用范围报告",
+        "description": "逐对象、采样点和日期报告外推标识；不代替独立评价。",
+        "data_type": {
+          "semantic": "curve_application_report",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "requirements": [
+      "拟合需要单一真实数值 X 和非负实测 Y，至少八个不同 X；日期仅作切分。",
+      "相同作物和采样尺度，配对数据须覆盖低值和饱和段；未知标签不作为预测输入。"
+    ],
+    "limitations": [
+      "仅适用于本次观测支持的单调递增饱和关系；不是过程机理或因果模型。",
+      "默认拒绝拟合域外应用；显式允许后逐记录报告外推，不承诺外推精度。",
+      "总表最多 1000 行；跨地块、季节或品种推广需要独立实测验证。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ],
+                "observed": true
+              },
+              "maxItems": 1
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              },
+              "maxItems": 1
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            },
+            "allow_extrapolation": {
+              "title": "允许拟合域外估测",
+              "description": "默认禁止。开启后模型保存此决定，应用报告逐条标识外推。",
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "richards_curve_predict",
+            "revision": 1
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "table_outputs": {
+          "predictions": {
+            "predicted": [
+              "targets"
+            ],
+            "fit_through": "training_end"
+          }
+        }
+      },
+      "call_kwargs": {
+        "algorithm": "richards"
+      }
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "richards_curve_predict",
+    "revision": 1,
+    "name": "Richards 曲线独立预测",
+    "category": "learning",
+    "summary": "按已保存曲线状态和单一实测输入独立估测，保留采样身份并报告外推。",
+    "algorithm": "Richards 冻结曲线求值",
+    "mechanism": "读取准确公式参数及应用域直接求值，不读取目标标签、不重新拟合。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sigmoid_curves.component",
+      "symbol": "predict",
+      "source_sha256": "406c73100a20855cfe9f2a7c191c818fbd247429b8a528f30c3f98fc35f2bc40"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "按完整对象、采样身份和业务日期对齐的模型输入 X；不需要目标标签。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "准确公式参数、拟合域、作物与采样尺度、来源及外推政策。",
+        "data_type": {
+          "semantic": "richards_curve_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "application_report",
+        "name": "应用范围报告",
+        "description": "逐对象、采样点和日期报告外推标识；不代替独立评价。",
+        "data_type": {
+          "semantic": "curve_application_report",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "requirements": [
+      "输入已保存的准确曲线状态，以及同单位、同作物、同采样尺度的单一实测 X。",
+      "应用日期晚于原训练截止；默认只允许拟合范围内输入，域外应用遵守状态中封存的政策。"
+    ],
+    "limitations": [
+      "仅适用于本次观测支持的单调递增饱和关系；不是过程机理或因果模型。",
+      "默认拒绝拟合域外应用；显式允许后逐记录报告外推，不承诺外推精度。",
+      "总表最多 1000 行；跨地块、季节或品种推广需要独立实测验证。"
+    ],
+    "configuration": {
+      "call_kwargs": {
+        "algorithm": "richards"
+      },
+      "research_model": {
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      }
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  }
+]

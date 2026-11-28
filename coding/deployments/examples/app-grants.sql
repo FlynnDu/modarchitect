@@ -1,4 +1,6 @@
 GRANT USAGE ON SCHEMA public TO modarchitect_app;
+GRANT SELECT ON study_template_crops TO modarchitect_app;
+GRANT SELECT ON study_template_methods TO modarchitect_app;
 GRANT SELECT ON resource_scopes, model_component_definitions, research_designs,
     research_design_drafts, research_design_versions, research_design_components TO modarchitect_app;
 GRANT INSERT ON resource_scopes, research_designs, research_design_drafts,
@@ -8,6 +10,8 @@ GRANT UPDATE (draft_id, revision, configuration_json, configuration_sha256, upda
 GRANT SELECT, INSERT ON research_design_saves TO modarchitect_app;
 GRANT SELECT, INSERT ON research_draft_versions TO modarchitect_app;
 GRANT SELECT, INSERT ON research_studies TO modarchitect_app;
+GRANT SELECT, INSERT ON research_collection_plans, research_collection_tasks,
+    research_collection_submissions TO modarchitect_app;
 GRANT SELECT, INSERT ON research_design_draft_sessions TO modarchitect_app;
 GRANT UPDATE (published_version_id, closed_at) ON research_design_draft_sessions TO modarchitect_app;
 
@@ -33,3 +37,26 @@ GRANT UPDATE (active, next_observation_day) ON research_report_task_index TO mod
 GRANT UPDATE (status, acquisition_ids, dataset_id, run_id, manual_json, attempts_json,
     lease_token, lease_until, error, updated_at) ON research_report_batches TO modarchitect_app;
 GRANT UPDATE (status, next_check_at) ON research_report_work TO modarchitect_app;
+
+GRANT SELECT, INSERT ON research_collection_applications, research_collection_calendar,
+    research_collection_execution_index, research_collection_source_retries TO modarchitect_app;
+GRANT UPDATE (dataset_id, run_id, model_id, status, training_json, updated_at)
+    ON research_collection_applications TO modarchitect_app;
+GRANT UPDATE (task_id, acquisition_id, stage_json, status)
+    ON research_collection_calendar TO modarchitect_app;
+GRANT UPDATE (last_tick) ON research_collection_execution_index TO modarchitect_app;
+GRANT SELECT, INSERT ON research_daily_training TO modarchitect_app;
+GRANT UPDATE (dataset_id, run_id, model_id, training_json, updated_at)
+    ON research_daily_training TO modarchitect_app;
+
+-- 业务采集目录由独立的建表脚本安装，应用只读总表和投影视图。
+DO $collection_permissions$
+BEGIN
+    IF to_regclass('business_collection_draft.collection_item_versions') IS NOT NULL
+        AND to_regclass('business_collection_draft.collection_item_catalog_view') IS NOT NULL THEN
+        GRANT USAGE ON SCHEMA business_collection_draft TO modarchitect_app;
+        GRANT SELECT ON business_collection_draft.collection_item_versions,
+            business_collection_draft.collection_item_catalog_view TO modarchitect_app;
+    END IF;
+END
+$collection_permissions$;

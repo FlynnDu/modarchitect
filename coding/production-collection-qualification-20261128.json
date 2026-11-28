@@ -1,0 +1,85 @@
+{
+  "version": "2026-11-28.1",
+  "scope": "exact_collection_mapping",
+  "evidence": [
+    "collection-safety-acceptance-20261128.md",
+    "collection-safety-evidence-20261128.json"
+  ],
+  "mappings": [
+    {
+      "item_code": "manual_obs_potato",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "source_kind": "sampling_indicator",
+      "source_code": "canopy_cover",
+      "source_version": "1.1.0",
+      "source_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+      "unit_kind": "point",
+      "field_code": "canopy_cover_point",
+      "form_code": "manual_obs_potato",
+      "form_version": "2026-11-25.draft.6",
+      "row_sha256": "526faa722c19589b0df8f669b1a24fd716850a64755bda9500931cc34c8e2e48",
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "sampling_indicator:tuber_dm_kg_ha@1.1.0",
+      "source_kind": "sampling_indicator",
+      "source_code": "tuber_dm_kg_ha",
+      "source_version": "1.1.0",
+      "source_sha256": "f2d2395320e215b8cb6cdab636af8f47f19110e27bf7e950e9a851f55f51a22d",
+      "unit_kind": "quadrat",
+      "field_code": "tuber_dm_kg_ha_quadrat",
+      "form_code": "manual_obs_potato",
+      "form_version": "2026-11-25.draft.6",
+      "row_sha256": "fdc3974d225f2f89b0f9981be938f668bb9a9e6b5b97c29e68efd97851ddb47c",
+      "form_sha256": "d512184140bfdbef2a65903430862639c8f131e5cfac0d72056399aed79708b9"
+    },
+    {
+      "item_code": "third_party_weather",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "variable_source:precipitation_daily@1.0.0",
+      "source_kind": "variable_source",
+      "source_code": "openmeteo_weather_precipitation_daily",
+      "source_version": "1.0.0",
+      "source_sha256": "0a2b99dc7b33a8bcc77346f22b32bbb22a523c335c5ef849dd5cdcb7cfe288d6",
+      "unit_kind": "field_season",
+      "field_code": "precipitation_daily",
+      "form_code": "third_party_weather",
+      "form_version": "2026-11-25.draft.3",
+      "row_sha256": "2a40dce8565c7d2cdfc3188a0045d1fc9f41976282625fac84a714642b483a81",
+      "form_sha256": null
+    },
+    {
+      "item_code": "third_party_weather",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "variable_source:solar_radiation_daily@1.0.0",
+      "source_kind": "variable_source",
+      "source_code": "openmeteo_weather_solar_radiation_daily",
+      "source_version": "1.0.0",
+      "source_sha256": "eecfcf54a5e8cbd69df8f2706676f1f5d3d555127deca4d1f77fe27254527c2b",
+      "unit_kind": "field_season",
+      "field_code": "solar_radiation_daily",
+      "form_code": "third_party_weather",
+      "form_version": "2026-11-25.draft.3",
+      "row_sha256": "fc4d9454e1c7ebed4b6a4ca849a06b62ebf5437d3e6c03461f76d552fa16ebb9",
+      "form_sha256": null
+    },
+    {
+      "item_code": "third_party_weather",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "variable_source:temperature_mean_daily@1.0.0",
+      "source_kind": "variable_source",
+      "source_code": "openmeteo_weather_temperature_mean_daily",
+      "source_version": "1.0.0",
+      "source_sha256": "27b6e8044804d85c4a5ef2ba3dbeb47e567a9e28bc027414e7ef033ac9bed7a1",
+      "unit_kind": "field_season",
+      "field_code": "temperature_mean_daily",
+      "form_code": "third_party_weather",
+      "form_version": "2026-11-25.draft.3",
+      "row_sha256": "abae87f3f3e76467bfbc8a98d2120e19ad40bd913019d31df06024e06ca38fe7",
+      "form_sha256": null
+    }
+  ]
+}

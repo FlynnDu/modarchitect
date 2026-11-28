@@ -1,0 +1,302 @@
+[
+  {
+    "id": "tomato-morphology-fresh-mass",
+    "revision": 1,
+    "title": "番茄单株形态与茎叶鲜重估测",
+    "summary": "同一株同日的茎粗和直接测定总叶面积，能否估测直接称重的茎叶总鲜重？",
+    "sources": [
+      {
+        "title": "卢沐鑫：融合日光温室番茄表型自动监测的智能灌溉方法研究，第 2–4 章",
+        "path": "wiki/卢沐鑫-融合日光温室番茄表型自动监测的智能灌溉方法研究.pdf",
+        "sha256": "d549094def3b388f2b0799e3480840a83dbf9092e4cb8a54d4b35f6934736915"
+      },
+      {
+        "title": "温室番茄多模态监测稿，§2.3、表 S1 与鲜重估测",
+        "path": "wiki/三合一论文-2026-1-28-中文版-Ma.docx",
+        "sha256": "4496af5c12754dcfd6e1294bad73a5a6b08f0597796f2e7c174a23e1f3d54b52"
+      }
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "可保存并复用的单株鲜重模型、当日估测及留出误差与覆盖证据。",
+    "limitations": [
+      "由两篇论文启发的人工参考基线，不是论文多模态模型或精度的复现。",
+      "目标是单株茎叶鲜重，排除根和果实；不是面积干物质或果实产量。",
+      "采收后测得的叶面积不能作为线上无损估测已可用输入；破坏性采样更换植株需使用新编号。",
+      "按业务日留出，结论限于实际样本及种植条件；不声明提前预测、跨棚泛化或处理因果。",
+      "采集字段已映射但仍待规程审核；设计组合不授予真实采集或运行资格。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "番茄单株形态与茎叶鲜重估测",
+      "question": "同一株同日的茎粗和直接测定总叶面积，能否估测直接称重的茎叶总鲜重？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "stem_diameter",
+          "name": "茎粗",
+          "definition_version": "1.0.0",
+          "description": "固定测量节位和量具。",
+          "value_type": "number",
+          "unit": "mm",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "plant_leaf_area",
+          "name": "总叶面积",
+          "definition_version": "1.0.0",
+          "description": "叶面积仪或直接量测；区别于投影覆盖和 LAI。",
+          "value_type": "number",
+          "unit": "cm2_plant",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "stem_leaf_fresh_mass",
+          "name": "茎叶总鲜重",
+          "definition_version": "1.0.0",
+          "description": "直接称量茎叶或由同次两项直接称量相加。",
+          "value_type": "number",
+          "unit": "g_plant",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "stem_diameter",
+          "variable_code": "stem_diameter",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "固定测量节位和量具。",
+            "evidence_required": true
+          },
+          "unit_kind": "plant",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "research_variable",
+            "code": "stem_diameter",
+            "definition_version": "1.0.0",
+            "contract_sha256": "384e9cdfadb16d08685b4c6e56f8361efcbc3490cf15fd7c9d35a6bd53f26cca",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": 1,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "plant_leaf_area",
+          "variable_code": "plant_leaf_area",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "叶面积仪或直接量测；区别于投影覆盖和 LAI。",
+            "evidence_required": true
+          },
+          "unit_kind": "plant",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "research_variable",
+            "code": "plant_leaf_area",
+            "definition_version": "1.0.0",
+            "contract_sha256": "0e48110c5ffac6a43156e814968e2d30fcac9a7bdb27797fafa253558a6dcacc",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": 1,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "stem_leaf_fresh_mass",
+          "variable_code": "stem_leaf_fresh_mass",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "直接称量茎叶或由同次两项直接称量相加。",
+            "evidence_required": true
+          },
+          "unit_kind": "plant",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "research_variable",
+            "code": "stem_leaf_fresh_mass",
+            "definition_version": "1.0.0",
+            "contract_sha256": "e90c14578c31a1bacd9e01a337c3adb063ad56348efc9ec9e4766b04a5e8c5d7",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": 1,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "stem_diameter",
+            "plant_leaf_area",
+            "stem_leaf_fresh_mass"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "stem_diameter",
+              "plant_leaf_area"
+            ],
+            "targets": [
+              "stem_leaf_fresh_mass"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "stem_leaf_fresh_mass"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "同批日期留出样本比较形态基线与候选方法；记录参考及配对集合、误差、覆盖和观测对象数。重复观测不是独立试验重复。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {},
+      "crop_code": "tomato"
+    },
+    "researcher": {
+      "category": "表型与鲜重",
+      "question": "同一株同日的茎粗和直接测定总叶面积，能否估测直接称重的茎叶总鲜重？",
+      "needed": "茎粗、总叶面积、茎叶总鲜重",
+      "method": "单株采样回归；可适配线性、随机森林、XGBoost、高斯过程；按业务日留出。",
+      "outcome": "可保存并复用的单株鲜重模型、当日估测及留出误差与覆盖证据。",
+      "limits": [
+        "由两篇论文启发的人工参考基线，不是论文多模态模型或精度的复现。",
+        "目标是单株茎叶鲜重，排除根和果实；不是面积干物质或果实产量。",
+        "采收后测得的叶面积不能作为线上无损估测已可用输入；破坏性采样更换植株需使用新编号。",
+        "按业务日留出，结论限于实际样本及种植条件；不声明提前预测、跨棚泛化或处理因果。",
+        "采集字段已映射但仍待规程审核；设计组合不授予真实采集或运行资格。"
+      ],
+      "data_description": "地块、采集点、单株、品种和业务日期均可追溯的直接观测；本模板不附带论文原始数据。",
+      "data_usage": "先审核测量规程并确认采集计划，再按任务验收构表；缺项或错对象不得入模。可在本研究中添加同采集点实测水分作比较，使用相同评价样本。",
+      "references": [
+        "卢沐鑫：融合日光温室番茄表型自动监测的智能灌溉方法研究，第 2–4 章",
+        "温室番茄多模态监测稿，§2.3、表 S1 与鲜重估测"
+      ]
+    },
+    "layout": {},
+    "icon_name": "phenotype-biomass-prediction",
+    "sha256": "d8e48c6523d9c9c92b52123cb4b5f704e4f2984398278ca2a0dc3bfbb34dab7a"
+  }
+]

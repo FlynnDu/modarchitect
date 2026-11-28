@@ -19,6 +19,7 @@ from pydantic import Field, model_validator
 from ..contracts.identifiers import identity_sha256
 from ..contracts.model_center.components import Code, Contract
 from ..runtime.contracts import ObjectReference, ObservationTable
+from .sentinel_indices import MIN_VALID_PIXELS
 
 
 class ReferencePoint(Contract):
@@ -202,7 +203,8 @@ def adapter_identity(code: str) -> dict:
         for name in (modules[code], "contracts.py", "transport.py")
     }
     if code == "sentinelhub_s2_l2a":
-        content["sentinel_scene.py"] = sha256(resources.joinpath("sentinel_scene.py").read_bytes()).hexdigest()
+        for name in ("sentinel_scene.py", "sentinel_indices.py"):
+            content[name] = sha256(resources.joinpath(name).read_bytes()).hexdigest()
     content["settings.py"] = sha256(resources.joinpath("settings.py").read_bytes()).hexdigest()
     content["provider_settings"] = sha256(files("modarchitect.contracts").joinpath("source-provider-settings-v1.json").read_bytes()).hexdigest()
     dependencies = {
@@ -269,6 +271,16 @@ def validate_snapshot(
         records = snapshot.support.get("scene_records", [])
         if snapshot.quality.get("coverage") != "actual_clear_scene_dates" or {r.get("business_date") for r in records} != {day.isoformat() for day in dates} or len(records) != count:
             raise ValueError("Sentinel sparse dates require exact scene evidence")
+        if expected_support.get("spatial_support") == "reference_neighborhood_3x3":
+            field = entry["source"]["definition"]["field_code"]
+            fractions = snapshot.quality.get("valid_pixel_fraction", {})
+            if snapshot.quality.get("spatial_aggregation") != binding["selectors"]["spatial_aggregation"]:
+                raise ValueError("Sentinel spatial aggregation differs from the adopted binding")
+            for record in records:
+                pixels = record.get("valid_pixel_counts", {}).get(field)
+                if (type(pixels) is not int or not MIN_VALID_PIXELS <= pixels <= 9 or record.get("total_pixels") != 9
+                        or fractions.get(record["business_date"]) != pixels / 9):
+                    raise ValueError("Sentinel neighborhood requires verified effective pixel coverage")
     for evidence in snapshot.evidence:
         try:
             raw = base64.b64decode(evidence["body_base64"], validate=True)

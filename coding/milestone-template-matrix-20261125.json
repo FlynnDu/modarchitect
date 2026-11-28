@@ -1,0 +1,2570 @@
+{
+  "evidence_kind": "synthetic_engineering_acceptance",
+  "template_count": 24,
+  "method_count": 5,
+  "results": [
+    {
+      "template_id": "crop-growth-prediction",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "crop-growth-prediction",
+      "method": "historical_logistic_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": false,
+      "status": "blocked_by_contract",
+      "reason": "此方法每个计算节点只支持一个预测目标。请选择支持多目标的计算方式，或为每个目标分别配置节点。"
+    },
+    {
+      "template_id": "crop-growth-prediction",
+      "method": "random_forest_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "crop-growth-prediction",
+      "method": "xgboost_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "crop-growth-prediction",
+      "method": "gaussian_process_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "soil-weather-lai",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-lai",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "soil-weather-lai",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-lai",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-lai",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-biomass",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-biomass",
+      "method": "historical_logistic_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 13,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "soil-weather-biomass",
+      "method": "random_forest_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-biomass",
+      "method": "xgboost_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-biomass",
+      "method": "gaussian_process_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-canopy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "soil-weather-canopy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "status": "blocked_by_contract",
+      "reason": "此方法每个计算节点只支持一个预测目标。请选择支持多目标的计算方式，或为每个目标分别配置节点。"
+    },
+    {
+      "template_id": "soil-weather-canopy",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "soil-weather-canopy",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "soil-weather-canopy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "soil-weather-satellite-lai",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-satellite-lai",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "soil-weather-satellite-lai",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-satellite-lai",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "soil-weather-satellite-lai",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "canopy-weather-tuber-dry-matter",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "canopy-weather-tuber-dry-matter",
+      "method": "historical_logistic_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 1,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "canopy-weather-tuber-dry-matter",
+      "method": "random_forest_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "canopy-weather-tuber-dry-matter",
+      "method": "xgboost_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "canopy-weather-tuber-dry-matter",
+      "method": "gaussian_process_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "satellite-biomass-prediction",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "satellite-biomass-prediction",
+      "method": "historical_logistic_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 13,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "satellite-biomass-prediction",
+      "method": "random_forest_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "satellite-biomass-prediction",
+      "method": "xgboost_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "satellite-biomass-prediction",
+      "method": "gaussian_process_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "canopy-lai-proxy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "canopy-lai-proxy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "canopy-lai-proxy",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "canopy-lai-proxy",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "canopy-lai-proxy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "phenotype-biomass-prediction",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "phenotype-biomass-prediction",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "phenotype-biomass-prediction",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "phenotype-biomass-prediction",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "phenotype-biomass-prediction",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "shoot-to-tuber-dry-matter",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "shoot-to-tuber-dry-matter",
+      "method": "historical_logistic_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 1,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "shoot-to-tuber-dry-matter",
+      "method": "random_forest_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "shoot-to-tuber-dry-matter",
+      "method": "xgboost_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "shoot-to-tuber-dry-matter",
+      "method": "gaussian_process_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "temperature-extremes-canopy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "temperature-extremes-canopy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 12,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "temperature-extremes-canopy",
+      "method": "random_forest_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "temperature-extremes-canopy",
+      "method": "xgboost_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "temperature-extremes-canopy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "radiation-temperature-lai",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "radiation-temperature-lai",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "radiation-temperature-lai",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "radiation-temperature-lai",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "radiation-temperature-lai",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "rainfall-soil-retention-biomass",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "rainfall-soil-retention-biomass",
+      "method": "historical_logistic_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 13,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "rainfall-soil-retention-biomass",
+      "method": "random_forest_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "rainfall-soil-retention-biomass",
+      "method": "xgboost_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "rainfall-soil-retention-biomass",
+      "method": "gaussian_process_training",
+      "crops": [
+        "alfalfa",
+        "barley",
+        "forage",
+        "maize",
+        "melilotoides",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "sunflower",
+        "sweetpotato",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 13,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "wind-vapour-pressure-cover",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "wind-vapour-pressure-cover",
+      "method": "historical_logistic_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 12,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "wind-vapour-pressure-cover",
+      "method": "random_forest_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "wind-vapour-pressure-cover",
+      "method": "xgboost_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "wind-vapour-pressure-cover",
+      "method": "gaussian_process_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "soil-chemistry-tuber",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "soil-chemistry-tuber",
+      "method": "historical_logistic_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 1,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "soil-chemistry-tuber",
+      "method": "random_forest_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "soil-chemistry-tuber",
+      "method": "xgboost_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "soil-chemistry-tuber",
+      "method": "gaussian_process_training",
+      "crops": [
+        "potato"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 1,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "potato"
+    },
+    {
+      "template_id": "soil-texture-canopy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "soil-texture-canopy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 12,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "soil-texture-canopy",
+      "method": "random_forest_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "soil-texture-canopy",
+      "method": "xgboost_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "soil-texture-canopy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "satellite-canopy-cover",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "satellite-canopy-cover",
+      "method": "historical_logistic_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 12,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "satellite-canopy-cover",
+      "method": "random_forest_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "random_forest_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "satellite-canopy-cover",
+      "method": "xgboost_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "xgboost_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "satellite-canopy-cover",
+      "method": "gaussian_process_training",
+      "crops": [
+        "atractylodes",
+        "cassava",
+        "forage",
+        "groundnut",
+        "maize",
+        "medicinal_herb",
+        "melilotoides",
+        "potato",
+        "seed_onion",
+        "sugarbeet",
+        "sweetpotato",
+        "watermelon"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 12,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "gaussian_process_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "watermelon"
+    },
+    {
+      "template_id": "atmospheric-dryness-canopy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "atmospheric-dryness-canopy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "atmospheric-dryness-canopy",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "atmospheric-dryness-canopy",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "atmospheric-dryness-canopy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    },
+    {
+      "template_id": "photoperiod-et0-biomass",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 7,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "photoperiod-et0-biomass",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "photoperiod-et0-biomass",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "photoperiod-et0-biomass",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "photoperiod-et0-biomass",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    },
+    {
+      "template_id": "shallow-soil-hydrothermal-lai",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "shallow-soil-hydrothermal-lai",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "shallow-soil-hydrothermal-lai",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "shallow-soil-hydrothermal-lai",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "shallow-soil-hydrothermal-lai",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    },
+    {
+      "template_id": "sentinel-red-edge-lai",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 6,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "sentinel-red-edge-lai",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "sentinel-red-edge-lai",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "sentinel-red-edge-lai",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "sentinel-red-edge-lai",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 6,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    },
+    {
+      "template_id": "sentinel-moisture-biomass",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 7,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "wheat"
+    },
+    {
+      "template_id": "sentinel-moisture-biomass",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "sentinel-moisture-biomass",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "sentinel-moisture-biomass",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "sentinel-moisture-biomass",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "rapeseed",
+        "rice",
+        "soybean",
+        "sugarbeet",
+        "wheat"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 7,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    },
+    {
+      "template_id": "sentinel-savi-canopy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "sentinel-savi-canopy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "sentinel-savi-canopy",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "sentinel-savi-canopy",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "sentinel-savi-canopy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    },
+    {
+      "template_id": "irrigation-vpd-canopy",
+      "method": "multivariate_linear_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": true,
+      "crop_configuration_checks": 3,
+      "save_publish": "passed",
+      "preflight": "passed",
+      "training_evaluation": "passed",
+      "saved_model_prediction": "passed",
+      "prediction_components": [
+        "multivariate_linear_predict"
+      ],
+      "training_rows": 144,
+      "status": "passed_synthetic_execution",
+      "execution_crop": "sugarbeet"
+    },
+    {
+      "template_id": "irrigation-vpd-canopy",
+      "method": "historical_logistic_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method historical_logistic_training@1"
+    },
+    {
+      "template_id": "irrigation-vpd-canopy",
+      "method": "random_forest_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method random_forest_training@1"
+    },
+    {
+      "template_id": "irrigation-vpd-canopy",
+      "method": "xgboost_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method xgboost_training@1"
+    },
+    {
+      "template_id": "irrigation-vpd-canopy",
+      "method": "gaussian_process_training",
+      "crops": [
+        "maize",
+        "potato",
+        "sugarbeet"
+      ],
+      "allowed_by_registry": false,
+      "crop_configuration_checks": 3,
+      "status": "blocked_by_registry",
+      "reason": "The study template does not allow method gaussian_process_training@1"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "research_training_diagnostics@1": {
+    "image": "sha256:ad0b491e422cce2ddfa547e6d405dc0969e7ac19e44c14c7e4a84be7c1dc116e",
+    "outputs": [
+      "fitted_values"
+    ],
+    "manifest_digest": "sha256:b174bf995d3668ed0e1c9c961f91b7307bdc0cd499c9b086f89da3d0989c612f",
+    "memory_bytes": 1073741824
+  }
+}

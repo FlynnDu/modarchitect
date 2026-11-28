@@ -1,0 +1,452 @@
+import { element } from "./visuals.js?v=continuous1";
+import { inputName } from "./input-provision.js?v=fixed-sampling1";
+import { mountObservationWindows } from "./observation-windows.js?v=annual1";
+
+const reportAggregations = [["mean", "平均值"], ["median", "中位数"]];
+const dailyAggregationNames = { mean: "平均数", max: "最大数", min: "最小数", median: "中位数", std: "标准差" };
+const byId = (id) => document.getElementById(id);
+const itemKey = (item) => `${item.item_code}@${item.item_version}`;
+const issueText = {
+  no_mapping_for_crop: "当前作物没有可用采集映射",
+  ambiguous_mapping: "存在多条采集映射，请核对来源",
+  missing_source_selectors: "缺少必要的取数属性",
+  invalid_source_selectors: "取数属性无法使用",
+  conflicting_source_selectors: "取数属性有冲突",
+  source_binding_changed: "来源版本已变化",
+  unknown_indicator: "指标已不在当前目录",
+  unsupported_category: "该来源需要独立的采集流程",
+};
+
+function selectField(title, choices, value, change) {
+  const input = element("select"), label = element("label", "", title);
+  for (const [code, name] of choices) input.add(new Option(name, code));
+  input.value = value;
+  if (change) input.addEventListener("change", () => change(input.value));
+  label.append(input);
+  return label;
+}
+
+export function dailyAggregationName(value, reportOnly = false) {
+  return value ? dailyAggregationNames[value] || value : reportOnly ? "沿用报告汇总方式" : "未设置";
+}
+
+export function dailyAggregationField(entry, value) {
+  const choices = entry.daily_aggregation_options.map((code) => [code, dailyAggregationName(code)]);
+  const label = selectField("同日多条观测", choices, value || "");
+  const input = label.querySelector("select");
+  input.dataset.dailyAggregation = "";
+  input.setAttribute("aria-label", entry.variable.name + "的日内聚合");
+  return label;
+}
+
+export function collectionSignature(plan) {
+  return JSON.stringify([plan.crop_code, plan.collection_requirements.map((item) => [item.code, item.catalog_binding, item.unit_kind])]);
+}
+
+export function mountCollectionSettings({ getDefinition, onEdit, request, getInputCatalog, onCropChange, onIssue, requiresCrop, cropPolicy, removeTarget, promoteTarget }) {
+  const crop = byId("wizard-crop"), cropStatus = byId("wizard-crop-status"), status = byId("wizard-collection-status");
+  const prepare = byId("wizard-prepare-collection");
+  const editor = byId("wizard-collection-editor"), itemsHost = byId("wizard-collection-items");
+  const issueHost = byId("wizard-collection-issues");
+  const advance = byId("wizard-next-initialize");
+  let knownCrops = [], selectedSignature = null, resolvedItems = [], pending = false, error = "", loadedCrop = null;
+  let selectedItem = null, editorKey = "", tableKey = "", issuesKey = "", cropOptionsKey = "", dirty = false, unresolved = [], generation = 0;
+  let stages = null, stageRequest = 0;
+  const pendingRules = new Map();
+  let windowsDirty = false;
+  const windows = mountObservationWindows(byId("wizard-observation-windows"), { getDefinition,
+    onEdit(plan) { for (const rule of pendingRules.values()) delete rule.execution_window; onEdit(plan); },
+    onDirty(value) { windowsDirty = value; updateControls(getDefinition()); } });
+
+  function edit(update) {
+    const plan = structuredClone(getDefinition());
+    update(plan);
+    onEdit(plan);
+  }
+
+  async function loadCrops() {
+    if (!request) return;
+    try {
+      const result = await request("/api/v1/model-center/crop-types");
+      knownCrops = result.items;
+      render(getDefinition());
+    } catch (exc) { cropStatus.textContent = exc.message; }
+  }
+
+  crop.addEventListener("change", () => {
+    const policy = cropPolicy();
+    if (policy?.locked || (crop.value && policy && !policy.crops.some((item) => item.crop_code === crop.value))) return;
+    generation++; pending = false; pendingRules.clear();
+    edit((plan) => {
+      delete plan.collection_plan;
+      delete plan.crop_variety_no;
+      if (crop.value) plan.crop_code = crop.value;
+      else delete plan.crop_code;
+    });
+  });
+
+  async function loadStages(code, force = false) {
+    if (!request || (stages?.crop_code === code && (stages.status === "loading" || !force && stages.status !== "unavailable"))) return;
+    const token = ++stageRequest;
+    stages = { crop_code: code, status: "loading", items: [] };
+    try {
+      const result = await request(`/api/v1/model-center/crop-types/${encodeURIComponent(code)}/growth-stages`);
+      if (token !== stageRequest || getDefinition()?.crop_code !== code) return;
+      stages = result?.crop_code === code ? result : { crop_code: code, status: "unavailable", items: [] };
+    } catch {
+      if (token !== stageRequest || getDefinition()?.crop_code !== code) return;
+      stages = { crop_code: code, status: "unavailable", items: [] };
+    }
+    render(getDefinition());
+  }
+
+  async function resolve(plan, save) {
+    if (pending || !plan?.crop_code || !request) return;
+    const signature = collectionSignature(plan), requestGeneration = generation;
+    if (selectedSignature !== null && selectedSignature !== signature) pendingRules.clear();
+    const entries = getInputCatalog?.()?.items || [];
+    const indicators = plan.collection_requirements.filter((row) => row.catalog_binding && ["manual", "third_party"].includes(row.source)).map((row) => {
+      const binding = row.catalog_binding;
+      const entry = entries.find((item) => item.source.binding?.contract_sha256 === binding.contract_sha256 && item.source.binding?.code === binding.code);
+      return { key: entry?.key || `${binding.kind}:${binding.code}@${binding.definition_version}`, source_binding: binding };
+    });
+    pending = true; error = ""; render(plan);
+    try {
+      const result = indicators.length ? await request("/api/v1/model-center/collection-items/resolve", { crop_code: plan.crop_code, indicators })
+        : { categories: [], unresolved: [] };
+      if (requestGeneration !== generation || signature !== collectionSignature(getDefinition())) return;
+      selectedSignature = signature;
+      resolvedItems = result.categories.flatMap((category) => category.items);
+      unresolved = result.unresolved.map(({ key, reason }) => ({ name: entries.find((item) => item.key === key)?.variable.name || key, reason }));
+      if (save && !unresolved.length) edit((draft) => { draft.collection_plan = activeRules(draft); });
+    } catch (exc) {
+      if (requestGeneration === generation && signature === collectionSignature(getDefinition())) error = exc.message;
+    } finally {
+      if (requestGeneration === generation) { pending = false; render(getDefinition()); }
+    }
+  }
+
+  function activeRules(plan) {
+    return resolvedItems.map((item) => pendingRules.get(itemKey(item)) || plan.collection_plan?.find((rule) => itemKey(rule) === itemKey(item)) || {
+      item_code: item.item_code, item_version: item.item_version, enabled: true, assignment: "field_manager",
+    });
+  }
+
+  function ruleEditor(item, detail, partial) {
+    const row = element("form", "collection-rule"), title = detail?.display_name || item.item_code;
+    row.append(element("h3", "", title));
+    if (detail) {
+      const summary = element("div", "sampling-source");
+      summary.append(element("strong", "", detail.is_automatic ? "第三方自动" : "人工采集"), element("span", "", detail.indicators.map((indicator) => indicator.name).join("、")));
+      row.append(summary);
+    }
+    const group = element("div", "wizard-fields"), enable = element("input"), interval = element("input"), time = element("input"), who = element("input"), assignment = element("select");
+    enable.type = "checkbox"; enable.checked = item.enabled;
+    interval.type = "number"; interval.min = "1"; interval.max = "366"; interval.value = item.interval_days ?? "";
+    time.type = "time"; time.value = item.local_time ?? "";
+    who.type = "text"; who.maxLength = 2000; who.value = item.collector_ref ?? "";
+    interval.placeholder = "留空沿用指标配置";
+    function field(label, input) {
+      const control = element("label", "", label); control.append(input); group.append(control); return control;
+    }
+    field("采样间隔（天）", interval);
+    field("计划时间（北京时间）", time);
+    const quick = element("div", "sampling-times"); quick.setAttribute("role", "group"); quick.setAttribute("aria-label", "常用计划时间");
+    for (const value of ["06:00", "09:00", "18:00"]) {
+      const button = element("button", "button button-secondary", value); button.type = "button";
+      button.addEventListener("click", () => { time.value = value; markDirty(); }); quick.append(button);
+    }
+    group.append(quick);
+    if (detail) {
+      const subject = element("input"); subject.readOnly = true; subject.value = samplingSubject(detail);
+      field("采样对象", subject);
+      if (detail.requires_sampling_points) group.append(element("p", "field-note", "实施计划时，每块地必须选择一个或多个已授权采样单元，可以是点或圈定区域。测量所需的样本编号、面积等证据按表单填写。"));
+      if (detail.legacy_field_scope) {
+        group.append(element("p", "sampling-warning", "当前方案保留历史地块来源。请采用新版模板创建现场采样研究，已有记录保持原口径。"));
+      }
+    }
+    if (!detail?.is_automatic) {
+      assignment.add(new Option("按地块负责人", "field_manager"));
+      assignment.add(new Option("指定采集人员", "specified_collector"));
+      assignment.value = item.assignment;
+      field("负责人 / 分配规则", assignment);
+      const collector = field("指定采集人 ID", who);
+      const syncAssignment = () => { who.required = assignment.value === "specified_collector"; who.disabled = !who.required; collector.hidden = !who.required; };
+      syncAssignment(); assignment.addEventListener("change", syncAssignment);
+    }
+    group.append(element("p", "field-note", "观察日期统一使用本研究的共享周期，无需为此采集项单独设定年份和日期。"));
+    const stageMode = element("select");
+    stageMode.add(new Option("全周期", "all"));
+    stageMode.add(new Option("选择生育阶段", "selected"));
+    stageMode.value = item.growth_stages?.mode || (detail?.requires_tuber_formation ? "selected" : "all");
+    stageMode.options[0].disabled = Boolean(detail?.requires_tuber_formation);
+    stageMode.options[1].disabled = (Boolean(detail?.is_automatic) && !getDefinition().observation_windows) || stages?.status !== "approved";
+    stageMode.disabled = Boolean(detail?.legacy_field_scope);
+    field("作物生长周期", stageMode);
+    const stageOptions = element("fieldset", "sampling-stage-options"), legend = element("legend", "", "生育阶段（可多选）");
+    stageOptions.append(legend);
+    const stageItems = (stages?.items || []).filter((stage) => !detail?.requires_tuber_formation
+      || stages.potato_tuber_formation_codes?.includes(stage.code));
+    for (const stage of stageItems) {
+      const label = element("label", "", stage.name), option = element("input");
+      option.type = "checkbox"; option.value = stage.code;
+      option.checked = item.growth_stages?.stage_codes?.includes(stage.code) || false;
+      label.title = [stage.description, stage.applicability].filter(Boolean).join("；");
+      label.prepend(option); stageOptions.append(label);
+    }
+    const ready = !stageMode.options[1].disabled && Boolean(stageItems.length);
+    const stageNote = detail?.legacy_field_scope ? "当前方案保留历史地块来源；新版模板按固定采样范围配置生育阶段。"
+      : detail?.is_automatic && !getDefinition().observation_windows ? "保存统一观察周期后，可按品种参考时长限定自动采集的阶段。"
+      : stages?.status === "approved" ? detail?.requires_tuber_formation ? "只可选择 MLGrowth 已审核的马铃薯块茎形成阶段。" : "阶段来自第一步所选作物的 MLGrowth 模板。"
+      : stages?.status === "loading" ? "正在读取 MLGrowth 作物生育阶段…"
+      : stages?.status === "unavailable" ? "暂时无法读取 MLGrowth 阶段。可先保存日期，重新核对后再选阶段。"
+      : "MLGrowth 尚未发布该作物可用的田间阶段。可先保存日期。";
+    function showStages() { stageOptions.hidden = stageMode.value !== "selected" || !ready || stageMode.disabled; }
+    stageMode.addEventListener("change", showStages); showStages();
+    group.append(stageOptions, element("p", "field-note", stageNote));
+    if (stages?.status === "approved" && !detail?.legacy_field_scope) {
+      group.append(element("p", "field-note", "阶段清单由作物类型规定，各阶段参考天数在品种登记时填写。实际执行日期和阶段以本次任务为准。"));
+      if (stages.note) group.append(element("p", "field-note", stages.note));
+      for (const source of stages.sources || []) {
+        const link = element("a", "field-note", source.title);
+        link.href = source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+        group.append(link);
+      }
+    }
+    field("启用此采集项", enable);
+    const save = element("button", "button button-primary", "保存当前采集项"); save.type = "submit";
+    const cancel = element("button", "button button-secondary", "取消"); cancel.type = "button";
+    function finish() {
+      dirty = false; editorKey = ""; render(getDefinition());
+      [...itemsHost.querySelectorAll("[data-collection-edit]")].find((button) => button.dataset.collectionEdit === item.item_code)?.focus();
+    }
+    function markDirty() { dirty = true; cancel.disabled = false; updateControls(getDefinition()); }
+    cancel.disabled = true;
+    cancel.addEventListener("click", finish);
+    const actions = element("div", "research-actions"); actions.append(cancel, save);
+    row.addEventListener("input", markDirty);
+    row.addEventListener("change", markDirty);
+    row.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!row.reportValidity()) return;
+      const changes = { enabled: enable.checked, interval_days: interval.value ? Number(interval.value) : null, local_time: time.value || null };
+      if (!detail?.is_automatic) {
+        if (who.required && !who.value.trim()) { who.value = ""; who.reportValidity(); return; }
+        changes.assignment = assignment.value;
+        changes.collector_ref = who.required ? who.value.trim() : null;
+      }
+      const next = { ...item, ...changes };
+      if (getDefinition().observation_windows) delete next.execution_window;
+      if (!stageMode.disabled && stageMode.value === "all") next.growth_stages = { mode: "all" };
+      if (!stageOptions.hidden) {
+        const codes = [...stageOptions.querySelectorAll("input:checked")].map((input) => input.value);
+        if (!codes.length) {
+          stageOptions.querySelector("input")?.focus();
+          stageError.hidden = false;
+          return;
+        }
+        next.growth_stages = { mode: "selected", template_sha256: stages.template_sha256, stage_codes: codes };
+      }
+      pendingRules.set(itemKey(item), next);
+      if (!partial) edit((plan) => { plan.collection_plan = plan.collection_plan.map((setting) => itemKey(setting) === itemKey(item) ? next : setting); });
+      finish();
+    });
+    const stageError = element("p", "wizard-error", "请至少选择一个适用生育阶段。");
+    stageError.setAttribute("role", "alert"); stageError.hidden = true;
+    stageOptions.addEventListener("change", () => { stageError.hidden = true; });
+    row.append(group, stageError, actions);
+    return row;
+  }
+
+  function samplingSubject(detail) {
+    if (detail.legacy_field_scope && !detail.requires_sampling_points) return "地块汇总（旧口径）";
+    if (!detail.requires_sampling_points) return "整地块";
+    return detail.indicators.some((indicator) => indicator.unit_kind === "field_season")
+      ? "整地块与地块内指定采样单元" : "地块内指定采样单元（点或区域）";
+  }
+
+  function collectionTable(items, matched) {
+    const table = element("table", "research-table sampling-table"); table.setAttribute("aria-label", "采集项与执行频率");
+    const head = element("thead"), header = element("tr"), body = element("tbody");
+    for (const name of ["采集项与指标", "方式", "频率 / 时间", "采样对象", "状态", "操作"]) {
+      const cell = element("th", "", name); cell.scope = "col"; header.append(cell);
+    }
+    head.append(header); table.append(head, body);
+    for (const item of items) {
+      const detail = matched ? resolvedItems.find((entry) => entry.item_code === item.item_code && entry.item_version === item.item_version) : undefined;
+      const active = selectedItem === itemKey(item);
+      const row = element("tr"); row.classList.toggle("sampling-row-active", active);
+      const label = element("th"); label.scope = "row"; label.append(element("strong", "", detail?.display_name || item.item_code));
+      if (detail?.indicators.length) label.append(element("small", "", detail.indicators.map((entry) => entry.name).join("、")));
+      if (detail?.indicators.some((entry) => ["field_missing", "pending_review"].includes(entry.planning_status))) label.append(element("small", "sampling-warning", "部分指标待审核或补字段"));
+      const mode = element("td", "", detail ? detail.is_automatic ? "自动" : "人工" : "—");
+      const period = element("td", "", item.interval_days ? `每 ${item.interval_days} 天` : "按指标规则");
+      if (item.local_time) period.append(element("small", "", item.local_time));
+      if (item.execution_window) period.append(element("small", "", `${item.execution_window.start_date} 至 ${item.execution_window.end_date}`));
+      if (item.growth_stages?.mode === "selected") period.append(element("small", "", item.growth_stages.stage_codes.map((code) =>
+        stages?.items?.find((stage) => stage.code === code)?.name || code).join("、")));
+      const scope = element("td", "", detail ? samplingSubject(detail) : "—");
+      if (detail && !detail.is_automatic) scope.append(element("small", "", item.collector_ref ? `采集人 ${item.collector_ref}` : "按地块负责人"));
+      const state = element("td"); state.append(element("span", item.enabled ? "sampling-state is-enabled" : "sampling-state", item.enabled ? "启用" : "停用"));
+      const actions = element("td"), button = element("button", "button button-secondary", "编辑"); button.type = "button";
+      for (const [cell, label] of [[mode, "方式"], [period, "频率 / 时间"], [scope, "采样对象"], [state, "状态"]]) cell.dataset.label = label;
+      button.dataset.collectionEdit = item.item_code;
+      button.setAttribute("aria-label", "编辑 " + (detail?.display_name || item.item_code));
+      button.setAttribute("aria-pressed", String(active));
+      button.addEventListener("click", () => {
+        selectedItem = itemKey(item); render(getDefinition()); editor.querySelector("input")?.focus();
+      });
+      actions.append(button); row.append(label, mode, period, scope, state, actions); body.append(row);
+    }
+    return table;
+  }
+
+  function audit(plan) {
+    const matched = selectedSignature === collectionSignature(plan);
+    const issues = matched ? unresolved : [];
+    const saved = plan.collection_plan;
+    const stale = matched && !issues.length && Boolean(saved) && (saved.length !== resolvedItems.length || saved.some((item) => !resolvedItems.some((entry) => itemKey(entry) === itemKey(item))));
+    return { matched, issues, stale };
+  }
+
+  function updateControls(plan, state = audit(plan)) {
+    prepare.disabled = pending || !plan.crop_code || dirty;
+    advance.disabled = windowsDirty || Boolean(plan.crop_code && !plan.observation_windows && !plan.collection_plan?.some((row) => row.execution_window)) || Boolean(plan.pending_input_bindings?.length) || (plan.crop_code
+      ? pending || dirty || !plan.collection_plan || Boolean(error || state.stale || state.issues.length) : requiresCrop(plan));
+    const policy = cropPolicy();
+    if (policy && !policy.crops.some((item) => item.crop_code === plan.crop_code)) advance.disabled = true;
+    advance.textContent = "确认计划并检查 →";
+    for (const button of itemsHost.querySelectorAll("[data-collection-edit]")) button.disabled = pending || dirty;
+  }
+
+  function renderCrop(plan) {
+    const policy = cropPolicy(), options = policy?.crops || knownCrops;
+    const chosen = knownCrops.find((item) => item.crop_code === plan.crop_code) || options.find((item) => item.crop_code === plan.crop_code);
+    const outsideScope = plan.crop_code && !options.some((item) => item.crop_code === plan.crop_code);
+    const initial = policy ? "请选择模板适用作物" : "请选择作物";
+    const key = JSON.stringify([options, initial, outsideScope ? plan.crop_code : null, chosen?.name]);
+    if (key !== cropOptionsKey) {
+      cropOptionsKey = key;
+      crop.replaceChildren(new Option(initial, ""), ...options.map((item) => new Option(item.name, item.crop_code)));
+      if (outsideScope) {
+        const previous = new Option((chosen?.name || plan.crop_code) + (policy ? "（超出模板范围）" : "（原方案）"), plan.crop_code);
+        previous.disabled = true; crop.add(previous);
+      }
+    }
+    crop.value = plan.crop_code || "";
+    crop.disabled = Boolean(policy?.locked);
+    const restore = byId("wizard-restore-template-crop");
+    restore.hidden = !policy?.locked || policy.default_crop_code === plan.crop_code;
+    if (policy?.locked) restore.textContent = "恢复模板作物 · " + policy.default_crop_name;
+    byId("wizard-context-crop").textContent = chosen?.name || plan.crop_code || "待选择";
+    return Boolean(policy && outsideScope);
+  }
+
+  function showIssues(issues) {
+    const key = JSON.stringify(issues);
+    if (key === issuesKey) return;
+    issuesKey = key;
+    issueHost.hidden = !issues.length;
+    issueHost.replaceChildren();
+    if (!issues.length) return;
+    issueHost.append(element("strong", "", `${issues.length} 项指标待处理`));
+    const list = element("ul");
+    for (const issue of issues) list.append(element("li", "", `${issue.name} · ${issueText[issue.reason] || "请核对指标与数据来源"}`));
+    const actions = element("div", "research-actions");
+    for (const [section, label] of [["basic", "检查作物与主要输出"], ["inputs", "检查指标与来源"]]) {
+      const button = element("button", "text-button", label); button.type = "button";
+      button.addEventListener("click", () => onIssue?.(section)); actions.append(button);
+    }
+    issueHost.append(list, actions);
+  }
+
+  function render(plan) {
+    if (!plan) return;
+    windows.render(plan);
+    const outsideScope = renderCrop(plan);
+    if (loadedCrop !== plan.crop_code) {
+      loadedCrop = plan.crop_code;
+      stageRequest++; stages = null;
+      onCropChange?.(plan.crop_code);
+      error = "";
+    }
+    const outputs = byId("wizard-primary-outputs"); outputs.replaceChildren();
+    const pendingInputs = new Set(plan.pending_input_bindings || []);
+    const targetCodes = new Set([...plan.evaluation.target_codes, ...plan.variables.filter((item) => item.role === "target" && pendingInputs.has(item.code)).map((item) => item.code)]);
+    for (const code of targetCodes) {
+      const variable = plan.variables.find((item) => item.code === code);
+      const label = inputName(plan, code, getInputCatalog?.());
+      const row = element("div", "collection-output", variable ? `${label}（${variable.unit}）` : label);
+      if (variable?.description) {
+        const detail = element("details");
+        detail.append(element("summary", "text-button", "指标定义"), element("p", "", variable.description));
+        row.append(detail);
+      }
+      if (pendingInputs.has(code)) row.append(element("small", "usage-chip", "待绑定计算用途"));
+      const button = element("button", "text-button", "移除"); button.type = "button";
+      button.setAttribute("aria-label", `移除主要输出 ${label}`);
+      button.addEventListener("click", () => removeTarget?.(code)); row.append(button); outputs.append(row);
+    }
+    const summaries = new Set((plan.report?.summaries || []).map((item) => item.variable_code));
+    const eligible = plan.variables.filter((variable) => !targetCodes.has(variable.code) && !pendingInputs.has(variable.code) &&
+      !summaries.has(variable.code) && (variable.role === "covariate" || variable.role === "validation") &&
+      plan.collection_requirements.some((item) => item.variable_code === variable.code &&
+        (!item.catalog_binding || item.catalog_binding.value_nature === "observed")));
+    if (eligible.length && plan.purpose === "train") {
+      const choices = [["", "选择现有实测指标"], ...eligible.map((item) => [item.code, inputName(plan, item.code, getInputCatalog?.())])];
+      outputs.append(selectField("将已有指标设为主要输出", choices, "", (value) => { if (value) promoteTarget?.(value); }));
+    }
+    const report = byId("wizard-report-summaries"); report.replaceChildren();
+    for (const item of plan.report?.summaries || []) {
+      const row = element("div", "wizard-fields");
+      const update = (key, value) => edit((draft) => { draft.report.summaries.find((entry) => entry.variable_code === item.variable_code)[key] = value; });
+      row.append(selectField(`${inputName(plan, item.variable_code, getInputCatalog?.())} · 报告汇总`, reportAggregations, item.operation, (value) => update("operation", value)),
+        selectField("汇总周期", [["day", "按日"], ["week", "按周"]], item.period, (value) => update("period", value)));
+      report.append(row);
+    }
+    const state = audit(plan), { matched, issues, stale } = state;
+    const partial = Boolean(issues.length);
+    const items = partial ? activeRules(plan) : plan.collection_plan || [];
+    if (!items.some((item) => itemKey(item) === selectedItem)) { selectedItem = items[0] && itemKey(items[0]); dirty = false; }
+    status.dataset.state = error || stale ? "error" : "";
+    status.textContent = error || (pending ? "正在按已选指标归组…" : !plan.crop_code ? "请先为研究方案选择作物，再生成采集项。" : stale ? "采集项版本已变化，请重新核对指标。" : items.length ? `共 ${items.length} 个采集项，${items.filter((item) => item.enabled).length} 个启用` : matched && !partial ? "已选指标无需生成独立采集项。" : "根据已选指标生成采集项。");
+    showIssues(issues);
+    const pickCrop = byId("wizard-select-crop");
+    pickCrop.hidden = Boolean(plan.crop_code) && !outsideScope;
+    pickCrop.textContent = cropPolicy()?.locked ? "前往研究目标恢复模板作物" : "前往研究目标选择作物";
+    const nextTable = JSON.stringify([items, matched ? resolvedItems : null, selectedItem, partial, stages]);
+    if (nextTable !== tableKey) {
+      tableKey = nextTable;
+      itemsHost.replaceChildren(...(items.length ? [collectionTable(items, matched)] : []));
+    }
+    const item = items.find((rule) => itemKey(rule) === selectedItem);
+    const detail = item && matched ? resolvedItems.find((entry) => itemKey(entry) === itemKey(item)) : undefined;
+    const nextEditor = JSON.stringify([item, detail, partial, Boolean(plan.crop_code), pending, stages, plan.observation_windows]);
+    if (!dirty && nextEditor !== editorKey) {
+      editorKey = nextEditor;
+      editor.replaceChildren(...(item ? [ruleEditor(item, detail, partial)] : [element("h3", "", "采样规则"), element("p", "field-note", plan.crop_code ? "采集项归组后，可在这里设置频率、时间和负责人。" : "选择作物后显示可填写的采样规则。") ]));
+    }
+    updateControls(plan, state);
+  }
+
+  prepare.addEventListener("click", () => {
+    const plan = getDefinition();
+    if (plan?.crop_code) loadStages(plan.crop_code, true);
+    resolve(plan, true);
+  });
+  loadCrops();
+  return {
+    render,
+    blocked: () => advance.disabled,
+    reset() {
+      windows.reset();
+      generation++; stageRequest++; stages = null;
+      pendingRules.clear(); pending = false; dirty = false; selectedItem = null; selectedSignature = null; unresolved = []; resolvedItems = []; error = ""; editorKey = "";
+    },
+    open(plan) {
+      if (!plan?.crop_code) return;
+      loadStages(plan.crop_code);
+      if (!plan.collection_plan || selectedSignature !== collectionSignature(plan)) resolve(plan, !plan.collection_plan);
+    },
+  };
+}

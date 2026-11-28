@@ -2847,12 +2847,12 @@
     }
   },
   "save_success": {
-    "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+    "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
     "revision": 1,
     "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
   },
   "saved_detail": {
-    "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+    "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
     "revision": 1,
     "configuration": {
       "format": "research_plan_draft",

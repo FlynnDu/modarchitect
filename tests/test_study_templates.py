@@ -18,6 +18,7 @@ from modarchitect.execution_contracts import compile_execution
 from modarchitect.runtime.containers import Artifact, ContainerRunner, archive, invocation_files
 from modarchitect.runtime.executor import execute
 from modarchitect.study_templates import _template_rows, frozen_inputs, matches_template, template, templates, template_view, validate_native_inputs
+from modarchitect.system_inputs import configure_input
 from modarchitect.validation import compile_plan
 
 from test_research_runtime import runtime_clients  # noqa: F401
@@ -26,7 +27,7 @@ from test_research_runtime import runtime_clients  # noqa: F401
 def test_templates_compile_and_public_metadata_excludes_real_case_inputs(monkeypatch):
     """合格训练方案可采用；撤下的案例按准确摘要保留且不公开原始数据。"""
     rows = templates()
-    assert len(rows) == 20
+    assert len(rows) == 25
     assert len(_template_rows("study-templates-v1.json")) == 25
     variants = [template(code) for code in ("canopy-temperature-xgboost", "canopy-temperature-gp")]
     for variant in variants:
@@ -54,6 +55,23 @@ def test_templates_compile_and_public_metadata_excludes_real_case_inputs(monkeyp
         assert "snapshot" not in detail and "bundles" not in detail
         assert detail["definition"]["layout"]["study_template"]["sha256"] == survey["sha256"]
         assert client.get("/api/v1/workspace/study-templates/unknown").status_code == 404
+
+
+def test_execution_allows_report_only_summary_and_empty_summary():
+    """含汇总或清空汇总的方案继续执行，报告标题适配仍有独立门禁。"""
+    plan = deepcopy(template("soil-weather-biomass")["definition"])
+    plan["crop_code"] = "sugarbeet"
+    plan["report"] = {"summaries": []}
+    compile_plan(ResearchPlan.model_validate(plan), adopted=True, for_execution=True)
+    entry = configure_input("variable_source:temperature_maximum_daily@1.0.0", {})
+    plan["variables"].append(entry["variable"])
+    plan["collection_requirements"].append(entry["requirement"])
+    plan["report"]["summaries"].append({"variable_code": "temperature_maximum_daily"})
+    compiled = compile_plan(ResearchPlan.model_validate(plan), adopted=True, for_execution=True)
+    assert all(usage["variable_code"] != "temperature_maximum_daily" for usage in compiled["variable_usages"])
+    plan["report"]["title"] = "标题"
+    with pytest.raises(ValueError, match="Report adapter is outside"):
+        compile_plan(ResearchPlan.model_validate(plan), adopted=True, for_execution=True)
 
 
 def test_each_template_projects_input_port_details_and_declared_products(monkeypatch):
@@ -112,7 +130,13 @@ def test_native_graph_uses_actual_artifacts_without_observation_placeholder():
     row = template("greenhouse-water-balance")
     plan = ResearchPlan.model_validate(row["definition"])
     compiled = compile_plan(plan)
-    profiles = {"%s@%s" % (n.component.code, n.component.revision): {"image": "sha256:" + "a" * 64} for n in plan.composition.nodes}
+    profiles = {
+        "%s@%s" % (node.component.code, node.component.revision): {
+            "image": "sha256:" + "a" * 64,
+            "outputs": [port.code for port in catalog()[node.component.code, node.component.revision].definition.outputs],
+        }
+        for node in plan.composition.nodes
+    }
     inputs = frozen_inputs(row)
 
     class TransportRunner:

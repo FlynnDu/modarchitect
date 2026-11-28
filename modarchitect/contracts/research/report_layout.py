@@ -6,12 +6,13 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_serializer
 
 from modarchitect.contracts.model_center.components import (
     Code,
     Contract,
 )
+from .collection_settings import ReportSummary
 
 
 class ReportOptions(Contract):
@@ -24,3 +25,12 @@ class ReportOptions(Contract):
     outputs: Annotated[tuple[Code, ...], Field(min_length=1, max_length=64)] | None = (
         None
     )
+    summaries: Annotated[tuple[ReportSummary, ...], Field(max_length=100)] | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize_options(self, handler) -> dict:
+        """历史报告不补汇总空键。"""
+        result = handler(self)
+        if self.summaries is None:
+            result.pop("summaries", None)
+        return result

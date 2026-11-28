@@ -7,6 +7,7 @@
 from copy import deepcopy
 from datetime import date, timedelta
 from hashlib import sha256
+from importlib import import_module
 import json
 import math
 import os
@@ -21,6 +22,7 @@ from modarchitect.api import create_app
 from modarchitect.catalog import catalog
 from modarchitect.runtime.containers import Artifact
 from modarchitect.runtime.executor import evaluate, execute
+from modarchitect.execution_contracts import execution_capability, reference_key
 
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "components/logistic_growth/src"))
@@ -44,32 +46,17 @@ class ScientificRunner:
 
     def call(self, component, profile, parameters, inputs):
         """调用实际算法并按准确字节返回成果。"""
-        from components.forecast_join.component import join_forecast
-        from components.research_runtime.growth import forecast
-        from components.research_runtime.growth import predict as predict_growth
-        from components.research_runtime.linear import predict as predict_linear
-        from components.research_runtime.linear import train as train_linear
-        from components.descriptive_statistics.component import summarize
-        from components.field_research.weather import conditions
-        from components.field_research.ndvi import derive_ndvi
-        from components.field_research.calendar import calendar_axis
-
-        code = component["code"]
-        functions = {
-            "historical_logistic_training": forecast,
-            "historical_logistic_predict": predict_growth,
-            "research_forecast_feature_join": join_forecast,
-            "multivariate_linear_training": train_linear,
-            "multivariate_linear_predict": predict_linear,
-            "research_descriptive_statistics": summarize,
-            "catalog_weather_conditions": conditions,
-            "sentinel_ndvi_features": derive_ndvi,
-            "research_calendar_axis": calendar_axis,
-        }
-        self.calls.append(code)
-        results = functions[code](
-            {key: value.value for key, value in inputs.items()}, parameters
-        )
+        definition = catalog()[component["code"], component["revision"]].definition
+        implementation = definition.implementation
+        if not implementation.module.startswith("components."):
+            raise ValueError("Test runner only loads trusted repository components")
+        module = import_module(implementation.module)
+        if not Path(module.__file__).resolve().is_relative_to(ROOT / "components"):
+            raise ValueError("Test component resolved outside the repository")
+        calculate = getattr(module, implementation.symbol)
+        self.calls.append(component["code"])
+        results = calculate({key: value.value for key, value in inputs.items()}, parameters,
+                            **definition.configuration.get("call_kwargs", {}))
         return {key: Artifact.encode(value) for key, value in results.items()}
 
 
@@ -81,9 +68,10 @@ def profiles_file(path: Path) -> Path:
             "image": "sha256:" + sha256(code.encode()).hexdigest(),
             "outputs": [port.code for port in entry.definition.outputs],
         }
-        if code in INFERENCE:
-            profile["inference"] = INFERENCE[code] + "@1"
-            profile["state_output"] = "trained_model"
+        capability = execution_capability({"code": code, "revision": revision})
+        if capability is not None and capability.inference is not None:
+            profile["inference"] = reference_key(capability.inference.model_dump(mode="json"))
+            profile["state_output"] = capability.state_output
         profiles["%s@%s" % (code, revision)] = profile
     path.write_text(json.dumps(profiles), encoding="utf-8")
     return path
@@ -397,6 +385,7 @@ def test_workspace_identity_and_internal_key_are_required(runtime_clients):
     assert client.get(BASE + "/plans").status_code == 401
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_system_inputs_save_train_preserve_sources_and_predict(runtime_clients):
     """标准人工输入通过真实库和科学实现闭环，来源随模型保存并隔离。"""
     client, other = runtime_clients
@@ -571,6 +560,7 @@ def test_pre_upgrade_queued_input_keeps_legacy_model_prediction(runtime_clients)
     } == {"legacy_upload"}
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_non_training_analysis_runs_without_a_trained_model(runtime_clients):
     """普通标准观测可分析并重开成果，分析结果不能登记成训练模型。"""
     client, other = runtime_clients
@@ -636,6 +626,7 @@ def test_non_training_analysis_runs_without_a_trained_model(runtime_clients):
     )
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_declared_operation_mismatch_is_rejected_before_queue(runtime_clients):
     """分析组件不可冒充训练；未采用的模拟能力不得生成任务。"""
     client, _ = runtime_clients

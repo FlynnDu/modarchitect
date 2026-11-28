@@ -6,7 +6,7 @@
 
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from ..model_center.components import Code, ComponentReference, Contract
 
@@ -45,6 +45,15 @@ class ExecutionCapability(Contract):
     state_output: Code | None = None
     inference: ComponentReference | None = None
     input_uses: dict[Code, FieldUsage] = Field(default_factory=dict)
+    sampling_units: tuple[Literal["field_season", "point", "plant", "quadrat"], ...] = ("field_season",)
+
+    @model_serializer(mode="wrap")
+    def preserve_execution_format(self, handler) -> dict:
+        """历史能力未声明采样对象时保持原制品和模型的执行声明。"""
+        result = handler(self)
+        if self.sampling_units == ("field_season",):
+            result.pop("sampling_units", None)
+        return result
 
     @model_validator(mode="after")
     def valid_capability(self):
@@ -53,6 +62,8 @@ class ExecutionCapability(Contract):
             raise ValueError(
                 "Component execution operations must be unique and nonempty"
             )
+        if not self.sampling_units or len(set(self.sampling_units)) != len(self.sampling_units):
+            raise ValueError("Component sampling units must be explicit and unique")
         if (self.state_output is None) != (self.inference is None):
             raise ValueError("Reusable state requires its exact inference component")
         if (

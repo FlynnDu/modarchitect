@@ -1,0 +1,218 @@
+{
+  "$defs": {
+    "FieldSelectionCandidate": {
+      "additionalProperties": false,
+      "description": "受信业务服务确认的一个完整地块及种植季，不是圈选交集。",
+      "properties": {
+        "field_name": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Field Name",
+          "type": "string"
+        },
+        "boundary_ref": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Boundary Ref",
+          "type": "string"
+        },
+        "geometry": {
+          "additionalProperties": true,
+          "title": "Geometry",
+          "type": "object"
+        },
+        "context": {
+          "$ref": "#/$defs/StudyContext"
+        },
+        "sampling_geometries": {
+          "patternProperties": {
+            "\\S": {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 2000,
+            "minLength": 1
+          },
+          "title": "Sampling Geometries",
+          "type": "object"
+        }
+      },
+      "required": [
+        "field_name",
+        "boundary_ref",
+        "geometry",
+        "context"
+      ],
+      "title": "FieldSelectionCandidate",
+      "type": "object"
+    },
+    "ScientificUnit": {
+      "additionalProperties": false,
+      "description": "业务系统的实际对象引用及研究内层级；不在本系统管理地块主数据。",
+      "properties": {
+        "unit_ref": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Unit Ref",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "field_season",
+            "quadrat",
+            "plant",
+            "soil_layer",
+            "point",
+            "report_area"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "field_ref": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Field Ref",
+          "type": "string"
+        },
+        "crop_code": {
+          "pattern": "^[a-z][a-z0-9_]{0,95}$",
+          "title": "Crop Code",
+          "type": "string"
+        },
+        "season_ref": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Season Ref",
+          "type": "string"
+        },
+        "parent_ref": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Ref"
+        },
+        "experimental_unit_ref": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Experimental Unit Ref",
+          "type": "string"
+        },
+        "block_ref": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block Ref"
+        },
+        "assignments": {
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,95}$": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            }
+          },
+          "title": "Assignments",
+          "type": "object"
+        }
+      },
+      "required": [
+        "unit_ref",
+        "kind",
+        "field_ref",
+        "crop_code",
+        "season_ref",
+        "experimental_unit_ref"
+      ],
+      "title": "ScientificUnit",
+      "type": "object"
+    },
+    "StudyContext": {
+      "additionalProperties": false,
+      "description": "研究实例的确切对象集合，实际种植季和对象归属须由可信适配器核验。",
+      "properties": {
+        "project_ref": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Project Ref",
+          "type": "string"
+        },
+        "season_start": {
+          "format": "date",
+          "title": "Season Start",
+          "type": "string"
+        },
+        "season_end": {
+          "format": "date",
+          "title": "Season End",
+          "type": "string"
+        },
+        "units": {
+          "items": {
+            "$ref": "#/$defs/ScientificUnit"
+          },
+          "maxItems": 10000,
+          "minItems": 1,
+          "title": "Units",
+          "type": "array"
+        }
+      },
+      "required": [
+        "project_ref",
+        "season_start",
+        "season_end",
+        "units"
+      ],
+      "title": "StudyContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "候选数量有界，空集合表示没有获权匹配地块，不能生成占位地块。",
+  "properties": {
+    "candidates": {
+      "items": {
+        "$ref": "#/$defs/FieldSelectionCandidate"
+      },
+      "maxItems": 100,
+      "title": "Candidates",
+      "type": "array"
+    }
+  },
+  "required": [
+    "candidates"
+  ],
+  "title": "FieldSelectionResult",
+  "type": "object"
+}

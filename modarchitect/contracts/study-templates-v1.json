@@ -1,7 +1,7 @@
 [
   {
     "id": "crop-growth-prediction",
-    "revision": 1,
+    "revision": 2,
     "title": "多因素作物生长指标预测",
     "summary": "研究冠层覆盖度、块茎干物质与叶面积指数、地上生物量的关系，并预测多个生长指标。",
     "sources": [
@@ -28,8 +28,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "target",
@@ -40,8 +40,8 @@
         {
           "code": "agb_kg_ha",
           "name": "地上生物量",
-          "definition_version": "1.0.0",
-          "description": "地上部分干物质生物量，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -52,8 +52,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "covariate",
@@ -64,8 +64,8 @@
         {
           "code": "tuber_dm_kg_ha",
           "name": "块茎干物质",
-          "definition_version": "1.0.0",
-          "description": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+          "definition_version": "1.1.0",
+          "description": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "covariate",
@@ -82,11 +82,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -94,8 +94,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -113,11 +113,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "地上部分干物质生物量，仅使用有效地面实测校准。",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -125,8 +125,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "agb_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "3dbc02d63215a298c35fbfd4ea2abe35a43ba7cb4e85102804261c98cc4e2570",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -144,11 +144,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -156,8 +156,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -175,11 +175,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+            "instructions": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -187,8 +187,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "tuber_dm_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "cd8ef158ced608bab5e04c475a095c5468e34eff35b205d00a9a2dd550aceee8",
+            "definition_version": "1.1.0",
+            "contract_sha256": "f2d2395320e215b8cb6cdab636af8f47f19110e27bf7e950e9a851f55f51a22d",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -234,7 +234,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -351,6 +351,12 @@
             "tuber_dm_kg_ha": 140.0,
             "lai": 1.442,
             "agb_kg_ha": 880.0
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -365,6 +371,12 @@
             "tuber_dm_kg_ha": 158.67603900649075,
             "lai": 1.6823967890345297,
             "agb_kg_ha": 995.6167371238423
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -379,6 +391,12 @@
             "tuber_dm_kg_ha": 166.70378015833433,
             "lai": 1.8977875044504788,
             "agb_kg_ha": 1082.666350450995
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -393,6 +411,12 @@
             "tuber_dm_kg_ha": 169.4498186019049,
             "lai": 2.0700499012434044,
             "agb_kg_ha": 1145.3046224247541
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -407,6 +431,12 @@
             "tuber_dm_kg_ha": 173.9508135788982,
             "lai": 2.185523243660824,
             "agb_kg_ha": 1192.347627020181
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -421,6 +451,12 @@
             "tuber_dm_kg_ha": 186.6885104978764,
             "lai": 2.2358443762913804,
             "agb_kg_ha": 1233.322962043092
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -435,6 +471,12 @@
             "tuber_dm_kg_ha": 211.54022567758804,
             "lai": 2.218315530012462,
             "agb_kg_ha": 1274.6982721249046
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -449,6 +491,12 @@
             "tuber_dm_kg_ha": 248.5528464890048,
             "lai": 2.135904598775908,
             "agb_kg_ha": 1317.5519412544118
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -463,6 +511,12 @@
             "tuber_dm_kg_ha": 293.92800566006576,
             "lai": 1.9969590950523037,
             "agb_kg_ha": 1357.4495757715595
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -477,6 +531,12 @@
             "tuber_dm_kg_ha": 341.22311759905443,
             "lai": 1.8146620357235088,
             "agb_kg_ha": 1386.5446020127065
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -491,6 +551,12 @@
             "tuber_dm_kg_ha": 383.3885113935664,
             "lai": 1.6062020502430376,
             "agb_kg_ha": 1397.1721883954554
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -505,6 +571,12 @@
             "tuber_dm_kg_ha": 414.9965230038657,
             "lai": 1.3916018474973297,
             "agb_kg_ha": 1385.694009539788
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -519,6 +591,12 @@
             "tuber_dm_kg_ha": 433.9577120465429,
             "lai": 1.1921690283119977,
             "agb_kg_ha": 1355.242662325764
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -533,6 +611,12 @@
             "tuber_dm_kg_ha": 442.1815387686623,
             "lai": 1.0286032163143495,
             "agb_kg_ha": 1316.3459957652415
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -547,6 +631,12 @@
             "tuber_dm_kg_ha": 444.9725964417073,
             "lai": 0.9188961836175803,
             "agb_kg_ha": 1285.079994445104
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -561,6 +651,12 @@
             "tuber_dm_kg_ha": 449.353309314816,
             "lai": 0.8762651637252852,
             "agb_kg_ha": 1279.193008939912
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -575,6 +671,12 @@
             "tuber_dm_kg_ha": 461.84345576320965,
             "lai": 0.9074275121386063,
             "agb_kg_ha": 1313.3117366629672
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -589,6 +691,12 @@
             "tuber_dm_kg_ha": 486.39862708163196,
             "lai": 1.0115283240173363,
             "agb_kg_ha": 1394.6668327942127
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -603,6 +711,12 @@
             "tuber_dm_kg_ha": 523.1594772316374,
             "lai": 1.1799598389773536,
             "agb_kg_ha": 1520.656286399229
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -617,6 +731,12 @@
             "tuber_dm_kg_ha": 568.407248333269,
             "lai": 1.3971727238390423,
             "agb_kg_ha": 1679.0313464462251
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -631,6 +751,12 @@
             "tuber_dm_kg_ha": 615.7396346539156,
             "lai": 1.6424048382830523,
             "agb_kg_ha": 1850.7069186034569
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -645,6 +771,12 @@
             "tuber_dm_kg_ha": 658.0951791943897,
             "lai": 1.892084763011967,
             "agb_kg_ha": 2014.4090948066628
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -659,6 +791,12 @@
             "tuber_dm_kg_ha": 689.9860926199378,
             "lai": 2.1225468195829453,
             "agb_kg_ha": 2151.8225158388636
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -673,6 +811,12 @@
             "tuber_dm_kg_ha": 709.2334815449193,
             "lai": 2.3126508057122432,
             "agb_kg_ha": 2251.760550172761
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -687,6 +831,12 @@
             "tuber_dm_kg_ha": 717.6563103717963,
             "lai": 2.4459417237348555,
             "agb_kg_ha": 2312.1942309513647
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -701,6 +851,12 @@
             "tuber_dm_kg_ha": 720.4962482946466,
             "lai": 2.5120979588217764,
             "agb_kg_ha": 2339.6421913670874
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -715,6 +871,12 @@
             "tuber_dm_kg_ha": 724.7602637229522,
             "lai": 2.5075679573659464,
             "agb_kg_ha": 2346.2338201955913
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -729,6 +891,12 @@
             "tuber_dm_kg_ha": 737.0050345363834,
             "lai": 2.435444528124315,
             "agb_kg_ha": 2345.457741660567
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -743,6 +911,12 @@
             "tuber_dm_kg_ha": 761.2637393268967,
             "lai": 2.304735553342284,
             "agb_kg_ha": 2347.9796225018654
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -757,6 +931,12 @@
             "tuber_dm_kg_ha": 797.7707741939655,
             "lai": 2.1292380049485184,
             "agb_kg_ha": 2358.8438059513737
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -771,6 +951,12 @@
             "tuber_dm_kg_ha": 842.8876371550753,
             "lai": 1.9262071087768187,
             "agb_kg_ha": 2376.888880186916
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -785,6 +971,12 @@
             "tuber_dm_kg_ha": 890.2534153763344,
             "lai": 1.7149524400623952,
             "agb_kg_ha": 2396.4656359025003
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -799,6 +991,12 @@
             "tuber_dm_kg_ha": 932.7960934047069,
             "lai": 1.5154185576703272,
             "agb_kg_ha": 2410.7854300257186
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -813,6 +1011,12 @@
             "tuber_dm_kg_ha": 964.9687106615368,
             "lai": 1.3467522208628067,
             "agb_kg_ha": 2415.691290544522
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -827,6 +1031,12 @@
             "tuber_dm_kg_ha": 984.5032995591458,
             "lai": 1.225844613124279,
             "agb_kg_ha": 2412.5044735371366
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -841,6 +1051,12 @@
             "tuber_dm_kg_ha": 993.1280124287847,
             "lai": 1.165871331854497,
             "agb_kg_ha": 2408.9003342328565
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -855,6 +1071,12 @@
             "tuber_dm_kg_ha": 996.0206831239493,
             "lai": 1.174921814375577,
             "agb_kg_ha": 2417.413236060696
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -869,6 +1091,12 @@
             "tuber_dm_kg_ha": 1000.1716060543619,
             "lai": 1.254885067757944,
             "agb_kg_ha": 2451.9544074226023
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -883,6 +1111,12 @@
             "tuber_dm_kg_ha": 1012.1732187269592,
             "lai": 1.4008064105635907,
             "agb_kg_ha": 2523.3979191024196
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -897,6 +1131,12 @@
             "tuber_dm_kg_ha": 1036.1355858635923,
             "lai": 1.600923004811418,
             "agb_kg_ha": 2635.631948077965
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -911,6 +1151,12 @@
             "tuber_dm_kg_ha": 1072.386804951937,
             "lai": 1.837512909899349,
             "agb_kg_ha": 2783.3725660417967
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -925,6 +1171,12 @@
             "tuber_dm_kg_ha": 1117.3692624597873,
             "lai": 2.0885628262965916,
             "agb_kg_ha": 2952.5225407724597
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -939,6 +1191,12 @@
             "tuber_dm_kg_ha": 1164.7645442954383,
             "lai": 2.3301024122470153,
             "agb_kg_ha": 3123.0867715770046
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -953,6 +1211,12 @@
             "tuber_dm_kg_ha": 1207.4913060205247,
             "lai": 2.5389081003270206,
             "agb_kg_ha": 3273.869514881337
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -967,6 +1231,12 @@
             "tuber_dm_kg_ha": 1239.9443801505124,
             "lai": 2.695186273297024,
             "agb_kg_ha": 3387.6230800516482
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -981,6 +1251,12 @@
             "tuber_dm_kg_ha": 1259.7671191814131,
             "lai": 2.784831642160681,
             "agb_kg_ha": 3455.1680738315786
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -995,6 +1271,12 @@
             "tuber_dm_kg_ha": 1268.5965629343164,
             "lai": 2.800928094128486,
             "agb_kg_ha": 3477.309500951363
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1009,6 +1291,12 @@
             "tuber_dm_kg_ha": 1271.5458097567218,
             "lai": 2.744299555898595,
             "agb_kg_ha": 3464.0368905039695
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1023,6 +1311,12 @@
             "tuber_dm_kg_ha": 1275.5872647972599,
             "lai": 2.6230926547375177,
             "agb_kg_ha": 3431.313354693966
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1037,6 +1331,12 @@
             "tuber_dm_kg_ha": 1287.347979096148,
             "lai": 2.4515380887263674,
             "agb_kg_ha": 3396.4738565248035
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1051,6 +1351,12 @@
             "tuber_dm_kg_ha": 1311.0141889711736,
             "lai": 2.2481548681446997,
             "agb_kg_ha": 3373.645248426796
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1065,6 +1371,12 @@
             "tuber_dm_kg_ha": 1347.0076362585303,
             "lai": 2.03370746708874,
             "agb_kg_ha": 3370.550331254121
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1079,6 +1391,12 @@
             "tuber_dm_kg_ha": 1391.852214366746,
             "lai": 1.8291983423374838,
             "agb_kg_ha": 3387.585321409312
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1093,6 +1411,12 @@
             "tuber_dm_kg_ha": 1439.2731064013701,
             "lai": 1.6540960343583881,
             "agb_kg_ha": 3419.317580282066
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1107,6 +1431,12 @@
             "tuber_dm_kg_ha": 1482.1808700290708,
             "lai": 1.5248949422467704,
             "agb_kg_ha": 3457.7753004708247
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1121,6 +1451,12 @@
             "tuber_dm_kg_ha": 1514.9131053167198,
             "lai": 1.4540126087895104,
             "agb_kg_ha": 3496.3391030316043
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1135,6 +1471,12 @@
             "tuber_dm_kg_ha": 1535.0248945467304,
             "lai": 1.4489811087043558,
             "agb_kg_ha": 3532.874335873573
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1149,6 +1491,12 @@
             "tuber_dm_kg_ha": 1544.0618804309765,
             "lai": 1.51189099357808,
             "agb_kg_ha": 3571.0145706782155
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1163,6 +1511,12 @@
             "tuber_dm_kg_ha": 1547.0715368998008,
             "lai": 1.6390895800031537,
             "agb_kg_ha": 3619.1324467773393
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1177,6 +1531,12 @@
             "tuber_dm_kg_ha": 1551.0071676894545,
             "lai": 1.8211947269487312,
             "agb_kg_ha": 3687.3118609262074
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         }
       ]
@@ -1207,6 +1567,12 @@
           "values": {
             "canopy_cover": 0.35825658456584475,
             "tuber_dm_kg_ha": 1562.5292852618934
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1219,6 +1585,12 @@
           "values": {
             "canopy_cover": 0.43710181997800945,
             "tuber_dm_kg_ha": 1585.899569754467
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         },
         {
@@ -1231,6 +1603,12 @@
           "values": {
             "canopy_cover": 0.5145073556970136,
             "tuber_dm_kg_ha": 1621.6333340321498
+          },
+          "sample": {
+            "kind": "quadrat",
+            "point_ref": "synthetic-unit-acceptance-potato-field",
+            "sample_ref": "synthetic-unit-acceptance-potato-field",
+            "variety_no": "synthetic-variety"
           }
         }
       ]
@@ -1248,7 +1626,7 @@
       "data_usage": "已载入示例数据；请按相同来源和单位准备自己的研究数据。"
     },
     "layout": {},
-    "sha256": "debcc0cb601db59523ace691d440aebfba5bfd18428a389873202e1550dbb76f"
+    "sha256": "e1d7e93177bc1ccad32f9552b0267c8c99d3ece8996ab1aa388eda5f64bc72b5"
   },
   {
     "id": "growth-trend-and-environment",
@@ -9122,7 +9500,7 @@
   },
   {
     "id": "soil-weather-lai",
-    "revision": 1,
+    "revision": 2,
     "title": "土壤与天气条件下的叶面积指数预测",
     "summary": "用多个地块的准确土壤、天气与实测生长指标，建立关系并检验后续日期的预测。",
     "sources": [
@@ -9211,8 +9589,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "target",
@@ -9390,11 +9768,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -9402,8 +9780,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -9449,7 +9827,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -9547,11 +9925,11 @@
       "data_usage": "在数据来源中为各研究对象采集平台因素；仅人工目标需要上传。新增、删除或替换因素后重新检查并训练。"
     },
     "layout": {},
-    "sha256": "02dfb3836bae08055fbf33c8b8ed24192e3e5562fc70ea067397aabaf67b85fc"
+    "sha256": "e725b5aeb48fd3c3d1e79fd2aeea385ac8301691011dacd3bfe84bebda0e75c1"
   },
   {
     "id": "soil-weather-biomass",
-    "revision": 1,
+    "revision": 2,
     "title": "土壤与天气条件下的地上生物量预测",
     "summary": "用多个地块的准确土壤、天气与实测生长指标，建立关系并检验后续日期的预测。",
     "sources": [
@@ -9640,8 +10018,8 @@
         {
           "code": "agb_kg_ha",
           "name": "地上生物量",
-          "definition_version": "1.0.0",
-          "description": "地上部分干物质生物量，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -9819,11 +10197,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "地上部分干物质生物量，仅使用有效地面实测校准。",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -9831,8 +10209,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "agb_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "3dbc02d63215a298c35fbfd4ea2abe35a43ba7cb4e85102804261c98cc4e2570",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -9878,7 +10256,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -9976,11 +10354,11 @@
       "data_usage": "在数据来源中为各研究对象采集平台因素；仅人工目标需要上传。新增、删除或替换因素后重新检查并训练。"
     },
     "layout": {},
-    "sha256": "304dfcca89c1446dbe2f2086ee1f37b0392ff5f9e4c093b50e3428b77a147dcb"
+    "sha256": "9c03cba862cbabcc60cdcf26b4be04394eca73a7bae730a1b1eebba53f97b339"
   },
   {
     "id": "soil-weather-canopy",
-    "revision": 1,
+    "revision": 2,
     "title": "土壤与天气条件下的冠层覆盖度和叶面积联合预测",
     "summary": "用多个地块的准确土壤、天气与实测生长指标，建立关系并检验后续日期的预测。",
     "sources": [
@@ -10069,8 +10447,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "target",
@@ -10081,8 +10459,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "target",
@@ -10260,11 +10638,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -10272,8 +10650,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -10291,11 +10669,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -10303,8 +10681,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -10350,7 +10728,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -10451,11 +10829,11 @@
       "data_usage": "在数据来源中为各研究对象采集平台因素；仅人工目标需要上传。新增、删除或替换因素后重新检查并训练。"
     },
     "layout": {},
-    "sha256": "af47c86941e1c1504497ccce72e24694059d3489c8e3ef52e80e5928847c6e5e"
+    "sha256": "7491d888b28b515b7ff541f165372e556ab5f38456b9eb5657114d1d2639ddb2"
   },
   {
     "id": "soil-weather-satellite-lai",
-    "revision": 1,
+    "revision": 3,
     "title": "土壤、气象与卫星植被指数联合预测",
     "summary": "结合准确土层参考、逐日气象和实际卫星NDVI，研究并预测实测叶面积指数。",
     "sources": [
@@ -10469,13 +10847,10 @@
     "data_kind": "user_supplied",
     "output_description": "可保存的候选预测模型、留出预测与误差",
     "limitations": [
-      "土壤为0–5cm土层mean网格参考，不代表根区平均或逐日实测；天气为上海日界的格点日值估计。",
-      "需多个地块的独立土壤差异；单一地块的静态土壤列与截距无法辨识时，系统拒绝拟合。",
-      "按时间留出评价，不宣称已验证未参与训练地块的泛化能力。",
-      "必须自行提供有效实测目标；工程演示或合成标签不证明农业预测精度。",
-      "卫星只在实际清晰单景日期有值；以来源齐备的实测采样日研究，缺景不插值、不前向填补。",
-      "卫星反射率和派生NDVI属于估计/分析结果，不能代替地面实测叶面积标签。",
-      "应用时必须取得同样的已知因素及合格卫星反射率，不承诺未来尚无影像日期的无条件预测。"
+      "NDVI使用Sentinel-2实际合格场景，参考点周边3×3个20 m像元逐像元计算后取空间中位数。",
+      "至少5个有效像元，缺景或质量不足保留缺测，仅代表约60 m×60 m的参考窗口。",
+      "需核对卫星窗口、土壤参考和人工实测的空间代表性，按同对象与实际业务日期配对。",
+      "较晚观测用于留出评价，跨地块、跨季节适用性需要独立验证。"
     ],
     "definition": {
       "schema_version": "1.5",
@@ -10547,8 +10922,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "target",
@@ -10557,39 +10932,16 @@
           "categories": []
         },
         {
-          "code": "sentinel2_red_reflectance",
-          "name": "哨兵2红光反射率（B04）",
+          "code": "sentinel2_ndvi_neighborhood",
+          "name": "归一化植被指数（NDVI）",
           "definition_version": "1.0.0",
-          "description": "Sentinel-2 L2A地表反射率；10m UTM请求网格参考，按实际清晰单景日期记录，非地块均值、非人工实测。",
+          "description": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
           "value_type": "number",
           "unit": "dimensionless",
           "role": "covariate",
-          "minimum": 0.0,
-          "maximum": null,
+          "minimum": -1.0,
+          "maximum": 1.0,
           "categories": []
-        },
-        {
-          "code": "sentinel2_nir_reflectance",
-          "name": "哨兵2近红外反射率（B08）",
-          "definition_version": "1.0.0",
-          "description": "Sentinel-2 L2A地表反射率；10m UTM请求网格参考，按实际清晰单景日期记录，非地块均值、非人工实测。",
-          "value_type": "number",
-          "unit": "dimensionless",
-          "role": "covariate",
-          "minimum": 0.0,
-          "maximum": null,
-          "categories": []
-        },
-        {
-          "code": "sentinel_ndvi",
-          "definition_version": "1.0.0",
-          "name": "NDVI",
-          "description": "由本方案准确卫星反射率计算的派生NDVI，不是独立实测输入。",
-          "unit": "dimensionless",
-          "value_type": "number",
-          "role": "covariate",
-          "minimum": -1,
-          "maximum": 1
         }
       ],
       "collection_requirements": [
@@ -10761,11 +11113,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -10773,8 +11125,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -10786,13 +11138,13 @@
           "minimum_independent_units": 1
         },
         {
-          "code": "sentinel2_red_reflectance",
-          "variable_code": "sentinel2_red_reflectance",
+          "code": "sentinel2_ndvi_neighborhood",
+          "variable_code": "sentinel2_ndvi_neighborhood",
           "method": {
-            "protocol_code": "sentinelhub_single_scene_records",
+            "protocol_code": "sentinelhub_neighborhood_records",
             "protocol_version": "1.0.0",
-            "method_code": "sentinel2_clear_utm_reference_v1",
-            "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
+            "method_code": "sentinel2_clear_utm_neighborhood_v1",
+            "instructions": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
             "evidence_required": true
           },
           "unit_kind": "field_season",
@@ -10803,43 +11155,14 @@
           "source": "third_party",
           "catalog_binding": {
             "kind": "variable_source",
-            "code": "sentinelhub_sentinel2_red_reflectance",
+            "code": "sentinelhub_s2_l2a_neighborhood_ndvi",
             "definition_version": "1.0.0",
-            "contract_sha256": "8efdf9e54ea5904ec3b33db21cd84b8d20ac927b2dfa59358b16d527cb7c85fa",
+            "contract_sha256": "ecf1e4a25d32b9e258e9e1c851789cba7d618cb6734586bb9ba443185e9516c0",
             "value_nature": "estimated",
-            "source_system": "sentinelhub_s2_l2a_reference",
-            "selectors": {}
-          },
-          "start_offset_days": 0,
-          "end_offset_days": null,
-          "interval_days": null,
-          "minimum_observations_per_unit": 1,
-          "minimum_independent_units": 1
-        },
-        {
-          "code": "sentinel2_nir_reflectance",
-          "variable_code": "sentinel2_nir_reflectance",
-          "method": {
-            "protocol_code": "sentinelhub_single_scene_records",
-            "protocol_version": "1.0.0",
-            "method_code": "sentinel2_clear_utm_reference_v1",
-            "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
-            "evidence_required": true
-          },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
-          "required_for": [
-            "train"
-          ],
-          "source": "third_party",
-          "catalog_binding": {
-            "kind": "variable_source",
-            "code": "sentinelhub_sentinel2_nir_reflectance",
-            "definition_version": "1.0.0",
-            "contract_sha256": "1589ffd103202c9c176f71b64579a1c002bc558dd602b07bf593c0218c8b956b",
-            "value_nature": "estimated",
-            "source_system": "sentinelhub_s2_l2a_reference",
-            "selectors": {}
+            "source_system": "sentinelhub_s2_l2a_neighborhood",
+            "selectors": {
+              "spatial_aggregation": "median"
+            }
           },
           "start_offset_days": 0,
           "end_offset_days": null,
@@ -10854,7 +11177,7 @@
         "inputs": [
           {
             "code": "observations",
-            "name": "气象与实测叶面积指数",
+            "name": "气象、土壤、NDVI与实测目标",
             "role": "context",
             "data_type": {
               "semantic": "research_observation_table",
@@ -10875,50 +11198,14 @@
               "unit": "native_contract",
               "alignment": "context"
             }
-          },
-          {
-            "code": "soil",
-            "name": "表层土壤参考",
-            "role": "context",
-            "data_type": {
-              "semantic": "research_observation_table",
-              "version": 1,
-              "shape": "table",
-              "unit": "column_definitions",
-              "alignment": "business_date"
-            }
-          },
-          {
-            "code": "satellite",
-            "name": "哨兵卫星实际观测",
-            "role": "context",
-            "data_type": {
-              "semantic": "research_observation_table",
-              "version": 1,
-              "shape": "table",
-              "unit": "column_definitions",
-              "alignment": "business_date"
-            }
-          },
-          {
-            "code": "ndvi_config",
-            "name": "卫星指数计算设置",
-            "role": "parameter",
-            "data_type": {
-              "semantic": "sentinel_ndvi_features_request",
-              "version": 1,
-              "shape": "bundle",
-              "unit": "native_contract",
-              "alignment": "context"
-            }
           }
         ],
         "nodes": [
           {
-            "code": "satellite_features",
+            "code": "regression",
             "component": {
-              "code": "sentinel_ndvi_features",
-              "revision": 1
+              "code": "multivariate_linear_training",
+              "revision": 2
             },
             "bindings": [
               {
@@ -10926,44 +11213,6 @@
                 "source": {
                   "node": null,
                   "port": "observations"
-                }
-              },
-              {
-                "port": "soil",
-                "source": {
-                  "node": null,
-                  "port": "soil"
-                }
-              },
-              {
-                "port": "satellite",
-                "source": {
-                  "node": null,
-                  "port": "satellite"
-                }
-              },
-              {
-                "port": "request",
-                "source": {
-                  "node": null,
-                  "port": "ndvi_config"
-                }
-              }
-            ],
-            "selections": {}
-          },
-          {
-            "code": "regression",
-            "component": {
-              "code": "multivariate_linear_training",
-              "revision": 1
-            },
-            "bindings": [
-              {
-                "port": "observations",
-                "source": {
-                  "node": "satellite_features",
-                  "port": "table"
                 }
               },
               {
@@ -11001,7 +11250,10 @@
             "temperature_mean_daily",
             "solar_radiation_daily",
             "precipitation_daily",
-            "lai"
+            "soil_clay",
+            "soil_soc",
+            "lai",
+            "sentinel2_ndvi_neighborhood"
           ]
         },
         "regression_config": {
@@ -11013,7 +11265,7 @@
               "precipitation_daily",
               "soil_clay",
               "soil_soc",
-              "sentinel_ndvi"
+              "sentinel2_ndvi_neighborhood"
             ],
             "targets": [
               "lai"
@@ -11021,28 +11273,6 @@
             "training_end": "2025-05-20"
           },
           "runtime_fields": {}
-        },
-        "soil": {
-          "kind": "observations",
-          "variable_codes": [
-            "soil_clay",
-            "soil_soc"
-          ]
-        },
-        "satellite": {
-          "kind": "observations",
-          "variable_codes": [
-            "sentinel2_red_reflectance",
-            "sentinel2_nir_reflectance"
-          ]
-        },
-        "ndvi_config": {
-          "kind": "configuration",
-          "value": {
-            "red_code": "sentinel2_red_reflectance",
-            "nir_code": "sentinel2_nir_reflectance",
-            "output_code": "sentinel_ndvi"
-          }
         }
       },
       "evaluation": {
@@ -11057,33 +11287,27 @@
       },
       "layout": {
         "node_labels": {
-          "satellite_features": "计算NDVI并按采样日配对",
           "regression": "叶面积指数多因素建模"
         }
       }
     },
-    "observations": null,
-    "prediction_observations": null,
     "researcher": {
       "category": "生长与预测",
       "question": "结合准确土层参考、逐日气象和实际卫星NDVI，研究并预测实测叶面积指数。",
-      "needed": "同对象同日的实测叶面积、日均温/辐射/降水、0–5cm黏粒/有机碳参考及哨兵红光/近红外反射率",
-      "method": "先计算NDVI=(B08−B04)/(B08+B04)，再进行多因素回归与时间留出评价",
+      "needed": "第三方NDVI（空间中位数）、日均气温、日太阳辐射、日降水量、土壤黏粒和有机碳参考，以及目标指标的人工实测。",
+      "method": "自动采集指标库中的NDVI，与气象、土壤和实测目标按同对象同日期配对后训练，并进行时间留出评价。",
       "outcome": "可保存和复用的预测模型、逐指标留出预测与误差",
       "limits": [
-        "土壤为0–5cm土层mean网格参考，不代表根区平均或逐日实测；天气为上海日界的格点日值估计。",
-        "需多个地块的独立土壤差异；单一地块的静态土壤列与截距无法辨识时，系统拒绝拟合。",
-        "按时间留出评价，不宣称已验证未参与训练地块的泛化能力。",
-        "必须自行提供有效实测目标；工程演示或合成标签不证明农业预测精度。",
-        "卫星只在实际清晰单景日期有值；以来源齐备的实测采样日研究，缺景不插值、不前向填补。",
-        "卫星反射率和派生NDVI属于估计/分析结果，不能代替地面实测叶面积标签。",
-        "应用时必须取得同样的已知因素及合格卫星反射率，不承诺未来尚无影像日期的无条件预测。"
+        "NDVI使用Sentinel-2实际合格场景，参考点周边3×3个20 m像元逐像元计算后取空间中位数。",
+        "至少5个有效像元，缺景或质量不足保留缺测，仅代表约60 m×60 m的参考窗口。",
+        "需核对卫星窗口、土壤参考和人工实测的空间代表性，按同对象与实际业务日期配对。",
+        "较晚观测用于留出评价，跨地块、跨季节适用性需要独立验证。"
       ],
       "data_description": "土壤、气象、卫星三类因素；实测叶面积是训练目标",
-      "data_usage": "账户由海豚的已配置环境读取。核对真实清晰观测日期，再上传对应采样日的实测叶面积；平台因素通过准确快照采用。"
+      "data_usage": "提供人工实测目标。第三方平台自动取得NDVI、气象和土壤快照，按来源齐备的实际观测日期配对。"
     },
     "layout": {},
-    "sha256": "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29"
+    "sha256": "12adb7a6e27119936001ffb995a7f11d65e2385e6a018086c1b208ddb620aaff"
   },
   {
     "id": "biomass-growth-curve",
@@ -11327,7 +11551,7 @@
   },
   {
     "id": "canopy-weather-tuber-dry-matter",
-    "revision": 1,
+    "revision": 2,
     "title": "冠层与天气条件下的块茎干物质预测",
     "summary": "用冠层覆盖度和同日的天气条件预测块茎干物质，观察哪些因素与干物质积累相关。",
     "sources": [
@@ -11386,8 +11610,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "covariate",
@@ -11398,8 +11622,8 @@
         {
           "code": "tuber_dm_kg_ha",
           "name": "块茎干物质",
-          "definition_version": "1.0.0",
-          "description": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+          "definition_version": "1.1.0",
+          "description": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -11509,11 +11733,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -11521,8 +11745,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -11540,11 +11764,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+            "instructions": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -11552,8 +11776,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "tuber_dm_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "cd8ef158ced608bab5e04c475a095c5468e34eff35b205d00a9a2dd550aceee8",
+            "definition_version": "1.1.0",
+            "contract_sha256": "f2d2395320e215b8cb6cdab636af8f47f19110e27bf7e950e9a851f55f51a22d",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -11599,7 +11823,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -11699,11 +11923,11 @@
       ]
     },
     "layout": {},
-    "sha256": "9952c1fcdee33ef2339c9d3b4831007b834f1a9c8de6d501cbd6b5f0a238ace0"
+    "sha256": "d5128a371a42d9d58e952bc6a4d3bd8bf8c463460fc3d91af7fd71d0b69382d7"
   },
   {
     "id": "satellite-biomass-prediction",
-    "revision": 1,
+    "revision": 3,
     "title": "卫星植被指数辅助地上生物量预测",
     "summary": "将清晰卫星影像与地面实测配对，学习植被指数、土壤及天气与地上生物量的关系。",
     "sources": [
@@ -11717,8 +11941,10 @@
     "data_kind": "user_supplied",
     "output_description": "可复用的遥感辅助生物量模型、合格影像日期的生物量预测和验证误差。",
     "limitations": [
-      "阴云或无合格影像时无法按本方案估计该日生物量。",
-      "土壤和卫星参考值有各自的空间范围，地面生物量应按一致口径采样。"
+      "NDVI使用Sentinel-2实际合格场景，参考点周边3×3个20 m像元逐像元计算后取空间中位数。",
+      "至少5个有效像元，缺景或质量不足保留缺测，仅代表约60 m×60 m的参考窗口。",
+      "需核对卫星窗口、土壤参考和人工实测的空间代表性，按同对象与实际业务日期配对。",
+      "较晚观测用于留出评价，跨地块、跨季节适用性需要独立验证。"
     ],
     "definition": {
       "schema_version": "1.5",
@@ -11788,50 +12014,27 @@
           "categories": []
         },
         {
-          "code": "sentinel2_red_reflectance",
-          "name": "哨兵2红光反射率（B04）",
-          "definition_version": "1.0.0",
-          "description": "Sentinel-2 L2A地表反射率；10m UTM请求网格参考，按实际清晰单景日期记录，非地块均值、非人工实测。",
-          "value_type": "number",
-          "unit": "dimensionless",
-          "role": "covariate",
-          "minimum": 0.0,
-          "maximum": null,
-          "categories": []
-        },
-        {
-          "code": "sentinel2_nir_reflectance",
-          "name": "哨兵2近红外反射率（B08）",
-          "definition_version": "1.0.0",
-          "description": "Sentinel-2 L2A地表反射率；10m UTM请求网格参考，按实际清晰单景日期记录，非地块均值、非人工实测。",
-          "value_type": "number",
-          "unit": "dimensionless",
-          "role": "covariate",
-          "minimum": 0.0,
-          "maximum": null,
-          "categories": []
-        },
-        {
-          "code": "sentinel_ndvi",
-          "definition_version": "1.0.0",
-          "name": "NDVI",
-          "description": "由本方案准确卫星反射率计算的派生NDVI，不是独立实测输入。",
-          "unit": "dimensionless",
-          "value_type": "number",
-          "role": "covariate",
-          "minimum": -1,
-          "maximum": 1
-        },
-        {
           "code": "agb_kg_ha",
           "name": "地上生物量",
-          "definition_version": "1.0.0",
-          "description": "地上部分干物质生物量，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
           "minimum": 0.0,
           "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "sentinel2_ndvi_neighborhood",
+          "name": "归一化植被指数（NDVI）",
+          "definition_version": "1.0.0",
+          "description": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "value_type": "number",
+          "unit": "dimensionless",
+          "role": "covariate",
+          "minimum": -1.0,
+          "maximum": 1.0,
           "categories": []
         }
       ],
@@ -11998,79 +12201,17 @@
           "minimum_independent_units": 1
         },
         {
-          "code": "sentinel2_red_reflectance",
-          "variable_code": "sentinel2_red_reflectance",
-          "method": {
-            "protocol_code": "sentinelhub_single_scene_records",
-            "protocol_version": "1.0.0",
-            "method_code": "sentinel2_clear_utm_reference_v1",
-            "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
-            "evidence_required": true
-          },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
-          "required_for": [
-            "train"
-          ],
-          "source": "third_party",
-          "catalog_binding": {
-            "kind": "variable_source",
-            "code": "sentinelhub_sentinel2_red_reflectance",
-            "definition_version": "1.0.0",
-            "contract_sha256": "8efdf9e54ea5904ec3b33db21cd84b8d20ac927b2dfa59358b16d527cb7c85fa",
-            "value_nature": "estimated",
-            "source_system": "sentinelhub_s2_l2a_reference",
-            "selectors": {}
-          },
-          "start_offset_days": 0,
-          "end_offset_days": null,
-          "interval_days": null,
-          "minimum_observations_per_unit": 1,
-          "minimum_independent_units": 1
-        },
-        {
-          "code": "sentinel2_nir_reflectance",
-          "variable_code": "sentinel2_nir_reflectance",
-          "method": {
-            "protocol_code": "sentinelhub_single_scene_records",
-            "protocol_version": "1.0.0",
-            "method_code": "sentinel2_clear_utm_reference_v1",
-            "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
-            "evidence_required": true
-          },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
-          "required_for": [
-            "train"
-          ],
-          "source": "third_party",
-          "catalog_binding": {
-            "kind": "variable_source",
-            "code": "sentinelhub_sentinel2_nir_reflectance",
-            "definition_version": "1.0.0",
-            "contract_sha256": "1589ffd103202c9c176f71b64579a1c002bc558dd602b07bf593c0218c8b956b",
-            "value_nature": "estimated",
-            "source_system": "sentinelhub_s2_l2a_reference",
-            "selectors": {}
-          },
-          "start_offset_days": 0,
-          "end_offset_days": null,
-          "interval_days": null,
-          "minimum_observations_per_unit": 1,
-          "minimum_independent_units": 1
-        },
-        {
           "code": "agb_kg_ha",
           "variable_code": "agb_kg_ha",
           "method": {
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "地上部分干物质生物量，仅使用有效地面实测校准。",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -12078,11 +12219,44 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "agb_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "3dbc02d63215a298c35fbfd4ea2abe35a43ba7cb4e85102804261c98cc4e2570",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "sentinel2_ndvi_neighborhood",
+          "variable_code": "sentinel2_ndvi_neighborhood",
+          "method": {
+            "protocol_code": "sentinelhub_neighborhood_records",
+            "protocol_version": "1.0.0",
+            "method_code": "sentinel2_clear_utm_neighborhood_v1",
+            "instructions": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "sentinelhub_s2_l2a_neighborhood_ndvi",
+            "definition_version": "1.0.0",
+            "contract_sha256": "ecf1e4a25d32b9e258e9e1c851789cba7d618cb6734586bb9ba443185e9516c0",
+            "value_nature": "estimated",
+            "source_system": "sentinelhub_s2_l2a_neighborhood",
+            "selectors": {
+              "spatial_aggregation": "median"
+            }
           },
           "start_offset_days": 0,
           "end_offset_days": null,
@@ -12097,7 +12271,7 @@
         "inputs": [
           {
             "code": "observations",
-            "name": "气象与实测叶面积指数",
+            "name": "气象、土壤、NDVI与实测目标",
             "role": "context",
             "data_type": {
               "semantic": "research_observation_table",
@@ -12118,50 +12292,14 @@
               "unit": "native_contract",
               "alignment": "context"
             }
-          },
-          {
-            "code": "soil",
-            "name": "表层土壤参考",
-            "role": "context",
-            "data_type": {
-              "semantic": "research_observation_table",
-              "version": 1,
-              "shape": "table",
-              "unit": "column_definitions",
-              "alignment": "business_date"
-            }
-          },
-          {
-            "code": "satellite",
-            "name": "哨兵卫星实际观测",
-            "role": "context",
-            "data_type": {
-              "semantic": "research_observation_table",
-              "version": 1,
-              "shape": "table",
-              "unit": "column_definitions",
-              "alignment": "business_date"
-            }
-          },
-          {
-            "code": "ndvi_config",
-            "name": "卫星指数计算设置",
-            "role": "parameter",
-            "data_type": {
-              "semantic": "sentinel_ndvi_features_request",
-              "version": 1,
-              "shape": "bundle",
-              "unit": "native_contract",
-              "alignment": "context"
-            }
           }
         ],
         "nodes": [
           {
-            "code": "satellite_features",
+            "code": "regression",
             "component": {
-              "code": "sentinel_ndvi_features",
-              "revision": 1
+              "code": "multivariate_linear_training",
+              "revision": 2
             },
             "bindings": [
               {
@@ -12169,44 +12307,6 @@
                 "source": {
                   "node": null,
                   "port": "observations"
-                }
-              },
-              {
-                "port": "soil",
-                "source": {
-                  "node": null,
-                  "port": "soil"
-                }
-              },
-              {
-                "port": "satellite",
-                "source": {
-                  "node": null,
-                  "port": "satellite"
-                }
-              },
-              {
-                "port": "request",
-                "source": {
-                  "node": null,
-                  "port": "ndvi_config"
-                }
-              }
-            ],
-            "selections": {}
-          },
-          {
-            "code": "regression",
-            "component": {
-              "code": "multivariate_linear_training",
-              "revision": 1
-            },
-            "bindings": [
-              {
-                "port": "observations",
-                "source": {
-                  "node": "satellite_features",
-                  "port": "table"
                 }
               },
               {
@@ -12244,7 +12344,10 @@
             "temperature_mean_daily",
             "solar_radiation_daily",
             "precipitation_daily",
-            "agb_kg_ha"
+            "soil_clay",
+            "soil_soc",
+            "agb_kg_ha",
+            "sentinel2_ndvi_neighborhood"
           ]
         },
         "regression_config": {
@@ -12256,7 +12359,7 @@
               "precipitation_daily",
               "soil_clay",
               "soil_soc",
-              "sentinel_ndvi"
+              "sentinel2_ndvi_neighborhood"
             ],
             "targets": [
               "agb_kg_ha"
@@ -12264,28 +12367,6 @@
           },
           "runtime_fields": {
             "training_end": "training_holdout_cutoff_date"
-          }
-        },
-        "soil": {
-          "kind": "observations",
-          "variable_codes": [
-            "soil_clay",
-            "soil_soc"
-          ]
-        },
-        "satellite": {
-          "kind": "observations",
-          "variable_codes": [
-            "sentinel2_red_reflectance",
-            "sentinel2_nir_reflectance"
-          ]
-        },
-        "ndvi_config": {
-          "kind": "configuration",
-          "value": {
-            "red_code": "sentinel2_red_reflectance",
-            "nir_code": "sentinel2_nir_reflectance",
-            "output_code": "sentinel_ndvi"
           }
         }
       },
@@ -12301,7 +12382,6 @@
       },
       "layout": {
         "node_labels": {
-          "satellite_features": "计算NDVI并按采样日配对",
           "regression": "学习卫星、土壤和气象与地上生物量的关系"
         }
       }
@@ -12309,15 +12389,17 @@
     "researcher": {
       "category": "遥感与生长",
       "question": "将清晰卫星影像与地面实测配对，学习植被指数、土壤及天气与地上生物量的关系。",
-      "needed": "卫星红光和近红外反射率、土壤黏粒和有机碳参考、日气象及实测地上生物量（kg/ha）。",
-      "method": "先从反射率计算 NDVI，再使用同地块同日期的土壤、气象和实测资料训练回归模型。",
+      "needed": "第三方NDVI（空间中位数）、日均气温、日太阳辐射、日降水量、土壤黏粒和有机碳参考，以及目标指标的人工实测。",
+      "method": "自动采集指标库中的NDVI，与气象、土壤和实测目标按同对象同日期配对后训练，并进行时间留出评价。",
       "outcome": "可复用的遥感辅助生物量模型、合格影像日期的生物量预测和验证误差。",
       "limits": [
-        "阴云或无合格影像时无法按本方案估计该日生物量。",
-        "土壤和卫星参考值有各自的空间范围，地面生物量应按一致口径采样。"
+        "NDVI使用Sentinel-2实际合格场景，参考点周边3×3个20 m像元逐像元计算后取空间中位数。",
+        "至少5个有效像元，缺景或质量不足保留缺测，仅代表约60 m×60 m的参考窗口。",
+        "需核对卫星窗口、土壤参考和人工实测的空间代表性，按同对象与实际业务日期配对。",
+        "较晚观测用于留出评价，跨地块、跨季节适用性需要独立验证。"
       ],
       "data_description": "采用当前地块的真实资料，按地块、作物、种植季及业务日期配对。",
-      "data_usage": "按真实可用的影像日期准备地面采样。预测时也需要同日合格影像、土壤和气象资料。",
+      "data_usage": "提供人工实测目标。第三方平台自动取得NDVI、气象和土壤快照，按来源齐备的实际观测日期配对。",
       "references": [
         {
           "title": "温室番茄表型自动监测论文",
@@ -12327,6 +12409,6 @@
       ]
     },
     "layout": {},
-    "sha256": "2f076d45d8a47d204cb721bb2510efd0407cb3f2491349d4512647777320fe6a"
+    "sha256": "fcc44b93e6ec81d62e9ba64033ac36ba86fd2ba9e56453cd075f497487388e7b"
   }
 ]

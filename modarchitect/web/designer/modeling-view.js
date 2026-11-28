@@ -51,7 +51,8 @@ export function mountModeling({ getDefinition, getRecords, onEdit, onExample, on
       });
       wrapper.append(input); host.append(wrapper);
     }
-    host.append(checkboxGroup("预测输出（可多选）", targets, parameters.targets, (values) => change({ targets: values }), plan));
+    if (plan.crop_code) host.append(element("p", "modeling-muted", "主要输出 · " + parameters.targets.map((code) => variableLabel(plan, code)).join("、")));
+    else host.append(checkboxGroup("预测输出（可多选）", targets, parameters.targets, (values) => change({ targets: values }), plan));
     host.append(checkboxGroup("模型输入（预测时可提供）", factors, parameters.features, (values) => change({ features: values }), plan));
     if (alignment) host.append(element("p", "modeling-derived", "另一个因素来自上一步：" + variableLabel(plan, alignment.output_code) + "。它是模型估计值。"));
     const model = getRecords().get(context.model.component.code + "@" + context.model.component.revision);

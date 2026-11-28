@@ -22,6 +22,12 @@ class StudyStore:
         """复用方案存储和可信主体事务。"""
         self.store = store
 
+    def find_request(self, owner: VerifiedPrincipal, design_id: UUID, key: str) -> dict | None:
+        """在原主体范围恢复同一实施请求已固定的版本，不随最新发布漂移。"""
+        with self.store.transaction(owner) as tx:
+            row = tx.connection.execute(select(studies).where(studies.c.design_id == design_id, studies.c.request_key == key)).mappings().one_or_none()
+            return dict(row) if row is not None else None
+
     def create(self, owner: VerifiedPrincipal, design_id: UUID, version_id: UUID, key: str,
                context: dict, start: date, end: date) -> dict:
         """同一方案内的幂等键只可用于一个准确应用请求。"""
@@ -48,3 +54,14 @@ class StudyStore:
             if row is None:
                 raise LookupError("Research study was not found")
             return dict(row)
+
+    def applications(self, owner: VerifiedPrincipal, workspace: str) -> list[dict]:
+        """企业RLS内只列出当前个人工作区采用的实例，不扫描其他工作区。"""
+        from .study_loop_store import applications
+
+        query = select(studies, applications.c.status.label("application_status"), applications.c.training_json,
+                       applications.c.model_id).outerjoin(applications, applications.c.study_id == studies.c.study_id).where(
+            studies.c.context_json["application_origin"]["workspace"].as_string() == workspace,
+        ).order_by(studies.c.created_at.desc(), studies.c.study_id).limit(201)
+        with self.store.transaction(owner) as tx:
+            return [dict(row) for row in tx.connection.execute(query).mappings()]

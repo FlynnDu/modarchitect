@@ -1,6 +1,6 @@
 # 研究方案版本与实例对接
 
-本页适用于 v0.2.0。按[完整 API 流程图](model-designer-api-flow.md)进入。原 01–18 编号继续使用，本页补充 19–24。接口示例使用业务后端到平台的地址，前端经业务后端转接。
+2026-11-19 生物所 SR850 已上线。按[完整 API 流程图](model-designer-api-flow.md)进入。原 01–18 编号继续使用，本页补充 19–24。接口示例使用业务后端到平台的地址，前端经业务后端转接。
 
 ## v0.3.0：发布后再次编辑
 
@@ -52,7 +52,7 @@
 以下 shell 示例共用服务配置。`KEY` 从业务服务环境变量或密钥配置读取，`SCOPE` 由登录态产生，示例 ID 需替换为本企业实际返回的值。
 
 ```sh
-API=https://research.example.com
+API=https://api.sumfen.com/modarchitect
 RESEARCH="$API/api/v1/research"
 SCOPE='provider_name=your-provider&company_id=123'
 ```
@@ -73,8 +73,8 @@ HTTP 200 响应关键字段如下，完整结构还包含 `contract_sha256`、`p
 
 ```json
 {
-  "design_id": "11111111-1111-4111-8111-111111111111",
-  "design_version_id": "22222222-2222-4222-8222-222222222222",
+  "design_id": "01a1f1de-bdf0-7c7a-84ad-812ab38193ba",
+  "design_version_id": "01a1f1de-c25a-781e-a965-aa41c11165c7",
   "version_name": "1.0.1",
   "revision": 2
 }
@@ -98,7 +98,7 @@ HTTP 200 返回 `items`，按固定版本序号倒序。版本下拉展示名称
 ```json
 {
   "items": [{
-    "design_version_id": "22222222-2222-4222-8222-222222222222",
+    "design_version_id": "01a1f1de-c25a-781e-a965-aa41c11165c7",
     "version_name": "1.0.1",
     "revision": 2,
     "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
@@ -141,7 +141,7 @@ HTTP 200 返回与 09 对应的配置文件。响应的 `format` 为 `research_p
 
 ```json
 {
-  "design_version_id": "22222222-2222-4222-8222-222222222222",
+  "design_version_id": "01a1f1de-c25a-781e-a965-aa41c11165c7",
   "observation_start": "2026-04-15",
   "observation_end": "2026-07-15",
   "fields": {
@@ -167,8 +167,8 @@ HTTP 201 返回本次实例和固定范围。`study_id` 用于后续查看、取
 
 ```json
 {
-  "study_id": "33333333-3333-4333-8333-333333333333",
-  "design_version_id": "22222222-2222-4222-8222-222222222222",
+  "study_id": "01a1f1de-c310-73e5-9c0e-360bb4c8db36",
+  "design_version_id": "01a1f1de-c25a-781e-a965-aa41c11165c7",
   "observation_start": "2026-04-15",
   "observation_end": "2026-07-15",
   "objects": [{"field_ref":"field-42","crop_code":"potato","season_ref":"season-2026"}],
@@ -194,4 +194,4 @@ HTTP 200 与 23 的响应结构一致。用 `objects`、`sampling_points` 和观
 - **持续日报**走 `POST /api/v1/research/report-tasks`，传固定版本 UUID、授权地块及观察日期，沿用日报的 `Idempotency-Key`。它会创建自身的研究实例，`task_id` 同时是 `study_id`，无需先调 23。每天北京时间 02:00 处理前一天，结束日的数据次日处理。各批次与曲线使用日报接口查询。
 - **单次研究**创建实例后，使用实例目录完成采集、封存和训练。保存模型后用 17 的 `design_version_id`、`study_id`、`dataset_snapshot_id` 回查原流程、对象和样本。老记录相关字段可能为空。取数、训练和模型保存路径见[业务对接说明](business-api-integration.md#采集封存训练与模型回查)。
 
-上线验收已通过自定义及自动版本名、重名拦截、跨企业隔离、应用绑定和两个版本独立训练，旧版模型成功预测。真实调度联验使用合成资料。真实业务采样点取数及点尺度训练待联验。
+上线验收已通过自定义及自动版本名、重名拦截、跨企业隔离、应用绑定和两个版本独立训练，旧版模型成功预测。真实海豚任务 845–847 使用合成资料。真实业务采样点取数及点尺度训练待联验。

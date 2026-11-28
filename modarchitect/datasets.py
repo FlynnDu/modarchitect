@@ -13,20 +13,22 @@ from .persistence.dataset_store import DatasetStore
 from .persistence.source_store import SourceStore
 from .runtime.contracts import ObservationTable
 from .system_inputs import seal_input_sources
+from .observation_products import source_report_bindings
 
 
 class SourceCoverageMissing(ValueError):
     """来源缺对象日期记录；持续研究可保留截止日并等待补齐。"""
 
 
-def record_key(row: dict) -> tuple[str, str]:
+def record_key(row: dict) -> tuple:
     """完整对象包含地块、作物和种植季，不能仅用日期或地块号配对。"""
-    return identity_sha256(row["object"]), row["business_date"]
+    return (identity_sha256(row["object"]), row["business_date"],
+            identity_sha256(row["sample"]) if row.get("sample") else None)
 
 
 def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
     """来源列按键连接，基础观测限定日期；无基础时要求所有列完整覆盖并集。"""
-    columns, values, objects = {}, {}, {}
+    columns, values, objects, samples = {}, {}, {}, {}
     for table in tables:
         parsed = ObservationTable.model_validate(table).model_dump(mode="json")
         for column in parsed["columns"]:
@@ -37,6 +39,8 @@ def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
             for row in parsed["rows"]:
                 key = record_key(row)
                 objects[key] = row["object"]
+                if row.get("sample"):
+                    samples[key] = row["sample"]
                 value_key = key + (code,)
                 if value_key in values:
                     raise ValueError("Dataset records overlap: %s" % code)
@@ -52,13 +56,23 @@ def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
             key = record_key(row)
             keys.append(key)
             objects[key] = row["object"]
+            if row.get("sample"):
+                samples[key] = row["sample"]
             for code, value in row["values"].items():
                 values[key + (code,)] = value
     else:
-        keys = sorted(objects)
+        keys = sorted(objects, key=lambda key: (key[0], key[1], key[2] or ""))
     rows = []
     for key in keys:
-        if any(key + (code,) not in values for code in columns):
+        resolved = {}
+        for code in columns:
+            direct = key + (code,)
+            parent = (*key[:2], None, code)
+            if direct in values:
+                resolved[code] = values[direct]
+            elif key in samples and parent in values:
+                resolved[code] = values[parent]
+        if set(resolved) != columns.keys():
             raise SourceCoverageMissing(
                 "Dataset sources do not cover every object, date and column"
             )
@@ -66,7 +80,8 @@ def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
             {
                 "object": objects[key],
                 "business_date": key[1],
-                "values": {code: values[key + (code,)] for code in columns},
+                "values": resolved,
+                **({"sample": samples[key]} if key in samples else {}),
             }
         )
     return ObservationTable.model_validate(
@@ -112,6 +127,7 @@ class ResearchDatasets:
         *,
         study_id: UUID | None = None,
         allow_prior_unbound: bool = False,
+        select_observation_sources: bool = False,
     ) -> dict:
         """事务外解析不可变来源并准备准确内容，交给普通或批次原子事务保存。"""
         sources = self.sources.resolve(owner, source_ids, study_id=study_id, allow_prior_unbound=allow_prior_unbound)
@@ -119,6 +135,25 @@ class ResearchDatasets:
             raise ValueError(
                 "Synthetic labels cannot be promoted using real provider sources"
             )
+        if study_id is not None:
+            report_bindings = source_report_bindings(definition)
+            sources = [item for item in sources if not any(
+                item["snapshot"]["binding"] == binding for binding in report_bindings.values()
+            )]
+        if select_observation_sources:
+            if study_id is None or observations is None:
+                raise ValueError("Source selection requires task observations from an applied study")
+            dates = {record_key(row)[:2] for row in observations.model_dump(mode="json")["rows"]}
+            # 授权已核验；仅排除与本次实际观测无交集的整份快照，不改写原始证据。
+            sources = [source for source in sources if any(
+                record_key(row)[:2] in dates for row in source["snapshot"]["observations"]["rows"])]
+            needed = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
+                      for code in recipe.get("variable_codes", ())}
+            required = {row["variable_code"] for row in definition["collection_requirements"]
+                        if row["source"] == "third_party" and row["variable_code"] in needed}
+            supplied = {column["code"] for source in sources for column in source["snapshot"]["observations"]["columns"]}
+            if not required <= supplied:
+                raise SourceCoverageMissing("Dataset sources do not cover every object, date and column")
         if not sources and observations is None:
             raise ValueError("Dataset requires acquired sources or observations")
         tables = [s["snapshot"]["observations"] for s in sources]
@@ -132,7 +167,7 @@ class ResearchDatasets:
             "format": "research_dataset_v1",
             "observations": table,
             "data_kind": data_kind,
-            "source_snapshot_ids": [str(v) for v in source_ids],
+            "source_snapshot_ids": [str(item["snapshot_id"]) for item in sources],
             "input_sources": manifest,
         }
         return content

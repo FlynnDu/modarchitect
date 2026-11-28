@@ -11,6 +11,27 @@ export function evaluationValues(metric) {
   });
 }
 
+export function renderEvaluation(host, metric, targetName) {
+  const text = (tag, value) => { const item = document.createElement(tag); item.textContent = value; return item; };
+  const item = text("div", ""); item.className = "research-metric";
+  item.append(text("span", targetName));
+  if (metric.status === "evaluated") {
+    for (const [name, value] of evaluationValues(metric)) item.append(text("strong", name + " " + value));
+  } else {
+    const status = { reference_unit_mismatch: "单位不一致，无法评价", no_paired_observations: "没有可配对实测" };
+    item.append(text("strong", status[metric.status] || "待实测评价"));
+  }
+  if (Number.isFinite(metric.coverage)) {
+    const pairs = metric.rows + (Number.isInteger(metric.expected_rows) ? " / " + metric.expected_rows : "");
+    item.append(text("span", pairs + " 条配对 · 覆盖 " + (metric.coverage * 100).toFixed(0) + "%"));
+  }
+  if (Number.isInteger(metric.observation_units)) item.append(text("span", metric.observation_units + " 个观测对象；重复观测不代表独立试验重复。"));
+  for (const [key, label] of [["missing_prediction_rows", " 条实测缺少预测"], ["unmatched_prediction_rows", " 条预测未匹配本批实测"], ["excluded_prediction_rows", " 条预测在本次评价时段外"]]) {
+    if (metric[key] > 0) item.append(text("span", metric[key] + label));
+  }
+  host.append(item);
+}
+
 // 旧方案省略操作以保持请求身份；新方案把研究目的明确送往服务端核验。
 export function runOperation(plan) {
   if (plan.schema_version !== "1.5") return {};
@@ -35,6 +56,37 @@ export function renderSummary(host, value) {
     table.append(row);
   }
   host.append(table); return true;
+}
+
+export function renderCollectionReport(host, report, variables) {
+  if (!report) return;
+  const text = (tag, content) => { const item = document.createElement(tag); item.textContent = content; return item; };
+  const label = (code) => variables?.find((variable) => variable.code === code)?.name || code;
+  const section = document.createElement("section");
+  section.append(text("h4", "采集指标汇总"));
+  if (report.report_summaries.length) {
+    const table = document.createElement("table"); table.className = "research-table";
+    const heading = document.createElement("tr");
+    for (const title of ["指标", "观测对象", "周期起始日", "统计口径", "结果"]) heading.append(text("th", title));
+    table.append(heading);
+    for (const item of report.report_summaries) {
+      const sample = item.sample_ref && item.sample_ref !== item.point_ref ?
+        (({ plant: "单株", quadrat: "样方" }[item.unit_kind] || "样本") + " " + item.sample_ref) : null;
+      const object = [item.object.field_ref, item.object.season_ref, item.point_ref, sample, item.variety_no].filter(Boolean).join(" · ");
+      const operation = item.temporal_support === "static" ? "静态参考" :
+        (item.period === "week" ? "每周" : "每日") + ({ mean: "均值", median: "中位数" }[item.operation] || item.operation);
+      const row = document.createElement("tr");
+      for (const value of [label(item.variable_code), object, item.period_start, operation,
+        Number(item.value.toPrecision(6)) + " " + formatUnit(item.unit)]) row.append(text("td", value));
+      table.append(row);
+    }
+    const container = document.createElement("div"); container.className = "research-table-wrap";
+    container.append(table); section.append(container);
+  }
+  if (report.missing_report_indicators.length) {
+    section.append(text("p", "待补资料 · " + report.missing_report_indicators.map(label).join("、")));
+  }
+  host.append(section);
 }
 
 export function renderModelRelationships(host, pipeline) {

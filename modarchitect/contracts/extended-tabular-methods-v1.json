@@ -1,0 +1,504 @@
+[
+  {
+    "component": {
+      "code": "ridge_training",
+      "revision": 1
+    },
+    "name": "Ridge 岭回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "alpha",
+        "name": "正则强度",
+        "value": 1.0
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "lasso_training",
+      "revision": 1
+    },
+    "name": "Lasso 回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "alpha",
+        "name": "正则强度",
+        "value": 0.01
+      },
+      {
+        "code": "max_iter",
+        "name": "最大迭代数",
+        "value": 10000
+      },
+      {
+        "code": "tol",
+        "name": "收敛容差",
+        "value": 0.0001
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "elastic_net_training",
+      "revision": 1
+    },
+    "name": "Elastic Net 回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "alpha",
+        "name": "正则强度",
+        "value": 0.01
+      },
+      {
+        "code": "l1_ratio",
+        "name": "L1 惩罚占比",
+        "value": 0.5
+      },
+      {
+        "code": "max_iter",
+        "name": "最大迭代数",
+        "value": 10000
+      },
+      {
+        "code": "tol",
+        "name": "收敛容差",
+        "value": 0.0001
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "pls_training",
+      "revision": 1
+    },
+    "name": "PLS 偏最小二乘回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "max_components",
+        "name": "最多投影成分数",
+        "value": 2
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "pcr_training",
+      "revision": 1
+    },
+    "name": "PCR 主成分回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "max_components",
+        "name": "最多投影成分数",
+        "value": 2
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "additive_spline_training",
+      "revision": 1
+    },
+    "name": "加性样条回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "n_knots",
+        "name": "每因素结点数",
+        "value": 4
+      },
+      {
+        "code": "degree",
+        "name": "样条次数",
+        "value": 3
+      },
+      {
+        "code": "alpha",
+        "name": "正则强度",
+        "value": 1.0
+      },
+      {
+        "code": "extrapolation",
+        "name": "域外样条处理",
+        "value": "constant"
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "svr_training",
+      "revision": 1
+    },
+    "name": "SVR 支持向量回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "c",
+        "name": "误差惩罚系数",
+        "value": 1.0
+      },
+      {
+        "code": "epsilon",
+        "name": "标准化目标容忍带",
+        "value": 0.1
+      },
+      {
+        "code": "kernel",
+        "name": "核函数",
+        "value": "rbf"
+      },
+      {
+        "code": "gamma",
+        "name": "RBF 核系数",
+        "value": "1 / 输入因素数量"
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "kernel_ridge_training",
+      "revision": 1
+    },
+    "name": "Kernel Ridge 核岭回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "alpha",
+        "name": "正则强度",
+        "value": 1.0
+      },
+      {
+        "code": "kernel",
+        "name": "核函数",
+        "value": "rbf"
+      },
+      {
+        "code": "gamma",
+        "name": "RBF 核系数",
+        "value": "1 / 输入因素数量"
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "knn_training",
+      "revision": 1
+    },
+    "name": "kNN 近邻回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "n_neighbors",
+        "name": "邻居数",
+        "value": 5
+      },
+      {
+        "code": "weights",
+        "name": "距离权重",
+        "value": "distance"
+      }
+    ],
+    "advanced_fields": []
+  },
+  {
+    "component": {
+      "code": "extra_trees_training",
+      "revision": 1
+    },
+    "name": "Extra Trees 极端随机树",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "n_estimators",
+        "name": "树或提升轮数",
+        "value": 64
+      },
+      {
+        "code": "max_depth",
+        "name": "最大树深",
+        "value": 8
+      }
+    ],
+    "advanced_fields": [
+      "seed"
+    ]
+  },
+  {
+    "component": {
+      "code": "gradient_boosting_training",
+      "revision": 1
+    },
+    "name": "GBDT 梯度提升回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "n_estimators",
+        "name": "树或提升轮数",
+        "value": 64
+      },
+      {
+        "code": "max_depth",
+        "name": "最大树深",
+        "value": 3
+      },
+      {
+        "code": "learning_rate",
+        "name": "学习率",
+        "value": 0.08
+      }
+    ],
+    "advanced_fields": [
+      "seed"
+    ]
+  },
+  {
+    "component": {
+      "code": "hist_gradient_boosting_training",
+      "revision": 1
+    },
+    "name": "直方图梯度提升回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "max_iter",
+        "name": "最大迭代数",
+        "value": 64
+      },
+      {
+        "code": "max_leaf_nodes",
+        "name": "最大叶数",
+        "value": 15
+      },
+      {
+        "code": "max_depth",
+        "name": "最大树深",
+        "value": 8
+      },
+      {
+        "code": "learning_rate",
+        "name": "学习率",
+        "value": 0.08
+      },
+      {
+        "code": "early_stopping",
+        "name": "留出早停",
+        "value": false
+      }
+    ],
+    "advanced_fields": [
+      "seed"
+    ]
+  },
+  {
+    "component": {
+      "code": "lightgbm_training",
+      "revision": 1
+    },
+    "name": "LightGBM 回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "n_estimators",
+        "name": "树或提升轮数",
+        "value": 64
+      },
+      {
+        "code": "num_leaves",
+        "name": "最大叶数",
+        "value": 15
+      },
+      {
+        "code": "max_depth",
+        "name": "最大树深",
+        "value": 6
+      },
+      {
+        "code": "learning_rate",
+        "name": "学习率",
+        "value": 0.08
+      }
+    ],
+    "advanced_fields": [
+      "seed"
+    ]
+  },
+  {
+    "component": {
+      "code": "catboost_training",
+      "revision": 1
+    },
+    "name": "CatBoost 数值回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "iterations",
+        "name": "提升轮数",
+        "value": 64
+      },
+      {
+        "code": "depth",
+        "name": "对称树深度",
+        "value": 4
+      },
+      {
+        "code": "learning_rate",
+        "name": "学习率",
+        "value": 0.08
+      },
+      {
+        "code": "loss_function",
+        "name": "拟合损失",
+        "value": "RMSE"
+      }
+    ],
+    "advanced_fields": [
+      "seed"
+    ]
+  },
+  {
+    "component": {
+      "code": "mlp_training",
+      "revision": 1
+    },
+    "name": "MLP 多层感知机回归",
+    "relationship": "使用原有数值因素与实测目标，逐目标拟合并保留地块、采集点、单株或样方身份。标准化仅使用训练记录。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "standardization",
+        "name": "因素及目标标准化",
+        "value": "仅训练记录拟合均值和标准差"
+      },
+      {
+        "code": "hidden_layer_sizes",
+        "name": "隐藏层神经元",
+        "value": "[16]"
+      },
+      {
+        "code": "activation",
+        "name": "激活函数",
+        "value": "tanh"
+      },
+      {
+        "code": "solver",
+        "name": "优化器",
+        "value": "lbfgs"
+      },
+      {
+        "code": "max_iter",
+        "name": "最大迭代数",
+        "value": 2000
+      },
+      {
+        "code": "max_fun",
+        "name": "最多目标函数求值",
+        "value": 20000
+      },
+      {
+        "code": "tol",
+        "name": "收敛容差",
+        "value": 0.001
+      }
+    ],
+    "advanced_fields": [
+      "seed"
+    ]
+  }
+]

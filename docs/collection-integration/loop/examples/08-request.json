@@ -1,0 +1,282 @@
+{
+  "configuration": {
+    "format": "research_plan_draft",
+    "definition": {
+      "schema_version": "1.5",
+      "name": "四作物采集链模拟验收：maize",
+      "question": "检验原始采集证据能否按准确作物和样本尺度进入模型，不作为田间精度结论。",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "definition_version": "1.0.0",
+          "description": "按标准采样方法测得的植株高度，仅使用有效地面实测校准。",
+          "value_type": "number",
+          "unit": "cm",
+          "role": "covariate",
+          "minimum": 0,
+          "maximum": 500,
+          "categories": []
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+          "value_type": "number",
+          "unit": "fraction",
+          "role": "covariate",
+          "minimum": 0,
+          "maximum": 1,
+          "categories": []
+        },
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+          "value_type": "number",
+          "unit": "kg_ha",
+          "role": "target",
+          "minimum": 0,
+          "maximum": null,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "height_cm",
+          "variable_code": "height_cm",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按标准采样方法测得的植株高度，仅使用有效地面实测校准。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "height_cm",
+            "definition_version": "1.0.0",
+            "contract_sha256": "63a3973c5ad23bfe8ea049f45091ad324747c5c4f6c2f467515dc778382eaafa",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "canopy_cover",
+          "variable_code": "canopy_cover",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "canopy_cover",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "agb_kg_ha",
+          "variable_code": "agb_kg_ha",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+            "evidence_required": true
+          },
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "agb_kg_ha",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "系统标准人工记录",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_request",
+            "name": "随机森林回归训练 · 配置",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            },
+            "role": "parameter"
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "random_forest_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_request"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "height_cm",
+            "canopy_cover",
+            "agb_kg_ha"
+          ]
+        },
+        "regression_request": {
+          "kind": "configuration",
+          "value": {
+            "seed": 17,
+            "features": [
+              "height_cm",
+              "canopy_cover"
+            ],
+            "targets": [
+              "agb_kg_ha"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "agb_kg_ha"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "按留出日期核对每个目标的误差、样本与覆盖；合成样例仅验证工程计算。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {},
+      "crop_code": "maize",
+      "collection_plan": [
+        {
+          "item_code": "manual_obs_maize",
+          "item_version": "2026-11-24.draft.1",
+          "interval_days": 1,
+          "local_time": "09:00",
+          "execution_window": {
+            "start_date": "2025-04-01",
+            "end_date": "2025-04-20"
+          }
+        }
+      ],
+      "business_context": {
+        "name": "模拟业务地块研究",
+        "provider_name": "engineering",
+        "company_id": 1,
+        "site_id": 101,
+        "entity_id": 201,
+        "entity_info_id": 301
+      }
+    },
+    "sha256": "7d13cc899b472b084eee6d8f24b21849b8841cbeb67ab506b4c1019f6703d67a"
+  },
+  "name": "模拟业务地块研究",
+  "provider_name": "engineering",
+  "company_id": 1,
+  "site_id": 101,
+  "entity_id": 201,
+  "entity_info_id": 301
+}

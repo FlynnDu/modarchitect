@@ -1,0 +1,87 @@
+{
+  "crop_code": "potato",
+  "status": "approved",
+  "template_version": "2026-11-26.1",
+  "template_sha256": "ae88a02ac45aba0a88a401e121ceb53fe231b386aa688ab4903b458a0b0826be",
+  "items": [
+    {
+      "code": "planting",
+      "name": "种植或定植期",
+      "bbch_code": null,
+      "description": "以该作业发生为阶段起点，参考长度在品种中填写，至下一阶段起点。",
+      "kind": "reference_phase",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "emergence",
+      "name": "出苗期",
+      "bbch_code": "09",
+      "description": "幼芽或幼苗出土。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "leaf_development",
+      "name": "展叶与苗期",
+      "bbch_code": "11",
+      "description": "按真实叶片展开情况判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "tuber_initiation",
+      "name": "块茎形成期",
+      "bbch_code": "40",
+      "description": "观察匍匐茎端开始形成块茎。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "tuber_growth",
+      "name": "块茎膨大期",
+      "bbch_code": "41",
+      "bbch_end_code": "47",
+      "description": "块茎已形成并持续生长。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "tuber_mass_complete",
+      "name": "块茎生长完成期",
+      "bbch_code": "48",
+      "description": "块茎总量增长完成，表皮成熟尚需另判。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "skin_set",
+      "name": "块茎表皮成熟期",
+      "bbch_code": "49",
+      "description": "按块茎表皮牢固程度判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    }
+  ],
+  "note": "BBCH 作物专用分期；只采用本目录列出的粗阶段，实际判定按对应规程。",
+  "sources": [
+    {
+      "code": "bbch2001",
+      "title": "Meier (ed.), BBCH Monograph, 2nd edition, 2001",
+      "url": "https://www.masaf.gov.it/flex/AppData/WebLive/Agrometeo/MIEPFY800/BBCHengl2001.pdf",
+      "scope": "General scale and crop-specific chapters; common stage names and morphology, no fixed calendar durations"
+    }
+  ],
+  "potato_tuber_formation_codes": [
+    "tuber_initiation",
+    "tuber_growth",
+    "tuber_mass_complete",
+    "skin_set"
+  ]
+}

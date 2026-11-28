@@ -1,0 +1,1211 @@
+[
+  {
+    "code": "multivariate_linear_predict",
+    "revision": 2,
+    "name": "多变量线性模型预测",
+    "category": "learning",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "只读已训练模型状态生成预测",
+    "mechanism": "冻结模型参数与输入单位一致性检查",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "predict",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "获准模型制品的状态及列定义",
+        "data_type": {
+          "semantic": "multivariate_linear_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练期每行应有完整的候选因子及实测目标。",
+      "预测期每行应提供同口径的候选因子。"
+    ],
+    "limitations": [
+      "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+      "真实预测需独立评价，并核对各因子在预测时已可用。"
+    ],
+    "configuration": {
+      "new_design_compatible_revisions": [
+        1
+      ],
+      "call_kwargs": {
+        "algorithm": "multivariate_linear"
+      },
+      "research_model": {
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      }
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "multivariate_linear_training",
+    "revision": 2,
+    "name": "多变量线性模型训练",
+    "category": "training",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "普通最小二乘",
+    "mechanism": "按日期截点切分，通过普通最小二乘拟合各目标。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "train",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "multivariate_regression_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "按目标保存截距和各输入变量系数。",
+        "data_type": {
+          "semantic": "multivariate_linear_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练期每行应有完整的候选因子及实测目标。",
+      "预测期每行应提供同口径的候选因子。"
+    ],
+    "limitations": [
+      "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+      "真实预测需独立评价，并核对各因子在预测时已可用。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ]
+              }
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              }
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "multivariate_linear_predict",
+            "revision": 2
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      },
+      "new_design_compatible_revisions": [
+        1
+      ],
+      "call_kwargs": {
+        "algorithm": "multivariate_linear"
+      }
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "random_forest_training",
+    "revision": 2,
+    "name": "随机森林回归训练",
+    "category": "training",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "64棵深度不超过8的单线程随机森林",
+    "mechanism": "每个数值目标独立训练，保留准确特征定义和模型状态。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "train",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "multivariate_regression_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+        "data_type": {
+          "semantic": "random_forest_regression_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+      "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+    ],
+    "limitations": [
+      "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+      "同一地块的多个日期不代表多个独立试验单位。",
+      "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ]
+              }
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              }
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            },
+            "seed": {
+              "title": "复现种子",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 17
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "kind": "regression",
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "random_forest_predict",
+            "revision": 2
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "table_outputs": {
+          "predictions": {
+            "predicted": [
+              "targets"
+            ],
+            "fit_through": "training_end"
+          }
+        }
+      },
+      "call_kwargs": {
+        "algorithm": "random_forest"
+      },
+      "new_design_compatible_revisions": [
+        1
+      ]
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "random_forest_predict",
+    "revision": 2,
+    "name": "随机森林模型预测",
+    "category": "learning",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "64棵深度不超过8的单线程随机森林",
+    "mechanism": "每个数值目标独立训练，保留准确特征定义和模型状态。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "predict",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "获准模型制品的状态及列定义",
+        "data_type": {
+          "semantic": "random_forest_regression_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+      "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+    ],
+    "limitations": [
+      "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+      "同一地块的多个日期不代表多个独立试验单位。",
+      "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+    ],
+    "configuration": {
+      "call_kwargs": {
+        "algorithm": "random_forest"
+      },
+      "research_model": {
+        "kind": "regression",
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      },
+      "new_design_compatible_revisions": [
+        1
+      ]
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "xgboost_training",
+    "revision": 2,
+    "name": "XGBoost回归训练",
+    "category": "training",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "64轮CPU直方图树提升，深度4，学习率0.08",
+    "mechanism": "每个数值目标独立训练，保留准确特征定义和模型状态。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "train",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "multivariate_regression_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+        "data_type": {
+          "semantic": "xgboost_regression_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+      "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+    ],
+    "limitations": [
+      "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+      "同一地块的多个日期不代表多个独立试验单位。",
+      "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ]
+              }
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              }
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            },
+            "seed": {
+              "title": "复现种子",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 17
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "kind": "regression",
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "xgboost_predict",
+            "revision": 2
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "table_outputs": {
+          "predictions": {
+            "predicted": [
+              "targets"
+            ],
+            "fit_through": "training_end"
+          }
+        }
+      },
+      "call_kwargs": {
+        "algorithm": "xgboost"
+      },
+      "new_design_compatible_revisions": [
+        1
+      ]
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "xgboost_predict",
+    "revision": 2,
+    "name": "XGBoost模型预测",
+    "category": "learning",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "64轮CPU直方图树提升，深度4，学习率0.08",
+    "mechanism": "每个数值目标独立训练，保留准确特征定义和模型状态。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "predict",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "获准模型制品的状态及列定义",
+        "data_type": {
+          "semantic": "xgboost_regression_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+      "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+    ],
+    "limitations": [
+      "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+      "同一地块的多个日期不代表多个独立试验单位。",
+      "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+    ],
+    "configuration": {
+      "call_kwargs": {
+        "algorithm": "xgboost"
+      },
+      "research_model": {
+        "kind": "regression",
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      },
+      "new_design_compatible_revisions": [
+        1
+      ]
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "gaussian_process_training",
+    "revision": 2,
+    "name": "高斯过程回归训练",
+    "category": "training",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "训练集标准化与固定RBF核精确高斯过程，alpha=0.01",
+    "mechanism": "每个数值目标独立训练，保留准确特征定义和模型状态。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "train",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "multivariate_regression_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+        "data_type": {
+          "semantic": "gaussian_process_regression_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+      "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+    ],
+    "limitations": [
+      "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+      "同一地块的多个日期不代表多个独立试验单位。",
+      "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ]
+              }
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              }
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            },
+            "seed": {
+              "title": "复现种子",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647,
+              "default": 17
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "kind": "regression",
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "gaussian_process_predict",
+            "revision": 2
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "table_outputs": {
+          "predictions": {
+            "predicted": [
+              "targets"
+            ],
+            "fit_through": "training_end"
+          }
+        }
+      },
+      "call_kwargs": {
+        "algorithm": "gaussian_process"
+      },
+      "new_design_compatible_revisions": [
+        1
+      ]
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "gaussian_process_predict",
+    "revision": 2,
+    "name": "高斯过程模型预测",
+    "category": "learning",
+    "summary": "保留地块、采集点、单株和样方身份，按真实日期划分训练与验证并复用准确模型状态。",
+    "algorithm": "训练集标准化与固定RBF核精确高斯过程，alpha=0.01",
+    "mechanism": "每个数值目标独立训练，保留准确特征定义和模型状态。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.sample_learning.component",
+      "symbol": "predict",
+      "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "获准模型制品的状态及列定义",
+        "data_type": {
+          "semantic": "gaussian_process_regression_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+      "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+    ],
+    "limitations": [
+      "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+      "同一地块的多个日期不代表多个独立试验单位。",
+      "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+    ],
+    "configuration": {
+      "call_kwargs": {
+        "algorithm": "gaussian_process"
+      },
+      "research_model": {
+        "kind": "regression",
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      },
+      "new_design_compatible_revisions": [
+        1
+      ]
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "algorithm",
+        "required": true
+      }
+    ]
+  }
+]

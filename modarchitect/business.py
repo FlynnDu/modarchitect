@@ -241,7 +241,7 @@ def check_sampling(
     principal: VerifiedPrincipal,
     definition: dict,
 ) -> None:
-    """对每块地重新核验至少一个业务授权点位。"""
+    """只对方案已有的显式绑定核权；可复用方案在应用时强制绑定实际单元。"""
     requirements = definition.get("collection_requirements", [])
     if not isinstance(requirements, list):
         raise ValueError("Collection requirements must be an array")
@@ -255,6 +255,6 @@ def check_sampling(
     if not any(flags):
         return
     if definition.get("sampling_selection") is None:
-        raise ValueError("Select business fields before saving a sampling-point plan")
+        return
     selection = SelectedResearchFields.model_validate(definition["sampling_selection"])
     require_sampling_points(authorized_fields(gateway, principal, selection))

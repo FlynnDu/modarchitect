@@ -81,6 +81,59 @@ def validate_execution_profile(key: str, capability: ExecutionCapability, profil
         raise ValueError("Execution artifact state or inference differs from its declaration")
     if inference and inference not in profiles:
         raise ValueError("Exact inference artifact is unavailable")
+    code, revision = key.rsplit("@", 1)
+    reference = {"code": code, "revision": int(revision)}
+    definition = catalog()[code, int(revision)].definition
+    _validate_profile_outputs(profile, {port.code for port in definition.outputs})
+    if inference:
+        target = capability.inference
+        target_profile = profiles[inference]
+        validate_reusable_inference(reference, capability, model_input=target_profile.get("model_input", "model"))
+        _validate_profile_outputs(target_profile, {port.code for port in catalog()[target.code, target.revision].definition.outputs})
+
+
+def _validate_profile_outputs(profile: dict, declared: set[str]) -> None:
+    """部署登记不能缩减或替换准确组件承诺的输出端口。"""
+    outputs = profile.get("outputs")
+    if (not isinstance(outputs, list) or any(not isinstance(port, str) for port in outputs)
+            or len(outputs) != len(set(outputs)) or set(outputs) != declared):
+        raise ValueError("Execution artifact outputs differ from the exact component")
+
+
+def validate_reusable_inference(reference: dict, capability: ExecutionCapability, *, model_input: str | None = None) -> None:
+    """核对现有管线的状态、推理输入和复用输出，目录与运行共用同一关系规则。"""
+    if capability.inference is None or capability.state_output is None:
+        raise ValueError("Reusable inference requires an exact state and component")
+    source = catalog()[reference["code"], reference["revision"]].definition
+    target_ref = capability.inference
+    target = catalog()[target_ref.code, target_ref.revision].definition
+    application = execution_capability(target_ref.model_dump(mode="json"))
+    if application is None or "predict" not in application.operations or application.state_output is not None:
+        raise ValueError("Reusable state requires an independent prediction operation")
+    state = next(port for port in source.outputs if port.code == capability.state_output)
+    candidates = [port for port in target.inputs if port.data_type == state.data_type
+                  and (model_input is None or port.code == model_input)]
+    if len(candidates) != 1 or not candidates[0].required or candidates[0].allow_none:
+        raise ValueError("Inference model input differs from the exact reusable state")
+    state_input = candidates[0].code
+    # v1 管线把 request 装配为训练参数，预测时只转发数据端口并注入已保存状态。
+    source_inputs = {port.code: port for port in source.inputs if port.code != "request"}
+    target_inputs = {port.code: port for port in target.inputs if port.code != state_input}
+    if state_input in source_inputs or source_inputs.keys() - target_inputs.keys():
+        raise ValueError("Inference inputs cannot receive the original pipeline data")
+    for code, port in target_inputs.items():
+        parent = source_inputs.get(code)
+        if ((parent is None and port.required) or (parent is not None and (
+                parent.data_type != port.data_type or (parent.allow_none and not port.allow_none)
+                or (not parent.required and port.required)))):
+            raise ValueError("Inference data input differs from the original pipeline contract")
+    target_outputs = {port.code: port for port in target.outputs}
+    for port in source.outputs:
+        if port.code == capability.state_output:
+            continue
+        produced = target_outputs.get(port.code)
+        if produced is None or produced.data_type != port.data_type or (produced.allow_none and not port.allow_none):
+            raise ValueError("Inference outputs cannot preserve the original pipeline contract")
 
 
 def validate_operation(composition: Composition, operation: ResearchOperation) -> None:

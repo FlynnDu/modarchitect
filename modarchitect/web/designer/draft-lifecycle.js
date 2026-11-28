@@ -24,7 +24,7 @@ export function mountDraftLifecycle({ onOpen, report }) {
       for (const group of groups) group.disabled = published;
       button.hidden = !published;
       status.hidden = !saved;
-      status.textContent = published ? "已发布 · 配置只读。再次编辑将开启新草稿，已发布版本及已应用的地块研究保持原版本。" : "草稿 · 编辑保存不影响已发布版本。";
+      status.textContent = published ? "已发布 · 配置只读。再次编辑将开启新草稿，已发布版本及已实施的地块研究保持原版本。" : "草稿 · 编辑保存不影响已发布版本。";
       for (const id of ["cloud-save", "wizard-save-draft"]) document.getElementById(id).hidden = published;
       document.getElementById("plan-state").textContent = published ? "已发布 · 只读" : "研究草稿";
     },

@@ -1,0 +1,243 @@
+{
+  "checked_at": "2026-11-25T15:03:00.763268+00:00",
+  "endpoint": "https://api.sumfen.com/mlgrowth/api/crops",
+  "local_crop_count": 29,
+  "upstream_crop_count": 29,
+  "duplicate_upstream_crop_codes": [],
+  "missing_upstream_crop_codes": [],
+  "upstream_only_crop_codes": [],
+  "growth_stage_catalogs": [
+    {
+      "crop_code": "alfalfa",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "a0b05a47cd30fa2b31a2cb8e397129f04c40ed85ee316bff7b506464a11b407f",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "atractylodes",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "f6a389cde65659b379e6c3a557d0c51557cda34ce28f0def50b65c084504b8a5",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "barley",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "672169c1990793b1bbb079f8b0e28fb70b8149fc19e3ba83565b31221b5ed9c2",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "cassava",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "831fbdf33c665bce1828f20002e7a1d94cd9e200a3425ac27426ff2228435a2b",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "castor",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "44c42ce4c95e8ddb9629fb8681944d5301790cd27c019c6e7c88e9b8d70572a7",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "cotton",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "321c6fe809943a422c3e31290373b2c1eb9ef7ac58ae519a8456e3ebc15cecaf",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "cowpea",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "917d2f35faff12b361545fb88e9ea263757d8f9267487d8d458188158a286947",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "cucumber",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "21776b333de2c646a642609d2453aeeb3afa398a767201805bbaf212648add29",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "fababean",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "7503a075cbd55427afdac6e695e452e550fa26f934781bf3f4f8674b73d3b795",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "forage",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "01490c8650be3b98671666c63204369eb32779bcc02a4378305f54c40b8c493f",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "groundnut",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "a26fef64a8e22287410c1154bb920e874218fa8242f346e29d1fe020eb6b359f",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "b8ac03352aa00115024d93be8aebd36a0d463f29ac8c6f63c3136904b15ea424",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "81b1a62b3acc1e8d4c4551af156f3161be3cb1cc1f35c607576088a9a8ec7ae5",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "maize",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "92fcb4de6030912e71774bbde82dcfde0c03e2d72cedf649efb252d8fb5f2083",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "958b95299e07820df37f3e89ed4a733fea6d18ec78e4df8c9b010ae48d18536c",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "melilotoides",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "3123d2834d3c541238b0f193cf9aaf0048be8774cdf95f4e21bec72e00ece37d",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "mungbean",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "a569ac406d019a979013c8d9316a295d67d1f2d1ecf2c0a699367b660b75be51",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "potato",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "15da2eb32c37f21963638a7ed3e0020dac0dafa8c0928bab0696e1afacced041",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "rapeseed",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "189670621a330a5f42ad2ef7b3fe6de62cacf28742d08250379658df02f85218",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "rice",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "f43345d43d9271cc92ac225b1e6a4ab0eca2e01e98e84c7bdb42a0117db4007e",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "seed_onion",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "13c29cddc8dd131321bcb19ff7052e57b6fb488b09113e3bfae6a541a2942c38",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "soybean",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "c1858f8ad4bcf539d06ec52b4456aa5b3a4302ac05e8022a77aec585a4730680",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "sugarbeet",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "1f5192b416bb3afa4232f85572b34b510069e2daacf1031e7134872ea6f13141",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "sunflower",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "35e10f8d6c465b4fa59c010042a9f39ece699f93d1af789f6e76808d8be917f6",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "sweetpotato",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "0c2c8641cb05d691a5f498303aebf9640a99fd00d7b450224454b268508675e7",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "tobacco",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "bfb6057d9ecbfdb8898c06068b38c79612354517079d6fcab02238f5775f1d46",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "tomato",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "86826b78d8d69b29bac3f9fc4642eba485bf3fba3a322ebd347b43f68cc2257c",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "watermelon",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "844dcc40be049d14c040db229fe0aa56f0b1bc1876aa8bc22b14ab5eb776a965",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    },
+    {
+      "crop_code": "wheat",
+      "status": "pending_evidence",
+      "template_version": "2026-11-24.1",
+      "template_sha256": "404842b0384849065d73dd4aa293039b5e697ed4abb6523724351ce51fc693f1",
+      "items": [],
+      "potato_tuber_formation_codes": []
+    }
+  ]
+}

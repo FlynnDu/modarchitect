@@ -1,0 +1,363 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/11/27 12:20
+# @Author  : Codex
+# @File    : study_loop.py
+"""研究采集日历到首轮训练的编排，不复制录入、取数或数值算法。"""
+
+from datetime import date, timedelta
+from uuid import UUID
+
+from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, ResearchCollectionTasks, _freeze_rules
+from .contracts.identifiers import identity_sha256
+from .input_sources.contracts import AcquisitionWindow
+from .persistence.design_store import DesignConflict
+from .persistence.study_loop_store import StudyLoopStore
+from .runtime.contracts import ObservationTable
+from .runtime.preparation import ExecutionRejected, prepare_observations
+from .runtime.service import execution_profiles
+from .runtime.store import now
+from .runtime.training_readiness import training_readiness
+from .studies import StudyExecution
+from .study_calendar import ActivateCollection, StageConfirmation, automatic_rules, expand_calendar
+from .contracts.research.business_context import has_collection_scope
+
+
+class StudyCollectionLoop:
+    """只组合已有领域入口，日历状态追随不可变任务和来源回执。"""
+
+    def __init__(self, studies):
+        """沿同一数据库、授权及组件配置装配闭环。"""
+        self.studies = studies
+        self.manual = ResearchCollectionTasks(studies)
+        self.store = StudyLoopStore(studies.runtime.designs.store)
+
+    def requirements(self, owner, study_id: UUID) -> dict:
+        """返回实际绑定所需的准确规则、已选对象和点位。"""
+        study, version = self.studies.applied(owner, study_id)
+        definition = version["definition"]["research_plan"]
+        if any(row["source"] not in {"manual", "third_party"} for row in definition["collection_requirements"]):
+            raise ValueError("This collection channel has no executable task adapter")
+        if not has_collection_scope(study["context_json"]):
+            raise ValueError("Collection application requires an authorized business study")
+        plan = self.manual.store.plan(owner, study_id)
+        try:
+            applied = self.store.read(owner, study_id)["settings_json"]
+        except LookupError:
+            applied = None
+        if applied is not None:
+            return {"study_id": study_id, **self.binding_context(study), "field_assignments": (study["context_json"].get("application_origin") or {}).get("field_assignments"), "manual_rules": plan["rules"] if plan else [],
+                    "automatic_rules": applied["automatic_rules"], "objects": study["context_json"]["objects"],
+                    "sampling_points": study["context_json"].get("sampling_points", []),
+                    "growth_stage_templates": applied["growth_stage_templates"]}
+        return self.rules_for(study, definition, plan)
+
+    def rules_for(self, study: dict, definition: dict, plan: dict | None = None) -> dict:
+        """未落库的实施预检与实际实例沿同一目录、尺度和阶段合同生成规则。"""
+        if any(row["source"] not in {"manual", "third_party"} for row in definition["collection_requirements"]):
+            raise ValueError("This collection channel has no executable task adapter")
+        rules = (plan["rules"] if plan else _freeze_rules(self.manual.catalog, study, definition)) if any(
+            row["source"] == "manual" for row in definition["collection_requirements"]) else []
+        automatic = automatic_rules(self.manual.catalog, study, definition)
+        stage_templates = {}
+        if any(rule.get("growth_stages") for rule in rules):
+            from .crop_growth_stages import read_crop_growth_stages
+
+            crop = definition["crop_code"]
+            snapshot = study["context_json"].get("variety_stage_schedule")
+            catalog = snapshot["stage_catalog"] if snapshot else read_crop_growth_stages(crop).model_dump(mode="json")
+            if catalog["status"] != "approved" or any(rule["growth_stages"]["template_sha256"] != catalog["template_sha256"]
+                    for rule in rules if rule.get("growth_stages")):
+                raise ValueError("Collection stages require the approved exact crop stage template")
+            stage_templates[crop] = catalog
+        return {"study_id": study.get("study_id"), **self.binding_context(study), "field_assignments": (study["context_json"].get("application_origin") or {}).get("field_assignments"), "manual_rules": rules, "automatic_rules": automatic,
+                "objects": study["context_json"]["objects"], "sampling_points": study["context_json"].get("sampling_points", []),
+                "growth_stage_templates": stage_templates}
+
+    @staticmethod
+    def binding_context(study: dict) -> dict:
+        """绑定表单读取同一已封存的品种、逐项位置与基础信息。"""
+        context = study["context_json"]
+        return {key: context[key] for key in ("collection_locations", "crop_variety_no", "business_binding", "business_context", "variety_stage_schedule") if key in context}
+
+    def activate(self, owner, study_id: UUID, body: ActivateCollection) -> dict:
+        """先完整核对所有绑定，原子保存日历后再恢复式下达可执行任务。"""
+        study, version = self.studies.applied(owner, study_id)
+        digest = identity_sha256(body.model_dump(mode="json", exclude={"daily_training_time"} if body.daily_training_time is None else set()))
+        try:
+            previous = self.store.read(owner, study_id)
+        except LookupError:
+            previous = None
+        if previous is not None:
+            if previous["request_sha256"] != digest:
+                raise DesignConflict("Applied collection settings are immutable")
+            self.materialize(owner, study_id, limit=500)
+            return self.view(owner, study_id)
+        if body.auto_train and version["definition"]["research_plan"]["purpose"] != "train":
+            raise ValueError("Automatic initial training requires a training research plan")
+        required = self.requirements(owner, study_id)
+        origin = study["context_json"].get("application_origin")
+        if origin is not None and origin.get("field_assignments"):
+            from .contracts.research.application_access import require_assigned_collection
+
+            for binding in body.bindings:
+                require_assigned_collection(origin["field_assignments"], binding.field_ref, binding.variety_no, collector_ref=binding.collector_ref)
+        occurrences = expand_calendar(study, required["manual_rules"], required["automatic_rules"], body)
+        if required["manual_rules"]:
+            self.manual.store.save_plan(owner, study, required["manual_rules"])
+        self.store.activate(owner, study, digest, {**body.model_dump(mode="json"),
+                                                 "occurrence_count": len(occurrences),
+                                                 "automatic_rules": required["automatic_rules"],
+                                                 "growth_stage_templates": required["growth_stage_templates"]}, occurrences)
+        self.materialize(owner, study_id, limit=500)
+        return self.view(owner, study_id)
+
+    def materialize(self, owner, study_id: UUID, *, limit=500) -> int:
+        """有界恢复人工下达，阶段受限安排等待实际证据。"""
+        study, _ = self.studies.applied(owner, study_id)
+        count = 0
+        offset = 0
+        while count < limit:
+            rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"],
+                                          offset=offset, limit=500, kind="manual")
+            for row in rows:
+                if row["task_id"] is not None or row["status"] == "not_applicable":
+                    continue
+                if row["status"] == "awaiting_stage" and row["stage_json"] is None:
+                    continue
+                request = {**row["spec"]["request"]}
+                if row["stage_json"]:
+                    request["growth_stage"] = row["stage_json"]
+                task = self.manual.issue(owner, study_id, CollectionTaskRequest.model_validate(request))
+                self.store.link(owner, study_id, row["event_id"], task_id=task["task_id"], status="issued")
+                count += 1
+                if count >= limit:
+                    return count
+            if len(rows) < 500:
+                break
+            offset += len(rows)
+        return count
+
+    def confirm_stage(self, owner, study_id: UUID, event_id: UUID, body: StageConfirmation) -> dict:
+        """同地块同日使用一致的实测物候，不允许预测未来阶段或覆盖证据。"""
+        self.studies.applied(owner, study_id)
+        event = self.store.event(owner, study_id, event_id)
+        if event["kind"] != "manual" or not event["spec"]["rule"].get("growth_stages"):
+            raise ValueError("This calendar event does not require an observed growth stage")
+        if event["business_date"] > now().astimezone(BUSINESS_ZONE).date():
+            raise ValueError("Future growth stages cannot be confirmed as observations")
+        obj = event["spec"]["request"]
+        study, _ = self.studies.applied(owner, study_id)
+        crop = next(row["object"]["crop_code"] for row in study["context_json"]["objects"] if row["object"]["field_ref"] == obj["field_ref"])
+        catalog = self.store.read(owner, study_id)["settings_json"]["growth_stage_templates"][crop]
+        selected = event["spec"]["rule"]["growth_stages"]
+        if catalog["status"] != "approved" or catalog["template_sha256"] != selected["template_sha256"] or body.code not in {stage["code"] for stage in catalog["items"]}:
+            raise ValueError("Observed growth stage does not match the approved frozen crop template")
+        stage = body.model_dump(mode="json")
+        self.store.confirm_stages(owner, study_id, obj["field_ref"], event["business_date"], stage)
+        self.materialize(owner, study_id)
+        return self.event_view(owner, self.store.event(owner, study_id, event_id))
+
+    def event_view(self, owner, row: dict) -> dict:
+        """任务完成和自动取数状态直接读取原回执，不维护第二份完成标记。"""
+        spec = row["spec"]
+        result = {key: row[key] for key in ("event_id", "study_id", "kind", "business_date", "scheduled_at", "status", "stage_json")}
+        result["calendar_date"] = row["scheduled_at"].astimezone(BUSINESS_ZONE).date()
+        result.update(rule=spec["rule"], object=spec.get("object"), collector_ref=spec.get("collector_ref"))
+        if spec.get("business_context"):
+            result.update(business_context=spec["business_context"], geometry=spec["geometry"])
+        if row["kind"] == "manual":
+            result.update(spec["request"])
+            if row["task_id"]:
+                task = self.manual.detail(owner, row["study_id"], row["task_id"])
+                result.update(task_id=row["task_id"], status=task["status"], submission=task["submission"], object=task["object"])
+        elif row.get("effective_acquisition_id") or row["acquisition_id"]:
+            acquisition_id = row.get("effective_acquisition_id") or row["acquisition_id"]
+            acquisition = self.studies.runtime.sources.read(owner, acquisition_id, study_id=row["study_id"])
+            result.update(acquisition=acquisition, status="completed" if acquisition["status"] == "succeeded" else acquisition["status"])
+        return result
+
+    def calendar(self, owner, study_id: UUID, start: date, end: date, *, offset=0, limit=100, kind=None) -> dict:
+        """最多一个季度的稳定分页日历，返回下一页偏移而不隐式截断。"""
+        study, _ = self.studies.applied(owner, study_id)
+        if not study["observation_start"] <= start <= end <= study["observation_end"] + timedelta(days=1) or (end - start).days > 92:
+            raise ValueError("Calendar range must be inside the study and at most 93 days")
+        rows = self.store.calendar_events(owner, study_id, start, end, offset=offset, limit=limit + 1, kind=kind)
+        return {"items": [self.event_view(owner, row) for row in rows[:limit]],
+                "next_offset": offset + limit if len(rows) > limit else None}
+
+    def view(self, owner, study_id: UUID) -> dict:
+        """实施和训练摘要只公开业务身份，不返回内部执行主体。"""
+        row = self.store.read(owner, study_id)
+        if row["settings_json"].get("daily_training_time"):
+            cycles = self.store.daily_cycles(owner, study_id, limit=1)
+            if cycles:
+                row.update({key: cycles[0][key] for key in ("dataset_id", "run_id", "model_id", "training_json")})
+        return {key: row[key] for key in ("study_id", "status", "settings_json", "dataset_id", "run_id", "model_id", "training_json", "created_at", "updated_at")}
+
+    def dashboard(self, owner, study_id: UUID, *, include_results: bool = True) -> dict:
+        """读取实际训练事件及原始成员，模型状态保留在原模型接口。"""
+        study, version = self.studies.applied(owner, study_id)
+        result = {"study_id": study_id, "name": version["definition"]["research_plan"]["name"],
+                  "purpose": version["definition"]["research_plan"]["purpose"],
+                  "observation_start": study["observation_start"], "observation_end": study["observation_end"]}
+        if study["context_json"].get("business_binding"):
+            result.update(name=study["context_json"]["business_context"]["name"], business_context=study["context_json"]["business_context"],
+                          geometry=study["context_json"]["geometry"], evidence_kind=study["context_json"]["evidence_kind"])
+        try:
+            application = self.view(owner, study_id)
+        except LookupError:
+            return {**result, "application": None, "training": {"status": "not_applied", "message": "尚未实施采集计划。"}}
+        result["application"] = application
+        result["training"] = application["training_json"]
+        result["daily_training"] = self.store.daily_cycles(owner, study_id)
+        if application["run_id"]:
+            run = self.studies.read_run(owner, study_id, application["run_id"])
+            result["run"] = {key: run[key] for key in ("run_id", "status", "scheduler_id", "created_at", "updated_at", "error")}
+            result["training"] = {**result["training"], "status": run["status"]}
+            if include_results:
+                dataset = self.studies.read_dataset(owner, study_id, application["dataset_id"])
+                result["observations"] = dataset["observations"]
+            if include_results and run["result_json"]:
+                result["results"] = {key: run["result_json"][key] for key in ("outputs", "metrics", "receipts", "training_diagnostics")
+                                     if key in run["result_json"]}
+        return result
+
+    def source_data(self, owner, study_id: UUID, event_id: UUID) -> dict:
+        """已成功自动采集才提供只读来源记录，不用空值或占位数值填表。"""
+        self.studies.applied(owner, study_id)
+        event = self.store.event(owner, study_id, event_id)
+        if event["kind"] != "automatic":
+            raise ValueError("This event is not an automatic source collection")
+        state = self.event_view(owner, event)
+        acquisition = state.get("acquisition")
+        if not acquisition or acquisition["status"] != "succeeded":
+            return {"event_id": event_id, "status": state["status"], "forms": []}
+        snapshots = self.studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in acquisition["snapshot_ids"]), study_id=study_id)
+        return {"event_id": event_id, "status": "completed", "forms": [
+            {"snapshot_id": row["snapshot_id"], "binding": row["snapshot"]["binding"],
+             "observations": row["snapshot"]["observations"], "quality": row["snapshot"]["quality"]} for row in snapshots]}
+
+    def acquire_event(self, owner, study_id: UUID, event: dict, key: str) -> dict:
+        """首取与明确重试共用冻结对象、需求和日期，不接受客户端改来源。"""
+        body = AcquisitionWindow(object=event["spec"]["object"], start_date=event["business_date"], end_date=event["business_date"],
+                                 requirements=tuple(event["spec"]["rule"]["requirements"]))
+        return self.studies.acquire(owner, study_id, body, key)
+
+    def retry_source(self, owner, study_id: UUID, event_id: UUID, previous_id: UUID) -> dict:
+        """只重试已明确失败或取消的尝试；结果未知必须先对账，历史不覆盖。"""
+        self.studies.applied(owner, study_id)
+        event = self.store.event(owner, study_id, event_id)
+        if event["kind"] != "automatic" or event["scheduled_at"] > now():
+            raise ValueError("Only due automatic collection events can be retried")
+        prior = self.store.retry_for(owner, study_id, event_id, previous_id)
+        if prior is not None:
+            return {"event_id": event_id, "previous_acquisition_id": previous_id,
+                    "acquisition": self.studies.runtime.sources.read(owner, prior["acquisition_id"], study_id=study_id)}
+        if (event.get("effective_acquisition_id") or event["acquisition_id"]) != previous_id:
+            raise DesignConflict("Source retry predecessor is no longer current")
+        previous = self.studies.runtime.sources.read(owner, previous_id, study_id=study_id)
+        if previous["status"] not in {"failed", "cancelled"}:
+            raise DesignConflict("Only a confirmed failed or cancelled acquisition can be retried; reconcile unknown results first")
+        key = "calendar-retry:" + identity_sha256([str(event_id), str(previous_id)])
+        acquisition = self.acquire_event(owner, study_id, event, key)
+        self.store.append_retry(owner, study_id, event_id, previous_id, UUID(acquisition["acquisition_id"]))
+        return {"event_id": event_id, "previous_acquisition_id": previous_id, "acquisition": acquisition}
+
+    def advance(self, owner, study_id: UUID, *, through=None, train=True, scheduled=False) -> dict:
+        """按真实调度时刻推进到期自动项，并恢复已完成首轮运行的模型保存。"""
+        row = self.store.read(owner, study_id)
+        if row["status"] != "active":
+            return self.view(owner, study_id)
+        self.materialize(owner, study_id)
+        study, _ = self.studies.applied(owner, study_id)
+        instant = min(through or now(), now())
+        rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
+        pending = [event for event in rows if scheduled and event["scheduled_at"] <= instant and event["acquisition_id"] is None]
+        for event in pending[:50]:
+            acquisition = self.acquire_event(owner, study_id, event, "calendar:" + str(event["event_id"]))
+            self.store.link(owner, study_id, event["event_id"], acquisition_id=UUID(acquisition["acquisition_id"]), status="queued")
+        if train and row["settings_json"]["auto_train"]:
+            if row["settings_json"].get("daily_training_time"):
+                if scheduled:
+                    from .daily_training import advance_daily_training
+
+                    advance_daily_training(self, owner, study_id, instant)
+            else:
+                self.start_training(owner, study_id)
+        self.store.ticked(owner, study_id)
+        return self.view(owner, study_id)
+
+    def readiness(self, owner, study_id: UUID, *, through_date: date | None = None) -> tuple[dict, dict | None]:
+        """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""
+        study, version = self.studies.applied(owner, study_id)
+        end = min(study["observation_end"], now().astimezone(BUSINESS_ZONE).date() - timedelta(days=1))
+        if through_date is not None:
+            if not study["observation_start"] <= through_date <= end:
+                raise ValueError("Training cutoff requires a closed business date inside the study")
+            end = through_date
+        if end < study["observation_start"]:
+            return {"status": "collecting_data", "message": "尚无已结束的采集业务日，尚未开始训练。"}, None
+        rows = self.store.progress(owner, study_id, study["observation_start"], end)
+        required = [event for event in rows if event["spec"]["rule"].get("use") != "report"]
+        blocked = []
+        sources = []
+        for event in required:
+            state = ("completed" if event["submission_id"] or event["source_status"] == "succeeded" else
+                     event["source_status"] or event["status"])
+            if state not in {"completed", "not_applicable"}:
+                blocked.append({"event_id": str(event["event_id"]), "status": state, "business_date": event["business_date"].isoformat()})
+            if event["source_status"] == "succeeded":
+                sources.extend(event["snapshot_ids"])
+        if blocked:
+            return {"status": "waiting_collection", "through_date": end.isoformat(), "blocked_count": len(blocked),
+                    "blocked": blocked[:50], "message": "当前截止日前仍有必需采集待完成，尚未开始训练。"}, None
+        definition = version["definition"]["research_plan"]
+        try:
+            _, content = self.studies.dataset_content(owner, study_id, tuple(UUID(value) for value in dict.fromkeys(sources)),
+                                          None, "user_supplied", use_collection_tasks=any(event["kind"] == "manual" for event in rows),
+                                          through_date=end if any(event["kind"] == "manual" for event in rows) else None)
+            prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
+                                             "user_supplied", owner.subject, execution_profiles,
+                                             source_snapshots=self.studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in content["source_snapshot_ids"]), study_id=study_id))
+            from .runtime.training_diagnostics import enable_training_diagnostics
+
+            try:
+                enable_training_diagnostics(prepared.payload)
+            except ValueError as exc:
+                return {"status": "waiting_execution", "reason": str(exc),
+                        "message": "当前训练或拟合诊断制品尚未就绪，尚未开始训练。"}, None
+            evidence = {**training_readiness(prepared.payload), "through_date": end.isoformat(),
+                        "dataset_sha256": identity_sha256(content)}
+            return evidence, {"content_json": content}
+        except ExecutionRejected as exc:
+            return {"status": "insufficient_data", "through_date": end.isoformat(), "issues": exc.issues,
+                    "message": "数据尚未满足当前计算方式的训练和留出要求。"}, None
+        except ValueError as exc:
+            return {"status": "waiting_data", "through_date": end.isoformat(), "reason": str(exc),
+                    "message": "采集资料尚不能组成完整训练样本。"}, None
+
+    def start_training(self, owner, study_id: UUID) -> dict:
+        """首轮数据集先绑定再入原运行队列，重复推进复用相同运行。"""
+        row = self.store.read(owner, study_id)
+        if row["run_id"]:
+            run = self.studies.read_run(owner, study_id, row["run_id"])
+            model_id = None
+            if run["status"] == "succeeded":
+                model = self.studies.save_model(owner, study_id, row["run_id"], "研究首轮模型")
+                model_id = UUID(str(model["model_id"]))
+            self.store.training(owner, study_id, {**row["training_json"], "status": run["status"], "run_id": str(row["run_id"]), "error": run["error"]},
+                                run_id=row["run_id"], model_id=model_id)
+            return self.view(owner, study_id)
+        study, _ = self.studies.applied(owner, study_id)
+        if row["dataset_id"] is None:
+            evidence, dataset = self.readiness(owner, study_id)
+            if evidence["status"] != "ready":
+                self.store.training(owner, study_id, evidence)
+                return self.view(owner, study_id)
+            sealed = self.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
+            row = self.store.training(owner, study_id, evidence, dataset_id=sealed["dataset_id"])
+        evidence = row["training_json"]
+        run = self.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
+                                                              include_training_diagnostics=True), "initial-training")
+        self.store.training(owner, study_id, {**evidence, "status": run["status"]}, dataset_id=row["dataset_id"], run_id=run["run_id"])
+        return self.view(owner, study_id)

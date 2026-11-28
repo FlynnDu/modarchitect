@@ -14,7 +14,7 @@ from .catalog import catalog, research_request_schema
 from .contracts.model_center.components import Code, ComponentReference, Contract, Port
 from .contracts.research.execution import FieldUsage, MethodSetting
 from .contracts.research.plans import TRAINING_CUTOFF
-from .execution_contracts import execution_capability, reference_key, validate_execution_profile
+from .execution_contracts import execution_capability, reference_key, validate_execution_profile, validate_reusable_inference
 
 
 MethodOperation = Literal["train", "simulate"]
@@ -77,13 +77,15 @@ class ResearchMethodDirectory(Contract):
     schema_version: Literal["1.0"] = "1.0"
     items: tuple[ResearchMethod, ...]
     families: tuple[MethodFamily, ...]
+    allowed_methods: tuple[ComponentReference, ...] | None = None
 
 
 @cache
 def method_declarations() -> dict[tuple[str, int], MethodDeclaration]:
     """加载准确采用版本，拒绝重复登记。"""
-    source = files("modarchitect.contracts").joinpath("research-methods-v1.json")
-    rows = TypeAdapter(list[MethodDeclaration]).validate_json(source.read_bytes())
+    resources = files("modarchitect.contracts")
+    rows = [row for filename in ("research-methods-v1.json", "sample-research-methods-v2.json", "sigmoid-curve-methods-v1.json", "extended-tabular-methods-v1.json")
+            for row in TypeAdapter(list[MethodDeclaration]).validate_json(resources.joinpath(filename).read_bytes())]
     declarations = {(row.component.code, row.component.revision): row for row in rows}
     if len(declarations) != len(rows):
         raise ValueError("Research method component is registered more than once")
@@ -103,23 +105,23 @@ def _training_fields(declaration, capability, definition, properties) -> dict[st
         )
     ):
         raise ValueError("Training method requires observed labels and independent inference")
-    inference = catalog()[capability.inference.code, capability.inference.revision].definition
-    prediction = execution_capability(capability.inference.model_dump(mode="json"))
-    state = next(port.data_type for port in definition.outputs if port.code == capability.state_output)
-    if (
-        not prediction
-        or "predict" not in prediction.operations
-        or not any(port.data_type == state for port in inference.inputs)
-        or not any(output.data_type.shape == "table" and output in inference.outputs for output in definition.outputs)
-    ):
+    validate_reusable_inference(declaration.component.model_dump(mode="json"), capability)
+    if not any(output.data_type.shape == "table" and output.code != capability.state_output for output in definition.outputs):
         raise ValueError("Training method requires independent inference and comparable predictions")
     return {cutoff: TRAINING_CUTOFF}
 
 
-def method_directory(profiles: dict) -> ResearchMethodDirectory:
+def method_directory(profiles: dict, *, allowed_scope: set[tuple[str, int]] | None = None) -> ResearchMethodDirectory:
     """把同一版本化端口和参数合同投影到不同研究操作。"""
     methods = []
-    for key, declaration in method_declarations().items():
+    declarations = method_declarations()
+    selected = {}
+    for key, declaration in declarations.items():
+        if catalog()[key].available_for_new_design and (allowed_scope is None or key in allowed_scope):
+            if key[0] not in selected or selected[key[0]][1] < key[1]:
+                selected[key[0]] = key
+    for key in selected.values():
+        declaration = declarations[key]
         entry = catalog()[key]
         definition = entry.definition
         if not entry.available_for_new_design or not definition.composable:
@@ -160,7 +162,10 @@ def method_directory(profiles: dict) -> ResearchMethodDirectory:
         ))
     registered = {method.component.code for method in methods if method.operation == "simulate"}
     candidates = (PlannedMethod(code="wofost", name="WOFOST"), PlannedMethod(code="apsim", name="APSIM"))
-    return ResearchMethodDirectory(items=tuple(methods), families=(
+    return ResearchMethodDirectory(items=tuple(methods), allowed_methods=(
+        tuple(declarations[key].component for key in sorted(allowed_scope) if key in declarations)
+        if allowed_scope is not None else None
+    ), families=(
         MethodFamily(operation="train", name="关系训练与预测"),
         MethodFamily(operation="simulate", name="作物生长机理模拟",
                      planned=tuple(method for method in candidates if method.code not in registered)),

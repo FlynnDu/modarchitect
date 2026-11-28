@@ -1,0 +1,92 @@
+{
+  "study": {
+    "name": "模拟业务地块研究",
+    "provider_name": "engineering",
+    "company_id": 1,
+    "site_id": 101,
+    "entity_id": 201,
+    "entity_info_id": 301,
+    "design_id": "01a21dbf-7cb5-74ea-8c1f-2bc27da56d35",
+    "design_version_id": "01a21dbf-7cfd-75fe-a060-817510881606",
+    "crop_variety_no": "sim-maize",
+    "sowing_date": "2025-04-01",
+    "harvest_date": "2025-08-10",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            116,
+            39
+          ],
+          [
+            116.01,
+            39
+          ],
+          [
+            116.01,
+            39.01
+          ],
+          [
+            116,
+            39.01
+          ],
+          [
+            116,
+            39
+          ]
+        ]
+      ]
+    },
+    "sampling_points": [
+      {
+        "point_ref": "P01",
+        "name": "采样区域一",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            116.003,
+            39.003
+          ]
+        }
+      }
+    ],
+    "collection_locations": [
+      {
+        "item_code": "manual_obs_maize",
+        "item_version": "2026-11-24.draft.1",
+        "point_refs": [
+          "P01"
+        ],
+        "collectors": [
+          {
+            "point_ref": "P01",
+            "collector_ref": "business-collector-A"
+          }
+        ]
+      }
+    ]
+  },
+  "collection": {
+    "bindings": [
+      {
+        "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+        "field_ref": "field_cf793739dffe1b126e2c74da35d97a49",
+        "point_ref": "P01",
+        "variety_no": "sim-maize",
+        "collector_ref": "business-collector-A"
+      },
+      {
+        "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+        "field_ref": "field_cf793739dffe1b126e2c74da35d97a49",
+        "point_ref": "P01",
+        "variety_no": "sim-maize",
+        "collector_ref": "business-collector-A",
+        "sample_refs": [
+          "Q1"
+        ]
+      }
+    ],
+    "auto_train": false
+  }
+}

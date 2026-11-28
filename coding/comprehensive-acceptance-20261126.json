@@ -1,0 +1,175 @@
+{
+  "checked_at": "2026-11-26T18:00:53.002410+08:00",
+  "evidence_kind": "synthetic_engineering_and_contract_acceptance",
+  "status": "passed_with_explicit_external_boundaries",
+  "git_head_before_uncommitted_changes": "6f9dc526d5abe284431ee0acb8ebcde5337b7212",
+  "requirements": "coding/comprehensive-acceptance-20261126.md",
+  "full_regression": {
+    "command": ".venv/Scripts/python.exe -X utf8 .ops/scientific-hardening/run_tests.py -q -m 'not provider_live' --tb=short",
+    "started_at": "2026-11-26T17:49:02+08:00",
+    "passed": 396,
+    "failed": 0,
+    "skipped": 0,
+    "deselected_provider_live": 4,
+    "elapsed_seconds": 617.18,
+    "warnings": [
+      "existing Starlette httpx deprecation"
+    ]
+  },
+  "frontend": {
+    "command": "npm test",
+    "passed": 168,
+    "failed": 0,
+    "skipped": 0
+  },
+  "new_tests": {
+    "collection_adversarial": 25,
+    "runtime_adversarial": 9,
+    "frontend_sample_identity": 1,
+    "expanded_existing_form_matrix": "380 accepted mappings with 4677 invalid-input subchecks; 1 legacy mapping blocked"
+  },
+  "fixed_defects": [
+    "Synthetic sample save now shares trusted input-kind handling with preflight and execution.",
+    "Report-only plant and quadrat aggregates retain exact sample identity and render it as text.",
+    "Issued pending model tasks cannot disappear from a frozen dataset; exact input ports determine required rules, including legacy rules without use.",
+    "An unexpected sample reference on a field task returns 422 and creates no receipt, instead of a misleading 404."
+  ],
+  "static_checks": {
+    "ruff": "passed",
+    "python_headers": "passed",
+    "python_file_count": 25,
+    "python_files": [
+      "modarchitect/collection_tasks.py",
+      "modarchitect/crop_growth_stages.py",
+      "modarchitect/observation_products.py",
+      "modarchitect/persistence/collection_task_store.py",
+      "modarchitect/persistence/migrations/versions/0024_tomato_paper_templates.py",
+      "modarchitect/persistence/study_template_crop_store.py",
+      "modarchitect/persistence/study_template_method_store.py",
+      "modarchitect/runtime/executor.py",
+      "modarchitect/runtime/service.py",
+      "modarchitect/studies.py",
+      "modarchitect/study_templates.py",
+      "tests/test_agronomic_research.py",
+      "tests/test_api_design_loop.py",
+      "tests/test_collection_adversarial.py",
+      "tests/test_collection_form_matrix.py",
+      "tests/test_collection_tasks_api.py",
+      "tests/test_crop_growth_stages.py",
+      "tests/test_design_api.py",
+      "tests/test_growth_research_catalog.py",
+      "tests/test_milestone_acceptance.py",
+      "tests/test_platform_rules.py",
+      "tests/test_runtime_adversarial.py",
+      "tests/test_scientific_acceptance.py",
+      "tests/test_study_templates.py",
+      "tests/test_tomato_paper_templates.py"
+    ],
+    "git_diff_check": "passed"
+  },
+  "catalog": {
+    "templates": 25,
+    "template_method_combinations": 125,
+    "statuses": {
+      "passed_synthetic_execution": 79,
+      "blocked_by_contract": 2,
+      "blocked_by_registry": 44
+    },
+    "crop_count": 29,
+    "crop_indicator_form_mappings": 1249,
+    "exact_matrix_reference": "coding/tomato-paper-catalog-acceptance-20261126.json",
+    "reference_sha256": "69f06d65a93d5c61a3f56eec01ef19947667c3c909e324e272a29ca89690bc1d",
+    "regenerated_this_run_and_equal": [
+      "template_method_matrix",
+      "crop_form_matrix",
+      "migration_roundtrip"
+    ]
+  },
+  "form_quality": {
+    "mapping_count": 381,
+    "statuses": {
+      "passed_simulated_raw_evidence": 380,
+      "blocked_legacy_field_scale": 1
+    },
+    "invalid_input_subchecks": 4677,
+    "record": "coding/comprehensive-form-quality-20261126.json",
+    "sha256": "f4498eedb0b6769bdc665c415a2143d20b8d8eed7e65224adc1147a1493b905e"
+  },
+  "migration_roundtrip": {
+    "from_revision": "0019",
+    "to_revision": "0024",
+    "status": "passed",
+    "historical_crop_links": 144,
+    "historical_method_links": 100,
+    "current_crop_links": 211,
+    "current_method_links": 184,
+    "withdrawn_date_only_methods": 14,
+    "downgrade_reupgrade": "passed"
+  },
+  "test_environment": {
+    "engine": "WSL Ubuntu Docker Engine",
+    "postgres": "18.4",
+    "database": "modarchitect_science",
+    "migration_database": "milestone_upgrade_science_20261126",
+    "application_role": "non-superuser; separate migration role",
+    "container": "modarchitect-science-20261126-test",
+    "dedicated_container_removed": true,
+    "preview_database_used": false,
+    "external_boundaries": "business authorization, review, unavailable data and execution transport are explicit fixtures; actual API, transactions, algorithms, model serialization and prediction execute"
+  },
+  "live_scheduler_readiness": {
+    "explicit_settings_configured": false,
+    "wsl_closure_images_found": 0,
+    "live_tests_counted_as_passed": 0
+  },
+  "not_verified": [
+    "Online business form UI, business storage and callback integration: not supplied by the user.",
+    "Live DolphinScheduler, Worker and component images: four provider_live cases explicitly excluded.",
+    "Production MLGrowth catalog and real phenology or field accuracy.",
+    "Production deployment and greenhouse equipment effects."
+  ],
+  "snapshot_boundary": "Completeness covers issued tasks visible in the same SELECT snapshot; later concurrent or not-yet-issued tasks require an explicit new dataset build.",
+  "execution_qualification": "Unreviewed catalog mappings stay unreviewed; simulated acceptance does not grant actual execution eligibility.",
+  "logs": {
+    ".ops/scientific-hardening/comprehensive-full-396.log": "bb950feb5e352a995bb042f4436cbd295c467576ae245be9c5f80ed66146b2b6",
+    ".ops/scientific-hardening/comprehensive-targeted-86.log": "96d00543fe9e09516b491d4c3f3b6ed03f453d01defabfabec411e00d942570b",
+    ".ops/scientific-hardening/ui-comprehensive-20261126.log": "52b1828b51d2c169ece014a50a7c444bfbbd84629859594fb4cdd1202af3d97b"
+  },
+  "files_sha256": {
+    "modarchitect/collection_tasks.py": "f17a437b0becbd65735b271ecb8812f1799bcc18e01ed8bc66aff9888c30e43b",
+    "modarchitect/contracts/study-template-tomato-scopes-v1.json": "79947f5a78e8ad270162b50702b405fe09cfe32816983bb05a2793c566499a91",
+    "modarchitect/contracts/study-templates-tomato-v1.json": "a902d640c7f382d96c652bf009d81f46ca8806f92b640a1b20605e1370978aed",
+    "modarchitect/crop_growth_stages.py": "544c221becfb2dd9d46e620140635c6604d9956b9ff2631b6754900a9a6054bb",
+    "modarchitect/observation_products.py": "ccc14cbe416e1930f0b3cbc0d6891ab920d30bdd30f2f4dc6227ffeeb488e3a9",
+    "modarchitect/persistence/collection_task_store.py": "fe7375f2fd42ca90ebcc90a323e05c1ae8e10e8d7037d9e04e1f4abd056ab2d0",
+    "modarchitect/persistence/migrations/versions/0024_tomato_paper_templates.py": "3f3cec75b8fcfdc3163c480c8058f4488836302fc7a18153365371a4013c73f7",
+    "modarchitect/persistence/study_template_crop_store.py": "0a242e9e542863c770283988c2fa816ce07487c942d85ddbe36c1f87a4e9e342",
+    "modarchitect/persistence/study_template_method_store.py": "3e0325d2aabf36501f9139df4bfed6be7f96f1fe4c9737ba9b47b7095bb90d30",
+    "modarchitect/runtime/executor.py": "74cce8ef1f021de24c5ea326169455d8ec78d80d1c6ac8c4eed4ed42f59c4e2b",
+    "modarchitect/runtime/service.py": "e96293017bf65ad41391182b1491d6f5220fcc501a4380b57a54d28448c1278e",
+    "modarchitect/studies.py": "d1d9948965b093d54fb5366f3780d68ccff35d2d011599976ef4adf69b30c433",
+    "modarchitect/study_templates.py": "47555af30452678fc6271322f155ec129ee4219dc2ca3503e2694b6938b5d473",
+    "modarchitect/web/designer/collection-settings.js": "872a33e19a979ce284da68c5e9a81abdfaa0b270a5f5c290f4cdd71218305fe5",
+    "modarchitect/web/designer/research.js": "ca569663de61cf5f2c262b40c0985a898d76cf676650723a7c87e3e9ef26ac1d",
+    "modarchitect/web/designer/result-views.js": "b43e1efc9a664d464aa49e4d0394081b565f1395cabd52cabfc7f04564909be9",
+    "modarchitect/web/designer/studio.js": "d51af2298176106f21fd911fe04f9d5aa1a592f302a0e654e9e269375e11daa4",
+    "modarchitect/web/designer/wizard.js": "fc147b7ae2b1f27f63c84f6e0fd49f5327e473dc73675b9bed28175961d72b9d",
+    "scripts/verify_collection_stages_ui.mjs": "5ae5e31efe9147e99d31f922597d79ef0813923b4d6688c842542d7a51345758",
+    "tests/test_agronomic_research.py": "65b8efbcd904c0a288712c39926b280eccc85a77bd5f320b6b3b051b7500d961",
+    "tests/test_api_design_loop.py": "b244fdfa44bfb9f732cb24b31a291ea9731311db3253fccaa94ddb51833df34e",
+    "tests/test_collection_adversarial.py": "65e739f54e54a6121bebfe447111672f861d33148299104131739813c1b00c84",
+    "tests/test_collection_form_matrix.py": "2c3ff4eb3eb8df826cc95cb893073cbe5e14fe85b20d49cd141b23ef9eb2669b",
+    "tests/test_collection_tasks_api.py": "413a10ccac85d60aede8c6dddcae97142f7a1d7f129493884dc460ff182acf4a",
+    "tests/test_crop_growth_stages.py": "01331fd7a7bfadbbe8bbdb4ba81f69b664ddf3cd9893a1b43793e1459498c237",
+    "tests/test_design_api.py": "510bd7a78b26abdd7f24b474f5f0ec0dfb56329c3442368513eafd2e73ebc8e9",
+    "tests/test_growth_research_catalog.py": "18989897a157d45aadfed73c3e2e2cde094fef70d2e3c295c35322f416879ca9",
+    "tests/test_milestone_acceptance.py": "6b4f40e91b6871a54792895737e13f0d7a019090d22b7d00a1b2c7a3c38879e7",
+    "tests/test_modeling.mjs": "667bf1eff0dff07818c4a6af302412fdca65c93787ba0bb28ad9b25f576570b6",
+    "tests/test_platform_rules.py": "b7c998034509f2a3b5410f654739cd8598b1216f17917c144ccd5d68c92bc57f",
+    "tests/test_runtime_adversarial.py": "584f031998f0c11d2ac21da4de5988fb899ec8ebc08fb14312a642cd2bab68f3",
+    "tests/test_scientific_acceptance.py": "0ebeb48c2835b6e75764a5c45b51ac1d0e591dfac764fd4828396bd8d244b0b6",
+    "tests/test_study_templates.py": "d65f45068ee1d1ef1b67b6a6e50ff6e52557741ef8e4b43e20588b80cb3e5894",
+    "tests/test_tomato_paper_templates.py": "9243e130cb9d91209c336b01b47f9287a39c2bd34e3f24b7a04e960d918dc10f"
+  },
+  "release_actions": "No commit, push or production deployment in this test run."
+}

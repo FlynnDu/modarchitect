@@ -8,7 +8,7 @@
 
 - 引导页的方法横幅只有文本；buildInputModel固定采用multivariate_linear_training@1。模型组件目录与引导入口没有连通。
 - 随机森林、XGBoost、高斯过程及LSTM/ConvLSTM当前是原生资料的方法评估组件，操作为analyze，无可复用训练状态；不能直接冒充任意观测表的多目标训练组件。
-- 部署环境已启用catalog_weather_conditions@1运行，其他目录组件目前为design_only。目录采用、适配当前研究、实际运行分别判断。
+- 生物所已启用catalog_weather_conditions@1运行，其他目录组件目前为design_only。目录采用、适配当前研究、实际运行分别判断。
 
 ## 本次改动
 
@@ -23,7 +23,7 @@
 
 ## 验收
 
-真实DOM可打开目录、看到随机森林等方法及具体限制；修改兼容方法进入真实节点和参数，保存/重开保留。无匹配输入、不兼容下游及结构检查失败均保留原配置。前端回归、历史方案及部署环境实际HTTP验证。
+真实DOM可打开目录、看到随机森林等方法及具体限制；修改兼容方法进入真实节点和参数，保存/重开保留。无匹配输入、不兼容下游及结构检查失败均保留原配置。前端回归、历史方案及生物所实际HTTP验证。
 
 ## 2026-11-17：未选模型时的输入步骤
 
@@ -63,7 +63,7 @@ wizard负责导航和分区挂载，system-inputs负责目录采用的用途上�
 
 结果：拆分前两项DOM回归分别因输出仍挂载输入页、下一步跳过目标页而失败；实现后`npm test`45/45通过。新用例通过真实按钮分别采用输入与目标，证明两页不显示相反用途的添加动作、预估土壤来源不能作为实测目标；角色、单位和来源继续沿用同一配置。保留了无模型时允许继续填写、应用模型失败保持原配置等既有行为。
 
-本地服务`http://127.0.0.1:18937`已运行，工作区连接隔离验收数据库。真实HTTP+DOM采用公共模板、添加天气、保存、导出导入并在新进程重开均通过，记录`.ops/ui-preview/split-created.json`与`split-reopened.json`，两个页面独立显示、添加用途受当前页面限制，HTTP错误0。联验命令为`node scripts/verify_designer_ui.mjs --base-url http://127.0.0.1:18937 --design-only --verify-input-provision --session-file .ops/ui-preview/split-session.private.json --output .ops/ui-preview/split-created.json`，重开追加`--reopen-study <研究方案ID>`并使用重开输出路径。只保存设计，不启动计算或调度。
+本地服务`http://127.0.0.1:18937`已运行，工作区连接隔离验收数据库。真实HTTP+DOM采用公共模板、添加天气、保存、导出导入并在新进程重开均通过，记录`.ops/ui-preview/split-created.json`与`split-reopened.json`，两个页面独立显示、添加用途受当前页面限制，HTTP错误0。联验命令为`node scripts/verify_designer_ui.mjs --base-url http://127.0.0.1:18937 --design-only --verify-input-provision --session-file .ops/ui-preview/split-session.private.json --output .ops/ui-preview/split-created.json`，重开追加`--reopen-study 01a1e921-ef88-7ffb-9f29-81e046d77486`并使用重开输出路径。只保存设计，不启动计算或调度。
 
 修改的JS及脚本语法检查、git diff --check通过。本批未修改Python，不重复数据库迁移和运行回归；没有像素布局验收或生产发布。用户可刷新本地预览并从第二步进入第三步验收。
 
@@ -83,13 +83,13 @@ wizard负责导航和分区挂载，system-inputs负责目录采用的用途上�
 
 本批Ruff通过，Python文件头检查4个文件通过（execution_contracts.py、test_execution_contracts.py、test_api_design_loop.py及本地预览启动脚本）；修改的JS与联验脚本语法、git diff --check通过。没有新增API、数据库迁移或业务字段，没有生产发布、真实海豚执行或像素验收。
 
-## 2026-11-16部署环境结果
+## 2026-11-16生物所结果
 
 - `npm test`：40/40通过，包含方法替换、失败保留、校验期间修改参数、已有串联/来源/结果展示回归。`node --check scripts/verify_designer_ui.mjs`通过。
-- 部署环境真实HTTP/DOM：从合成工程样例采用多因素研究，打开方法目录，随机森林显示评估限制；切换历史生长曲线、服务端检查、保存、新进程重开，准确组件与配置摘要一致，HTTP错误0。此项只验证设计保存，没有启动训练或生成模型。
-- `node scripts/verify_designer_ui.mjs --base-url https://research.example.com --methods-only --session-file .ops/method-selection/private/session.json --output ./method-selection-created.json`；新进程加`--reopen-study <研究方案ID>`重开。
+- 生物所真实HTTP/DOM：从合成工程样例采用多因素研究，打开方法目录，随机森林显示评估限制；切换历史生长曲线、服务端检查、保存、新进程重开，准确组件与配置摘要一致，HTTP错误0。此项只验证设计保存，没有启动训练或生成模型。
+- `node scripts/verify_designer_ui.mjs --base-url http://127.0.0.1:18925 --methods-only --session-file .ops/method-selection/private/session.json --output coding/deployments/modarchitect-biology/method-selection-created.json`；新进程加`--reopen-study 01a1e436-5881-7d8d-ab27-11f40c579c63`重开。
 - 原纯第三方研究新页面重查真实历史运行，报告和7点曲线正常。未重复提交调度任务。
-- API Job版本8，；部署successful，Consul 1 passing；安装包137个文件逐项摘要一致。只改8个界面文件，科学合同/Python执行代码不变；独立执行Job版本2、海豚Worker版本36不变。API密钥、工作区签名密钥和运行注册表保留，无数据库迁移。
+- API Job版本8，SR850；部署successful，Consul 1 passing；安装包137个文件逐项摘要一致。只改8个界面文件，科学合同/Python执行代码不变；独立执行Job版本2、海豚Worker版本36不变。API密钥、工作区签名密钥和运行注册表保留，无数据库迁移。
 - 私有发布工具rollout.py复用既有Nomad规划/并发更新入口；Ruff通过，Python文件头检查1个文件通过。原生浏览器运行环境未能初始化，没有像素布局验收。
 
-首次保存 · 新页面重开 · 气象结果回归 · 部署及准确包。
+部署验证记录由运维单独保存 · 部署验证记录由运维单独保存 · 部署验证记录由运维单独保存 · 部署验证记录由运维单独保存。

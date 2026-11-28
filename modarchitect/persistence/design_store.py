@@ -196,12 +196,12 @@ class DesignTransaction:
             .where(designs.c.idempotency_key == key, versions.c.revision == 1)
         ).mappings().first()
 
-    def list_drafts(self) -> list[RowMapping]:
-        """读取当前主体最近使用的最多一百份草稿。"""
+    def list_drafts(self, *, limit: int = 100, offset: int = 0) -> list[RowMapping]:
+        """按稳定次序读取当前主体草稿，默认保留历史一百条合同。"""
         query = (
             self._draft_query()
             .order_by(drafts.c.updated_at.desc(), drafts.c.design_id)
-            .limit(100)
+            .offset(offset).limit(limit)
         )
         return list(self.connection.execute(query).mappings())
 

@@ -12,7 +12,7 @@ v0.3.0：已发布配置只读。13/14 按 `draft_state` 显示“草稿/已发�
 
 [查看完整闭环流程图（按 API 编号）](model-designer-api-flow.md)
 
-## v0.2.0 前端改动
+## 2026-11-19 生物所上线后的前端改动
 
 | 改哪里 | 界面与响应字段 | API |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ v0.3.0：已发布配置只读。13/14 按 `draft_state` 显示“草稿/已发�
 
 ## 2026-11-18 前端配置流程修改
 
-本节对应 2026-11-18 设计器版本。内置浏览器已验收从自定义方案到保存回读。已接好的 API 编号、路径、转接及保存回读顺序可以继续使用。
+本节对应 2026-11-18 生物所已部署版本。内置浏览器已验收从自定义方案到保存回读。已接好的 API 编号、路径、转接及保存回读顺序可以继续使用。
 
 | 编号 | 改哪里 | 接口 |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ v0.3.0：已发布配置只读。13/14 按 `draft_state` 显示“草稿/已发�
 | 本系统安全方案 | `ModarchitectApiKey`（`apiKey`） |
 | 转发请求头 | `X-Modarchitect-Api-Key`，原值不加Bearer前缀 |
 | 业务后端环境变量 | `MODARCHITECT_API_KEY` |
-| 服务 Key | 业务后端从私有运行配置加载，与平台配置的服务 Key 相同。 |
+| 已部署Key | Nomad `nomad/jobs/modarchitect-api` 的 `api_key`；[获取入口](business-api-integration.md#api-key接入约定) |
 | 企业范围 | 企业私有接口由业务后端从登录态注入 `provider_name/company_id` |
 | 浏览器凭据 | 业务系统自己的登录凭据，本系统Key不下发浏览器 |
 
@@ -1304,7 +1304,7 @@ curl -fsS -X POST "$BFF/api/v1/research/design-saves" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
 }
@@ -1368,7 +1368,7 @@ curl -fsS -X POST "$BFF/api/v1/research/design-saves" \
     },
     "sha256": "b6cc93ca20884d35a5a8b8a51dabe99badd9b34fc2243bb5d9a512e70f18d517"
   },
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "expected_revision": 1
 }
 ```
@@ -1389,7 +1389,7 @@ curl -fsS -X POST "$BFF/api/v1/research/design-saves" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
 }
@@ -1430,7 +1430,7 @@ curl -fsS "$BFF/api/v1/research/design-drafts" \
 {
   "items": [
     {
-      "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+      "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
       "revision": 1,
       "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525",
       "updated_at": "2026-11-16T21:38:09.945171+08:00",
@@ -1484,10 +1484,10 @@ curl -fsS "$BFF/api/v1/research/design-drafts/$DESIGN_ID" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "version_name": null,
-  "latest_version": {"design_version_id": "18d1001a-d86f-5827-8525-0466086c7499", "version_name": "1.0.0"},
+  "latest_version": {"design_version_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec367", "version_name": "1.0.0"},
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525",
   "updated_at": "2026-11-16T21:38:09.945171+08:00",
   "configuration": {
@@ -1560,7 +1560,7 @@ curl -fsS "$BFF/api/v1/research/design-saves/$REQUEST_ID" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
 }

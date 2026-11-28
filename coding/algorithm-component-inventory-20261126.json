@@ -1,0 +1,6031 @@
+{
+  "checked_at": "2026-11-26T18:09:22.071052+08:00",
+  "head": "6f9dc526d5abe284431ee0acb8ebcde5337b7212",
+  "working_tree_note": "Inventory includes existing accepted, uncommitted changes; no runtime availability is inferred from a catalog entry.",
+  "component_versions": 40,
+  "available_for_new_design": 37,
+  "operation_declarations": {
+    "analyze": 13,
+    "predict": 12,
+    "train": 12,
+    "simulate": 5,
+    "calibrate": 2
+  },
+  "entries": [
+    {
+      "code": "agronomic_indicator_analysis",
+      "revision": 1,
+      "name": "农业指标过程分析",
+      "contract_sha256": "a032202b9b83db0fb84165cf6eb39ac3976142cfec9bb2a5bc5d33e404001964",
+      "available_for_new_design": true,
+      "category": "assessment",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "series",
+          "name": "农业指标数据",
+          "data_type": {
+            "semantic": "agronomic_indicator_series",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "保留来源、单位和实际值性质的数据",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "研究设置",
+          "data_type": {
+            "semantic": "agronomic_indicator_analysis_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "允许调整的研究指标和日期",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "report",
+          "name": "指标过程与关系结果",
+          "data_type": {
+            "semantic": "agronomic_indicator_analysis_report",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "研究结果、数据覆盖和解释范围",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variables": {
+            "title": "研究指标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            }
+          },
+          "start_date": {
+            "title": "研究开始日期",
+            "type": "string",
+            "format": "date"
+          },
+          "end_date": {
+            "title": "研究结束日期",
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "variables",
+          "start_date",
+          "end_date"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "modarchitect_agronomy.series",
+        "symbol": "process",
+        "source_sha256": "ef37ebc7f901708418da37e701d154771533f4f62e8bef0c0444bff8bd2830f6"
+      },
+      "requirements": [
+        "输入为已对齐并封存的标准数值观测。"
+      ],
+      "limitations": [
+        "多天观测不等于多个独立试验单位。",
+        "样本标准差至少需要两条记录；单条记录返回空值。"
+      ]
+    },
+    {
+      "code": "catalog_weather_conditions",
+      "revision": 1,
+      "name": "标准日值气象暴露分析",
+      "contract_sha256": "8dd95a471376a0c9fccc495e349a48ba694f235ebbbd4d72dd7d948a292c962e",
+      "available_for_new_design": true,
+      "category": "assessment",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {
+          "variables": {
+            "role": "analysis",
+            "phases": [
+              "analysis"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "标准观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "准确来源与单位的数值观测",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "暴露窗口设置",
+          "data_type": {
+            "semantic": "catalog_weather_conditions_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "选择需要统计的列",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "report",
+          "name": "条件分析结果",
+          "data_type": {
+            "semantic": "catalog_weather_conditions_report",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "条件信号、逐地块覆盖和解释范围",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "series",
+          "name": "实际日值序列",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "本次窗口中实际采用的准确指标日值",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variables": {
+            "title": "统计指标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver",
+                "target",
+                "validation",
+                "parameter"
+              ]
+            },
+            "maxItems": 1
+          },
+          "rule": {
+            "title": "条件规则",
+            "type": "string",
+            "enum": [
+              "heat_exposure",
+              "frost_exposure",
+              "rainfall_excess",
+              "rainfall_deficit"
+            ]
+          },
+          "as_of": {
+            "title": "分析截止日期",
+            "type": "string",
+            "format": "date"
+          },
+          "window_days": {
+            "title": "窗口天数",
+            "type": "integer",
+            "enum": [
+              7,
+              30
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "as_of",
+          "window_days",
+          "variables"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "heat_exposure"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "variables": {
+                  "const": [
+                    "temperature_maximum_daily"
+                  ]
+                },
+                "window_days": {
+                  "const": 7
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "frost_exposure"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "variables": {
+                  "const": [
+                    "temperature_minimum_daily"
+                  ]
+                },
+                "window_days": {
+                  "const": 7
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "rainfall_excess"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "variables": {
+                  "const": [
+                    "precipitation_daily"
+                  ]
+                },
+                "window_days": {
+                  "const": 7
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "rainfall_deficit"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "variables": {
+                  "const": [
+                    "precipitation_daily"
+                  ]
+                },
+                "window_days": {
+                  "const": 30
+                }
+              }
+            }
+          }
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.field_research.weather",
+        "symbol": "conditions",
+        "source_sha256": "f31268421bbdd8cde36c8f34e6f5a92a7479e169a85b8cafc67a49d0df0d0474"
+      },
+      "requirements": [
+        "输入为已对齐并封存的标准数值观测。"
+      ],
+      "limitations": [
+        "网格估计不等同田间实测，气象暴露不等于已发生灾损。",
+        "参考阈值没有分生育阶段，不宣称跨作物通用的灾害诊断精度。",
+        "缺日时保留覆盖不足，不能把不完整窗口判为筛查阴性。"
+      ]
+    },
+    {
+      "code": "convlstm",
+      "revision": 1,
+      "name": "ConvLSTM 网格时序预测",
+      "contract_sha256": "2264c166e0560d56ae1eb0111177c23985e4ae27fb98a7e6d8b8dc6cc48a3e52",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "研究参数",
+          "data_type": {
+            "semantic": "research_cpu_fit_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "配置所选变量、时间截点和种子。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "dataset",
+          "name": "冻结研究数据",
+          "data_type": {
+            "semantic": "research_cpu_grid_sequence_dataset",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "已授权且符合本模型形态的冻结成果。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "holdout",
+          "name": "独立留出预测",
+          "data_type": {
+            "semantic": "research_cpu_holdout_predictions",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "预测、实测、评价误差及数据摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,95}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "输入变量（按冻结数据顺序）",
+            "type": "array"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "实测目标",
+            "type": "string"
+          },
+          "cutoff": {
+            "format": "date-time",
+            "title": "训练冻结时间（带时区）",
+            "type": "string"
+          },
+          "seed": {
+            "default": 17,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "复现种子",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "features",
+          "target",
+          "cutoff"
+        ],
+        "title": "CPUResearchRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.cpu_sequence",
+        "symbol": "evaluate_sequence",
+        "source_sha256": "8c1b1ec772f52d4da6ba076f850eff7bea75e98049a6bcee02eb42f04998e482"
+      },
+      "requirements": [
+        "实验单位和时间同时分隔，目标必须有独立实测。"
+      ],
+      "limitations": [
+        "CPU 工程候选，适用范围和农业效果需使用真实资料独立验收。"
+      ]
+    },
+    {
+      "code": "gaussian_process",
+      "revision": 1,
+      "name": "Gaussian Process 高斯过程回归",
+      "contract_sha256": "d3cb67e14bf20fedaf2c67133605ef574fb091c865474694796406a710b8884a",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "研究参数",
+          "data_type": {
+            "semantic": "research_cpu_fit_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "配置所选变量、时间截点和种子。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "dataset",
+          "name": "冻结研究数据",
+          "data_type": {
+            "semantic": "research_cpu_tabular_dataset",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "已授权且符合本模型形态的冻结成果。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "holdout",
+          "name": "独立留出预测",
+          "data_type": {
+            "semantic": "research_cpu_holdout_predictions",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "预测、实测、评价误差及数据摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,95}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "输入变量（按冻结数据顺序）",
+            "type": "array"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "实测目标",
+            "type": "string"
+          },
+          "cutoff": {
+            "format": "date-time",
+            "title": "训练冻结时间（带时区）",
+            "type": "string"
+          },
+          "seed": {
+            "default": 17,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "复现种子",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "features",
+          "target",
+          "cutoff"
+        ],
+        "title": "CPUResearchRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.cpu_tabular",
+        "symbol": "evaluate_tabular",
+        "source_sha256": "dc58f324a103d9860fd2b3e640f833ed1b1a30b6141e72d3b1fd609d7de359a5"
+      },
+      "requirements": [
+        "实验单位和时间同时分隔，目标必须有独立实测。"
+      ],
+      "limitations": [
+        "CPU 工程候选，适用范围和农业效果需使用真实资料独立验收。"
+      ]
+    },
+    {
+      "code": "gaussian_process_predict",
+      "revision": 1,
+      "name": "高斯过程模型预测",
+      "contract_sha256": "79edad4b588e1251ac758bbbd8e567ddc85b90b95851095d8ce8c85f7d8ef09b",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "gaussian_process_regression_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.tabular_learning.component",
+        "symbol": "predict",
+        "source_sha256": "35d6ca5ab42dc38458fe7664fc9ed7e9c043baa2f20e696d7af1015c5b0cbb49"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "gaussian_process_predict",
+      "revision": 2,
+      "name": "高斯过程模型预测",
+      "contract_sha256": "3fdb5380708034a2db549a8f9ab24deccd5bc463e44d5ea235a9f0089ebf0eb8",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {},
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "gaussian_process_regression_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "predict",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "gaussian_process_training",
+      "revision": 1,
+      "name": "高斯过程回归训练",
+      "contract_sha256": "5db72f8806f2cb77df42fef0a4bfe5a5464729d55e83a1475af61ec42ae04e32",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "gaussian_process_predict",
+          "revision": 1
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "gaussian_process_regression_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          },
+          "seed": {
+            "title": "复现种子",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 17
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "gaussian_process_training",
+          "revision": 1
+        },
+        "name": "高斯过程回归",
+        "relationship": "用核函数学习因素与生长目标的平滑非线性关系。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "kernel",
+            "name": "核函数",
+            "value": "径向基函数（RBF）"
+          },
+          {
+            "code": "length_scale",
+            "name": "长度尺度",
+            "value": 1
+          },
+          {
+            "code": "alpha",
+            "name": "噪声项 α",
+            "value": 0.01
+          },
+          {
+            "code": "standardization",
+            "name": "标准化",
+            "value": "从训练集拟合输入尺度，并归一化目标"
+          }
+        ],
+        "advanced_fields": []
+      },
+      "implementation_evidence": {
+        "module": "components.tabular_learning.component",
+        "symbol": "train",
+        "source_sha256": "35d6ca5ab42dc38458fe7664fc9ed7e9c043baa2f20e696d7af1015c5b0cbb49"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "gaussian_process_training",
+      "revision": 2,
+      "name": "高斯过程回归训练",
+      "contract_sha256": "a947a94a7862ff6b976c78a7d6406c8d4a9fa1395ec47da5edc06529990b2277",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "gaussian_process_predict",
+          "revision": 2
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        },
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "gaussian_process_regression_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          },
+          "seed": {
+            "title": "复现种子",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 17
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "gaussian_process_training",
+          "revision": 2
+        },
+        "name": "高斯过程回归",
+        "relationship": "用核函数学习因素与生长目标的平滑非线性关系。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "kernel",
+            "name": "核函数",
+            "value": "径向基函数（RBF）"
+          },
+          {
+            "code": "length_scale",
+            "name": "长度尺度",
+            "value": 1
+          },
+          {
+            "code": "alpha",
+            "name": "噪声项 α",
+            "value": 0.01
+          },
+          {
+            "code": "standardization",
+            "name": "标准化",
+            "value": "从训练集拟合输入尺度，并归一化目标"
+          }
+        ],
+        "advanced_fields": []
+      },
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "train",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "greenhouse_crop_et_daily_comparison",
+      "revision": 2,
+      "name": "温室作物日蒸散对照",
+      "contract_sha256": "668619c640d52819e293fecb22c09b8e45c2644ba89874793f84cb38ee0a4aad",
+      "available_for_new_design": true,
+      "category": "assessment",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "simulate"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "冻结作物系数",
+          "data_type": {
+            "semantic": "greenhouse_crop_coefficient",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "同棚同日同单元的作物系数及冻结证据。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "reference_et",
+          "name": "日参考蒸散",
+          "data_type": {
+            "semantic": "greenhouse_reference_et",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "同棚同业务日的日参考蒸散 ET₀，单位 mm/d。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "weighing_day",
+          "name": "整日称重水量平衡",
+          "data_type": {
+            "semantic": "greenhouse_weighing_et_day",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "同栽培单元完整 24 小时的称重估算及供水证据。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "comparison",
+          "name": "作物日蒸散偏差",
+          "data_type": {
+            "semantic": "greenhouse_crop_et_comparison",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "两种作物日蒸散估算和差值，单位 mm/d。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "$defs": {
+          "GreenhouseDay": {
+            "additionalProperties": false,
+            "description": "业务系统提供温室引用。首批使用项目的上海业务日。",
+            "properties": {
+              "greenhouse_ref": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "title": "Greenhouse Ref",
+                "type": "string"
+              },
+              "business_date": {
+                "format": "date",
+                "title": "Business Date",
+                "type": "string"
+              },
+              "timezone": {
+                "const": "Asia/Shanghai",
+                "title": "Timezone",
+                "type": "string"
+              }
+            },
+            "required": [
+              "greenhouse_ref",
+              "business_date",
+              "timezone"
+            ],
+            "title": "GreenhouseDay",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "宿主按栽培单元与生育阶段采用的日系数，独立于同日评价数据。",
+        "properties": {
+          "scope": {
+            "$ref": "#/$defs/GreenhouseDay",
+            "title": "温室和业务日",
+            "x-designer-editor": "json"
+          },
+          "cultivation_unit_ref": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "栽培单元",
+            "type": "string"
+          },
+          "season_ref": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "种植季",
+            "type": "string"
+          },
+          "kc": {
+            "exclusiveMinimum": 0,
+            "title": "作物系数 Kc",
+            "type": "number"
+          },
+          "frozen_at": {
+            "format": "date-time",
+            "title": "系数冻结时刻（含时区）",
+            "type": "string"
+          },
+          "evidence_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "系数证据摘要",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "cultivation_unit_ref",
+          "season_ref",
+          "kc",
+          "frozen_at",
+          "evidence_sha256"
+        ],
+        "title": "FrozenCropCoefficient",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.model_components.greenhouse_design",
+        "symbol": "crop_et_comparison_node",
+        "source_sha256": "c50be4905d419897c3316c4f68706f448c159bde4c179cfa316de5e1fb83c21c"
+      },
+      "requirements": [
+        "冻结输入，保持温室、日期、栽培单元和度量口径一致。"
+      ],
+      "limitations": [
+        "工程候选。可设计和验证，真实温室来源、对象绑定和现场效果需单独验收。"
+      ]
+    },
+    {
+      "code": "greenhouse_reference_et_daily",
+      "revision": 3,
+      "name": "温室日参考蒸散",
+      "contract_sha256": "fdbab9a61aff6a9768a090c62b75039eaca57cce01d89ddb64cc1ccdcec45db5",
+      "available_for_new_design": true,
+      "category": "mechanistic",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "simulate"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "温室日气象参数",
+          "data_type": {
+            "semantic": "greenhouse_day_weather",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "上海业务日、日净辐射、热通量、气温和水汽压差等。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "reference_et",
+          "name": "日参考蒸散",
+          "data_type": {
+            "semantic": "greenhouse_reference_et",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "同棚同业务日的日参考蒸散 ET₀，单位 mm/d。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "$defs": {
+          "GreenhouseDay": {
+            "additionalProperties": false,
+            "description": "业务系统提供温室引用。首批使用项目的上海业务日。",
+            "properties": {
+              "greenhouse_ref": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "title": "Greenhouse Ref",
+                "type": "string"
+              },
+              "business_date": {
+                "format": "date",
+                "title": "Business Date",
+                "type": "string"
+              },
+              "timezone": {
+                "const": "Asia/Shanghai",
+                "title": "Timezone",
+                "type": "string"
+              }
+            },
+            "required": [
+              "greenhouse_ref",
+              "business_date",
+              "timezone"
+            ],
+            "title": "GreenhouseDay",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "已冻结的弱风日光温室日气象量。净辐射和地表热通量以日能量积分输入。",
+        "properties": {
+          "scope": {
+            "$ref": "#/$defs/GreenhouseDay",
+            "title": "温室和业务日",
+            "x-designer-editor": "json"
+          },
+          "net_radiation_mj_m2_d": {
+            "title": "日净辐射 MJ/(m²·d)",
+            "type": "number"
+          },
+          "ground_heat_flux_mj_m2_d": {
+            "title": "日地表热通量 MJ/(m²·d)",
+            "type": "number"
+          },
+          "air_temperature_c": {
+            "exclusiveMinimum": -273,
+            "title": "日气温 °C",
+            "type": "number"
+          },
+          "vapor_pressure_deficit_kpa": {
+            "minimum": 0,
+            "title": "水汽压差 kPa",
+            "type": "number"
+          },
+          "saturation_slope_kpa_per_c": {
+            "exclusiveMinimum": 0,
+            "title": "饱和水汽压曲线斜率 kPa/°C",
+            "type": "number"
+          },
+          "psychrometric_constant_kpa_per_c": {
+            "exclusiveMinimum": 0,
+            "title": "干湿表常数 kPa/°C",
+            "type": "number"
+          }
+        },
+        "required": [
+          "scope",
+          "net_radiation_mj_m2_d",
+          "ground_heat_flux_mj_m2_d",
+          "air_temperature_c",
+          "vapor_pressure_deficit_kpa",
+          "saturation_slope_kpa_per_c",
+          "psychrometric_constant_kpa_per_c"
+        ],
+        "title": "GreenhouseDayWeather",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.model_components.greenhouse_design",
+        "symbol": "reference_et_node",
+        "source_sha256": "c50be4905d419897c3316c4f68706f448c159bde4c179cfa316de5e1fb83c21c"
+      },
+      "requirements": [
+        "冻结输入，保持温室、日期、栽培单元和度量口径一致。"
+      ],
+      "limitations": [
+        "工程候选。可设计和验证，真实温室来源、对象绑定和现场效果需单独验收。"
+      ]
+    },
+    {
+      "code": "greenhouse_weighing_water_balance",
+      "revision": 2,
+      "name": "温室整日称重水量平衡",
+      "contract_sha256": "e4aeff500176666b5cbc369c92a4b829da3ea7726777bec85d1fa8d214f06342",
+      "available_for_new_design": true,
+      "category": "transform",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "simulate"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "24 小时称重输入",
+          "data_type": {
+            "semantic": "greenhouse_weighing_day_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "24 个完整原始小时窗口及独立供水证据。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "weighing_day",
+          "name": "整日称重水量平衡",
+          "data_type": {
+            "semantic": "greenhouse_weighing_et_day",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "同栽培单元完整 24 小时的称重估算及供水证据。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "$defs": {
+          "CultivationHour": {
+            "additionalProperties": false,
+            "description": "栽培单元的一小时闭合称重边界，两个端点均带时区。",
+            "properties": {
+              "greenhouse_ref": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "title": "Greenhouse Ref",
+                "type": "string"
+              },
+              "cultivation_unit_ref": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "title": "Cultivation Unit Ref",
+                "type": "string"
+              },
+              "season_ref": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "title": "Season Ref",
+                "type": "string"
+              },
+              "ground_area_m2": {
+                "exclusiveMinimum": 0,
+                "title": "Ground Area M2",
+                "type": "number"
+              },
+              "started_at": {
+                "format": "date-time",
+                "title": "Started At",
+                "type": "string"
+              },
+              "ended_at": {
+                "format": "date-time",
+                "title": "Ended At",
+                "type": "string"
+              }
+            },
+            "required": [
+              "greenhouse_ref",
+              "cultivation_unit_ref",
+              "season_ref",
+              "ground_area_m2",
+              "started_at",
+              "ended_at"
+            ],
+            "title": "CultivationHour",
+            "type": "object"
+          },
+          "SubstrateEvaporation": {
+            "additionalProperties": false,
+            "description": "同称重边界同小时单独估计的基质蒸发量，单位 g。",
+            "properties": {
+              "mass_g": {
+                "minimum": 0,
+                "title": "Mass G",
+                "type": "number"
+              },
+              "evidence_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "title": "Evidence Sha256",
+                "type": "string"
+              }
+            },
+            "required": [
+              "mass_g",
+              "evidence_sha256"
+            ],
+            "title": "SubstrateEvaporation",
+            "type": "object"
+          },
+          "WeighingWaterBalance": {
+            "additionalProperties": false,
+            "description": "宿主已审核的闭合窗口。起止总质量及进排液均以 g 计。",
+            "properties": {
+              "scope": {
+                "$ref": "#/$defs/CultivationHour"
+              },
+              "boundary_quality": {
+                "const": "qualified",
+                "title": "Boundary Quality",
+                "type": "string"
+              },
+              "evidence_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "title": "Evidence Sha256",
+                "type": "string"
+              },
+              "start_mass_g": {
+                "exclusiveMinimum": 0,
+                "title": "Start Mass G",
+                "type": "number"
+              },
+              "end_mass_g": {
+                "exclusiveMinimum": 0,
+                "title": "End Mass G",
+                "type": "number"
+              },
+              "irrigation_g": {
+                "minimum": 0,
+                "title": "Irrigation G",
+                "type": "number"
+              },
+              "drainage_g": {
+                "minimum": 0,
+                "title": "Drainage G",
+                "type": "number"
+              },
+              "substrate_evaporation": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/SubstrateEvaporation"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "scope",
+              "boundary_quality",
+              "evidence_sha256",
+              "start_mass_g",
+              "end_mass_g",
+              "irrigation_g",
+              "drainage_g"
+            ],
+            "title": "WeighingWaterBalance",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "24 个原始小时窗口与单独冻结的供水证据。",
+        "properties": {
+          "hours": {
+            "items": {
+              "$ref": "#/$defs/WeighingWaterBalance"
+            },
+            "maxItems": 24,
+            "minItems": 24,
+            "title": "24 小时原始称重记录",
+            "type": "array",
+            "x-designer-editor": "json"
+          },
+          "non_stressed_water_evidence_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "供水条件证据摘要",
+            "type": "string"
+          }
+        },
+        "required": [
+          "hours",
+          "non_stressed_water_evidence_sha256"
+        ],
+        "title": "GreenhouseWeighingDayRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.model_components.greenhouse_design",
+        "symbol": "weighing_day_node",
+        "source_sha256": "c50be4905d419897c3316c4f68706f448c159bde4c179cfa316de5e1fb83c21c"
+      },
+      "requirements": [
+        "冻结输入，保持温室、日期、栽培单元和度量口径一致。"
+      ],
+      "limitations": [
+        "工程候选。可设计和验证，真实温室来源、对象绑定和现场效果需单独验收。"
+      ]
+    },
+    {
+      "code": "historical_logistic_forecast",
+      "revision": 1,
+      "name": "历史逻辑斯蒂预测",
+      "contract_sha256": "1b1fb14cf32b448c3c40f0c8fee2a48d9cd3b2490cfa5ec00c7aead06675187d",
+      "available_for_new_design": true,
+      "category": "mechanistic",
+      "execution_mode": "external_cli",
+      "execution_capability": null,
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "实测观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "以地块、作物、种植季和业务日期对齐。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "historical_logistic_forecast_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "绑定方案变量和业务日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "forecast",
+          "name": "历史预测特征表",
+          "data_type": {
+            "semantic": "research_historical_feature_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "上游只使用截止日期及之前的实测值训练，成果逐对象日期生成。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "播种后天数",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "driver"
+              ],
+              "observed": true,
+              "unit": "day"
+            }
+          },
+          "target_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "历史拟合目标",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true
+            }
+          },
+          "fit_through": {
+            "title": "基线训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "只使用截至当天的实测值拟合，预测截止日之后的记录。"
+          }
+        },
+        "required": [
+          "x_code",
+          "target_code",
+          "fit_through"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.historical_logistic.component",
+        "symbol": "forecast",
+        "source_sha256": "2474938840b3445abf631b7c446af089726acd6ba7d9bf46b1b95932a887d1a9"
+      },
+      "requirements": [
+        "使用有准确来源和摘要的按对象日期对齐输入。"
+      ],
+      "limitations": [
+        "每个对象须有覆盖有效生长阶段的历史观测。",
+        "预测为外推估计，保留预测值标记。"
+      ]
+    },
+    {
+      "code": "historical_logistic_predict",
+      "revision": 1,
+      "name": "历史曲线预测",
+      "contract_sha256": "8454e0260ffc1a90f22b31f4db80aedf3a6e7ff26aacf1a082470c70cb6b6fef",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "实测观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "以地块、作物、种植季和业务日期对齐。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "historical_logistic_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "forecast",
+          "name": "历史预测特征表",
+          "data_type": {
+            "semantic": "research_historical_feature_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "上游只使用截止日期及之前的实测值训练，成果逐对象日期生成。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.research_runtime.growth",
+        "symbol": "predict",
+        "source_sha256": "1df724e1980ec3e328d04ad86a87e0431863979c6a69b6468b02b8c0f97ba9b7"
+      },
+      "requirements": [
+        "使用有准确来源和摘要的按对象日期对齐输入。"
+      ],
+      "limitations": [
+        "每个对象须有覆盖有效生长阶段的历史观测。",
+        "预测为外推估计，保留预测值标记。"
+      ]
+    },
+    {
+      "code": "historical_logistic_training",
+      "revision": 1,
+      "name": "历史曲线训练与预测",
+      "contract_sha256": "97b8c61152f919f11a34ff80899cba00fbaf7d3c75575b30f00c69d93d383882",
+      "available_for_new_design": true,
+      "category": "mechanistic",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "historical_logistic_predict",
+          "revision": 1
+        },
+        "input_uses": {
+          "x_code": {
+            "role": "driver",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "target_code": {
+            "role": "label",
+            "phases": [
+              "training"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "实测观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "以地块、作物、种植季和业务日期对齐。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "historical_logistic_forecast_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "绑定方案变量和业务日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "forecast",
+          "name": "历史预测特征表",
+          "data_type": {
+            "semantic": "research_historical_feature_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "上游只使用截止日期及之前的实测值训练，成果逐对象日期生成。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "trained_model",
+          "name": "已训练的历史曲线",
+          "data_type": {
+            "semantic": "historical_logistic_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "按完整对象冻结的曲线参数",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "x_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "播种后天数",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "driver"
+              ],
+              "observed": true,
+              "unit": "day"
+            }
+          },
+          "target_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "历史拟合目标",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true
+            }
+          },
+          "fit_through": {
+            "title": "基线训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "只使用截至当天的实测值拟合，预测截止日之后的记录。"
+          }
+        },
+        "required": [
+          "x_code",
+          "target_code",
+          "fit_through"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "historical_logistic_training",
+          "revision": 1
+        },
+        "name": "逻辑斯蒂生长曲线模型",
+        "relationship": "用观测日期拟合同一地块的 S 形生长趋势。适合单个实测生长目标。",
+        "operation": "train",
+        "cutoff_field": "fit_through",
+        "settings": [
+          {
+            "code": "curve",
+            "name": "曲线",
+            "value": "三参数逻辑斯蒂曲线"
+          },
+          {
+            "code": "time_axis",
+            "name": "时间轴",
+            "value": "平台观测日期"
+          },
+          {
+            "code": "grouping",
+            "name": "拟合对象",
+            "value": "按地块、作物和种植季分别拟合"
+          }
+        ],
+        "advanced_fields": []
+      },
+      "implementation_evidence": {
+        "module": "components.research_runtime.growth",
+        "symbol": "forecast",
+        "source_sha256": "1df724e1980ec3e328d04ad86a87e0431863979c6a69b6468b02b8c0f97ba9b7"
+      },
+      "requirements": [
+        "使用有准确来源和摘要的按对象日期对齐输入。"
+      ],
+      "limitations": [
+        "每个对象须有覆盖有效生长阶段的历史观测。",
+        "预测为外推估计，保留预测值标记。"
+      ]
+    },
+    {
+      "code": "logistic_growth_curve",
+      "revision": 1,
+      "name": "逻辑斯蒂生长曲线模型",
+      "contract_sha256": "b85c94961badc2203f937a6759222b669ffbc58cae525859630c7524e443a507",
+      "available_for_new_design": false,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": null,
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "对象与观测/求值序列",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "对象与观测/求值序列；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "驱动轴、目标与拟合/求值设置",
+          "data_type": {
+            "semantic": "logistic_growth_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "驱动轴、目标与拟合/求值设置；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "求值使用的冻结参数成果",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": false,
+          "description": "求值使用的冻结参数成果；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "curve",
+          "name": "逻辑斯蒂曲线与外推标记",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "逻辑斯蒂曲线与外推标记；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_0",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "参数、拟合诊断与运行证据",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "参数、拟合诊断与运行证据；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_1",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "description": "同一模型的拟合与求值；只消费所选单驱动轴和目标，不默默使用额外因素。",
+        "properties": {
+          "operation": {
+            "enum": [
+              "fit",
+              "evaluate"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "x_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "X Code",
+            "type": "string"
+          },
+          "target_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "Target Code",
+            "type": "string"
+          },
+          "axis_kind": {
+            "enum": [
+              "elapsed_days",
+              "growing_degree_days"
+            ],
+            "title": "Axis Kind",
+            "type": "string"
+          },
+          "degree_day_definition": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Degree Day Definition"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "allow_extrapolation": {
+            "default": false,
+            "title": "Allow Extrapolation",
+            "type": "boolean"
+          },
+          "simulation_only": {
+            "default": false,
+            "title": "Simulation Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "x_code",
+          "target_code",
+          "axis_kind",
+          "cutoff"
+        ],
+        "title": "LogisticGrowthRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.logistic_growth",
+        "symbol": "logistic_growth",
+        "source_sha256": "0216649aa98a534ed6fcae2b50d2eb8512b51ce36a7cf64910a0a7c54388f2cc"
+      },
+      "requirements": [
+        "拟合须提供真实观测来源及至少8个不同驱动值；工程数据必须显式simulation_only=true。",
+        "时间轴单位为day，积温轴为deg_c_day并声明基温等定义；按完整地块、作物、种植季区分序列。",
+        "独立数值环境必须匹配冻结wheel、源码、Python及NumPy/SciPy依赖指纹；API不运行科学计算。"
+      ],
+      "limitations": [
+        "这是单驱动经验生长模型，不直接实现多因素因果分析，也不自动适配下降或双峰曲线。",
+        "自由饱和值拟合要求覆盖0.2至0.8饱和比例；样本、饱和或参数辨识不足时受控失败。",
+        "R²和RMSE为样本内诊断，不是独立农业效果；外推须显式允许并标记，研究参数不自动获得生产资格。",
+        "网页在线提交仍待真实研究实例、业务授权与调度接入。"
+      ]
+    },
+    {
+      "code": "logistic_growth_curve",
+      "revision": 2,
+      "name": "逻辑斯蒂生长曲线模型",
+      "contract_sha256": "13513a0d28c51bd4683b4435d6324a7ba0785c9be54da7fe151d2102e3df27e1",
+      "available_for_new_design": false,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": null,
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "对象与观测/求值序列",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "对象与观测/求值序列；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "驱动轴、目标与拟合/求值设置",
+          "data_type": {
+            "semantic": "logistic_growth_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "驱动轴、目标与拟合/求值设置；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "求值使用的冻结参数成果",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": false,
+          "description": "求值使用的冻结参数成果；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "curve",
+          "name": "逻辑斯蒂曲线与外推标记",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "逻辑斯蒂曲线与外推标记；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_0",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "参数、拟合诊断与运行证据",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "参数、拟合诊断与运行证据；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_1",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "description": "同一模型的拟合与求值；只消费所选单驱动轴和目标，不默默使用额外因素。",
+        "properties": {
+          "operation": {
+            "enum": [
+              "fit",
+              "evaluate"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "x_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "X Code",
+            "type": "string"
+          },
+          "target_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "Target Code",
+            "type": "string"
+          },
+          "axis_kind": {
+            "enum": [
+              "elapsed_days",
+              "growing_degree_days"
+            ],
+            "title": "Axis Kind",
+            "type": "string"
+          },
+          "degree_day_definition": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Degree Day Definition"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "allow_extrapolation": {
+            "default": false,
+            "title": "Allow Extrapolation",
+            "type": "boolean"
+          },
+          "simulation_only": {
+            "default": false,
+            "title": "Simulation Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "x_code",
+          "target_code",
+          "axis_kind",
+          "cutoff"
+        ],
+        "title": "LogisticGrowthRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.logistic_growth_v2",
+        "symbol": "logistic_growth",
+        "source_sha256": "a869a1a36666c5dcce2a5eca3c73c09a958a9fb948a258c25f5177cea6a90a08"
+      },
+      "requirements": [
+        "拟合须提供真实观测来源及至少8个不同驱动值；工程数据必须显式simulation_only=true。",
+        "时间轴单位为day，积温轴为deg_c_day并声明基温等定义；按完整地块、作物、种植季区分序列。",
+        "独立数值环境必须匹配冻结wheel、源码、Python及NumPy/SciPy依赖指纹；API不运行科学计算。",
+        "求值必须沿用拟合对象的日期锚点：经过天数保持同一原点，积温不与冻结拟合末点矛盾。"
+      ],
+      "limitations": [
+        "这是单驱动经验生长模型，不直接实现多因素因果分析，也不自动适配下降或双峰曲线。",
+        "自由饱和值拟合要求覆盖0.2至0.8饱和比例；样本、饱和或参数辨识不足时受控失败。",
+        "R²和RMSE为样本内诊断，不是独立农业效果；外推须显式允许并标记，研究参数不自动获得生产资格。",
+        "网页在线提交仍待真实研究实例、业务授权与调度接入。"
+      ]
+    },
+    {
+      "code": "logistic_growth_curve",
+      "revision": 3,
+      "name": "逻辑斯蒂生长曲线模型",
+      "contract_sha256": "cea4471fde737c04e0ff5506a4cba78b40dba0c42c5b9e81d33b957254c993e6",
+      "available_for_new_design": false,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": null,
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "对象与观测/求值序列",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "对象与观测/求值序列；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "驱动轴、目标与拟合/求值设置",
+          "data_type": {
+            "semantic": "logistic_growth_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "驱动轴、目标与拟合/求值设置；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "求值使用的冻结参数成果",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": false,
+          "description": "求值使用的冻结参数成果；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "curve",
+          "name": "逻辑斯蒂曲线与外推标记",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "逻辑斯蒂曲线与外推标记；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_0",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "参数、拟合诊断与运行证据",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "参数、拟合诊断与运行证据；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_1",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "description": "同一模型的拟合与求值；只消费所选单驱动轴和目标，不默默使用额外因素。",
+        "properties": {
+          "operation": {
+            "enum": [
+              "fit",
+              "evaluate"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "x_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "X Code",
+            "type": "string"
+          },
+          "target_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "Target Code",
+            "type": "string"
+          },
+          "axis_kind": {
+            "enum": [
+              "elapsed_days",
+              "growing_degree_days"
+            ],
+            "title": "Axis Kind",
+            "type": "string"
+          },
+          "degree_day_definition": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Degree Day Definition"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "allow_extrapolation": {
+            "default": false,
+            "title": "Allow Extrapolation",
+            "type": "boolean"
+          },
+          "simulation_only": {
+            "default": false,
+            "title": "Simulation Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "x_code",
+          "target_code",
+          "axis_kind",
+          "cutoff"
+        ],
+        "title": "LogisticGrowthRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.logistic_growth_v2",
+        "symbol": "logistic_growth",
+        "source_sha256": "a869a1a36666c5dcce2a5eca3c73c09a958a9fb948a258c25f5177cea6a90a08"
+      },
+      "requirements": [
+        "拟合须提供真实观测来源及至少8个不同驱动值；工程数据必须显式simulation_only=true。",
+        "时间轴单位为day，积温轴为deg_c_day并声明基温等定义；按完整地块、作物、种植季区分序列。",
+        "独立数值环境必须匹配冻结wheel、源码、Python及NumPy/SciPy依赖指纹；API不运行科学计算。",
+        "求值必须沿用拟合对象的日期锚点：经过天数保持同一原点，积温不与冻结拟合末点矛盾。"
+      ],
+      "limitations": [
+        "这是单驱动经验生长模型，不直接实现多因素因果分析，也不自动适配下降或双峰曲线。",
+        "自由饱和值拟合要求覆盖0.2至0.8饱和比例；样本、饱和或参数辨识不足时受控失败。",
+        "R²和RMSE为样本内诊断，不是独立农业效果；外推须显式允许并标记，研究参数不自动获得生产资格。",
+        "网页在线提交仍待真实研究实例、业务授权与调度接入。"
+      ]
+    },
+    {
+      "code": "logistic_growth_curve",
+      "revision": 4,
+      "name": "逻辑斯蒂生长曲线模型",
+      "contract_sha256": "3b3d6282585fbbffd04aedd63a1af3368406f43422fd62166d632874101ffcc6",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": null,
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "对象与观测/求值序列",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "对象与观测/求值序列；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "驱动轴、目标与拟合/求值设置",
+          "data_type": {
+            "semantic": "logistic_growth_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "驱动轴、目标与拟合/求值设置；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "fitted",
+          "name": "求值使用的冻结参数成果",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": false,
+          "description": "求值使用的冻结参数成果；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "curve",
+          "name": "逻辑斯蒂曲线与外推标记",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "逻辑斯蒂曲线与外推标记；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_0",
+          "allow_none": false,
+          "output_view": "daily_series_v1"
+        },
+        {
+          "code": "fitted",
+          "name": "参数、拟合诊断与运行证据",
+          "data_type": {
+            "semantic": "logistic_growth_fit",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "参数、拟合诊断与运行证据；按冻结合同核对对象、日期、单位、来源和完整摘要。",
+          "projection": "tuple_item_1",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "description": "同一模型的拟合与求值；只消费所选单驱动轴和目标，不默默使用额外因素。",
+        "properties": {
+          "operation": {
+            "enum": [
+              "fit",
+              "evaluate"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "x_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "X Code",
+            "type": "string"
+          },
+          "target_code": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "Target Code",
+            "type": "string"
+          },
+          "axis_kind": {
+            "enum": [
+              "elapsed_days",
+              "growing_degree_days"
+            ],
+            "title": "Axis Kind",
+            "type": "string"
+          },
+          "degree_day_definition": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "pattern": "\\S",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Degree Day Definition"
+          },
+          "cutoff": {
+            "format": "date",
+            "title": "Cutoff",
+            "type": "string"
+          },
+          "allow_extrapolation": {
+            "default": false,
+            "title": "Allow Extrapolation",
+            "type": "boolean"
+          },
+          "simulation_only": {
+            "default": false,
+            "title": "Simulation Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operation",
+          "x_code",
+          "target_code",
+          "axis_kind",
+          "cutoff"
+        ],
+        "title": "LogisticGrowthRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.logistic_growth_v2",
+        "symbol": "logistic_growth",
+        "source_sha256": "a869a1a36666c5dcce2a5eca3c73c09a958a9fb948a258c25f5177cea6a90a08"
+      },
+      "requirements": [
+        "拟合须提供真实观测来源及至少8个不同驱动值；工程数据必须显式simulation_only=true。",
+        "时间轴单位为day，积温轴为deg_c_day并声明基温等定义；按完整地块、作物、种植季区分序列。",
+        "独立数值环境必须匹配冻结wheel、源码、Python及NumPy/SciPy依赖指纹；API不运行科学计算。",
+        "求值必须沿用拟合对象的日期锚点：经过天数保持同一原点，积温不与冻结拟合末点矛盾。"
+      ],
+      "limitations": [
+        "这是单驱动经验生长模型，不直接实现多因素因果分析，也不自动适配下降或双峰曲线。",
+        "自由饱和值拟合要求覆盖0.2至0.8饱和比例；样本、饱和或参数辨识不足时受控失败。",
+        "R²和RMSE为样本内诊断，不是独立农业效果；外推须显式允许并标记，研究参数不自动获得生产资格。",
+        "网页在线提交仍待真实研究实例、业务授权与调度接入。"
+      ]
+    },
+    {
+      "code": "lstm",
+      "revision": 1,
+      "name": "LSTM 时序预测",
+      "contract_sha256": "84b920b48ffdf5ffbcb25fe80c2b0daba3a67e8cb320389a59f451e383e21437",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "研究参数",
+          "data_type": {
+            "semantic": "research_cpu_fit_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "配置所选变量、时间截点和种子。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "dataset",
+          "name": "冻结研究数据",
+          "data_type": {
+            "semantic": "research_cpu_sequence_dataset",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "已授权且符合本模型形态的冻结成果。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "holdout",
+          "name": "独立留出预测",
+          "data_type": {
+            "semantic": "research_cpu_holdout_predictions",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "预测、实测、评价误差及数据摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,95}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "输入变量（按冻结数据顺序）",
+            "type": "array"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "实测目标",
+            "type": "string"
+          },
+          "cutoff": {
+            "format": "date-time",
+            "title": "训练冻结时间（带时区）",
+            "type": "string"
+          },
+          "seed": {
+            "default": 17,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "复现种子",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "features",
+          "target",
+          "cutoff"
+        ],
+        "title": "CPUResearchRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.cpu_sequence",
+        "symbol": "evaluate_sequence",
+        "source_sha256": "8c1b1ec772f52d4da6ba076f850eff7bea75e98049a6bcee02eb42f04998e482"
+      },
+      "requirements": [
+        "实验单位和时间同时分隔，目标必须有独立实测。"
+      ],
+      "limitations": [
+        "CPU 工程候选，适用范围和农业效果需使用真实资料独立验收。"
+      ]
+    },
+    {
+      "code": "multivariate_linear_predict",
+      "revision": 1,
+      "name": "多变量线性模型预测",
+      "contract_sha256": "646c598198b34053c42d10773a1ae54ab823e0694de5f59476cc3d0775c798c3",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "multivariate_linear_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.research_runtime.linear",
+        "symbol": "predict",
+        "source_sha256": "301732eb8037324e3356a91d220c4b009737ce5a0f30989cd2d3d76805aa227b"
+      },
+      "requirements": [
+        "训练期每行应有完整的候选因子及实测目标。",
+        "预测期每行应提供同口径的候选因子。"
+      ],
+      "limitations": [
+        "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+        "真实预测需独立评价，并核对各因子在预测时已可用。"
+      ]
+    },
+    {
+      "code": "multivariate_linear_predict",
+      "revision": 2,
+      "name": "多变量线性模型预测",
+      "contract_sha256": "4875136e687ee539f0c3734965e6f841ca199c878284f1a89e44a323b982967d",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {},
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "multivariate_linear_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "predict",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练期每行应有完整的候选因子及实测目标。",
+        "预测期每行应提供同口径的候选因子。"
+      ],
+      "limitations": [
+        "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+        "真实预测需独立评价，并核对各因子在预测时已可用。"
+      ]
+    },
+    {
+      "code": "multivariate_linear_regression",
+      "revision": 1,
+      "name": "多变量线性回归",
+      "contract_sha256": "7fe9ac0014753f1d6e96c488bb1e3d24b62f02ff77ea11f673251266efac5f80",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": null,
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "multivariate_linear_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "按目标保存截距和各输入变量系数。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.multivariate_regression.component",
+        "symbol": "train_predict",
+        "source_sha256": "fc7d9117d70e4dcf4a481384fd56a356857136364c85a777fbffffd5765e90ba"
+      },
+      "requirements": [
+        "训练期每行应有完整的候选因子及实测目标。",
+        "预测期每行应提供同口径的候选因子。"
+      ],
+      "limitations": [
+        "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+        "真实预测需独立评价，并核对各因子在预测时已可用。"
+      ]
+    },
+    {
+      "code": "multivariate_linear_training",
+      "revision": 1,
+      "name": "多变量线性模型训练",
+      "contract_sha256": "1f9b0d9d4396d5ca2817df712a8dbb1f57efc31f73d9277b2a18914c1fe4c4d8",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "multivariate_linear_predict",
+          "revision": 1
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "multivariate_linear_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "按目标保存截距和各输入变量系数。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "multivariate_linear_training",
+          "revision": 1
+        },
+        "name": "多变量线性回归",
+        "relationship": "学习多个因素与生长目标的线性关系，并提供各因素的拟合系数。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "regression",
+            "name": "回归方式",
+            "value": "普通最小二乘"
+          },
+          {
+            "code": "fit_intercept",
+            "name": "拟合截距",
+            "value": true
+          },
+          {
+            "code": "regularization",
+            "name": "正则化",
+            "value": "无"
+          },
+          {
+            "code": "standardization",
+            "name": "数据标准化",
+            "value": "沿用指标原单位"
+          }
+        ],
+        "advanced_fields": []
+      },
+      "implementation_evidence": {
+        "module": "components.research_runtime.linear",
+        "symbol": "train",
+        "source_sha256": "301732eb8037324e3356a91d220c4b009737ce5a0f30989cd2d3d76805aa227b"
+      },
+      "requirements": [
+        "训练期每行应有完整的候选因子及实测目标。",
+        "预测期每行应提供同口径的候选因子。"
+      ],
+      "limitations": [
+        "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+        "真实预测需独立评价，并核对各因子在预测时已可用。"
+      ]
+    },
+    {
+      "code": "multivariate_linear_training",
+      "revision": 2,
+      "name": "多变量线性模型训练",
+      "contract_sha256": "e84ad9d69ab610f5938203e881a0ded45117a24ad93f03f75640fcae6e926e3a",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "multivariate_linear_predict",
+          "revision": 2
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        },
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "multivariate_linear_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "按目标保存截距和各输入变量系数。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "multivariate_linear_training",
+          "revision": 2
+        },
+        "name": "多变量线性回归",
+        "relationship": "学习多个因素与生长目标的线性关系，并提供各因素的拟合系数。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "regression",
+            "name": "回归方式",
+            "value": "普通最小二乘"
+          },
+          {
+            "code": "fit_intercept",
+            "name": "拟合截距",
+            "value": true
+          },
+          {
+            "code": "regularization",
+            "name": "正则化",
+            "value": "无"
+          },
+          {
+            "code": "standardization",
+            "name": "数据标准化",
+            "value": "沿用指标原单位"
+          }
+        ],
+        "advanced_fields": []
+      },
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "train",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练期每行应有完整的候选因子及实测目标。",
+        "预测期每行应提供同口径的候选因子。"
+      ],
+      "limitations": [
+        "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+        "真实预测需独立评价，并核对各因子在预测时已可用。"
+      ]
+    },
+    {
+      "code": "random_forest",
+      "revision": 1,
+      "name": "Random Forest 随机森林回归",
+      "contract_sha256": "a0a900b157fc905f31b75518c458e054f62f1812fd58f1d14b2ad8c17d411242",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "研究参数",
+          "data_type": {
+            "semantic": "research_cpu_fit_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "配置所选变量、时间截点和种子。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "dataset",
+          "name": "冻结研究数据",
+          "data_type": {
+            "semantic": "research_cpu_tabular_dataset",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "已授权且符合本模型形态的冻结成果。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "holdout",
+          "name": "独立留出预测",
+          "data_type": {
+            "semantic": "research_cpu_holdout_predictions",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "预测、实测、评价误差及数据摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,95}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "输入变量（按冻结数据顺序）",
+            "type": "array"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "实测目标",
+            "type": "string"
+          },
+          "cutoff": {
+            "format": "date-time",
+            "title": "训练冻结时间（带时区）",
+            "type": "string"
+          },
+          "seed": {
+            "default": 17,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "复现种子",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "features",
+          "target",
+          "cutoff"
+        ],
+        "title": "CPUResearchRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.cpu_tabular",
+        "symbol": "evaluate_tabular",
+        "source_sha256": "dc58f324a103d9860fd2b3e640f833ed1b1a30b6141e72d3b1fd609d7de359a5"
+      },
+      "requirements": [
+        "实验单位和时间同时分隔，目标必须有独立实测。"
+      ],
+      "limitations": [
+        "CPU 工程候选，适用范围和农业效果需使用真实资料独立验收。"
+      ]
+    },
+    {
+      "code": "random_forest_predict",
+      "revision": 1,
+      "name": "随机森林模型预测",
+      "contract_sha256": "ae4edd5f6d4a9bad5b44e4d3f9aef12d68303dbfcf7895ec0b7a8d57926fd125",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "random_forest_regression_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.tabular_learning.component",
+        "symbol": "predict",
+        "source_sha256": "35d6ca5ab42dc38458fe7664fc9ed7e9c043baa2f20e696d7af1015c5b0cbb49"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "random_forest_predict",
+      "revision": 2,
+      "name": "随机森林模型预测",
+      "contract_sha256": "1d727641fa46ac310c10243e29f6d7a2efab5a346bc1e4bbd067d09c66e28ad1",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {},
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "random_forest_regression_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "predict",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "random_forest_training",
+      "revision": 1,
+      "name": "随机森林回归训练",
+      "contract_sha256": "6617b156b6433a0fd94428b7323483f796d824f704845fae33f0b54d5eb31c19",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "random_forest_predict",
+          "revision": 1
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "random_forest_regression_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          },
+          "seed": {
+            "title": "复现种子",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 17
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "random_forest_training",
+          "revision": 1
+        },
+        "name": "随机森林回归",
+        "relationship": "用多棵决策树学习因素与生长目标的非线性关系。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "n_estimators",
+            "name": "树的数量",
+            "value": 64
+          },
+          {
+            "code": "max_depth",
+            "name": "最大树深度",
+            "value": 8
+          },
+          {
+            "code": "min_samples_split",
+            "name": "最小分裂样本数",
+            "value": 2
+          },
+          {
+            "code": "max_features",
+            "name": "分裂时的候选特征",
+            "value": "全部特征"
+          }
+        ],
+        "advanced_fields": [
+          "seed"
+        ]
+      },
+      "implementation_evidence": {
+        "module": "components.tabular_learning.component",
+        "symbol": "train",
+        "source_sha256": "35d6ca5ab42dc38458fe7664fc9ed7e9c043baa2f20e696d7af1015c5b0cbb49"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "random_forest_training",
+      "revision": 2,
+      "name": "随机森林回归训练",
+      "contract_sha256": "a61697e1bbeda22ab9ea6b4415d50ff3398ff8169a3e0de8197f421303e0fe1a",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "random_forest_predict",
+          "revision": 2
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        },
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "random_forest_regression_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          },
+          "seed": {
+            "title": "复现种子",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 17
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "random_forest_training",
+          "revision": 2
+        },
+        "name": "随机森林回归",
+        "relationship": "用多棵决策树学习因素与生长目标的非线性关系。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "n_estimators",
+            "name": "树的数量",
+            "value": 64
+          },
+          {
+            "code": "max_depth",
+            "name": "最大树深度",
+            "value": 8
+          },
+          {
+            "code": "min_samples_split",
+            "name": "最小分裂样本数",
+            "value": 2
+          },
+          {
+            "code": "max_features",
+            "name": "分裂时的候选特征",
+            "value": "全部特征"
+          }
+        ],
+        "advanced_fields": [
+          "seed"
+        ]
+      },
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "train",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "research_calendar_axis",
+      "revision": 1,
+      "name": "平台观测日期驱动",
+      "contract_sha256": "f01fed85e7e7896b9ce0e8e22114455ba36c0339d34b63e87fa37972a70d0feb",
+      "available_for_new_design": true,
+      "category": "transform",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train",
+          "predict",
+          "analyze",
+          "simulate",
+          "calibrate"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {
+          "output_code": {
+            "role": "derived",
+            "phases": [
+              "training",
+              "application",
+              "analysis"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "带对象与日期的研究资料",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "只读取实际已有记录，不补造日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "平台时间轴规则",
+          "data_type": {
+            "semantic": "research_calendar_axis_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "固定版本与基准；输出日期列不能由客户端数值覆盖。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "table",
+          "name": "含平台日期驱动的研究资料",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "继承原指标并增加精确日期坐标；该坐标不具备实测标签资格。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "output_code": {
+            "type": "string",
+            "title": "日期坐标",
+            "default": "platform_calendar_day",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "driver"
+              ],
+              "unit": "day",
+              "new_column": true
+            }
+          },
+          "origin_date": {
+            "type": "string",
+            "title": "平台日历基准",
+            "const": "1970-01-01",
+            "default": "1970-01-01",
+            "format": "date"
+          }
+        },
+        "required": [
+          "output_code",
+          "origin_date"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.field_research.calendar",
+        "symbol": "calendar_axis",
+        "source_sha256": "34e9fdbf9d09068a2505b9f9e4be3727cceea472e2ad0f096b43d8f8c2878721"
+      },
+      "requirements": [
+        "每条记录必须保留准确对象与business_date。"
+      ],
+      "limitations": [
+        "不代表播种后天数、定植后天数或积温。",
+        "日期坐标不能当作实测训练目标。"
+      ]
+    },
+    {
+      "code": "research_descriptive_statistics",
+      "revision": 1,
+      "name": "标准观测描述统计",
+      "contract_sha256": "51dc3de0fb3688f8cbe9d0da660f866502436959caeede2f3bb439a4a4950c3a",
+      "available_for_new_design": true,
+      "category": "assessment",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {
+          "variables": {
+            "role": "analysis",
+            "phases": [
+              "analysis"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "标准观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "准确来源与单位的数值观测",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "统计指标设置",
+          "data_type": {
+            "semantic": "research_statistics_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "选择需要统计的列",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "summary",
+          "name": "描述统计结果",
+          "data_type": {
+            "semantic": "research_descriptive_summary",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "逐指标的记录数、范围、均值和样本标准差",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "variables": {
+            "title": "统计指标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver",
+                "target",
+                "validation",
+                "parameter"
+              ]
+            }
+          }
+        },
+        "required": [
+          "variables"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.descriptive_statistics.component",
+        "symbol": "summarize",
+        "source_sha256": "0c746ca81cc940407aac68ed06ddcef0650fdf824b9ba8a2ddec2b7393b0dc12"
+      },
+      "requirements": [
+        "输入为已对齐并封存的标准数值观测。"
+      ],
+      "limitations": [
+        "多天观测不等于多个独立试验单位。",
+        "样本标准差至少需要两条记录；单条记录返回空值。"
+      ]
+    },
+    {
+      "code": "research_forecast_feature_join",
+      "revision": 1,
+      "name": "合并预测因子",
+      "contract_sha256": "9fa07a371fc10e2ceaee345cdb200dd76fc06466d8076a286bdf7cb6c40726ab",
+      "available_for_new_design": true,
+      "category": "transform",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train",
+          "predict",
+          "analyze",
+          "simulate",
+          "calibrate"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {
+          "feature_code": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "output_code": {
+            "role": "derived",
+            "phases": [
+              "training",
+              "application"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "实测观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "以地块、作物、种植季和业务日期对齐。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "forecast",
+          "name": "历史预测特征表",
+          "data_type": {
+            "semantic": "research_historical_feature_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "上游只使用截止日期及之前的实测值训练，成果逐对象日期生成。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "research_forecast_feature_join_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "绑定方案变量和业务日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "table",
+          "name": "含预测因子的观测表",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "保留实测数据和标签，同时增加预测因子。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "feature_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "上游预测变量",
+            "x-research-variables": {
+              "table_port": "forecast",
+              "roles": [
+                "target",
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "output_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "写入的预测因子",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate"
+              ],
+              "new_column": true,
+              "source_field": "feature_code"
+            }
+          }
+        },
+        "required": [
+          "feature_code",
+          "output_code"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.forecast_join.component",
+        "symbol": "join_forecast",
+        "source_sha256": "f2cca9bd3a17a6e90b650f9b0c686d1e99d54573ab1477becc2323449e0b7325"
+      },
+      "requirements": [
+        "使用有准确来源和摘要的按对象日期对齐输入。"
+      ],
+      "limitations": [
+        "只保留历史预测截点之后的记录。",
+        "缺配、重复键与列冲突会拒绝。"
+      ]
+    },
+    {
+      "code": "research_weather_conditions",
+      "revision": 1,
+      "name": "气象条件分析",
+      "contract_sha256": "3fd815624769d682e1735d839b40cb358059c7d76b50738435b08920f5fefed2",
+      "available_for_new_design": true,
+      "category": "assessment",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "weather",
+          "name": "逐日气象数据",
+          "data_type": {
+            "semantic": "qualified_weather_research_data",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "保留来源、单位和实际值性质的数据",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "研究设置",
+          "data_type": {
+            "semantic": "research_weather_conditions_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "允许调整的研究指标和日期",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "report",
+          "name": "条件分析结果",
+          "data_type": {
+            "semantic": "research_weather_conditions_report",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "研究结果、数据覆盖和解释范围",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "frost_exposure",
+              "heat_exposure",
+              "rainfall_deficit",
+              "rainfall_excess",
+              "warm_humid_disease"
+            ]
+          },
+          "as_of": {
+            "title": "分析截止日期",
+            "type": "string",
+            "format": "date"
+          },
+          "crop_code": {
+            "title": "研究作物",
+            "type": "string",
+            "enum": [
+              "potato",
+              "wheat",
+              "maize",
+              "tomato"
+            ]
+          }
+        },
+        "required": [
+          "rule",
+          "as_of",
+          "crop_code"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "modarchitect_agronomy.weather",
+        "symbol": "conditions",
+        "source_sha256": "8b9f5325fd037a0af1c508d7a02a5d90350a89c7998c91f8855c122196fc74f0"
+      },
+      "requirements": [
+        "输入为已对齐并封存的标准数值观测。"
+      ],
+      "limitations": [
+        "多天观测不等于多个独立试验单位。",
+        "样本标准差至少需要两条记录；单条记录返回空值。"
+      ]
+    },
+    {
+      "code": "sentinel_ndvi_features",
+      "revision": 1,
+      "name": "卫星NDVI计算与土壤气象配对",
+      "contract_sha256": "7de3e633cf99425df8483183278f3b19eec4dd0ff3915174fed2dff5b2942153",
+      "available_for_new_design": true,
+      "category": "transform",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train",
+          "predict",
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {
+          "red_code": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application",
+              "analysis"
+            ]
+          },
+          "nir_code": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application",
+              "analysis"
+            ]
+          },
+          "output_code": {
+            "role": "derived",
+            "phases": [
+              "training",
+              "application",
+              "analysis"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "气象与实测目标",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "准确来源与单位的数值观测",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "soil",
+          "name": "准确土层参考",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "准确来源与单位的数值观测",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "satellite",
+          "name": "卫星红光与近红外反射率",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "准确来源与单位的数值观测",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "NDVI变量绑定",
+          "data_type": {
+            "semantic": "sentinel_ndvi_features_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "选择实际红光、近红外和派生列",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "table",
+          "name": "含NDVI的研究观测",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "配对后的土壤、气象、实测及明确派生NDVI",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "red_code": {
+            "type": "string",
+            "title": "红光反射率",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "x-research-variables": {
+              "table_port": "satellite",
+              "roles": [
+                "driver",
+                "covariate",
+                "target",
+                "validation",
+                "parameter"
+              ],
+              "unit": "dimensionless"
+            }
+          },
+          "nir_code": {
+            "type": "string",
+            "title": "近红外反射率",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "x-research-variables": {
+              "table_port": "satellite",
+              "roles": [
+                "driver",
+                "covariate",
+                "target",
+                "validation",
+                "parameter"
+              ],
+              "unit": "dimensionless"
+            }
+          },
+          "output_code": {
+            "type": "string",
+            "title": "派生NDVI列",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "driver",
+                "covariate",
+                "target",
+                "validation",
+                "parameter"
+              ],
+              "unit": "dimensionless",
+              "new_column": true,
+              "source_field": "red_code"
+            }
+          }
+        },
+        "required": [
+          "red_code",
+          "nir_code",
+          "output_code"
+        ]
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.field_research.ndvi",
+        "symbol": "derive_ndvi",
+        "source_sha256": "c08f7bb4549c649546ef09ea073715fc6649201b36ab2ec039de674477ddca91"
+      },
+      "requirements": [
+        "三组输入严格按完整地块、作物、种植季和实际卫星业务日期配对。",
+        "反射率为已验证准确来源的无量纲估计值；不能用拉伸显示像素替代。"
+      ],
+      "limitations": [
+        "无清晰场景不产生该日NDVI，不能伪造逐日连续观测。",
+        "参考网格不是整个地块均值；数据性质和支撑随源快照保留。",
+        "分母接近零或不合格反射率拒绝计算；NDVI为派生量，不授予实测标签资格。"
+      ]
+    },
+    {
+      "code": "survey_assessment",
+      "revision": 4,
+      "name": "综合证据解释",
+      "contract_sha256": "b9af410d0456b3677ec5e7fa01b207a47df87ff7656049c78a3ed2cd11e92c68",
+      "available_for_new_design": true,
+      "category": "assessment",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "snapshot",
+          "name": "snapshot",
+          "data_type": {
+            "semantic": "frozen_survey_snapshot",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "对应原函数参数 snapshot；运行时必须经过数据绑定及科学校验。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "evidence",
+          "name": "evidence",
+          "data_type": {
+            "semantic": "survey_analysis_evidence",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "对应原函数参数 evidence；运行时必须经过数据绑定及科学校验。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "assessment",
+          "name": "规则资格及风险候选",
+          "data_type": {
+            "semantic": "qualified_survey_assessment",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "season"
+          },
+          "required": true,
+          "description": "遵循原生数据合同；绑定时核验对象、日期、单位和质量。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "mlgrowth_contracts.survey_assessment.qualified_summary",
+        "symbol": "build_qualified_assessment",
+        "source_sha256": "d57d0ad1c110865b53e21ba04c61362b408e1fa490cf299bc183a7d8a91505e8"
+      },
+      "requirements": [
+        "真实运行前核验企业、地块、作物、种植季、边界、日期/网格和质量。",
+        "实际制品、数据与执行权限须单独验证；目录和设计不授予执行资格。"
+      ],
+      "limitations": [
+        "不恢复已取消的综合分；不把参考条件当成真实产量品质。"
+      ]
+    },
+    {
+      "code": "xgboost",
+      "revision": 1,
+      "name": "XGBoost 梯度提升回归",
+      "contract_sha256": "c4f519bd491347754c5fe1ea29bb813d22fd8bf497d576924ecdd4109399be16",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "kernel",
+      "execution_capability": {
+        "operations": [
+          "analyze"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "request",
+          "name": "研究参数",
+          "data_type": {
+            "semantic": "research_cpu_fit_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "配置所选变量、时间截点和种子。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "dataset",
+          "name": "冻结研究数据",
+          "data_type": {
+            "semantic": "research_cpu_tabular_dataset",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "已授权且符合本模型形态的冻结成果。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "holdout",
+          "name": "独立留出预测",
+          "data_type": {
+            "semantic": "research_cpu_holdout_predictions",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "cutoff"
+          },
+          "required": true,
+          "description": "预测、实测、评价误差及数据摘要。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,95}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "输入变量（按冻结数据顺序）",
+            "type": "array"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "实测目标",
+            "type": "string"
+          },
+          "cutoff": {
+            "format": "date-time",
+            "title": "训练冻结时间（带时区）",
+            "type": "string"
+          },
+          "seed": {
+            "default": 17,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "复现种子",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "features",
+          "target",
+          "cutoff"
+        ],
+        "title": "CPUResearchRequest",
+        "type": "object"
+      },
+      "method": null,
+      "implementation_evidence": {
+        "module": "pymlgrowth.research_models.cpu_tabular",
+        "symbol": "evaluate_tabular",
+        "source_sha256": "dc58f324a103d9860fd2b3e640f833ed1b1a30b6141e72d3b1fd609d7de359a5"
+      },
+      "requirements": [
+        "实验单位和时间同时分隔，目标必须有独立实测。"
+      ],
+      "limitations": [
+        "CPU 工程候选，适用范围和农业效果需使用真实资料独立验收。"
+      ]
+    },
+    {
+      "code": "xgboost_predict",
+      "revision": 1,
+      "name": "XGBoost模型预测",
+      "contract_sha256": "bc36103d46651239c9a722c0b9f9ad08c677eb06a4349ba8f7ff802505100a1d",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {}
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "xgboost_regression_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.tabular_learning.component",
+        "symbol": "predict",
+        "source_sha256": "35d6ca5ab42dc38458fe7664fc9ed7e9c043baa2f20e696d7af1015c5b0cbb49"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "xgboost_predict",
+      "revision": 2,
+      "name": "XGBoost模型预测",
+      "contract_sha256": "007b81fdf66eaa5e3f91fc9c562674432db366ef3d1137796bb1eae2e1059da6",
+      "available_for_new_design": true,
+      "category": "learning",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "predict"
+        ],
+        "state_output": null,
+        "inference": null,
+        "input_uses": {},
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "model",
+          "name": "准确训练模型",
+          "data_type": {
+            "semantic": "xgboost_regression_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "获准模型制品的状态及列定义",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": null,
+      "method": null,
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "predict",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "xgboost_training",
+      "revision": 1,
+      "name": "XGBoost回归训练",
+      "contract_sha256": "0f6b061c77f056963700a05ea8ceb7b455296c71973f91f54cce7c2b10cb65b4",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "xgboost_predict",
+          "revision": 1
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        }
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "xgboost_regression_model",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          },
+          "seed": {
+            "title": "复现种子",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 17
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "xgboost_training",
+          "revision": 1
+        },
+        "name": "XGBoost 回归",
+        "relationship": "逐步组合决策树，学习多个因素与生长目标的非线性关系。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "n_estimators",
+            "name": "提升轮数",
+            "value": 64
+          },
+          {
+            "code": "max_depth",
+            "name": "最大树深度",
+            "value": 4
+          },
+          {
+            "code": "learning_rate",
+            "name": "学习率",
+            "value": 0.08
+          },
+          {
+            "code": "tree_method",
+            "name": "树构建策略",
+            "value": "直方图"
+          }
+        ],
+        "advanced_fields": [
+          "seed"
+        ]
+      },
+      "implementation_evidence": {
+        "module": "components.tabular_learning.component",
+        "symbol": "train",
+        "source_sha256": "35d6ca5ab42dc38458fe7664fc9ed7e9c043baa2f20e696d7af1015c5b0cbb49"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    },
+    {
+      "code": "xgboost_training",
+      "revision": 2,
+      "name": "XGBoost回归训练",
+      "contract_sha256": "250872c5a40be320b3ea8e4d39cc511f82974e942c5055e65806023dbd473e76",
+      "available_for_new_design": true,
+      "category": "training",
+      "execution_mode": "external_cli",
+      "execution_capability": {
+        "operations": [
+          "train"
+        ],
+        "state_output": "trained_model",
+        "inference": {
+          "code": "xgboost_predict",
+          "revision": 2
+        },
+        "input_uses": {
+          "features": {
+            "role": "feature",
+            "phases": [
+              "training",
+              "application"
+            ]
+          },
+          "targets": {
+            "role": "label",
+            "phases": [
+              "training",
+              "evaluation"
+            ]
+          }
+        },
+        "sampling_units": [
+          "field_season",
+          "point",
+          "plant",
+          "quadrat"
+        ]
+      },
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "xgboost_regression_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "准确算法JSON状态、列定义、训练范围及来源；不使用pickle。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "request_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          },
+          "seed": {
+            "title": "复现种子",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "default": 17
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "method": {
+        "component": {
+          "code": "xgboost_training",
+          "revision": 2
+        },
+        "name": "XGBoost 回归",
+        "relationship": "逐步组合决策树，学习多个因素与生长目标的非线性关系。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+        "operation": "train",
+        "cutoff_field": "training_end",
+        "settings": [
+          {
+            "code": "n_estimators",
+            "name": "提升轮数",
+            "value": 64
+          },
+          {
+            "code": "max_depth",
+            "name": "最大树深度",
+            "value": 4
+          },
+          {
+            "code": "learning_rate",
+            "name": "学习率",
+            "value": 0.08
+          },
+          {
+            "code": "tree_method",
+            "name": "树构建策略",
+            "value": "直方图"
+          }
+        ],
+        "advanced_fields": [
+          "seed"
+        ]
+      },
+      "implementation_evidence": {
+        "module": "components.sample_learning.component",
+        "symbol": "train",
+        "source_sha256": "8222b66cb521343edc71dbafafb1befbb12bc3b0d8729fa06d59a74072c88a55"
+      },
+      "requirements": [
+        "训练标签须为实测，因素与目标不得重叠；输入按完整对象及业务日期对齐。",
+        "模型使用前须用独立资料验证适用性；因素在预测时必须已知。"
+      ],
+      "limitations": [
+        "本版本只处理完整有限数值，不自动补值或合成实测标签。",
+        "同一地块的多个日期不代表多个独立试验单位。",
+        "高斯过程每次最多1000个训练样本；树方法最多10000个，按资源预算执行。"
+      ]
+    }
+  ],
+  "crop_catalog_scope": {
+    "source": "coding/tomato-paper-catalog-acceptance-20261126.json",
+    "codes": [
+      "alfalfa",
+      "atractylodes",
+      "barley",
+      "cassava",
+      "castor",
+      "cotton",
+      "cowpea",
+      "cucumber",
+      "fababean",
+      "forage",
+      "groundnut",
+      "jerusalem_artichoke",
+      "leafy_vegetable",
+      "maize",
+      "medicinal_herb",
+      "melilotoides",
+      "mungbean",
+      "potato",
+      "rapeseed",
+      "rice",
+      "seed_onion",
+      "soybean",
+      "sugarbeet",
+      "sunflower",
+      "sweetpotato",
+      "tobacco",
+      "tomato",
+      "watermelon",
+      "wheat"
+    ],
+    "meaning": "Existing collection mappings only; not engine-specific crop/variety eligibility."
+  },
+  "template_scope": {
+    "count": 25,
+    "matrix_reference": "coding/tomato-paper-catalog-acceptance-20261126.json"
+  },
+  "runtime_limits_observed": {
+    "artifact_format": "JSON object files only",
+    "bytes_per_invocation_direction": 8000000,
+    "whole_run_budget_seconds": 240,
+    "cpu_nanos": 1000000000,
+    "memory_max_bytes": 2147483648,
+    "container_pid_limit": 64,
+    "network": "none"
+  }
+}

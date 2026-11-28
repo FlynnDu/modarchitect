@@ -12,9 +12,10 @@ from uuid import UUID
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..catalog import ComponentVersion
 from ..contracts.identifiers import identity_sha256
+from ..contracts.violations import ContractViolation
 from ..designs import ResearchDesigns
-from ..system_inputs import seal_input_sources, validate_input_bindings, validate_input_adoption
-from ..execution_contracts import execution_capability
+from ..system_inputs import seal_input_sources, validate_input_bindings
+from ..execution_contracts import execution_capability, validate_execution_profile
 from ..persistence.source_store import SourceStore
 from ..persistence.dataset_store import DatasetStore
 from ..datasets import ResearchDatasets
@@ -62,7 +63,10 @@ def component_record(version: ComponentVersion) -> dict:
     if os.getenv("MODARCHITECT_RUNTIME_PROFILES"):
         try:
             key = "%s@%s" % (version.definition.code, version.definition.revision)
-            if key in profiles():
+            registered = profiles()
+            if key in registered:
+                if capability is not None:
+                    validate_execution_profile(key, capability, registered)
                 record["research_contract"]["execution"] = {
                     "status": "available",
                     "profile": "offline_cpu",
@@ -80,9 +84,14 @@ def execution_profiles(plan: dict) -> dict:
         key = profile_key(node["component"])
         if key not in registered:
             raise ValueError("Component execution is not available: %s" % key)
+        capability = execution_capability(node["component"])
+        if capability is not None:
+            validate_execution_profile(key, capability, registered)
         selected[key] = registered[key]
         inference = registered[key].get("inference")
         if inference:
+            if inference not in registered:
+                raise ValueError("Exact inference artifact is unavailable")
             selected[inference] = registered[inference]
     return selected
 
@@ -96,6 +105,17 @@ class ResearchRuntime:
         self.store = store
         self.sources = SourceStore(store.store)
         self.datasets = ResearchDatasets(designs, DatasetStore(store.store), self.sources)
+
+    def read_run(self, owner: VerifiedPrincipal, run_id: UUID, *, study_id: UUID | None = None) -> dict:
+        """依照授权读回运行及其数据集冻结的报告附件。"""
+        run = self.store.read(owner, run_id)
+        if study_id is not None and run["study_id"] != study_id:
+            raise LookupError("Research study run was not found")
+        if run["status"] == "succeeded" and run["dataset_snapshot_id"] is not None:
+            data = self.datasets.resolve(owner, run["dataset_snapshot_id"])
+            if "collection_report" in data:
+                run["collection_report"] = data["collection_report"]
+        return run
 
     def input_data(self, owner: VerifiedPrincipal, request) -> tuple[ObservationTable | None, str, tuple]:
         """解析新数据集或历史输入，数据集性质与引用只相信受权持久记录。"""
@@ -114,6 +134,13 @@ class ResearchRuntime:
         except (LookupError, ValueError) as exc:
             raise ExecutionRejected("input_source", "Authorized source snapshots are missing or invalid", ["source_snapshot_ids"]) from exc
 
+    def workspace_execution_data(self, owner: VerifiedPrincipal, request) -> tuple[ObservationTable | None, str, tuple]:
+        """私人保存、预检和启动共用输入资格；实测采样资料必须进入研究实例。"""
+        observations, data_kind, source_ids = self.input_data(owner, request)
+        if observations is not None and data_kind != "synthetic" and any(row.sample is not None for row in observations.rows):
+            raise ValueError("Sample observations require the applied study operations; workspace execution accepts explicit synthetic samples only")
+        return observations, data_kind, source_ids
+
     def save_plan(
         self,
         owner: VerifiedPrincipal,
@@ -124,12 +151,16 @@ class ResearchRuntime:
     ) -> dict:
         """共用草稿验证，配置和观测在同一个受权事务中形成修订。"""
         from ..contracts.research.drafts import draft_file
+        from ..contracts.research.business_context import bind_business_context
 
-        configuration = self.designs.prepare_draft(owner, draft_file(body.definition), check_selection=body.observations is not None or body.dataset_snapshot_id is not None)
+        body = body.model_copy(update={"definition": bind_business_context(body.definition, body.supplied_business_context(), owner)})
+        observations, data_kind, source_ids = self.workspace_execution_data(owner, body)
+        configuration = self.designs.prepare_draft(
+            owner, draft_file(body.definition), check_selection=observations is not None and data_kind != "synthetic",
+        )
         retained = (self.designs.read(owner, design_id)["configuration"]["definition"] if design_id is not None
                     else self.designs.creation_definition(owner, key, configuration) if key is not None else None)
-        validate_input_adoption(body.definition, retained)
-        observations, data_kind, source_ids = self.input_data(owner, body)
+        self.designs.check_adoption(body.definition, retained, owner=owner)
         if (
             design_id is not None
             and observations is None
@@ -180,7 +211,7 @@ class ResearchRuntime:
 
             raise DesignConflict("Research draft revision has changed")
         definition = draft["configuration"]["definition"]
-        observations, data_kind, source_ids = self.input_data(owner, request)
+        observations, data_kind, source_ids = self.workspace_execution_data(owner, request)
         prepared = prepare_observations(
             definition, operation, observations, data_kind,
             owner.subject, execution_profiles,
@@ -209,6 +240,9 @@ class ResearchRuntime:
         observations, data_kind, source_ids = self.input_data(owner, request)
         if observations is None:
             raise ValueError("Prediction requires observations or an exact dataset")
+        if any(row.sample is not None for row in observations.rows):
+            if data_kind != "synthetic":
+                raise ValueError("Sampling model prediction requires an applied study or explicit synthetic data")
         prepared = prepare_prediction(model, observations, data_kind, owner.subject, profiles(),
                                       self.source_snapshots(owner, source_ids))
         payload = {**prepared.payload, "request_sha256": request_identity(request)}
@@ -245,10 +279,13 @@ class ResearchRuntime:
         from ..contracts.research.inspection import execution_checks
 
         try:
-            self.designs.prepare_draft(owner, draft_file(body.definition))
+            observations, data_kind, source_ids = self.workspace_execution_data(owner, body)
+            self.designs.prepare_draft(owner, draft_file(body.definition), check_selection=data_kind != "synthetic")
             retained = self.designs.read(owner, body.design_id)["configuration"]["definition"] if body.design_id is not None else None
             try:
-                validate_input_adoption(body.definition, retained)
+                self.designs.check_adoption(body.definition, retained, owner=owner)
+            except ContractViolation as exc:
+                raise ExecutionRejected(exc.rule, exc, exc.path) from exc
             except ValueError as exc:
                 raise ExecutionRejected("input_source", exc, ["collection_requirements"]) from exc
             marker = body.definition.get("layout", {}).get("study_template")
@@ -261,7 +298,6 @@ class ResearchRuntime:
                 if prepared.payload["kind"] != body.operation:
                     raise ExecutionRejected("operation", "Research purpose differs from the requested operation")
             else:
-                observations, data_kind, source_ids = self.input_data(owner, body)
                 prepared = prepare_observations(body.definition, body.operation, observations,
                                                 data_kind, owner.subject, execution_profiles,
                                                 source_snapshots=self.source_snapshots(owner, source_ids))

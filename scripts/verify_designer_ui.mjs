@@ -3,10 +3,11 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import vm from "node:vm";
 import { JSDOM } from "jsdom";
+import { templateLibraryHost } from "../modarchitect/web/designer/portal.js";
 
 // 以真实 DOM 事件驱动已部署页面；网络不替换成返回固定结果的桩。
 const option = (name, fallback) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback;
-const base = option("--base-url", "http://127.0.0.1:8000");
+const base = option("--base-url", "http://192.168.3.249:18925");
 const output = option("--output", null);
 const designOnly = process.argv.includes("--design-only");
 const thirdParty = process.argv.includes("--third-party");
@@ -30,10 +31,10 @@ if (verifyInputProvision && !designOnly) throw new Error("--verify-input-provisi
 if (thirdParty && (!sessionFile || designOnly)) throw new Error("--third-party requires --session-file and cannot use --design-only");
 const nativeFetch = globalThis.fetch;
 const source = new URL("../modarchitect/web/designer/", import.meta.url);
-const pageResponse = await nativeFetch(base + "/designer/");
+const pageResponse = await nativeFetch(base + "/designer/create.html");
 const html = await pageResponse.text();
 if (verifyModuleLinks) assert.equal(pageResponse.headers.get("cache-control"), "no-cache");
-assert.equal(html, await readFile(new URL("index.html", source), "utf8"), "Deployed HTML differs from the acceptance source");
+assert.equal(html, await readFile(new URL("create.html", source), "utf8"), "Deployed HTML differs from the acceptance source");
 for (const name of ["startup.js", "studio.js", "http-path.js", "wizard.js", "research.js", "study-library.js", "research-flow.js", "flow-overview.js", "study-library.css", "system-inputs.js", "input-provision.js", "observation-curves.js", "continuous-research.js", "source-data.js", "methods.js", "method-picker.js", "schema-fields.js", "request-schema.js", "calendar-axis.js", "research.css", "wizard.css"]) {
   const response = await nativeFetch(base + "/designer/" + name + "?v=wizard1");
   assert.equal(response.status, 200);
@@ -54,13 +55,15 @@ if (verifyModuleLinks) {
   await root.link((specifier, parent) => loadModule(new URL(specifier, parent.identifier).href));
   console.log("HTTP module linking passed", JSON.stringify({ modules: cache.size, cached_exports_compatible: true }));
 }
-const pageUrl = new URL(base + "/designer/#select");
+const pageUrl = new URL(base + "/designer/create.html#select");
 if (reopenStudy) { pageUrl.searchParams.set("study", reopenStudy); pageUrl.hash = "configure/" + initialSection; }
 const dom = new JSDOM(html, { url: pageUrl.href });
 Object.assign(globalThis, { window: dom.window, document: dom.window.document, location: dom.window.location,
   history: dom.window.history, localStorage: dom.window.localStorage, Option: dom.window.Option,
   matchMedia: () => ({ matches: false }), ResizeObserver: class { observe() {} disconnect() {} } });
 document.fonts = { ready: Promise.resolve() };
+// 旧设计器组件用例组合独立模板组件；产品页面不把目录嵌入创建流程。
+templateLibraryHost(document.querySelector("main"));
 dom.window.HTMLElement.prototype.scrollIntoView = function () {};
 let cookie = "", saved, model, lastRun, readModel;
 if (reopenStudy) {
@@ -99,7 +102,7 @@ async function until(condition, label, timeout = designOnly ? 15000 : 180000) {
   }
   throw new Error("UI acceptance timed out: " + label + " · " + id("workspace-status").textContent + " · " + id("wizard-error").textContent + " · " + id("method-message").textContent);
 }
-function section(name) { document.querySelector('[data-section="' + name + '"]').click(); events.push("configure/" + name); }
+function section(name) { document.querySelector('[data-stage="' + name + '"]').click(); events.push("configure/" + name); }
 async function chooseMethod(code) {
   const selector = '[data-method="' + code + '@1"]';
   await until(() => document.querySelector(selector), "method cards loaded", 15000);
@@ -116,7 +119,7 @@ try {
   if (calendarOnly) {
     if (reopenStudy) {
       await until(() => saved?.design_id === reopenStudy && id("workspace-status").textContent.includes("已打开云端方案") && !id("cloud-save").disabled, "calendar study reopened", 15000);
-      assert.equal(document.querySelector('[data-section="' + initialSection + '"]').getAttribute("aria-current"), "step");
+      assert.equal(document.querySelector('[data-stage="' + initialSection + '"]').getAttribute("aria-current"), "step");
     } else {
       await until(() => id("workspace-status").textContent.includes("个人工作区已连接"), "calendar workspace connected", 15000);
       click("empty-example");
@@ -138,7 +141,7 @@ try {
     await mkdir(dirname(output), { recursive: true }); await writeFile(output, JSON.stringify(proof, null, 2) + "\n");
     console.log("Platform calendar UI acceptance passed", JSON.stringify({ design_id: saved.design_id, fresh_page_reopened: Boolean(reopenStudy) }));
   } else if (inventoryOnly) {
-    await until(() => id("workspace-status").textContent.includes("个人工作区已连接") && document.querySelectorAll("[data-study-template]").length === 20, "inventory loaded", 15000);
+    await until(() => id("workspace-status").textContent.includes("个人工作区已连接") && document.querySelectorAll("[data-study-template]").length === 17, "inventory loaded", 15000);
     const listing = await (await globalThis.fetch("/api/v1/workspace/study-templates")).json(), checked = [];
     for (const entry of listing.items) for (const method of entry.method_options || [{ id: entry.id }]) {
       const detail = await (await globalThis.fetch("/api/v1/workspace/study-templates/" + method.id)).json();
@@ -151,7 +154,7 @@ try {
       if (card.querySelector("select")) card.querySelector("select").value = method.id;
       card.querySelector("button").click();
       await until(() => id("wizard-name").value === detail.definition.name && id("workspace-status").textContent.includes("正在预览完整流程") && !id("cloud-save").disabled, "preview " + method.id, 15000);
-      assert.equal(location.hash, "#configure/inputs", method.id);
+      assert.equal(location.hash, "#basic", method.id);
       section("inputs");
       assert.ok(id("wizard-role-table").textContent.trim(), "Missing inputs: " + method.id);
       assert.equal(document.querySelector("#wizard-role-table [data-resource-input]"), null);
@@ -160,7 +163,6 @@ try {
         const stage = document.querySelector('[data-flow-kind="input"][data-input-code="' + item.port + '"]');
         assert.ok(stage?.textContent.includes(item.name) && stage.textContent.includes(item.use), "Missing detail in flow: " + method.id + ":" + item.code);
       }
-      section("targets");
       assert.equal(document.querySelectorAll("#wizard-output-table [data-product]").length, 0);
       for (const outcome of detail.inspection.outputs) {
         const stages = [...document.querySelectorAll('[data-flow-kind="product"]')];
@@ -178,14 +180,15 @@ try {
     canopy.querySelector("select").value = "canopy-temperature-rf";
     canopy.querySelectorAll("button")[1].click();
     await until(() => saved?.configuration?.definition.layout.study_template?.id === "canopy-temperature-rf" && !id("cloud-save").disabled, "canopy saved", 15000);
-    assert.match(document.querySelector('#wizard-role-table table[aria-label="模型输入"]').textContent, /空气温度/);
+    assert.match(document.querySelector('#wizard-role-table table[aria-label="模型输入 X"]').textContent, /空气温度/);
     assert.equal(id("open-system-example").hidden, true);
     assert.equal(id("study-input-example").open, false);
-    section("targets");
-    assert.match(id("wizard-output-table").textContent, /模型输出.*冠层温度.*独立留出预测/);
+    section("inputs");
+    assert.match(id("wizard-output-table").textContent, /目标指标.*冠层温度/);
+    assert.match(id("wizard-review-summary").textContent, /独立留出预测/);
     const oldPlan = saved;
 
-    document.querySelector('[data-stage="select"]').click();
+    click("new-plan");
     const writes = () => exchanges.filter((call) => ["POST", "PUT"].includes(call.method) && call.path.includes("/workspace/plans"));
     const writeCount = writes().length;
     click("wizard-standard-example");
@@ -194,6 +197,7 @@ try {
     assert.equal(new URL(location.href).searchParams.has("study"), false);
     assert.equal(writes().length, writeCount);
     assert.equal(id("open-system-example").hidden, false);
+    click("nav-data");
     const exampleUrl = location.href, exampleFlow = id("public-research-flow").innerHTML, previousCalls = exchanges.length;
     click("open-system-example");
     assert.ok(id("study-input-example").open);
@@ -215,7 +219,7 @@ try {
     await until(() => !id("wizard-check").disabled && id("wizard-check-result").querySelector(".check-issues"), "blank custom rejected", 15000);
     assert.equal(id("wizard-check-result").querySelector(".check-success"), null);
     document.querySelector('[data-study-template="soil-weather-lai"] button').click();
-    await until(() => location.hash === "#configure/inputs" && id("workspace-status").textContent.includes("正在预览完整流程") && !id("cloud-save").disabled, "catalog-bound example ready", 15000);
+    await until(() => location.hash === "#inputs" && id("workspace-status").textContent.includes("正在预览完整流程") && !id("cloud-save").disabled, "catalog-bound example ready", 15000);
     section("calculation");
     click("choose-method");
     await chooseMethod("historical_logistic_training");
@@ -229,13 +233,20 @@ try {
       await until(() => id("workspace-status").textContent.includes("个人工作区已连接"), "workspace connected");
       document.querySelector('[data-study-template="soil-weather-lai"] button').click();
       await until(() => id("workspace-status").textContent.includes("正在预览完整流程") && !id("cloud-save").disabled, "research example adopted", 15000);
+      await until(() => id("wizard-crop").querySelector('option[value="maize"]'), "applicable crop loaded", 15000);
+      change(id("wizard-crop"), "maize");
       section("calculation"); click("choose-method");
       await until(() => document.querySelectorAll("[data-method]").length === 5, "reviewed methods listed", 15000);
       const methods = [...document.querySelectorAll("[data-method]")].map((card) => card.dataset.method);
       for (const name of ["multivariate_linear", "historical_logistic", "random_forest", "xgboost", "gaussian_process"]) assert.ok(methods.includes(name + "_training@1"), "Missing method from catalog: " + name);
       await chooseMethod("historical_logistic_training");
-      change(id("wizard-name"), "生长曲线研究（方法配置验证）"); click("cloud-save");
-      await until(() => saved?.configuration?.definition.composition.nodes.some((node) => node.component.code === "historical_logistic_training") && !id("cloud-save").disabled, "replaced model saved");
+      change(id("wizard-name"), "生长曲线研究（方法配置验证）");
+      click("wizard-next"); click("wizard-next-sampling");
+      await until(() => !id("wizard-sampling").hidden && !id("wizard-next-initialize").disabled &&
+        id("wizard-collection-items").textContent.includes("玉米植株与穗粒"), "collection plan resolved", 15000);
+      click("wizard-next-initialize"); click("wizard-save-design");
+      await until(() => id("wizard-save-result").textContent.includes("研究方案已保存") &&
+        saved?.configuration?.definition.composition.nodes.some((node) => node.component.code === "historical_logistic_training"), "replaced model saved", 15000);
       await mkdir(dirname(sessionFile), { recursive: true }); await writeFile(sessionFile, JSON.stringify({ base, cookie })+"\n", { mode: 0o600 });
     } else {
       await until(() => saved?.design_id === reopenStudy && id("workspace-status").textContent.includes("已打开云端方案") && !id("cloud-save").disabled, "new page reopened configured method");
@@ -243,9 +254,11 @@ try {
     const plan = saved.configuration.definition;
     const trained = plan.composition.nodes.find((node) => node.component.code === "historical_logistic_training");
     assert.ok(trained);
+    assert.equal(plan.crop_code, "maize");
+    assert.ok(plan.collection_plan.some((item) => item.item_code === "manual_obs_maize"));
     assert.deepEqual(plan.evaluation.target_codes, ["lai"]);
     assert.match(id("wizard-method-state").textContent, /运行待启用/);
-    await until(() => id("research-inspection").querySelector("[data-inspection-node]") && !id("research-inspection").hasAttribute("aria-busy"), "method preview settled", 15000);
+    await until(() => id("research-inspection").querySelector(".calculation-overview") && !id("research-inspection").hasAttribute("aria-busy"), "method preview settled", 15000);
     const proof = { service: base, method: "real DOM events and live server structure validation", native_browser_visual_check: false, engineering_demo_only: true, fresh_page: Boolean(reopenStudy), design_id: saved.design_id, revision: saved.revision, selected_component: trained.component, output_ports: plan.composition.outputs.map((item) => item.source.port), target_codes: plan.evaluation.target_codes, runtime_enabled: false, run_started: false, configuration_sha256: saved.configuration_sha256, http_error_count: exchanges.filter((item) => item.status >= 400).length };
     assert.equal(proof.http_error_count, 0); await mkdir(dirname(output), { recursive: true }); await writeFile(output, JSON.stringify(proof, null, 2)+"\n");
     console.log("Method selection acceptance passed", JSON.stringify({ design_id: saved.design_id, component: proof.selected_component, fresh_page: Boolean(reopenStudy) }));
@@ -272,7 +285,7 @@ try {
     document.querySelector('[data-study-template="crop-high-temperature"] button').click();
     await until(() => id("wizard-name").value === "作物高温暴露条件分析", "weather study adopted");
     change(id("wizard-name"), "参考位置七日高温条件分析");
-    section("sources");
+    click("nav-data");
     const form = document.querySelector("#source-data-panel form");
     for (const [name, value] of Object.entries({ field_ref: "weather-reference-ui", crop_code: "potato", season_ref: "2026", start_date: "2026-07-01", end_date: "2026-07-07", latitude: "50.46", longitude: "119.85" })) form.elements.namedItem(name).value = value;
     form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
@@ -300,7 +313,7 @@ try {
     const planName = "生长趋势研究（页面验证）";
     if (!reopenStudy) {
       await until(() => id("workspace-status").textContent.includes("个人工作区已连接"), "workspace connected");
-      await until(() => document.querySelectorAll(".study-template-card").length === 20, "study library loaded");
+      await until(() => document.querySelectorAll(".study-template-card").length === 17, "study library loaded");
       const card = document.querySelector('[data-study-template="crop-growth-prediction"]');
       assert.ok(card); card.querySelector("button").click();
       await until(() => id("workspace-status").textContent.includes("正在预览完整流程") && !id("cloud-save").disabled, "template preview");
@@ -335,21 +348,19 @@ try {
     }
     section("inputs");
     assert.equal(document.querySelector('[data-wizard-section="inputs"]').hidden, false);
-    assert.equal(document.querySelector('[data-wizard-section="targets"]').hidden, true);
     assert.equal(id("wizard-role-table").closest('[data-wizard-section]').dataset.wizardSection, "inputs");
-    assert.equal(id("wizard-output-table").closest('[data-wizard-section]').dataset.wizardSection, "targets");
+    assert.equal(id("wizard-output-table").closest('[data-wizard-section]').dataset.wizardSection, "inputs");
     click("open-indicator-library");
     assert.equal(document.querySelectorAll('.input-catalog-card [data-input-role="target"]').length, 0);
-    click("close-indicator-library"); click("wizard-next");
-    assert.equal(location.hash, "#configure/targets");
-    assert.equal(document.querySelector('[data-wizard-section="inputs"]').hidden, true);
-    assert.equal(document.querySelector('[data-wizard-section="targets"]').hidden, false);
+    click("close-indicator-library"); section("basic");
+    assert.equal(location.hash, "#basic");
+    assert.equal(document.querySelector('[data-wizard-section="basic"]').hidden, false);
     click("open-output-library");
     assert.equal(document.querySelectorAll('.input-catalog-card [data-input-role="covariate"]').length, 0);
     document.querySelector('[data-category="manual"]').click();
     assert.ok([...document.querySelectorAll('.input-catalog-card button:disabled')].some((button) => button.textContent.includes("已选为研究资料")), "Existing input must be disabled in the target step");
     click("close-indicator-library");
-    events.push("inputs/separate-page", "targets/separate-page", "catalog/step-scoped-adoption");
+    events.push("inputs/readonly-targets", "basic/primary-outputs", "catalog/step-scoped-adoption");
     const overlap = structuredClone(saved.configuration.definition); overlap.schema_version = "1.5";
     const overlapRequest = Object.values(overlap.input_recipes).find((recipe) => recipe.kind === "configuration" && recipe.value?.features && recipe.value?.targets);
     overlapRequest.value.features.push(overlapRequest.value.targets[0]);
@@ -360,7 +371,7 @@ try {
     events.push("catalog/duplicate-disabled", "api/reject-input-target-overlap");
     if (verifyInputProvision) {
       const row = (name) => [...document.querySelectorAll("#wizard-role-table tr, #wizard-output-table tr")].find((line) => line.querySelector("td")?.textContent === name);
-      assert.match(row("叶面积指数").textContent, /人工采集.*填写或导入/);
+      assert.match(row("叶面积指数").textContent, /人工采集.*实测记录/);
       assert.match(row("日最低气温").textContent, /气象.*Open-Meteo.*平台采集/);
       const requirement = saved.configuration.definition.collection_requirements.find((r) => r.variable_code === "temperature_minimum_daily");
       assert.equal(requirement.source, "third_party"); assert.ok(requirement.catalog_binding.contract_sha256);
@@ -390,44 +401,22 @@ try {
     console.log("Designer access acceptance passed", JSON.stringify({ design_id: saved.design_id, revision: saved.revision, fresh_page: Boolean(reopenStudy) }));
   } else {
   await until(() => id("workspace-status").textContent.includes("个人工作区已连接"), "workspace connected");
-  if (process.argv.includes("--training-method")) {
-    click("wizard-standard-example");
-    await until(() => id("workspace-status").textContent.includes("已打开双目标合成示例") && !id("cloud-save").disabled, "explicit new synthetic example");
-    click("cloud-save");
-    await until(() => saved?.design_id && id("data-summary").textContent.includes("60 条") && !id("cloud-save").disabled, "explicit synthetic standard-input example");
-    change(id("wizard-name"), "原型界面：标准指标双目标工程验收");
-    section("calculation"); click("choose-method");
-  } else {
-  click("select-model-next"); events.push("select/model");
+  click("wizard-standard-example");
+  await until(() => id("workspace-status").textContent.includes("已打开双目标合成示例") && !id("cloud-save").disabled, "explicit new synthetic example");
+  click("cloud-save");
+  await until(() => saved?.design_id && id("data-summary").textContent.includes("60 条") && !id("cloud-save").disabled, "explicit synthetic standard-input example");
   change(id("wizard-name"), "原型界面：标准指标双目标工程验收");
   change(id("wizard-question"), "研究冠层覆盖度、块茎干物质与叶面积指数、地上生物量的预测关系（构造数据工程验收）");
-  click("wizard-next"); events.push("configure/inputs");
-  for (const [page, opener, role, indicators] of [
-    ["inputs", "open-indicator-library", "covariate", [["冠层覆盖度", "canopy_cover"], ["块茎干物质", "tuber_dm_kg_ha"]]],
-    ["targets", "open-output-library", "target", [["叶面积指数", "lai"], ["地上生物量", "agb_kg_ha"]]],
-  ]) {
-    section(page); click(opener);
-    for (const [name, code] of indicators) {
-      const card = [...document.querySelectorAll(".input-catalog-card")].find((element) => element.querySelector("h3").textContent === name);
-      assert.ok(card, "Missing catalog indicator: " + name);
-      card.querySelector('[data-input-role="' + role + '"]').click();
-      await until(() => document.querySelector('[data-variable-code="' + code + '"]'), "adopted indicator " + code);
-    }
-    click("close-indicator-library");
-  }
+  section("inputs");
   assert.equal(document.querySelectorAll("#wizard-role-table tbody tr, #wizard-output-table tbody tr").length, 4);
-  section("sources");
-  const study = JSON.parse(await readFile(new URL("system-study.json", source), "utf8"));
-  Object.defineProperty(id("observation-file"), "files", { configurable: true, value: [{ size: 100000, text: async () => JSON.stringify(study.observations) }] });
-  id("observation-file").dispatchEvent(new dom.window.Event("change"));
-  await until(() => id("data-summary").textContent.includes("60 条") && !id("wizard-save-draft").disabled, "uploaded engineering observations");
+  assert.equal(document.querySelector("#observation-file, #upload-observations, #download-observations"), null);
+  assert.equal(id("observation-table").querySelector("input"), null);
   section("calculation");
   click("choose-method");
-  }
   await chooseMethod(trainingMethod);
+  change(id("wizard-success"), "以日期留出观测分别核对两个目标；本次构造数据仅验证工程闭环。");
   click("wizard-next"); events.push("review/check");
   assert.equal(location.hash, "#review");
-  change(id("wizard-success"), "以日期留出观测分别核对两个目标；本次构造数据仅验证工程闭环。");
   click("wizard-check"); await until(() => document.querySelector(".check-success"), "server compilation");
   click("wizard-save-draft");
   await until(() => saved?.design_id && !id("wizard-save-draft").disabled, "saved plan");

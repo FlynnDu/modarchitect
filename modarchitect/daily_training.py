@@ -1,0 +1,69 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/11/28 13:31
+# @Author  : Codex
+# @File    : daily_training.py
+"""复用采集构表和运行队列，按海豚逻辑日期封存每日训练证据。"""
+
+from datetime import timedelta
+from uuid import UUID
+
+from .collection_tasks import BUSINESS_ZONE
+from .runtime.store import now
+from .studies import StudyExecution
+
+
+def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
+    """恢复未结束运行；到时仅检查本日一次，所有数据截至上一业务日。"""
+    application = loop.store.read(owner, study_id)
+    local = instant.astimezone(BUSINESS_ZONE)
+    if instant > now():
+        raise ValueError("Daily training cannot use a future scheduler time")
+    schedule = application["settings_json"].get("daily_training_time")
+    if not schedule or application["status"] != "active" or not application["settings_json"]["auto_train"]:
+        return
+    cycles = loop.store.daily_cycles(owner, study_id, limit=1)
+    previous = cycles[0] if cycles else None
+    if previous and previous["run_id"]:
+        run = loop.studies.read_run(owner, study_id, previous["run_id"])
+        model_id = previous["model_id"]
+        if run["status"] == "succeeded" and model_id is None:
+            model = loop.studies.save_model(owner, study_id, previous["run_id"], "每日训练 " + previous["scheduled_date"].isoformat())
+            model_id = UUID(str(model["model_id"]))
+        loop.store.daily_training(owner, study_id, previous["scheduled_date"],
+            {**previous["training_json"], "status": run["status"], "run_id": str(run["run_id"]), "error": run["error"]},
+            run_id=previous["run_id"], model_id=model_id)
+        if run["status"] not in {"succeeded", "failed", "cancelled"}:
+            return
+    day = local.date()
+    study, _ = loop.studies.applied(owner, study_id)
+    if (local.strftime("%H:%M") < schedule or day < application["created_at"].astimezone(BUSINESS_ZONE).date()
+            or day > study["observation_end"] + timedelta(days=1)):
+        return
+    if previous and previous["scheduled_date"] >= day:
+        # 同日等待结论也封存；迟到资料由次日周期读取，避免分钟级反复构表。
+        if previous["scheduled_date"] > day or previous["training_json"]["status"] != "preparing":
+            return
+    row = loop.store.daily_training(owner, study_id, day, {"status": "preparing"})
+    if row["training_json"]["status"] != "preparing":
+        return
+    if row["dataset_id"] is None:
+        cutoff = min(day - timedelta(days=1), study["observation_end"])
+        if cutoff < study["observation_start"]:
+            loop.store.daily_training(owner, study_id, day, {"status": "collecting_data", "through_date": cutoff.isoformat(),
+                "message": "尚无已结束的研究采集日，等待采集计划开始。"})
+            return
+        evidence, dataset = loop.readiness(owner, study_id, through_date=cutoff)
+        if evidence["status"] != "ready":
+            loop.store.daily_training(owner, study_id, day, evidence)
+            return
+        if (previous and previous["training_json"]["status"] in {"succeeded", "no_new_data"}
+                and previous["training_json"].get("dataset_sha256") == evidence["dataset_sha256"]):
+            loop.store.daily_training(owner, study_id, day, {**evidence, "status": "no_new_data",
+                "message": "资料与上一周期相同，本日不重复训练。"})
+            return
+        sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
+        row = loop.store.daily_training(owner, study_id, day, {**evidence, "status": "preparing"}, dataset_id=sealed["dataset_id"])
+    run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
+        include_training_diagnostics=True), "daily-training:" + day.isoformat())
+    loop.store.daily_training(owner, study_id, day, {**row["training_json"], "status": run["status"]},
+        dataset_id=row["dataset_id"], run_id=run["run_id"])

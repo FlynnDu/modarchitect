@@ -1,7 +1,7 @@
 {
-  "sha256": "7e6420417d9c360101e0f5a41f9f28653035d1ab7a270dbb0a22a12b1c54b68b",
+  "sha256": "8f92439446ca4dcf68946d514ce049ac31f3c23c2268bd7f6a94162dad506b23",
   "payload": {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "bindings": [
       {
         "binding": {
@@ -180,6 +180,114 @@
           "code": "sentinelhub_sentinel2_nir_reflectance",
           "definition_version": "1.0.0",
           "contract_sha256": "1589ffd103202c9c176f71b64579a1c002bc558dd602b07bf593c0218c8b956b"
+        },
+        "adapter": "sentinelhub_s2_l2a"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "openmeteo_weather_relative_humidity_mean_daily",
+          "definition_version": "1.0.0",
+          "contract_sha256": "662bd49fd07d5e07afcef47ceb561e6c4772d6966d97672289273e6f932b3abc"
+        },
+        "adapter": "openmeteo_archive"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "openmeteo_weather_vpd_maximum_daily",
+          "definition_version": "1.0.0",
+          "contract_sha256": "ca55e97f5fefae6db6ba7a8baa5187ed627224d84af38437c0e850d5d3382940"
+        },
+        "adapter": "openmeteo_archive"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "openmeteo_weather_daylight_duration_daily",
+          "definition_version": "1.0.0",
+          "contract_sha256": "d621efe075acb0a9ac9de8eeb2146749404dce91a46f061f84bc8ae538e92b10"
+        },
+        "adapter": "openmeteo_archive"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "openmeteo_weather_reference_et0_daily",
+          "definition_version": "1.0.0",
+          "contract_sha256": "a858a671a13320404f94674a9060b44bfc24f71870fd2a718b0f2cbf02baad7b"
+        },
+        "adapter": "openmeteo_archive"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "openmeteo_weather_soil_temperature_0_7cm_daily",
+          "definition_version": "1.0.0",
+          "contract_sha256": "94fdd68383e1ed9555fd39b9bd03d492fa42b1d6aaff30da557d94c78ffacfc3"
+        },
+        "adapter": "openmeteo_archive"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "openmeteo_weather_soil_moisture_7_28cm_daily",
+          "definition_version": "1.0.0",
+          "contract_sha256": "4c6de9c37ab3f77844b733f095658ac84f8869191c97c12b3a7d93312d236d56"
+        },
+        "adapter": "openmeteo_archive"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "sentinelhub_s2_l2a_neighborhood_ndvi",
+          "definition_version": "1.0.0",
+          "contract_sha256": "ecf1e4a25d32b9e258e9e1c851789cba7d618cb6734586bb9ba443185e9516c0"
+        },
+        "adapter": "sentinelhub_s2_l2a"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "sentinelhub_s2_l2a_neighborhood_gndvi",
+          "definition_version": "1.0.0",
+          "contract_sha256": "51e90117ed8051ff0e17726aa56ca19caaaecb01eba0e7fa7a0ee402359e6feb"
+        },
+        "adapter": "sentinelhub_s2_l2a"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "sentinelhub_s2_l2a_neighborhood_savi",
+          "definition_version": "1.0.0",
+          "contract_sha256": "39627efddecfc48bdbf3783612f0081a5dd15d358e08bbd3a21c42ea9935016b"
+        },
+        "adapter": "sentinelhub_s2_l2a"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "sentinelhub_s2_l2a_neighborhood_evi2",
+          "definition_version": "1.0.0",
+          "contract_sha256": "a96bf4fdd9ceffae32c856adda1879b84ed1f4402185018b8e4d31739cb55b15"
+        },
+        "adapter": "sentinelhub_s2_l2a"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "sentinelhub_s2_l2a_neighborhood_ndre",
+          "definition_version": "1.0.0",
+          "contract_sha256": "b853b7721d4d1b31b56617061024662b6e074490f99a6eea6db8e122e714d8b5"
+        },
+        "adapter": "sentinelhub_s2_l2a"
+      },
+      {
+        "binding": {
+          "kind": "variable_source",
+          "code": "sentinelhub_s2_l2a_neighborhood_ndmi",
+          "definition_version": "1.0.0",
+          "contract_sha256": "4efb0d5a974309b3ca2bec398e1e779f3cf039b99e931d15f82cc92a4cddc0d2"
         },
         "adapter": "sentinelhub_s2_l2a"
       }

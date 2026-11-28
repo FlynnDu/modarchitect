@@ -1,0 +1,11 @@
+{
+  "features": [
+    "temperature",
+    "soil"
+  ],
+  "targets": [
+    "height",
+    "leaf"
+  ],
+  "training_end": "2026-05-16"
+}

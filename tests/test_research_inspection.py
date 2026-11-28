@@ -130,6 +130,7 @@ def test_native_metadata_and_historical_contracts_keep_scientific_identity():
     assert inspect_definition(legacy).checks.operation.status == "unsupported"
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_saved_readback_adds_inspection_without_changing_configuration(runtime_clients):
     """实际低权限数据库的保存重读保留准确正文及摘要，增加只读投影。"""
     client, _ = runtime_clients

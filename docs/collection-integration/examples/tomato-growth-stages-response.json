@@ -1,0 +1,90 @@
+{
+  "crop_code": "tomato",
+  "status": "approved",
+  "template_version": "2026-11-26.1",
+  "template_sha256": "efccd5bc3dc0065603340dced43d9ca6362c2a75761fa06efeccd7d78f033772",
+  "items": [
+    {
+      "code": "sowing",
+      "name": "播种期",
+      "bbch_code": null,
+      "description": "以该作业发生为阶段起点，参考长度在品种中填写，至下一阶段起点。",
+      "kind": "reference_phase",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "emergence",
+      "name": "出苗期",
+      "bbch_code": "09",
+      "description": "幼芽或幼苗出土。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "leaf_development",
+      "name": "展叶与苗期",
+      "bbch_code": "11",
+      "description": "按真实叶片展开情况判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "side_shoots",
+      "name": "分枝期",
+      "bbch_code": "21",
+      "description": "侧枝出现并发育。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "flowering",
+      "name": "开花期",
+      "bbch_code": "61",
+      "description": "按实际花器开放情况观察。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "fruit_set",
+      "name": "坐果期",
+      "bbch_code": "71",
+      "description": "开花后可见幼果形成。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "fruit_growth",
+      "name": "果实膨大期",
+      "bbch_code": "75",
+      "description": "观察果实生长。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "fruit_ripening",
+      "name": "果实成熟期",
+      "bbch_code": "81",
+      "description": "按该作物果实成熟特征判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    }
+  ],
+  "note": "BBCH 作物专用分期；只采用本目录列出的粗阶段，实际判定按对应规程。",
+  "sources": [
+    {
+      "code": "bbch2001",
+      "title": "Meier (ed.), BBCH Monograph, 2nd edition, 2001",
+      "url": "https://www.masaf.gov.it/flex/AppData/WebLive/Agrometeo/MIEPFY800/BBCHengl2001.pdf",
+      "scope": "General scale and crop-specific chapters; common stage names and morphology, no fixed calendar durations"
+    }
+  ],
+  "potato_tuber_formation_codes": []
+}

@@ -12,8 +12,9 @@ from uuid import uuid4
 
 import pytest
 
+from modarchitect.collection_catalog import plan_selection
 from modarchitect.execution_contracts import execution_capability, reference_key
-from modarchitect.runtime.containers import Artifact
+from components.extended_tabular.specs import SPECS as EXTENDED_METHODS
 from test_research_runtime import BASE, WRITE, ScientificRunner, calculate_next
 from test_research_runtime import runtime_clients  # noqa: F401
 
@@ -24,21 +25,8 @@ METHODS = (
 )
 
 
-class ReviewedMethodRunner(ScientificRunner):
-    """运行仓库真实算法，仅替换容器传输。"""
-
-    def call(self, component, profile, parameters, inputs):
-        """复用线性、曲线和日期转换执行，树与高斯过程按共用适配器执行。"""
-        algorithm, action = component["code"].rsplit("_", 1)
-        if algorithm not in {"random_forest", "xgboost", "gaussian_process"}:
-            return super().call(component, profile, parameters, inputs)
-        from components.tabular_learning.component import predict, train
-
-        self.calls.append(component["code"])
-        execute = train if action == "training" else predict
-        result = execute({key: item.value for key, item in inputs.items()}, parameters, algorithm=algorithm)
-        return {key: Artifact.encode(value) for key, value in result.items()}
-
+# 只在测试中按可信目录选择实现，避免每接入一个算法就扩展传输替身。
+ReviewedMethodRunner = ScientificRunner
 
 def test_method_directory_uses_exact_contracts_and_reports_missing_artifacts(runtime_clients, monkeypatch):  # noqa: F811
     """复用组件自己的参数、用途及成果，保留历史目录并区分运行资格。"""
@@ -48,7 +36,7 @@ def test_method_directory_uses_exact_contracts_and_reports_missing_artifacts(run
     assert body["schema_version"] == "1.0"
     families = {family["operation"]: family for family in body["families"]}
     assert {entry["name"] for entry in families["simulate"]["planned"] if entry["status"] == "planned"} == {"WOFOST", "APSIM"}
-    assert [item["component"]["code"] for item in body["items"]] == [name + "_training" for name in METHODS]
+    assert {item["component"]["code"] for item in body["items"]} == {name + "_training" for name in (*METHODS, *EXTENDED_METHODS)} | {"gompertz_curve_training", "richards_curve_training"}
     for item in body["items"]:
         code, revision = item["component"]["code"], item["component"]["revision"]
         assert set(item) == {"component", "name", "relationship", "operation", "execution", "configuration", "settings", "outputs"}
@@ -66,11 +54,12 @@ def test_method_directory_uses_exact_contracts_and_reports_missing_artifacts(run
 
 
 @pytest.mark.parametrize("method", METHODS)
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_reviewed_method_publishes_without_dates_and_reuses_the_trained_model(runtime_clients, method):  # noqa: F811
     """无观测也能固定方案版本，运行才确定截止日且独立预测不拟合。"""
     client, _ = runtime_clients
     code = method + "_training"
-    selection = {"code": code, "revision": 1}
+    selection = {"code": code, "revision": 1 if method == "historical_logistic" else 2}
     capability = execution_capability(selection)
     profile_path = Path(os.environ["MODARCHITECT_RUNTIME_PROFILES"])
     profiles = json.loads(profile_path.read_text(encoding="utf-8"))
@@ -84,10 +73,14 @@ def test_reviewed_method_publishes_without_dates_and_reuses_the_trained_model(ru
     config = chosen["configuration"]
     kind = "calendar" if method == "historical_logistic" else "multivariable"
     sample = client.get(f"{BASE}/examples/{kind}").raise_for_status().json()
-    definition = (
-        client.get(BASE + "/study-templates/biomass-growth-curve").raise_for_status().json()["definition"]
-        if method == "historical_logistic" else sample["definition"]
-    )
+    definition = sample["definition"]
+    if method == "historical_logistic":
+        definition["crop_code"] = sample["observations"]["rows"][0]["object"]["crop_code"]
+        collection = client.post("/api/v1/model-center/collection-items/resolve",
+                                 json=plan_selection(definition).model_dump(mode="json")).raise_for_status().json()
+        assert collection["unresolved"] == []
+        definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
+                                         for category in collection["categories"] for item in category["items"]]
     node = definition["composition"]["nodes"][-1]
     node["component"] = selection
     request = next(item["source"]["port"] for item in node["bindings"] if item["port"] == "request")

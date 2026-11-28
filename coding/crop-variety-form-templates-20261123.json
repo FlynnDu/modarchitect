@@ -1,0 +1,3890 @@
+{
+  "version": "2026-11-23.draft.1",
+  "status": "draft_not_deployed",
+  "source": {
+    "crop_catalog": "https://api.sumfen.com/mlgrowth/api/crops",
+    "dataset_detail_url_prefix": "https://api.sumfen.com/mlgrowth/api/datasets/",
+    "as_of": "2026-11-23",
+    "crop_count": 29,
+    "variety_count": 76
+  },
+  "purpose": "企业品种登记使用公共身份字段。选作物后可查看该作物的机理参数表单结构，参考资产的模拟资格另行审批。",
+  "rules": [
+    "仅使用与作物代码绑定的参数结构，允许先保存品种身份及参数草稿。",
+    "参数结构的 required 表示复现对应资产所含字段。实际模型必需项以准确模型合同为准。",
+    "以字段、单位、类型生成空白表单，无自动默认值；参考资产均没有由本清单授予模拟资格。",
+    "提交资产前验证模型版本、物种、品种、适用条件与证据；插值表保存两列数值对，提交后按模型编码展平并校验轴和业务范围。",
+    "为空的春化字段保留资产原样。是否允许空值由准确模型与开关决定。",
+    "企业归属、品种号、发布状态由服务器管理，服务器核实只读作物和版本。"
+  ],
+  "variety_identity_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "crop_code": {
+        "type": "string",
+        "enum": [
+          "alfalfa",
+          "atractylodes",
+          "barley",
+          "cassava",
+          "castor",
+          "cotton",
+          "cowpea",
+          "cucumber",
+          "fababean",
+          "forage",
+          "groundnut",
+          "jerusalem_artichoke",
+          "leafy_vegetable",
+          "maize",
+          "medicinal_herb",
+          "melilotoides",
+          "mungbean",
+          "potato",
+          "rapeseed",
+          "rice",
+          "seed_onion",
+          "soybean",
+          "sugarbeet",
+          "sunflower",
+          "sweetpotato",
+          "tobacco",
+          "tomato",
+          "watermelon",
+          "wheat"
+        ],
+        "readOnly": true
+      },
+      "template_version": {
+        "type": "string",
+        "const": "2026-11-23.draft.1",
+        "readOnly": true
+      },
+      "variety_name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "scientific_name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "growing_region": {
+        "type": "string",
+        "minLength": 1
+      },
+      "production_use": {
+        "type": "string",
+        "minLength": 1
+      },
+      "evidence_reference": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "required": [
+      "crop_code",
+      "template_version",
+      "variety_name"
+    ]
+  },
+  "parameter_fields": {
+    "AMAXTB": {
+      "label": "最大CO2同化率表",
+      "asset_unit": "kg CH2O/ha/hr",
+      "form_widget": "paired_numeric_table"
+    },
+    "AMAX_LNB": {
+      "label": "同化响应截距",
+      "asset_unit": "-"
+    },
+    "AMAX_REF": {
+      "label": "参考最大CO2同化率",
+      "asset_unit": "kg CH2O/ha/hr"
+    },
+    "AMAX_SLP": {
+      "label": "同化响应斜率",
+      "asset_unit": "-"
+    },
+    "CFET": {
+      "label": "蒸腾校正因子",
+      "asset_unit": "-"
+    },
+    "CO2AMAXTB": {
+      "label": "CO2浓度同化增益表",
+      "asset_unit": "表函数(ppm, 系数)",
+      "form_widget": "paired_numeric_table"
+    },
+    "CO2EFFTB": {
+      "label": "CO2浓度光效增益表",
+      "asset_unit": "表函数(ppm, 系数)",
+      "form_widget": "paired_numeric_table"
+    },
+    "CO2TRATB": {
+      "label": "CO2浓度蒸腾削减表",
+      "asset_unit": "表函数(ppm, 系数)",
+      "form_widget": "paired_numeric_table"
+    },
+    "CVL": {
+      "label": "叶干物质转换效率",
+      "asset_unit": "kg DM/kg CH2O"
+    },
+    "CVO": {
+      "label": "器官干物质转换效率",
+      "asset_unit": "kg DM/kg CH2O"
+    },
+    "CVR": {
+      "label": "根干物质转换效率",
+      "asset_unit": "kg DM/kg CH2O"
+    },
+    "CVS": {
+      "label": "茎干物质转换效率",
+      "asset_unit": "kg DM/kg CH2O"
+    },
+    "DEPNR": {
+      "label": "参考耗水深度",
+      "asset_unit": "cm"
+    },
+    "DLC": {
+      "label": "临界昼长",
+      "asset_unit": "hr"
+    },
+    "DLO": {
+      "label": "最适昼长",
+      "asset_unit": "hr"
+    },
+    "DTSMTB": {
+      "label": "日发育温度响应表",
+      "asset_unit": "表函数(℃, 增量)",
+      "form_widget": "paired_numeric_table"
+    },
+    "DVSEND": {
+      "label": "发育终止阶段",
+      "asset_unit": "DVS"
+    },
+    "DVSI": {
+      "label": "初始发育阶段",
+      "asset_unit": "DVS"
+    },
+    "DVS_NPK_STOP": {
+      "label": "NPK吸收终止阶段",
+      "asset_unit": "DVS"
+    },
+    "DVS_NPK_TRANSL": {
+      "label": "NPK转移起始阶段",
+      "asset_unit": "DVS"
+    },
+    "DVS_N_TRANSL": {
+      "label": "氮转移起始阶段",
+      "asset_unit": "DVS"
+    },
+    "EFFTB": {
+      "label": "光能利用率表",
+      "asset_unit": "kg CH2O/ha/hr/(J/m2/s)",
+      "form_widget": "paired_numeric_table"
+    },
+    "FLTB": {
+      "label": "叶分配系数表",
+      "asset_unit": "比例",
+      "form_widget": "paired_numeric_table"
+    },
+    "FOTB": {
+      "label": "器官分配系数表",
+      "asset_unit": "比例",
+      "form_widget": "paired_numeric_table"
+    },
+    "FRTB": {
+      "label": "根分配系数表",
+      "asset_unit": "比例",
+      "form_widget": "paired_numeric_table"
+    },
+    "FSTB": {
+      "label": "茎分配系数表",
+      "asset_unit": "比例",
+      "form_widget": "paired_numeric_table"
+    },
+    "IAIRDU": {
+      "label": "空气管道标识",
+      "asset_unit": "boolean(0/1)"
+    },
+    "IDSL": {
+      "label": "光周期响应开关",
+      "asset_unit": "-"
+    },
+    "IOX": {
+      "label": "缺氧敏感标识",
+      "asset_unit": "boolean(0/1)"
+    },
+    "KDIFTB": {
+      "label": "消光系数表",
+      "asset_unit": "-",
+      "form_widget": "paired_numeric_table"
+    },
+    "KN": {
+      "label": "氮素冠层消光系数",
+      "asset_unit": "-"
+    },
+    "NCRIT_FR": {
+      "label": "临界氮浓度比例",
+      "asset_unit": "-"
+    },
+    "NFIX_FR": {
+      "label": "生物固氮比例",
+      "asset_unit": "比例"
+    },
+    "NMAXLV_TB": {
+      "label": "叶片最大氮浓度表",
+      "asset_unit": "kg N/kg DM",
+      "form_widget": "paired_numeric_table"
+    },
+    "NMAXRT_FR": {
+      "label": "根系最大氮比例",
+      "asset_unit": "-"
+    },
+    "NMAXSO": {
+      "label": "器官最大储氮浓度",
+      "asset_unit": "kg N/kg DM"
+    },
+    "NMAXST_FR": {
+      "label": "茎干最大氮比例",
+      "asset_unit": "-"
+    },
+    "NRESIDLV": {
+      "label": "叶片残留氮浓度",
+      "asset_unit": "kg N/kg DM"
+    },
+    "NRESIDRT": {
+      "label": "根系残留氮浓度",
+      "asset_unit": "kg N/kg DM"
+    },
+    "NRESIDST": {
+      "label": "茎秆残留氮浓度",
+      "asset_unit": "kg N/kg DM"
+    },
+    "NSLLV_TB": {
+      "label": "氮限制比叶面积表",
+      "asset_unit": "-",
+      "form_widget": "paired_numeric_table"
+    },
+    "PERDL": {
+      "label": "最大相对死亡率",
+      "asset_unit": "day-1"
+    },
+    "Q10": {
+      "label": "维持呼吸温度系数",
+      "asset_unit": "-"
+    },
+    "RDI": {
+      "label": "初始生根深度",
+      "asset_unit": "cm"
+    },
+    "RDMCR": {
+      "label": "最大生根深度",
+      "asset_unit": "cm"
+    },
+    "RDRRTB": {
+      "label": "根系衰老死亡表",
+      "asset_unit": "day-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "RDRSTB": {
+      "label": "茎秆衰老死亡表",
+      "asset_unit": "day-1",
+      "form_widget": "paired_numeric_table"
+    },
+    "REALLOC_DVS": {
+      "label": "重分配启动阶段",
+      "asset_unit": "DVS"
+    },
+    "REALLOC_EFFICIENCY": {
+      "label": "重分配转换效率",
+      "asset_unit": "-"
+    },
+    "REALLOC_LEAF_FRACTION": {
+      "label": "叶片可重分配池",
+      "asset_unit": "比例"
+    },
+    "REALLOC_LEAF_RATE": {
+      "label": "叶片重分配速率",
+      "asset_unit": "day-1"
+    },
+    "REALLOC_STEM_FRACTION": {
+      "label": "茎干可重分配池",
+      "asset_unit": "比例"
+    },
+    "REALLOC_STEM_RATE": {
+      "label": "茎秆重分配速率",
+      "asset_unit": "day-1"
+    },
+    "REFCO2L": {
+      "label": "参考CO2浓度",
+      "asset_unit": "ppm"
+    },
+    "RFSETB": {
+      "label": "衰老呼吸削减表",
+      "asset_unit": "-",
+      "form_widget": "paired_numeric_table"
+    },
+    "RGRLAI": {
+      "label": "初始叶面积最大增长率",
+      "asset_unit": "day-1"
+    },
+    "RGRLAI_MIN": {
+      "label": "最小叶面积增长率",
+      "asset_unit": "day-1"
+    },
+    "RML": {
+      "label": "叶片维持呼吸系数",
+      "asset_unit": "kg CH2O/kg DM/day"
+    },
+    "RMO": {
+      "label": "器官维持呼吸系数",
+      "asset_unit": "kg CH2O/kg DM/day"
+    },
+    "RMR": {
+      "label": "根系维持呼吸系数",
+      "asset_unit": "kg CH2O/kg DM/day"
+    },
+    "RMS": {
+      "label": "茎秆维持呼吸系数",
+      "asset_unit": "kg CH2O/kg DM/day"
+    },
+    "RNUPTAKEMAX": {
+      "label": "日最大吸氮量",
+      "asset_unit": "kg N/ha/day"
+    },
+    "RRI": {
+      "label": "根系日最大伸长率",
+      "asset_unit": "cm/day"
+    },
+    "SLATB": {
+      "label": "比叶面积表",
+      "asset_unit": "ha/kg",
+      "form_widget": "paired_numeric_table"
+    },
+    "SPA": {
+      "label": "荚果比表面积",
+      "asset_unit": "ha/kg"
+    },
+    "SPAN": {
+      "label": "叶片参考寿命",
+      "asset_unit": "days"
+    },
+    "SSATB": {
+      "label": "茎干比表面积表",
+      "asset_unit": "ha/kg",
+      "form_widget": "paired_numeric_table"
+    },
+    "TBASE": {
+      "label": "衰老基础温度",
+      "asset_unit": "℃"
+    },
+    "TBASEM": {
+      "label": "出苗基础温度",
+      "asset_unit": "℃"
+    },
+    "TCNT": {
+      "label": "氮素转移时间常数",
+      "asset_unit": "days"
+    },
+    "TDWI": {
+      "label": "初始干重",
+      "asset_unit": "kg/ha"
+    },
+    "TEFFMX": {
+      "label": "最大出苗率温度",
+      "asset_unit": "℃"
+    },
+    "TMNFTB": {
+      "label": "同化夜温修正表",
+      "asset_unit": "表函数(℃, 系数)",
+      "form_widget": "paired_numeric_table"
+    },
+    "TMPFTB": {
+      "label": "同化日温修正表",
+      "asset_unit": "表函数(℃, 系数)",
+      "form_widget": "paired_numeric_table"
+    },
+    "TSUM1": {
+      "label": "开花前发育积温",
+      "asset_unit": "℃·day"
+    },
+    "TSUM2": {
+      "label": "开花后发育积温",
+      "asset_unit": "℃·day"
+    },
+    "TSUMEM": {
+      "label": "出苗积温",
+      "asset_unit": "℃·day"
+    },
+    "VERNBASE": {
+      "label": "春化基础温度",
+      "asset_unit": "℃"
+    },
+    "VERNDVS": {
+      "label": "春化作用终止期",
+      "asset_unit": "DVS"
+    },
+    "VERNRTB": {
+      "label": "春化速率响应表",
+      "asset_unit": "表函数",
+      "form_widget": "paired_numeric_table"
+    },
+    "VERNSAT": {
+      "label": "春化饱和天数",
+      "asset_unit": "days"
+    }
+  },
+  "parameter_profiles": {
+    "wofost-0dec7443fbd1": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "AMAX_LNB": {
+          "type": "number"
+        },
+        "AMAX_REF": {
+          "type": "number"
+        },
+        "AMAX_SLP": {
+          "type": "number"
+        },
+        "CFET": {
+          "type": "number"
+        },
+        "CO2AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2TRATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CVL": {
+          "type": "number"
+        },
+        "CVO": {
+          "type": "number"
+        },
+        "CVR": {
+          "type": "number"
+        },
+        "CVS": {
+          "type": "number"
+        },
+        "DEPNR": {
+          "type": "number"
+        },
+        "DLC": {
+          "type": "number"
+        },
+        "DLO": {
+          "type": "number"
+        },
+        "DTSMTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "DVSEND": {
+          "type": "number"
+        },
+        "DVSI": {
+          "type": "number"
+        },
+        "DVS_NPK_STOP": {
+          "type": "number"
+        },
+        "DVS_NPK_TRANSL": {
+          "type": "number"
+        },
+        "DVS_N_TRANSL": {
+          "type": "number"
+        },
+        "EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FLTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FOTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "IAIRDU": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "IDSL": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "IOX": {
+          "type": "number"
+        },
+        "KDIFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "KN": {
+          "type": "number"
+        },
+        "NCRIT_FR": {
+          "type": "number"
+        },
+        "NFIX_FR": {
+          "type": "number"
+        },
+        "NMAXLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "NMAXRT_FR": {
+          "type": "number"
+        },
+        "NMAXSO": {
+          "type": "number"
+        },
+        "NMAXST_FR": {
+          "type": "number"
+        },
+        "NRESIDLV": {
+          "type": "number"
+        },
+        "NRESIDRT": {
+          "type": "number"
+        },
+        "NRESIDST": {
+          "type": "number"
+        },
+        "NSLLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "PERDL": {
+          "type": "number"
+        },
+        "Q10": {
+          "type": "number"
+        },
+        "RDI": {
+          "type": "number"
+        },
+        "RDMCR": {
+          "type": "number"
+        },
+        "RDRRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RDRSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "REALLOC_DVS": {
+          "type": "number"
+        },
+        "REALLOC_EFFICIENCY": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_RATE": {
+          "type": "number"
+        },
+        "REALLOC_STEM_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_STEM_RATE": {
+          "type": "number"
+        },
+        "REFCO2L": {
+          "type": "number"
+        },
+        "RFSETB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RGRLAI": {
+          "type": "number"
+        },
+        "RGRLAI_MIN": {
+          "type": "number"
+        },
+        "RML": {
+          "type": "number"
+        },
+        "RMO": {
+          "type": "number"
+        },
+        "RMR": {
+          "type": "number"
+        },
+        "RMS": {
+          "type": "number"
+        },
+        "RNUPTAKEMAX": {
+          "type": "number"
+        },
+        "RRI": {
+          "type": "number"
+        },
+        "SLATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "SPA": {
+          "type": "number"
+        },
+        "SPAN": {
+          "type": "number"
+        },
+        "SSATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TBASE": {
+          "type": "number"
+        },
+        "TBASEM": {
+          "type": "number"
+        },
+        "TCNT": {
+          "type": "number"
+        },
+        "TDWI": {
+          "type": "number"
+        },
+        "TEFFMX": {
+          "type": "number"
+        },
+        "TMNFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TMPFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TSUM1": {
+          "type": "number"
+        },
+        "TSUM2": {
+          "type": "number"
+        },
+        "TSUMEM": {
+          "type": "number"
+        },
+        "VERNBASE": {
+          "type": "number"
+        },
+        "VERNDVS": {
+          "type": "number"
+        },
+        "VERNRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "VERNSAT": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "AMAX_LNB",
+        "AMAX_REF",
+        "AMAX_SLP",
+        "CFET",
+        "CO2AMAXTB",
+        "CO2EFFTB",
+        "CO2TRATB",
+        "CVL",
+        "CVO",
+        "CVR",
+        "CVS",
+        "DEPNR",
+        "DLC",
+        "DLO",
+        "DTSMTB",
+        "DVSEND",
+        "DVSI",
+        "DVS_NPK_STOP",
+        "DVS_NPK_TRANSL",
+        "DVS_N_TRANSL",
+        "EFFTB",
+        "FLTB",
+        "FOTB",
+        "FRTB",
+        "FSTB",
+        "IAIRDU",
+        "IDSL",
+        "IOX",
+        "KDIFTB",
+        "KN",
+        "NCRIT_FR",
+        "NFIX_FR",
+        "NMAXLV_TB",
+        "NMAXRT_FR",
+        "NMAXSO",
+        "NMAXST_FR",
+        "NRESIDLV",
+        "NRESIDRT",
+        "NRESIDST",
+        "NSLLV_TB",
+        "PERDL",
+        "Q10",
+        "RDI",
+        "RDMCR",
+        "RDRRTB",
+        "RDRSTB",
+        "REALLOC_DVS",
+        "REALLOC_EFFICIENCY",
+        "REALLOC_LEAF_FRACTION",
+        "REALLOC_LEAF_RATE",
+        "REALLOC_STEM_FRACTION",
+        "REALLOC_STEM_RATE",
+        "REFCO2L",
+        "RFSETB",
+        "RGRLAI",
+        "RGRLAI_MIN",
+        "RML",
+        "RMO",
+        "RMR",
+        "RMS",
+        "RNUPTAKEMAX",
+        "RRI",
+        "SLATB",
+        "SPA",
+        "SPAN",
+        "SSATB",
+        "TBASE",
+        "TBASEM",
+        "TCNT",
+        "TDWI",
+        "TEFFMX",
+        "TMNFTB",
+        "TMPFTB",
+        "TSUM1",
+        "TSUM2",
+        "TSUMEM",
+        "VERNBASE",
+        "VERNDVS",
+        "VERNRTB",
+        "VERNSAT"
+      ]
+    },
+    "wofost-98a4d476b552": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "AMAX_LNB": {
+          "type": "number"
+        },
+        "AMAX_SLP": {
+          "type": "number"
+        },
+        "CFET": {
+          "type": "number"
+        },
+        "CO2AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2TRATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CVL": {
+          "type": "number"
+        },
+        "CVO": {
+          "type": "number"
+        },
+        "CVR": {
+          "type": "number"
+        },
+        "CVS": {
+          "type": "number"
+        },
+        "DEPNR": {
+          "type": "number"
+        },
+        "DLC": {
+          "type": "number"
+        },
+        "DLO": {
+          "type": "number"
+        },
+        "DTSMTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "DVSEND": {
+          "type": "number"
+        },
+        "DVSI": {
+          "type": "number"
+        },
+        "DVS_N_TRANSL": {
+          "type": "number"
+        },
+        "EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FLTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FOTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "IAIRDU": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "IDSL": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "IOX": {
+          "type": "number"
+        },
+        "KDIFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "NCRIT_FR": {
+          "type": "number"
+        },
+        "NFIX_FR": {
+          "type": "number"
+        },
+        "NMAXLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "NMAXRT_FR": {
+          "type": "number"
+        },
+        "NMAXSO": {
+          "type": "number"
+        },
+        "NMAXST_FR": {
+          "type": "number"
+        },
+        "NRESIDLV": {
+          "type": "number"
+        },
+        "NRESIDRT": {
+          "type": "number"
+        },
+        "NRESIDST": {
+          "type": "number"
+        },
+        "NSLLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "PERDL": {
+          "type": "number"
+        },
+        "Q10": {
+          "type": "number"
+        },
+        "RDI": {
+          "type": "number"
+        },
+        "RDMCR": {
+          "type": "number"
+        },
+        "RDRRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RDRSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "REALLOC_DVS": {
+          "type": "number"
+        },
+        "REALLOC_EFFICIENCY": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_RATE": {
+          "type": "number"
+        },
+        "REALLOC_STEM_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_STEM_RATE": {
+          "type": "number"
+        },
+        "REFCO2L": {
+          "type": "number"
+        },
+        "RFSETB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RGRLAI": {
+          "type": "number"
+        },
+        "RGRLAI_MIN": {
+          "type": "number"
+        },
+        "RML": {
+          "type": "number"
+        },
+        "RMO": {
+          "type": "number"
+        },
+        "RMR": {
+          "type": "number"
+        },
+        "RMS": {
+          "type": "number"
+        },
+        "RNUPTAKEMAX": {
+          "type": "number"
+        },
+        "RRI": {
+          "type": "number"
+        },
+        "SLATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "SPA": {
+          "type": "number"
+        },
+        "SPAN": {
+          "type": "number"
+        },
+        "SSATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TBASE": {
+          "type": "number"
+        },
+        "TBASEM": {
+          "type": "number"
+        },
+        "TCNT": {
+          "type": "number"
+        },
+        "TDWI": {
+          "type": "number"
+        },
+        "TEFFMX": {
+          "type": "number"
+        },
+        "TMNFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TMPFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TSUM1": {
+          "type": "number"
+        },
+        "TSUM2": {
+          "type": "number"
+        },
+        "TSUMEM": {
+          "type": "number"
+        },
+        "VERNBASE": {
+          "type": "number"
+        },
+        "VERNDVS": {
+          "type": "number"
+        },
+        "VERNRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "VERNSAT": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "AMAXTB",
+        "AMAX_LNB",
+        "AMAX_SLP",
+        "CFET",
+        "CO2AMAXTB",
+        "CO2EFFTB",
+        "CO2TRATB",
+        "CVL",
+        "CVO",
+        "CVR",
+        "CVS",
+        "DEPNR",
+        "DLC",
+        "DLO",
+        "DTSMTB",
+        "DVSEND",
+        "DVSI",
+        "DVS_N_TRANSL",
+        "EFFTB",
+        "FLTB",
+        "FOTB",
+        "FRTB",
+        "FSTB",
+        "IAIRDU",
+        "IDSL",
+        "IOX",
+        "KDIFTB",
+        "NCRIT_FR",
+        "NFIX_FR",
+        "NMAXLV_TB",
+        "NMAXRT_FR",
+        "NMAXSO",
+        "NMAXST_FR",
+        "NRESIDLV",
+        "NRESIDRT",
+        "NRESIDST",
+        "NSLLV_TB",
+        "PERDL",
+        "Q10",
+        "RDI",
+        "RDMCR",
+        "RDRRTB",
+        "RDRSTB",
+        "REALLOC_DVS",
+        "REALLOC_EFFICIENCY",
+        "REALLOC_LEAF_FRACTION",
+        "REALLOC_LEAF_RATE",
+        "REALLOC_STEM_FRACTION",
+        "REALLOC_STEM_RATE",
+        "REFCO2L",
+        "RFSETB",
+        "RGRLAI",
+        "RGRLAI_MIN",
+        "RML",
+        "RMO",
+        "RMR",
+        "RMS",
+        "RNUPTAKEMAX",
+        "RRI",
+        "SLATB",
+        "SPA",
+        "SPAN",
+        "SSATB",
+        "TBASE",
+        "TBASEM",
+        "TCNT",
+        "TDWI",
+        "TEFFMX",
+        "TMNFTB",
+        "TMPFTB",
+        "TSUM1",
+        "TSUM2",
+        "TSUMEM",
+        "VERNBASE",
+        "VERNDVS",
+        "VERNRTB",
+        "VERNSAT"
+      ]
+    },
+    "wofost-99a1515efe40": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "AMAX_LNB": {
+          "type": "number"
+        },
+        "AMAX_REF": {
+          "type": "number"
+        },
+        "AMAX_SLP": {
+          "type": "number"
+        },
+        "CFET": {
+          "type": "number"
+        },
+        "CO2AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2TRATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CVL": {
+          "type": "number"
+        },
+        "CVO": {
+          "type": "number"
+        },
+        "CVR": {
+          "type": "number"
+        },
+        "CVS": {
+          "type": "number"
+        },
+        "DEPNR": {
+          "type": "number"
+        },
+        "DLC": {
+          "type": "number"
+        },
+        "DLO": {
+          "type": "number"
+        },
+        "DTSMTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "DVSEND": {
+          "type": "number"
+        },
+        "DVSI": {
+          "type": "number"
+        },
+        "DVS_N_TRANSL": {
+          "type": "number"
+        },
+        "EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FLTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FOTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "IAIRDU": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "IDSL": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "IOX": {
+          "type": "number"
+        },
+        "KDIFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "KN": {
+          "type": "number"
+        },
+        "NCRIT_FR": {
+          "type": "number"
+        },
+        "NFIX_FR": {
+          "type": "number"
+        },
+        "NMAXLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "NMAXRT_FR": {
+          "type": "number"
+        },
+        "NMAXSO": {
+          "type": "number"
+        },
+        "NMAXST_FR": {
+          "type": "number"
+        },
+        "NRESIDLV": {
+          "type": "number"
+        },
+        "NRESIDRT": {
+          "type": "number"
+        },
+        "NRESIDST": {
+          "type": "number"
+        },
+        "NSLLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "PERDL": {
+          "type": "number"
+        },
+        "Q10": {
+          "type": "number"
+        },
+        "RDI": {
+          "type": "number"
+        },
+        "RDMCR": {
+          "type": "number"
+        },
+        "RDRRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RDRSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "REALLOC_DVS": {
+          "type": "number"
+        },
+        "REALLOC_EFFICIENCY": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_RATE": {
+          "type": "number"
+        },
+        "REALLOC_STEM_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_STEM_RATE": {
+          "type": "number"
+        },
+        "RFSETB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RGRLAI": {
+          "type": "number"
+        },
+        "RGRLAI_MIN": {
+          "type": "number"
+        },
+        "RML": {
+          "type": "number"
+        },
+        "RMO": {
+          "type": "number"
+        },
+        "RMR": {
+          "type": "number"
+        },
+        "RMS": {
+          "type": "number"
+        },
+        "RNUPTAKEMAX": {
+          "type": "number"
+        },
+        "RRI": {
+          "type": "number"
+        },
+        "SLATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "SPA": {
+          "type": "number"
+        },
+        "SPAN": {
+          "type": "number"
+        },
+        "SSATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TBASE": {
+          "type": "number"
+        },
+        "TBASEM": {
+          "type": "number"
+        },
+        "TCNT": {
+          "type": "number"
+        },
+        "TDWI": {
+          "type": "number"
+        },
+        "TEFFMX": {
+          "type": "number"
+        },
+        "TMNFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TMPFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TSUM1": {
+          "type": "number"
+        },
+        "TSUM2": {
+          "type": "number"
+        },
+        "TSUMEM": {
+          "type": "number"
+        },
+        "VERNBASE": {
+          "type": "number"
+        },
+        "VERNDVS": {
+          "type": "number"
+        },
+        "VERNRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "VERNSAT": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "AMAX_LNB",
+        "AMAX_REF",
+        "AMAX_SLP",
+        "CFET",
+        "CO2AMAXTB",
+        "CO2EFFTB",
+        "CO2TRATB",
+        "CVL",
+        "CVO",
+        "CVR",
+        "CVS",
+        "DEPNR",
+        "DLC",
+        "DLO",
+        "DTSMTB",
+        "DVSEND",
+        "DVSI",
+        "DVS_N_TRANSL",
+        "EFFTB",
+        "FLTB",
+        "FOTB",
+        "FRTB",
+        "FSTB",
+        "IAIRDU",
+        "IDSL",
+        "IOX",
+        "KDIFTB",
+        "KN",
+        "NCRIT_FR",
+        "NFIX_FR",
+        "NMAXLV_TB",
+        "NMAXRT_FR",
+        "NMAXSO",
+        "NMAXST_FR",
+        "NRESIDLV",
+        "NRESIDRT",
+        "NRESIDST",
+        "NSLLV_TB",
+        "PERDL",
+        "Q10",
+        "RDI",
+        "RDMCR",
+        "RDRRTB",
+        "RDRSTB",
+        "REALLOC_DVS",
+        "REALLOC_EFFICIENCY",
+        "REALLOC_LEAF_FRACTION",
+        "REALLOC_LEAF_RATE",
+        "REALLOC_STEM_FRACTION",
+        "REALLOC_STEM_RATE",
+        "RFSETB",
+        "RGRLAI",
+        "RGRLAI_MIN",
+        "RML",
+        "RMO",
+        "RMR",
+        "RMS",
+        "RNUPTAKEMAX",
+        "RRI",
+        "SLATB",
+        "SPA",
+        "SPAN",
+        "SSATB",
+        "TBASE",
+        "TBASEM",
+        "TCNT",
+        "TDWI",
+        "TEFFMX",
+        "TMNFTB",
+        "TMPFTB",
+        "TSUM1",
+        "TSUM2",
+        "TSUMEM",
+        "VERNBASE",
+        "VERNDVS",
+        "VERNRTB",
+        "VERNSAT"
+      ]
+    },
+    "wofost-af07b8e3c788": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "AMAX_LNB": {
+          "type": "number"
+        },
+        "AMAX_REF": {
+          "type": "number"
+        },
+        "AMAX_SLP": {
+          "type": "number"
+        },
+        "CFET": {
+          "type": "number"
+        },
+        "CO2AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2TRATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CVL": {
+          "type": "number"
+        },
+        "CVO": {
+          "type": "number"
+        },
+        "CVR": {
+          "type": "number"
+        },
+        "CVS": {
+          "type": "number"
+        },
+        "DEPNR": {
+          "type": "number"
+        },
+        "DLC": {
+          "type": "number"
+        },
+        "DLO": {
+          "type": "number"
+        },
+        "DTSMTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "DVSEND": {
+          "type": "number"
+        },
+        "DVSI": {
+          "type": "number"
+        },
+        "DVS_N_TRANSL": {
+          "type": "number"
+        },
+        "EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FLTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FOTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "IAIRDU": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "IDSL": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "IOX": {
+          "type": "number"
+        },
+        "KDIFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "KN": {
+          "type": "number"
+        },
+        "NCRIT_FR": {
+          "type": "number"
+        },
+        "NFIX_FR": {
+          "type": "number"
+        },
+        "NMAXLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "NMAXRT_FR": {
+          "type": "number"
+        },
+        "NMAXSO": {
+          "type": "number"
+        },
+        "NMAXST_FR": {
+          "type": "number"
+        },
+        "NRESIDLV": {
+          "type": "number"
+        },
+        "NRESIDRT": {
+          "type": "number"
+        },
+        "NRESIDST": {
+          "type": "number"
+        },
+        "NSLLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "PERDL": {
+          "type": "number"
+        },
+        "Q10": {
+          "type": "number"
+        },
+        "RDI": {
+          "type": "number"
+        },
+        "RDMCR": {
+          "type": "number"
+        },
+        "RDRRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RDRSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "REALLOC_DVS": {
+          "type": "number"
+        },
+        "REALLOC_EFFICIENCY": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_RATE": {
+          "type": "number"
+        },
+        "REALLOC_STEM_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_STEM_RATE": {
+          "type": "number"
+        },
+        "REFCO2L": {
+          "type": "number"
+        },
+        "RFSETB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RGRLAI": {
+          "type": "number"
+        },
+        "RGRLAI_MIN": {
+          "type": "number"
+        },
+        "RML": {
+          "type": "number"
+        },
+        "RMO": {
+          "type": "number"
+        },
+        "RMR": {
+          "type": "number"
+        },
+        "RMS": {
+          "type": "number"
+        },
+        "RNUPTAKEMAX": {
+          "type": "number"
+        },
+        "RRI": {
+          "type": "number"
+        },
+        "SLATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "SPA": {
+          "type": "number"
+        },
+        "SPAN": {
+          "type": "number"
+        },
+        "SSATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TBASE": {
+          "type": "number"
+        },
+        "TBASEM": {
+          "type": "number"
+        },
+        "TCNT": {
+          "type": "number"
+        },
+        "TDWI": {
+          "type": "number"
+        },
+        "TEFFMX": {
+          "type": "number"
+        },
+        "TMNFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TMPFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TSUM1": {
+          "type": "number"
+        },
+        "TSUM2": {
+          "type": "number"
+        },
+        "TSUMEM": {
+          "type": "number"
+        },
+        "VERNBASE": {
+          "type": "number"
+        },
+        "VERNDVS": {
+          "type": "number"
+        },
+        "VERNRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "VERNSAT": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "AMAXTB",
+        "AMAX_LNB",
+        "AMAX_REF",
+        "AMAX_SLP",
+        "CFET",
+        "CO2AMAXTB",
+        "CO2EFFTB",
+        "CO2TRATB",
+        "CVL",
+        "CVO",
+        "CVR",
+        "CVS",
+        "DEPNR",
+        "DLC",
+        "DLO",
+        "DTSMTB",
+        "DVSEND",
+        "DVSI",
+        "DVS_N_TRANSL",
+        "EFFTB",
+        "FLTB",
+        "FOTB",
+        "FRTB",
+        "FSTB",
+        "IAIRDU",
+        "IDSL",
+        "IOX",
+        "KDIFTB",
+        "KN",
+        "NCRIT_FR",
+        "NFIX_FR",
+        "NMAXLV_TB",
+        "NMAXRT_FR",
+        "NMAXSO",
+        "NMAXST_FR",
+        "NRESIDLV",
+        "NRESIDRT",
+        "NRESIDST",
+        "NSLLV_TB",
+        "PERDL",
+        "Q10",
+        "RDI",
+        "RDMCR",
+        "RDRRTB",
+        "RDRSTB",
+        "REALLOC_DVS",
+        "REALLOC_EFFICIENCY",
+        "REALLOC_LEAF_FRACTION",
+        "REALLOC_LEAF_RATE",
+        "REALLOC_STEM_FRACTION",
+        "REALLOC_STEM_RATE",
+        "REFCO2L",
+        "RFSETB",
+        "RGRLAI",
+        "RGRLAI_MIN",
+        "RML",
+        "RMO",
+        "RMR",
+        "RMS",
+        "RNUPTAKEMAX",
+        "RRI",
+        "SLATB",
+        "SPA",
+        "SPAN",
+        "SSATB",
+        "TBASE",
+        "TBASEM",
+        "TCNT",
+        "TDWI",
+        "TEFFMX",
+        "TMNFTB",
+        "TMPFTB",
+        "TSUM1",
+        "TSUM2",
+        "TSUMEM",
+        "VERNBASE",
+        "VERNDVS",
+        "VERNRTB",
+        "VERNSAT"
+      ]
+    },
+    "wofost-d622c3461d2b": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "AMAX_LNB": {
+          "type": "number"
+        },
+        "AMAX_REF": {
+          "type": "number"
+        },
+        "AMAX_SLP": {
+          "type": "number"
+        },
+        "CFET": {
+          "type": "number"
+        },
+        "CO2AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2TRATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CVL": {
+          "type": "number"
+        },
+        "CVO": {
+          "type": "number"
+        },
+        "CVR": {
+          "type": "number"
+        },
+        "CVS": {
+          "type": "number"
+        },
+        "DEPNR": {
+          "type": "number"
+        },
+        "DLC": {
+          "type": "number"
+        },
+        "DLO": {
+          "type": "number"
+        },
+        "DTSMTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "DVSEND": {
+          "type": "number"
+        },
+        "DVSI": {
+          "type": "number"
+        },
+        "DVS_N_TRANSL": {
+          "type": "number"
+        },
+        "EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FLTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FOTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "IAIRDU": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "IDSL": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "IOX": {
+          "type": "number"
+        },
+        "KDIFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "KN": {
+          "type": "number"
+        },
+        "NCRIT_FR": {
+          "type": "number"
+        },
+        "NFIX_FR": {
+          "type": "number"
+        },
+        "NMAXLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "NMAXRT_FR": {
+          "type": "number"
+        },
+        "NMAXSO": {
+          "type": "number"
+        },
+        "NMAXST_FR": {
+          "type": "number"
+        },
+        "NRESIDLV": {
+          "type": "number"
+        },
+        "NRESIDRT": {
+          "type": "number"
+        },
+        "NRESIDST": {
+          "type": "number"
+        },
+        "NSLLV_TB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "PERDL": {
+          "type": "number"
+        },
+        "Q10": {
+          "type": "number"
+        },
+        "RDI": {
+          "type": "number"
+        },
+        "RDMCR": {
+          "type": "number"
+        },
+        "RDRRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RDRSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "REALLOC_DVS": {
+          "type": "number"
+        },
+        "REALLOC_EFFICIENCY": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_RATE": {
+          "type": "number"
+        },
+        "REALLOC_STEM_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_STEM_RATE": {
+          "type": "number"
+        },
+        "REFCO2L": {
+          "type": "number"
+        },
+        "RFSETB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RGRLAI": {
+          "type": "number"
+        },
+        "RGRLAI_MIN": {
+          "type": "number"
+        },
+        "RML": {
+          "type": "number"
+        },
+        "RMO": {
+          "type": "number"
+        },
+        "RMR": {
+          "type": "number"
+        },
+        "RMS": {
+          "type": "number"
+        },
+        "RNUPTAKEMAX": {
+          "type": "number"
+        },
+        "RRI": {
+          "type": "number"
+        },
+        "SLATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "SPA": {
+          "type": "number"
+        },
+        "SPAN": {
+          "type": "number"
+        },
+        "SSATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TBASE": {
+          "type": "number"
+        },
+        "TBASEM": {
+          "type": "number"
+        },
+        "TCNT": {
+          "type": "number"
+        },
+        "TDWI": {
+          "type": "number"
+        },
+        "TEFFMX": {
+          "type": "number"
+        },
+        "TMNFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TMPFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TSUM1": {
+          "type": "number"
+        },
+        "TSUM2": {
+          "type": "number"
+        },
+        "TSUMEM": {
+          "type": "number"
+        },
+        "VERNBASE": {
+          "type": "number"
+        },
+        "VERNDVS": {
+          "type": "number"
+        },
+        "VERNRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "VERNSAT": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "AMAX_LNB",
+        "AMAX_REF",
+        "AMAX_SLP",
+        "CFET",
+        "CO2AMAXTB",
+        "CO2EFFTB",
+        "CO2TRATB",
+        "CVL",
+        "CVO",
+        "CVR",
+        "CVS",
+        "DEPNR",
+        "DLC",
+        "DLO",
+        "DTSMTB",
+        "DVSEND",
+        "DVSI",
+        "DVS_N_TRANSL",
+        "EFFTB",
+        "FLTB",
+        "FOTB",
+        "FRTB",
+        "FSTB",
+        "IAIRDU",
+        "IDSL",
+        "IOX",
+        "KDIFTB",
+        "KN",
+        "NCRIT_FR",
+        "NFIX_FR",
+        "NMAXLV_TB",
+        "NMAXRT_FR",
+        "NMAXSO",
+        "NMAXST_FR",
+        "NRESIDLV",
+        "NRESIDRT",
+        "NRESIDST",
+        "NSLLV_TB",
+        "PERDL",
+        "Q10",
+        "RDI",
+        "RDMCR",
+        "RDRRTB",
+        "RDRSTB",
+        "REALLOC_DVS",
+        "REALLOC_EFFICIENCY",
+        "REALLOC_LEAF_FRACTION",
+        "REALLOC_LEAF_RATE",
+        "REALLOC_STEM_FRACTION",
+        "REALLOC_STEM_RATE",
+        "REFCO2L",
+        "RFSETB",
+        "RGRLAI",
+        "RGRLAI_MIN",
+        "RML",
+        "RMO",
+        "RMR",
+        "RMS",
+        "RNUPTAKEMAX",
+        "RRI",
+        "SLATB",
+        "SPA",
+        "SPAN",
+        "SSATB",
+        "TBASE",
+        "TBASEM",
+        "TCNT",
+        "TDWI",
+        "TEFFMX",
+        "TMNFTB",
+        "TMPFTB",
+        "TSUM1",
+        "TSUM2",
+        "TSUMEM",
+        "VERNBASE",
+        "VERNDVS",
+        "VERNRTB",
+        "VERNSAT"
+      ]
+    },
+    "wofost-de3eb1caba21": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "AMAX_LNB": {
+          "type": "number"
+        },
+        "AMAX_REF": {
+          "type": "number"
+        },
+        "AMAX_SLP": {
+          "type": "number"
+        },
+        "CFET": {
+          "type": "number"
+        },
+        "CO2AMAXTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CO2TRATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "CVL": {
+          "type": "number"
+        },
+        "CVO": {
+          "type": "number"
+        },
+        "CVR": {
+          "type": "number"
+        },
+        "CVS": {
+          "type": "number"
+        },
+        "DEPNR": {
+          "type": "number"
+        },
+        "DLC": {
+          "type": "number"
+        },
+        "DLO": {
+          "type": "number"
+        },
+        "DTSMTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "DVSEND": {
+          "type": "number"
+        },
+        "DVSI": {
+          "type": "number"
+        },
+        "EFFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FLTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FOTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "FSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "IAIRDU": {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "IDSL": {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2
+          ]
+        },
+        "IOX": {
+          "type": "number"
+        },
+        "KDIFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "KN": {
+          "type": "number"
+        },
+        "PERDL": {
+          "type": "number"
+        },
+        "Q10": {
+          "type": "number"
+        },
+        "RDI": {
+          "type": "number"
+        },
+        "RDMCR": {
+          "type": "number"
+        },
+        "RDRRTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RDRSTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "REALLOC_DVS": {
+          "type": "number"
+        },
+        "REALLOC_EFFICIENCY": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_LEAF_RATE": {
+          "type": "number"
+        },
+        "REALLOC_STEM_FRACTION": {
+          "type": "number"
+        },
+        "REALLOC_STEM_RATE": {
+          "type": "number"
+        },
+        "REFCO2L": {
+          "type": "number"
+        },
+        "RFSETB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "RGRLAI": {
+          "type": "number"
+        },
+        "RML": {
+          "type": "number"
+        },
+        "RMO": {
+          "type": "number"
+        },
+        "RMR": {
+          "type": "number"
+        },
+        "RMS": {
+          "type": "number"
+        },
+        "RRI": {
+          "type": "number"
+        },
+        "SLATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "SPA": {
+          "type": "number"
+        },
+        "SPAN": {
+          "type": "number"
+        },
+        "SSATB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TBASE": {
+          "type": "number"
+        },
+        "TBASEM": {
+          "type": "number"
+        },
+        "TDWI": {
+          "type": "number"
+        },
+        "TEFFMX": {
+          "type": "number"
+        },
+        "TMNFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TMPFTB": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number"
+          }
+        },
+        "TSUM1": {
+          "type": "number"
+        },
+        "TSUM2": {
+          "type": "number"
+        },
+        "TSUMEM": {
+          "type": "number"
+        },
+        "VERNBASE": {
+          "type": "null"
+        },
+        "VERNDVS": {
+          "type": "null"
+        },
+        "VERNRTB": {
+          "type": "null"
+        },
+        "VERNSAT": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "AMAX_LNB",
+        "AMAX_REF",
+        "AMAX_SLP",
+        "CFET",
+        "CO2AMAXTB",
+        "CO2EFFTB",
+        "CO2TRATB",
+        "CVL",
+        "CVO",
+        "CVR",
+        "CVS",
+        "DEPNR",
+        "DLC",
+        "DLO",
+        "DTSMTB",
+        "DVSEND",
+        "DVSI",
+        "EFFTB",
+        "FLTB",
+        "FOTB",
+        "FRTB",
+        "FSTB",
+        "IAIRDU",
+        "IDSL",
+        "IOX",
+        "KDIFTB",
+        "KN",
+        "PERDL",
+        "Q10",
+        "RDI",
+        "RDMCR",
+        "RDRRTB",
+        "RDRSTB",
+        "REALLOC_DVS",
+        "REALLOC_EFFICIENCY",
+        "REALLOC_LEAF_FRACTION",
+        "REALLOC_LEAF_RATE",
+        "REALLOC_STEM_FRACTION",
+        "REALLOC_STEM_RATE",
+        "REFCO2L",
+        "RFSETB",
+        "RGRLAI",
+        "RML",
+        "RMO",
+        "RMR",
+        "RMS",
+        "RRI",
+        "SLATB",
+        "SPA",
+        "SPAN",
+        "SSATB",
+        "TBASE",
+        "TBASEM",
+        "TDWI",
+        "TEFFMX",
+        "TMNFTB",
+        "TMPFTB",
+        "TSUM1",
+        "TSUM2",
+        "TSUMEM",
+        "VERNBASE",
+        "VERNDVS",
+        "VERNRTB",
+        "VERNSAT"
+      ]
+    }
+  },
+  "templates_by_crop_code": {
+    "alfalfa": {
+      "crop_name_cn": "苜蓿",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "alfalfa",
+          "variety_no": "76a2bf3e7159be917516670f5471211b",
+          "asset_no": "3892bedc94956a3dda4bd51c9036892d",
+          "dataset_id": 2646,
+          "source_sha256": "1ec4bcc0cc6378a78b22a7dc212d38ea1d6ef5ade9f2f8f511c717e641b8b6c8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "atractylodes": {
+      "crop_name_cn": "苍术",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "atractylodes",
+          "variety_no": "0c3cdfad39efef897b6bd0cb199bc365",
+          "asset_no": "4295632bb52537bd984f2423a5d02dd7",
+          "dataset_id": 2656,
+          "source_sha256": "71e771703e5cf019243a0f66005c780edca3768598bf230f437bb72e6e4e9b3a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ],
+      "taxon_review_required_for_crop_specific_configuration": true
+    },
+    "barley": {
+      "crop_name_cn": "大麦",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Spring_barley_301",
+          "variety_no": "ba715013c8d5ffaf1af40b2ec12cb677",
+          "asset_no": "3f5802ad5e3e2ac056b1240de53a32d7",
+          "dataset_id": 1,
+          "source_sha256": "77bb35f7faa7881a84d2093a0dfac403f5f82a43302d2fd4bcabe89e32f6e80f",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "cassava": {
+      "crop_name_cn": "木薯",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Cassava_VanHeemst_1988",
+          "variety_no": "0dab04f5b7b7c3c1492fecc2b5c7de32",
+          "asset_no": "9bf3d74ad48ba627c2977536aeac6d02",
+          "dataset_id": 2,
+          "source_sha256": "5123243eb1141df311c57999fde8b423feb939083ddf34b79a52a208824c7b30",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "castor": {
+      "crop_name_cn": "蓖麻",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "castor",
+          "variety_no": "7f6e9b24becd3c8f8b4f8712cc9ef786",
+          "asset_no": "f77022619405e4991e1e61a6f846dcba",
+          "dataset_id": 2647,
+          "source_sha256": "71e771703e5cf019243a0f66005c780edca3768598bf230f437bb72e6e4e9b3a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "cotton": {
+      "crop_name_cn": "棉花",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Cotton_VanHeemst_1988",
+          "variety_no": "fe62206378d5e8de66f259145150d16d",
+          "asset_no": "dcd8cbb0eba184a1a60814fece90996f",
+          "dataset_id": 4,
+          "source_sha256": "a0e496d0f0e72e0ef91c0ee52fe554ccc3e317c70d765d5759e12127c0d9bdc9",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "cowpea": {
+      "crop_name_cn": "豇豆",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-0dec7443fbd1"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Cowpea_VanHeemst_1988",
+          "variety_no": "69e015a8dd1f9da62f1610382dafec46",
+          "asset_no": "283e6488a880ed60042450c34a9858be",
+          "dataset_id": 5,
+          "source_sha256": "26c388c91510192d72e939a44975127b70f0e98d2dee166788b6cc8be57cc792",
+          "parameter_profile": "wofost-0dec7443fbd1",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "cucumber": {
+      "crop_name_cn": "黄瓜",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "cucumber",
+          "variety_no": "eee155f5ec52583a2343ef033f99b1bc",
+          "asset_no": "816d764447b1896510f702bd015b9642",
+          "dataset_id": 2645,
+          "source_sha256": "3ca2af78dfccae28931cdb97ec00fabec6c2a1d57f6af445858e626115db484b",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "fababean": {
+      "crop_name_cn": "蚕豆",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Faba_bean_801",
+          "variety_no": "4051b16be475ffafa78d878398c3d49d",
+          "asset_no": "84292d85e6c9b4b767b59dbd7aacf877",
+          "dataset_id": 6,
+          "source_sha256": "849914026f8b1a220d224915f174fea7cf80be2937d8d5150c4bb9d17482ec8a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "forage": {
+      "crop_name_cn": "牧草",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "forage",
+          "variety_no": "41d6042e208a4b180ef1c660c9346b67",
+          "asset_no": "9ae89f9d3f103c85f2daae2c9d199b8e",
+          "dataset_id": 2655,
+          "source_sha256": "1ec4bcc0cc6378a78b22a7dc212d38ea1d6ef5ade9f2f8f511c717e641b8b6c8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        },
+        {
+          "variety_name": "Forage_Ryegrass",
+          "variety_no": "ea35090633fb7f6c61fc0ab0c410983b",
+          "asset_no": "a3a7e9e146cfcc267f1bd7bcb0ec1db1",
+          "dataset_id": 9,
+          "source_sha256": "1ec4bcc0cc6378a78b22a7dc212d38ea1d6ef5ade9f2f8f511c717e641b8b6c8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ],
+      "taxon_review_required_for_crop_specific_configuration": true
+    },
+    "groundnut": {
+      "crop_name_cn": "花生",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Groundnut_VanHeemst_1988",
+          "variety_no": "2f9c11a1eee85caf2b29525eae37a57f",
+          "asset_no": "a62de9606f3f433cb7b02af327760655",
+          "dataset_id": 7,
+          "source_sha256": "1f104d1481d8ab873f29879dfee0547678743ceacc0b9e5a10873aad94d4dcb2",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "jerusalem_artichoke": {
+      "crop_name_cn": "菊芋",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "jerusalem_artichoke",
+          "variety_no": "880b51461ece7415def0ae1c3319343c",
+          "asset_no": "b349715362eb1320f64f1ce9063f6842",
+          "dataset_id": 2652,
+          "source_sha256": "71e771703e5cf019243a0f66005c780edca3768598bf230f437bb72e6e4e9b3a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "leafy_vegetable": {
+      "crop_name_cn": "小叶菜",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-de3eb1caba21"
+      ],
+      "public_references": [
+        {
+          "variety_name": "leafy_vegetable",
+          "variety_no": "5c87d405140a2e5f0ec37f7fbaac6d8e",
+          "asset_no": "ad04604ab6b3ada01f135bb22ca4654e",
+          "dataset_id": 2650,
+          "source_sha256": "a5ad4cc07a421202711cb10f1c2230f1241ece2f4c4b19af9f9af85950de31f4",
+          "parameter_profile": "wofost-de3eb1caba21",
+          "matches_other_crop_bytes": true
+        }
+      ],
+      "taxon_review_required_for_crop_specific_configuration": true
+    },
+    "maize": {
+      "crop_name_cn": "玉米",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "maize",
+          "variety_no": "abe99464c2fcfe0ad656dbe5f45329de",
+          "asset_no": "47c7fc89e1ef8f5240f7afa96d08fb2a",
+          "dataset_id": 2651,
+          "source_sha256": "77bb35f7faa7881a84d2093a0dfac403f5f82a43302d2fd4bcabe89e32f6e80f",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "medicinal_herb": {
+      "crop_name_cn": "中草药",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "medicinal_herb",
+          "variety_no": "fb8496df9a3e80c2147e4d6d3406dd99",
+          "asset_no": "296a25eaa8ae858730870e13ab55426e",
+          "dataset_id": 2654,
+          "source_sha256": "71e771703e5cf019243a0f66005c780edca3768598bf230f437bb72e6e4e9b3a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ],
+      "taxon_review_required_for_crop_specific_configuration": true
+    },
+    "melilotoides": {
+      "crop_name_cn": "扁蓿豆",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "melilotoides",
+          "variety_no": "0aebe3a512a73036c992de931cbd58cc",
+          "asset_no": "f9ad2ddf3bdc6b796e1046e45bc628d5",
+          "dataset_id": 2653,
+          "source_sha256": "1ec4bcc0cc6378a78b22a7dc212d38ea1d6ef5ade9f2f8f511c717e641b8b6c8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ],
+      "taxon_review_required_for_crop_specific_configuration": true
+    },
+    "mungbean": {
+      "crop_name_cn": "绿豆",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Mungbean_VanHeemst_1988",
+          "variety_no": "df7d96a888faed9f7339e60c02e914cc",
+          "asset_no": "220f0678a503730980eedf93808bc388",
+          "dataset_id": 8,
+          "source_sha256": "b251370ddeb7a9154a2e773220331d7d2653ee03b60d0e0fab4a31dd695b82f9",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "potato": {
+      "crop_name_cn": "马铃薯",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "potato",
+          "variety_no": "181dca8c5240b21054d4126991051a6a",
+          "asset_no": "210ac1987a4c3f7e7c4da14e499a6db0",
+          "dataset_id": 2649,
+          "source_sha256": "a062b69545666495a6723d050def3f67e14104c8d11c69bcd22293f84474656f",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Potato_701",
+          "variety_no": "8013f3569cbb83f5561a97f41bc1a7c4",
+          "asset_no": "4d4c2f403fc042d7bfcebdc8a24ef859",
+          "dataset_id": 10,
+          "source_sha256": "a062b69545666495a6723d050def3f67e14104c8d11c69bcd22293f84474656f",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Potato_702",
+          "variety_no": "929fbdbe2d4287cdb31ac5f488709c49",
+          "asset_no": "58bbf3e7e49ca06c1c2f6eefe780e613",
+          "dataset_id": 11,
+          "source_sha256": "4af372393f41e65c53b4dbcfcb1e01d7fc8095c897c11f501caf1879126274bb",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Potato_703",
+          "variety_no": "adad589c0e0f321c8919eddd05a5d1ea",
+          "asset_no": "34b7d9706834dc94f11139da7ead8cbc",
+          "dataset_id": 12,
+          "source_sha256": "4649dc614a8f4067090bec45fdf4dc88cd6d846f163bddc43a22f435dd2bda7a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Potato_704",
+          "variety_no": "321f5d23e1f1f0048d0dbbd6c7626dac",
+          "asset_no": "2e4fd48f46b80c52d1949ea91bde33d3",
+          "dataset_id": 13,
+          "source_sha256": "c044b119af3f7b29a9ae44b87932d228291163486951f5e57b79e2eba8d8f717",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Innovator",
+          "variety_no": "ad13376c1bf91c2b15aecb0e78fff6fe",
+          "asset_no": "6750ae87f7c3b45a8c668ce553111f5a",
+          "dataset_id": 14,
+          "source_sha256": "82af625fd580d2be8854e26561d6d03a502eff236e771435b073648ef6e0c890",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Fontane",
+          "variety_no": "6e40595cc3bfa2f5968737c2f8d93e98",
+          "asset_no": "b79f6ce0f1ab137fbaddaa7286de341e",
+          "dataset_id": 15,
+          "source_sha256": "bcf13d79d90745579e933e0d15d16073392d3cc452ef4c93ee3cdd01553ebb10",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Markies",
+          "variety_no": "7b2433b37cc55083a7b29e28eedec827",
+          "asset_no": "fb47c43dd1c6deb2b96822ff690faa10",
+          "dataset_id": 16,
+          "source_sha256": "babe6b2f7adea99fbe0ab47b49eb5bcda1cf68c34011f8dd7003363fe0a6a668",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Premiere",
+          "variety_no": "08269f6015c3de3e3cc8b628a2f0efbc",
+          "asset_no": "54c4a171ad3ed8cb4a2da44b3f2617ab",
+          "dataset_id": 17,
+          "source_sha256": "f6c7576e2ca43a4c2c7d01929c47b32cd740ca79ff94b37de9e62cd51a47d70e",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Festien",
+          "variety_no": "88b9dc405aa881d8c934e80fd6a9e78e",
+          "asset_no": "7c9bb67b5aa8335278636c1437daad56",
+          "dataset_id": 18,
+          "source_sha256": "7e2c7b2e468d6bc7f2d74461d9eb992939f72d7a861e0aa7424caeeae6a8fc56",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "rapeseed": {
+      "crop_name_cn": "油菜",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-af07b8e3c788",
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Oilseed_rape_1001",
+          "variety_no": "d9ff6c7db1b88a9709e70f09d21cb3c4",
+          "asset_no": "e408de399994487fec9f2177d6d17932",
+          "dataset_id": 19,
+          "source_sha256": "d01fc212daba949c335c74bf1080a6d129548945707c5bbf95cbdd2a85aee50b",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Oilseed_rape_1002",
+          "variety_no": "cdb2139462f56783f7c18a97cbaae9b7",
+          "asset_no": "ac0e8a9cf2b2d2158142bea16a48b87b",
+          "dataset_id": 20,
+          "source_sha256": "1d597eed3b3232f84bd12213af7a0a77f8756fdd1358aab508fb7651d9a17993",
+          "parameter_profile": "wofost-af07b8e3c788",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Oilseed_rape_1003",
+          "variety_no": "709ccd29ab9163d0535c084187bb81c5",
+          "asset_no": "12e97176fbb07a1874285d218df18632",
+          "dataset_id": 21,
+          "source_sha256": "79bbc0098074f890402c668bf769d0f8ac8ffbcb85c3724aaaf1354bc0ce21d7",
+          "parameter_profile": "wofost-af07b8e3c788",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Oilseed_rape_1004",
+          "variety_no": "22b632982de9dd9b239f51a1f7034f36",
+          "asset_no": "1776c5cd212240a4abf4227502a3ac1c",
+          "dataset_id": 22,
+          "source_sha256": "15da8d421f2dca98ca1124eec9722d68cc1118cfd67760fa1f3114860941c069",
+          "parameter_profile": "wofost-af07b8e3c788",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "rice": {
+      "crop_name_cn": "水稻",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-98a4d476b552",
+        "wofost-99a1515efe40"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Rice_501",
+          "variety_no": "92fc9aa31c947e2e22eba2b0183a350a",
+          "asset_no": "fc20e1977d3d43f2dda3082b9fcf0c13",
+          "dataset_id": 23,
+          "source_sha256": "7f81cc48aecdd50898b38f480c1018ef6bf929b8b98151758886498530e6b9b8",
+          "parameter_profile": "wofost-99a1515efe40",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_HYV_IR8",
+          "variety_no": "bb2a2a399fa291c89ae157b62cdd01c9",
+          "asset_no": "07a74c0b39d9172a5687c65bb2dfb71b",
+          "dataset_id": 24,
+          "source_sha256": "48f2896212d7f42b1028ef17daaa710e3298bf78d7fafb2ea63f1a5e010b73b7",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR64616H_DS",
+          "variety_no": "12818586b4b0bce31c6873d4773199ee",
+          "asset_no": "6ecf4ca9272ebbad18ee015fc10be4ec",
+          "dataset_id": 25,
+          "source_sha256": "358c36a1789e7d35b478bc5184b498efafe474e958492c762011e904de26ccab",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR64616H_WS",
+          "variety_no": "68d61d3f95b282abbdb92d7810256724",
+          "asset_no": "3d490dbf574405cfc98e6493bbc37a5e",
+          "dataset_id": 26,
+          "source_sha256": "d88d708836fa2a37f193318706dd39b2c1cae596b2f55e6aaa551b8221caab8a",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR64",
+          "variety_no": "eaf37bdec1be0b5ad547e9714ab042e3",
+          "asset_no": "a598698b79b20a531908a1d36b15bb79",
+          "dataset_id": 27,
+          "source_sha256": "3d36c29c6c09fb844db6aca76226a8943a0ee9609c19d620753397f506906197",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR72",
+          "variety_no": "9dff56efa0f166ebd9ebc2b6f970722a",
+          "asset_no": "0c3af8f034dbd067f7092eea18bb24de",
+          "dataset_id": 28,
+          "source_sha256": "f05fa6a4aacac069eba10c513eb4c635fe41a53b8e951e01d9f3e761480cd4f7",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR72_DS",
+          "variety_no": "2d788d04d9a7e437718d578ef6353386",
+          "asset_no": "4af82aec0d9d48fa58c7ac72cdba2c7f",
+          "dataset_id": 29,
+          "source_sha256": "b455d1754157b587e914844f668e746dc92d4ab7f192d01ac696e9f31499dc3f",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR72_WS",
+          "variety_no": "e8fcc759e4af76b19284e0f165743f16",
+          "asset_no": "7785538fbf6d7235b6d1f53189a6b417",
+          "dataset_id": 30,
+          "source_sha256": "595af6ce81c4c83b624d6a3c9f8c6bf631bfd5e6e69ada2c1ae46c1641837dd1",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Rice_IR8A",
+          "variety_no": "270bf88b751031dd1684aed8b60f601e",
+          "asset_no": "0fd2bfcfd382fb54122031cfc9c108fb",
+          "dataset_id": 31,
+          "source_sha256": "cfc559adf217358eb071f3ee452960e234f3e4ca418ba4ac566d091c919e3f22",
+          "parameter_profile": "wofost-98a4d476b552",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "seed_onion": {
+      "crop_name_cn": "洋葱",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-de3eb1caba21"
+      ],
+      "public_references": [
+        {
+          "variety_name": "onion_agriadapt",
+          "variety_no": "412eea01d59238790329ed977028e44e",
+          "asset_no": "aeae147a38c270266fa13e713c288a87",
+          "dataset_id": 63,
+          "source_sha256": "a5ad4cc07a421202711cb10f1c2230f1241ece2f4c4b19af9f9af85950de31f4",
+          "parameter_profile": "wofost-de3eb1caba21",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "soybean": {
+      "crop_name_cn": "大豆",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-af07b8e3c788",
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Soybean_901",
+          "variety_no": "8917ef160d20c935cf68d2fb6620f257",
+          "asset_no": "a77f55a9f951d4dbb5b6818c1ebb4941",
+          "dataset_id": 32,
+          "source_sha256": "5068f4225ff3f6794870e15e66ab5083adbaee24b41bfd618b774223d3317cc8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Soybean_902",
+          "variety_no": "f223f9ac6948d8df251d296035a00170",
+          "asset_no": "878501c3be1d1ada0632de7727f9e161",
+          "dataset_id": 33,
+          "source_sha256": "c1af0cc5c8cd3099890aefcce6b39216df35683df4996b015ac5a6d6966e66ad",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Soybean_903",
+          "variety_no": "fc997f0029460d63393a7c47e4226c6f",
+          "asset_no": "9cf318970df5c8846b619d26201c14d6",
+          "dataset_id": 34,
+          "source_sha256": "96087687c3a6584ba0f9cf11e61865c625e0a84ad898be43ae508f84fda5e4cc",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Soybean_904",
+          "variety_no": "c9aeb1ae5868e21a0d6545735df1382e",
+          "asset_no": "397b6407be7e7c0936d6d2e4fe404891",
+          "dataset_id": 35,
+          "source_sha256": "c7c7de3870010f3e82a757072697a1159c8ad9ec75dea5b3b3b2f8d546f72148",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Soybean_905",
+          "variety_no": "4d7883fd9e1360a9785bc5bd31b2d5e5",
+          "asset_no": "d1b86b7fd66e75bd5c3090c736ff9770",
+          "dataset_id": 36,
+          "source_sha256": "a371da47db054675fec517af81924bbef15924300599a89a888c051158263aff",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Soybean_906",
+          "variety_no": "edb1efe93f96a9e74ebca1bbae53e5e3",
+          "asset_no": "1cd5391f5c4b21c2c0afb350bd21dee0",
+          "dataset_id": 37,
+          "source_sha256": "6df810ef838f978c00e2fc1c16506450671f18f0a12ad393ed9cc9a98d97e34c",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Soybean_VanHeemst_1988",
+          "variety_no": "22b0e6e5f9f0eee4712460e7e3ed6cac",
+          "asset_no": "45f2acd6eebd98e411bacf6c5e479bd1",
+          "dataset_id": 38,
+          "source_sha256": "04a1c815288c086ffe34fdfa456eb790d872c1b1a82858b72dbb6ae0b2b24b23",
+          "parameter_profile": "wofost-af07b8e3c788",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "sugarbeet": {
+      "crop_name_cn": "甜菜",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Sugarbeet_601",
+          "variety_no": "f2584ea6e2fb300ce13934f3c62f84c2",
+          "asset_no": "af7c1c95c87ba87c1310b465f9e7af64",
+          "dataset_id": 39,
+          "source_sha256": "b2afa676646d1fede22c39592c9819cf5643808a325d4abbd95b1bd41d53e7d2",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Sugarbeet_602",
+          "variety_no": "c9a84e1371196574673f92184f307a65",
+          "asset_no": "4edb39027236d7076c879281eddcf27e",
+          "dataset_id": 40,
+          "source_sha256": "2c60d868c5d83b9f5adfc4eb6f733ed7a31b1ffae91df87cd63f075c6ce710e8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Sugarbeet_603",
+          "variety_no": "c275ecbcae09fb2688e8f6b5e0422759",
+          "asset_no": "dda393fa768d3efadc5afa6d74c62cc4",
+          "dataset_id": 41,
+          "source_sha256": "11b9a5bd590be1bbd3a8da34da9041b0bf1c186023190c4ac1abc2ace09c7e09",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Sugarbeet_604",
+          "variety_no": "b6c69342c381449d345447e65d63bd65",
+          "asset_no": "1a6f1662e75cc7ecd54dbf427d0867b0",
+          "dataset_id": 42,
+          "source_sha256": "0dc26697cfb8f8a8aa18f62804bd2c642ad4d53b6d8d3c5bdbbf79eb222b80b2",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "sunflower": {
+      "crop_name_cn": "向日葵",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Sunflower_1101",
+          "variety_no": "b14c23a82129bac345464a66d8cae7b2",
+          "asset_no": "d6e45adb6d570bd2355b88bdfec80467",
+          "dataset_id": 43,
+          "source_sha256": "71e771703e5cf019243a0f66005c780edca3768598bf230f437bb72e6e4e9b3a",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "sweetpotato": {
+      "crop_name_cn": "甘薯",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Sweetpotato_VanHeemst_1988",
+          "variety_no": "5f982a8d7f03a6dd6b226a999ad0ce81",
+          "asset_no": "c4ab73cad3493b13b0639f0d77ef0782",
+          "dataset_id": 44,
+          "source_sha256": "9faa20402a49d03c6cb24f750fb8d7f95408f4443805c4e9ec557b818fc8d389",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "tobacco": {
+      "crop_name_cn": "烟草",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Tobacco_VanHeemst_1988",
+          "variety_no": "17f194c9e70dc9512fa30dc4a01fa93a",
+          "asset_no": "721eeb30d7400c1dc667a79c06bdf920",
+          "dataset_id": 45,
+          "source_sha256": "b92795a8d74c28bf7779344ec587192cf072b76249fd6fad81515f8eb2f5acad",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    },
+    "tomato": {
+      "crop_name_cn": "番茄",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "tomato",
+          "variety_no": "93cb3076f6df10821c7646653ccaac48",
+          "asset_no": "c8cc34dbf8c51cd34fe838e83035603f",
+          "dataset_id": 2648,
+          "source_sha256": "3ca2af78dfccae28931cdb97ec00fabec6c2a1d57f6af445858e626115db484b",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        },
+        {
+          "variety_name": "tomato_Bush",
+          "variety_no": "e66355d246b5a2957e0834ab9856d3c7",
+          "asset_no": "c8cdac31e71e3d6664154c2944743712",
+          "dataset_id": 3,
+          "source_sha256": "3ca2af78dfccae28931cdb97ec00fabec6c2a1d57f6af445858e626115db484b",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "watermelon": {
+      "crop_name_cn": "西瓜",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "watermelon",
+          "variety_no": "150e1cbe16e8483b63cb58a07d34272b",
+          "asset_no": "4d55a587b99c536bb921ef89e14d1507",
+          "dataset_id": 2644,
+          "source_sha256": "3ca2af78dfccae28931cdb97ec00fabec6c2a1d57f6af445858e626115db484b",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": true
+        }
+      ]
+    },
+    "wheat": {
+      "crop_name_cn": "小麦",
+      "template_version": "2026-11-23.draft.1",
+      "profile_options": [
+        "wofost-d622c3461d2b"
+      ],
+      "public_references": [
+        {
+          "variety_name": "Winter_wheat_101",
+          "variety_no": "5beb9f7958ceca52719f06cbac5e6496",
+          "asset_no": "99fde315a8a7ea6c7ee1ec6043a238d4",
+          "dataset_id": 46,
+          "source_sha256": "e22eaf37be7e5340878796a8542a3fab6c563cc7e1e1bce9ae37c93abc00d7bc",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Winter_wheat_102",
+          "variety_no": "cc57b6d185d1e22574d18ab71b4ccd9e",
+          "asset_no": "69f75a5548686413ff6fcf8d465f22cc",
+          "dataset_id": 47,
+          "source_sha256": "776d803f49481d56195e2c974ae38b59d277cda2f1c9e19a647887cec443cc15",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Winter_wheat_103",
+          "variety_no": "50526c8318180932e47824e47c85f8f6",
+          "asset_no": "291a969950b1e172d9607cc2dc2e7757",
+          "dataset_id": 48,
+          "source_sha256": "85d7aff9d3f3f120db953b616e8cb1a309293a11d51a812e2d1427fbcda06dd9",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Winter_wheat_104",
+          "variety_no": "faf309abcb8c8e84d132b77834bb7737",
+          "asset_no": "c05bf41a237f0cfb3bd9881064860213",
+          "dataset_id": 49,
+          "source_sha256": "dfb1e252c828ec16a4245e2eb12082484011f11d6231677095a2407f3e82a04b",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Winter_wheat_105",
+          "variety_no": "0f2bba9dc02784c22e44f3e81261af2f",
+          "asset_no": "7205dc06b649a958c9d546680f056b38",
+          "dataset_id": 50,
+          "source_sha256": "71516b1808d5aa56fc7f51a77a53629eec84d2e21c9d4b6034dee357831124d8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Winter_wheat_106",
+          "variety_no": "f9572cbeb0c7d30db73a28921e932456",
+          "asset_no": "4bd1bd87a50f7fcedd30f2e14f66fe9a",
+          "dataset_id": 51,
+          "source_sha256": "895adb784b56dc3df024ea812e57d6bd3b8f188153ff33ced4b41c6e6c4597d8",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Winter_wheat_107",
+          "variety_no": "496390b43ac221f8b3736a6d90813e54",
+          "asset_no": "c5fc977286226223fcbfa8b64f642a80",
+          "dataset_id": 52,
+          "source_sha256": "081b6ccd35227cd96dcae0615ad243403c4809df3ab66b8f6afa3cae05b7698f",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Bermude",
+          "variety_no": "ce0272e5ba5936e17749dda1c56dc6e7",
+          "asset_no": "2810d45ec27794238b6d0b2b40e2e00b",
+          "dataset_id": 53,
+          "source_sha256": "4848d444e3639a20943d84746c1bc79dcfd7073501db27a7374d558697fe5899",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Apache",
+          "variety_no": "da2953029607dbf1d50b4a474bac5405",
+          "asset_no": "ed80f1d7e6ab90b3240d8774264a44b8",
+          "dataset_id": 54,
+          "source_sha256": "4848d444e3639a20943d84746c1bc79dcfd7073501db27a7374d558697fe5899",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Arminda",
+          "variety_no": "b3eed4ee92b55ddf7c9d048645cb5158",
+          "asset_no": "4ddba0747360c224653bbff4d1008510",
+          "dataset_id": 55,
+          "source_sha256": "f7c73baf31c7671e8edaf120faef686027081b0990a3ea631d470aa88a7cbe19",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Kanzler",
+          "variety_no": "ca44adee79aa283d18946a53d11ce3ba",
+          "asset_no": "40549dfe8888ac31ac82ff5c316e23b6",
+          "dataset_id": 56,
+          "source_sha256": "c2ae7e7459839bb5c474b7643aa13470b1716560f6f5e6ed019d77af216672f3",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Bussard",
+          "variety_no": "1bae683d98f4aa90657bf925f5689e11",
+          "asset_no": "cc246a178607396655bde0b07b07039e",
+          "dataset_id": 57,
+          "source_sha256": "b326638318307a4193d26613b7ff2ce5c9ceeaf3216938e435a49776c2b311a0",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Ramiro",
+          "variety_no": "71861bfb6606ab8173df154bb4807d2b",
+          "asset_no": "e24afc3a466778915cefdbde3ae59da6",
+          "dataset_id": 58,
+          "source_sha256": "b326638318307a4193d26613b7ff2ce5c9ceeaf3216938e435a49776c2b311a0",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Greif",
+          "variety_no": "51f69af919f5703c969efaa97146c176",
+          "asset_no": "172dc2fba9cfb9c47b1bb9771487da81",
+          "dataset_id": 59,
+          "source_sha256": "b326638318307a4193d26613b7ff2ce5c9ceeaf3216938e435a49776c2b311a0",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Julius",
+          "variety_no": "ec27b28de712dbcfe92bb97dc10b2d57",
+          "asset_no": "500e3a45894bc97d3cd458e4250215a3",
+          "dataset_id": 60,
+          "source_sha256": "c29e24439b3f0ac6d6941313228366561930b28531d39a5340d95cdd1dc0ecd7",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Ritmo",
+          "variety_no": "29637020774e9eb7b80a3c56f2c6cf25",
+          "asset_no": "8c8f8181a1c5bf923b0b082730d8ab9b",
+          "dataset_id": 61,
+          "source_sha256": "c29e24439b3f0ac6d6941313228366561930b28531d39a5340d95cdd1dc0ecd7",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        },
+        {
+          "variety_name": "Tabasco",
+          "variety_no": "8a876d4a6001efa84747bb6225926db3",
+          "asset_no": "c65fa8181925ef7cec11b3891f556fc3",
+          "dataset_id": 62,
+          "source_sha256": "c29e24439b3f0ac6d6941313228366561930b28531d39a5340d95cdd1dc0ecd7",
+          "parameter_profile": "wofost-d622c3461d2b",
+          "matches_other_crop_bytes": false
+        }
+      ]
+    }
+  },
+  "equal_parameter_files_across_crops": [
+    [
+      {
+        "crop_code": "alfalfa",
+        "variety_name": "alfalfa",
+        "dataset_id": 2646
+      },
+      {
+        "crop_code": "forage",
+        "variety_name": "forage",
+        "dataset_id": 2655
+      },
+      {
+        "crop_code": "forage",
+        "variety_name": "Forage_Ryegrass",
+        "dataset_id": 9
+      },
+      {
+        "crop_code": "melilotoides",
+        "variety_name": "melilotoides",
+        "dataset_id": 2653
+      }
+    ],
+    [
+      {
+        "crop_code": "atractylodes",
+        "variety_name": "atractylodes",
+        "dataset_id": 2656
+      },
+      {
+        "crop_code": "castor",
+        "variety_name": "castor",
+        "dataset_id": 2647
+      },
+      {
+        "crop_code": "jerusalem_artichoke",
+        "variety_name": "jerusalem_artichoke",
+        "dataset_id": 2652
+      },
+      {
+        "crop_code": "medicinal_herb",
+        "variety_name": "medicinal_herb",
+        "dataset_id": 2654
+      },
+      {
+        "crop_code": "sunflower",
+        "variety_name": "Sunflower_1101",
+        "dataset_id": 43
+      }
+    ],
+    [
+      {
+        "crop_code": "barley",
+        "variety_name": "Spring_barley_301",
+        "dataset_id": 1
+      },
+      {
+        "crop_code": "maize",
+        "variety_name": "maize",
+        "dataset_id": 2651
+      }
+    ],
+    [
+      {
+        "crop_code": "cucumber",
+        "variety_name": "cucumber",
+        "dataset_id": 2645
+      },
+      {
+        "crop_code": "tomato",
+        "variety_name": "tomato",
+        "dataset_id": 2648
+      },
+      {
+        "crop_code": "tomato",
+        "variety_name": "tomato_Bush",
+        "dataset_id": 3
+      },
+      {
+        "crop_code": "watermelon",
+        "variety_name": "watermelon",
+        "dataset_id": 2644
+      }
+    ],
+    [
+      {
+        "crop_code": "leafy_vegetable",
+        "variety_name": "leafy_vegetable",
+        "dataset_id": 2650
+      },
+      {
+        "crop_code": "seed_onion",
+        "variety_name": "onion_agriadapt",
+        "dataset_id": 63
+      }
+    ]
+  ]
+}

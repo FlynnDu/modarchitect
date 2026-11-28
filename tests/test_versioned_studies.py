@@ -4,6 +4,7 @@
 # @File    : test_versioned_studies.py
 """通过实际接口验证方案版本、研究实例、数据快照和模型归属。"""
 
+import pytest
 from copy import deepcopy
 from datetime import date
 from uuid import uuid4
@@ -117,6 +118,7 @@ def test_two_applied_versions_train_and_reopen_independent_models(runtime_client
     assert completed["status"] == "succeeded"
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_business_applied_scope_verifies_points_and_acquisition_lineage(live_design_api, monkeypatch, tmp_path):
     """应用时按业务取证保存点位，采集从已固定的对象范围取坐标。"""
     client, _ = live_design_api

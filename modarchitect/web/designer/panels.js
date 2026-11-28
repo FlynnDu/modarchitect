@@ -1,6 +1,6 @@
 import { element } from "./visuals.js?v=continuous1";
 import { inputChoices, nodeRecord, requestInput, sourceFor, sourceFromKey, sourceKey } from "./editor.js?v=continuous1";
-import { choices, field, parameters, selectField } from "./schema-fields.js?v=continuous1";
+import { choices, field, parameters, selectField } from "./schema-fields.js?v=input-lineage1";
 
 const roles = { driver: "驱动变量", target: "目标变量", validation: "验证变量", covariate: "候选因子", treatment: "试验处理", group: "分组", parameter: "参数" };
 const objectives = { prediction: "训练与预测", association: "探索变量关系", treatment_effect: "处理效应", mechanistic: "机理模拟" };
@@ -200,7 +200,7 @@ export function inspect(container, state, callbacks) {
         ["摘要", record.contract_sha256],
       ]));
     } else if (schema && request) {
-      parts.push(parameters(definition, model.node, schema, request, callbacks.updateParameter, issue));
+      parts.push(parameters(definition, model.node, schema, request, callbacks.updateParameter, issue, records));
     } else if (isModel) {
       parts.push(action("添加组件配置", () => callbacks.addConfiguration(model.node, record)));
     } else {
@@ -246,7 +246,9 @@ export function issueMessage(issue, record) {
   if (issue.type === "incompatible_connection") return node + "的「" + port + "」资料类型、单位或对齐规则不匹配。";
   if (["unresolved_source", "invalid_port"].includes(issue.type)) return node + "的「" + port + "」引用不存在或重复，请检查这条连接。";
   if (issue.type === "unknown_component") return "该计算步骤引用了未登记的模型版本，请从模型目录重新选择。";
-  if (issue.type === "incomplete_configuration") return node + "的参数尚未配置，请到计算与评价中完成该方法的参数，待配置步骤不能通过完整检查。";
+  if (issue.type === "study_template_method_not_allowed") return "当前模板版本尚未开放此计算方式，请选择该模板允许的方法。";
+  if (issue.type === "study_template_identity_changed") return "已有方案的模板引用必须保留，请重新打开原方案。";
+  if (issue.type === "incomplete_configuration") return node + "的参数尚未配置，请在计算与检验设置中完成参数设置。";
   if (issue.type === "input_target_overlap") return node + "的输入与目标包含同一指标，不能把目标本身作为预测依据，请调整资料或目标选择。";
   if (issue.type === "unregistered_indicator") return "当前方案包含未绑定系统指标的资料，请从平台指标库重新选择。";
   if (issue.type === "dependency_cycle") return "计算步骤形成了循环依赖，请检查这些节点的前后连接。";

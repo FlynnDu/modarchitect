@@ -485,17 +485,18 @@
   },
   {
     "id": "canopy-lai-proxy",
-    "revision": 1,
+    "revision": 2,
     "title": "从冠层覆盖度估测叶面积指数",
     "summary": "只有冠层覆盖度记录的日期，可以在多大范围内估测叶面积指数？",
     "sources": [],
     "operation": "train",
     "data_kind": "user_supplied",
-    "output_description": "可保存的关系模型、按地块和日期输出的叶面积指数预测值，以及留出评价。",
+    "output_description": "可保存的关系模型、按地块内采集点及日期输出的叶面积指数估测值，以及留出评价。",
     "limitations": [
       "以同日实测叶面积指数验证，记录冠层较密阶段估测误差。",
       "优先在训练覆盖过的冠层范围内使用。",
-      "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。"
+      "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。",
+      "经验饱和曲线仅在实测覆盖低值及饱和范围、参数可辨识时拟合；须与回归基线比较，不预设冠层覆盖与 LAI 普遍服从 S 形。"
     ],
     "definition": {
       "schema_version": "1.5",
@@ -507,8 +508,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "covariate",
@@ -519,8 +520,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "target",
@@ -537,11 +538,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -549,8 +550,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -568,11 +569,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -580,8 +581,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -627,7 +628,7 @@
             "code": "regression",
             "component": {
               "code": "gaussian_process_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -706,22 +707,23 @@
       "question": "只有冠层覆盖度记录的日期，可以在多大范围内估测叶面积指数？",
       "needed": "冠层覆盖度，以及用于评价的叶面积指数实测。",
       "method": "采用高斯过程回归学习同日因素与目标的关系，保留较晚实测检验预测。",
-      "outcome": "可保存的关系模型、按地块和日期输出的叶面积指数预测值，以及留出评价。",
+      "outcome": "可保存的关系模型、按地块内采集点及日期输出的叶面积指数估测值，以及留出评价。",
       "limits": [
         "以同日实测叶面积指数验证，记录冠层较密阶段估测误差。",
         "优先在训练覆盖过的冠层范围内使用。",
-        "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。"
+        "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。",
+        "经验饱和曲线仅在实测覆盖低值及饱和范围、参数可辨识时拟合；须与回归基线比较，不预设冠层覆盖与 LAI 普遍服从 S 形。"
       ],
-      "data_description": "实测指标与当前地块的因素或日期按原采样口径配对。",
-      "data_usage": "按地块、作物、种植季和业务日期配对，训练需目标实测。预测时提供已列出的因素。",
+      "data_description": "同一采集点同日的冠层覆盖度与实测叶面积指数，保留测定范围和方法。",
+      "data_usage": "按地块、作物、种植季、采集点和业务日期配对；任务必须绑定具体采集点，预测只需冠层覆盖度。",
       "references": []
     },
     "layout": {},
-    "sha256": "a4f6f51b471c724d2cb85f979d5d9f22d44b113d654a53f174ae8e9b72859c5b"
+    "sha256": "d0d95a497a7fc71e55128d131f4a0c0557a67383e5535c9299c17d979c2d9964"
   },
   {
     "id": "phenotype-biomass-prediction",
-    "revision": 1,
+    "revision": 2,
     "title": "冠层与叶面积估测地上生物量",
     "summary": "用冠层覆盖度和叶面积指数，可以估测当天的地上干物质总量吗？",
     "sources": [],
@@ -743,8 +745,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "covariate",
@@ -755,8 +757,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "covariate",
@@ -767,8 +769,8 @@
         {
           "code": "agb_kg_ha",
           "name": "地上生物量",
-          "definition_version": "1.0.0",
-          "description": "地上部分干物质生物量，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -785,11 +787,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -797,8 +799,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -816,11 +818,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -828,8 +830,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -847,11 +849,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "地上部分干物质生物量，仅使用有效地面实测校准。",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -859,8 +861,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "agb_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "3dbc02d63215a298c35fbfd4ea2abe35a43ba7cb4e85102804261c98cc4e2570",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -906,7 +908,7 @@
             "code": "regression",
             "component": {
               "code": "random_forest_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -998,11 +1000,11 @@
       "references": []
     },
     "layout": {},
-    "sha256": "411b40e3d6278d7059bd0b119be4600300732eec0be2460c03394acafc8b5c3f"
+    "sha256": "ad75ddfee01f4f56f28055fb4b9d3768e2924b549d2e2c3649f1e4436701a7d4"
   },
   {
     "id": "shoot-to-tuber-dry-matter",
-    "revision": 1,
+    "revision": 2,
     "title": "地上长势估测块茎干物质",
     "summary": "叶面积指数和地上生物量能在多大程度上估测同期块茎干物质？",
     "sources": [],
@@ -1024,8 +1026,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "covariate",
@@ -1036,8 +1038,8 @@
         {
           "code": "agb_kg_ha",
           "name": "地上生物量",
-          "definition_version": "1.0.0",
-          "description": "地上部分干物质生物量，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "covariate",
@@ -1048,8 +1050,8 @@
         {
           "code": "tuber_dm_kg_ha",
           "name": "块茎干物质",
-          "definition_version": "1.0.0",
-          "description": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+          "definition_version": "1.1.0",
+          "description": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -1066,11 +1068,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -1078,8 +1080,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -1097,11 +1099,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "地上部分干物质生物量，仅使用有效地面实测校准。",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -1109,8 +1111,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "agb_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "3dbc02d63215a298c35fbfd4ea2abe35a43ba7cb4e85102804261c98cc4e2570",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -1128,11 +1130,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+            "instructions": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -1140,8 +1142,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "tuber_dm_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "cd8ef158ced608bab5e04c475a095c5468e34eff35b205d00a9a2dd550aceee8",
+            "definition_version": "1.1.0",
+            "contract_sha256": "f2d2395320e215b8cb6cdab636af8f47f19110e27bf7e950e9a851f55f51a22d",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -1187,7 +1189,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -1278,11 +1280,11 @@
       "references": []
     },
     "layout": {},
-    "sha256": "25b5756c29af7365937ab80abbb3e5e6c60bd1170cb543be1086125dca7d585a"
+    "sha256": "cd443adcea9e1c71cdbbfa83a2024d7a16bd73328616d9a526aa50d092f86966"
   },
   {
     "id": "temperature-extremes-canopy",
-    "revision": 1,
+    "revision": 2,
     "title": "日最低最高气温与冠层覆盖度",
     "summary": "给定日最低、日最高气温与辐射条件时，能在多大范围内估测冠层覆盖度？",
     "sources": [
@@ -1342,8 +1344,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "target",
@@ -1453,11 +1455,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -1465,8 +1467,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -1512,7 +1514,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -1607,11 +1609,11 @@
       ]
     },
     "layout": {},
-    "sha256": "90053ecea1ed58c170611b565f3b5cb1edd87177112fd9fa70e4150e3b9494ec"
+    "sha256": "c0e13f8c698cccdc35aa12ff4d37393614019ff3f03cf446dec19681ca5dbc52"
   },
   {
     "id": "radiation-temperature-lai",
-    "revision": 1,
+    "revision": 2,
     "title": "气温与辐射下的叶面积指数基线",
     "summary": "只用日均温与日太阳辐射，可以做到怎样的叶面积指数估测精度？",
     "sources": [
@@ -1659,8 +1661,8 @@
         {
           "code": "lai",
           "name": "叶面积指数",
-          "definition_version": "1.0.0",
-          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
           "value_type": "number",
           "unit": "m2_m2",
           "role": "target",
@@ -1739,11 +1741,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -1751,8 +1753,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "lai",
-            "definition_version": "1.0.0",
-            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -1798,7 +1800,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -1891,11 +1893,11 @@
       ]
     },
     "layout": {},
-    "sha256": "cc51693c5449eb02fe31d04f16087a35d0070827448027ed37688cb4c5ef70e6"
+    "sha256": "5600f0901ce3c1c8f0bd34e389135caaafff471b98564bfef0d19bf68c8c097a"
   },
   {
     "id": "rainfall-soil-retention-biomass",
-    "revision": 1,
+    "revision": 2,
     "title": "降水与土壤持水特性下的地上生物量",
     "summary": "降水和表层土壤持水参考能否帮助估测同日的实测地上生物量？",
     "sources": [
@@ -1956,8 +1958,8 @@
         {
           "code": "agb_kg_ha",
           "name": "地上生物量",
-          "definition_version": "1.0.0",
-          "description": "地上部分干物质生物量，仅使用有效地面实测校准。",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -2070,11 +2072,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "地上部分干物质生物量，仅使用有效地面实测校准。",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -2082,8 +2084,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "agb_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "3dbc02d63215a298c35fbfd4ea2abe35a43ba7cb4e85102804261c98cc4e2570",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -2129,7 +2131,7 @@
             "code": "regression",
             "component": {
               "code": "xgboost_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -2226,11 +2228,11 @@
       ]
     },
     "layout": {},
-    "sha256": "74bb7448bbfa003e41fef156af6788b7379af67b68430552d8565a230ea8ab28"
+    "sha256": "a80429367999407bc4381203163bbda7f394013e684de96bcaa58466e56ed92b"
   },
   {
     "id": "wind-vapour-pressure-cover",
-    "revision": 1,
+    "revision": 2,
     "title": "风速与水汽压条件下的冠层覆盖度",
     "summary": "相同作物下，2 米风速、水汽压与气温组合能否帮助估测当天的冠层覆盖度？",
     "sources": [
@@ -2290,8 +2292,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "target",
@@ -2401,11 +2403,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -2413,8 +2415,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -2460,7 +2462,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -2555,11 +2557,11 @@
       ]
     },
     "layout": {},
-    "sha256": "dc91da441a62b35fb1a6888665cd8ad5c8ffa8995a1ef598ead03347af8f7c53"
+    "sha256": "571ac28a1950022a30ec6743e0f1cdf1785d521ebbe05ccdc09aa81c97bc8b9c"
   },
   {
     "id": "soil-chemistry-tuber",
-    "revision": 1,
+    "revision": 2,
     "title": "土壤 pH、阳离子交换量与块茎干物质",
     "summary": "在有气象记录的地块中，pH 与阳离子交换量等因素对同期块茎干物质估测有多大帮助？",
     "sources": [
@@ -2632,8 +2634,8 @@
         {
           "code": "tuber_dm_kg_ha",
           "name": "块茎干物质",
-          "definition_version": "1.0.0",
-          "description": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+          "definition_version": "1.1.0",
+          "description": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
           "value_type": "number",
           "unit": "kg_ha",
           "role": "target",
@@ -2780,11 +2782,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "马铃薯块茎干物质，仅使用有效破坏性采样校准。",
+            "instructions": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -2792,8 +2794,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "tuber_dm_kg_ha",
-            "definition_version": "1.0.0",
-            "contract_sha256": "cd8ef158ced608bab5e04c475a095c5468e34eff35b205d00a9a2dd550aceee8",
+            "definition_version": "1.1.0",
+            "contract_sha256": "f2d2395320e215b8cb6cdab636af8f47f19110e27bf7e950e9a851f55f51a22d",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -2839,7 +2841,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -2937,11 +2939,11 @@
       ]
     },
     "layout": {},
-    "sha256": "109039b0d8e680f98670d4777de752c868ed4708826d76e7e17331dfdd14e9ea"
+    "sha256": "311dd3530ce0d78e0a9e96a7009578a2f2bb12a9f2d7edd43a7e2e3ff16df50b"
   },
   {
     "id": "soil-texture-canopy",
-    "revision": 1,
+    "revision": 2,
     "title": "土壤粗颗粒与容重下的冠层覆盖度",
     "summary": "加入粗颗粒体积分数与容重参考后，能否更好地估测不同地块的冠层覆盖度？",
     "sources": [
@@ -3014,8 +3016,8 @@
         {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "target",
@@ -3162,11 +3164,11 @@
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -3174,8 +3176,8 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
@@ -3221,7 +3223,7 @@
             "code": "regression",
             "component": {
               "code": "multivariate_linear_training",
-              "revision": 1
+              "revision": 2
             },
             "bindings": [
               {
@@ -3319,11 +3321,11 @@
       ]
     },
     "layout": {},
-    "sha256": "7a669573c0d4a11fdd226ee680d343f394c7f680c02cc369c63f6fcf58cb1640"
+    "sha256": "0717cea3a90019d0349675b670fccec9ba169c958780976ac67e8bb550ff7009"
   },
   {
     "id": "satellite-canopy-cover",
-    "revision": 1,
+    "revision": 3,
     "title": "卫星植被指数估测冠层覆盖度",
     "summary": "同日的卫星植被指数、土壤和天气，可以怎样帮助估测地面冠层覆盖度？",
     "sources": [
@@ -3335,9 +3337,10 @@
     "data_kind": "user_supplied",
     "output_description": "可保存的关系模型、按地块和日期输出的冠层覆盖度预测值，以及留出评价。",
     "limitations": [
-      "仅在可取得合格影像的日期估测，云遮挡造成的空档需保留。",
-      "核对卫星网格覆盖与地面测量所代表的地块范围。",
-      "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。"
+      "NDVI使用Sentinel-2实际合格场景，参考点周边3×3个20 m像元逐像元计算后取空间中位数。",
+      "至少5个有效像元，缺景或质量不足保留缺测，仅代表约60 m×60 m的参考窗口。",
+      "需核对卫星窗口、土壤参考和人工实测的空间代表性，按同对象与实际业务日期配对。",
+      "较晚观测用于留出评价，跨地块、跨季节适用性需要独立验证。"
     ],
     "definition": {
       "schema_version": "1.5",
@@ -3407,49 +3410,26 @@
           "categories": []
         },
         {
-          "code": "sentinel2_red_reflectance",
-          "name": "哨兵2红光反射率（B04）",
-          "definition_version": "1.0.0",
-          "description": "Sentinel-2 L2A地表反射率；10m UTM请求网格参考，按实际清晰单景日期记录，非地块均值、非人工实测。",
-          "value_type": "number",
-          "unit": "dimensionless",
-          "role": "covariate",
-          "minimum": 0.0,
-          "maximum": null,
-          "categories": []
-        },
-        {
-          "code": "sentinel2_nir_reflectance",
-          "name": "哨兵2近红外反射率（B08）",
-          "definition_version": "1.0.0",
-          "description": "Sentinel-2 L2A地表反射率；10m UTM请求网格参考，按实际清晰单景日期记录，非地块均值、非人工实测。",
-          "value_type": "number",
-          "unit": "dimensionless",
-          "role": "covariate",
-          "minimum": 0.0,
-          "maximum": null,
-          "categories": []
-        },
-        {
-          "code": "sentinel_ndvi",
-          "definition_version": "1.0.0",
-          "name": "NDVI",
-          "description": "由本方案准确卫星反射率计算的派生NDVI，不是独立实测输入。",
-          "unit": "dimensionless",
-          "value_type": "number",
-          "role": "covariate",
-          "minimum": -1,
-          "maximum": 1
-        },
-        {
           "code": "canopy_cover",
           "name": "冠层覆盖度",
-          "definition_version": "1.0.0",
-          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
           "value_type": "number",
           "unit": "fraction",
           "role": "target",
           "minimum": 0.0,
+          "maximum": 1.0,
+          "categories": []
+        },
+        {
+          "code": "sentinel2_ndvi_neighborhood",
+          "name": "归一化植被指数（NDVI）",
+          "definition_version": "1.0.0",
+          "description": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "value_type": "number",
+          "unit": "dimensionless",
+          "role": "covariate",
+          "minimum": -1.0,
           "maximum": 1.0,
           "categories": []
         }
@@ -3617,79 +3597,17 @@
           "minimum_independent_units": 1
         },
         {
-          "code": "sentinel2_red_reflectance",
-          "variable_code": "sentinel2_red_reflectance",
-          "method": {
-            "protocol_code": "sentinelhub_single_scene_records",
-            "protocol_version": "1.0.0",
-            "method_code": "sentinel2_clear_utm_reference_v1",
-            "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
-            "evidence_required": true
-          },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
-          "required_for": [
-            "train"
-          ],
-          "source": "third_party",
-          "catalog_binding": {
-            "kind": "variable_source",
-            "code": "sentinelhub_sentinel2_red_reflectance",
-            "definition_version": "1.0.0",
-            "contract_sha256": "8efdf9e54ea5904ec3b33db21cd84b8d20ac927b2dfa59358b16d527cb7c85fa",
-            "value_nature": "estimated",
-            "source_system": "sentinelhub_s2_l2a_reference",
-            "selectors": {}
-          },
-          "start_offset_days": 0,
-          "end_offset_days": null,
-          "interval_days": null,
-          "minimum_observations_per_unit": 1,
-          "minimum_independent_units": 1
-        },
-        {
-          "code": "sentinel2_nir_reflectance",
-          "variable_code": "sentinel2_nir_reflectance",
-          "method": {
-            "protocol_code": "sentinelhub_single_scene_records",
-            "protocol_version": "1.0.0",
-            "method_code": "sentinel2_clear_utm_reference_v1",
-            "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
-            "evidence_required": true
-          },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
-          "required_for": [
-            "train"
-          ],
-          "source": "third_party",
-          "catalog_binding": {
-            "kind": "variable_source",
-            "code": "sentinelhub_sentinel2_nir_reflectance",
-            "definition_version": "1.0.0",
-            "contract_sha256": "1589ffd103202c9c176f71b64579a1c002bc558dd602b07bf593c0218c8b956b",
-            "value_nature": "estimated",
-            "source_system": "sentinelhub_s2_l2a_reference",
-            "selectors": {}
-          },
-          "start_offset_days": 0,
-          "end_offset_days": null,
-          "interval_days": null,
-          "minimum_observations_per_unit": 1,
-          "minimum_independent_units": 1
-        },
-        {
           "code": "canopy_cover",
           "variable_code": "canopy_cover",
           "method": {
             "protocol_code": "system_manual_record",
             "protocol_version": "1.0.0",
             "method_code": "standard_manual_entry",
-            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
             "evidence_required": true
           },
-          "unit_kind": "field_season",
-          "requires_sampling_points": false,
+          "unit_kind": "point",
+          "requires_sampling_points": true,
           "required_for": [
             "train"
           ],
@@ -3697,11 +3615,44 @@
           "catalog_binding": {
             "kind": "sampling_indicator",
             "code": "canopy_cover",
-            "definition_version": "1.0.0",
-            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
             "value_nature": "observed",
             "source_system": null,
             "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "sentinel2_ndvi_neighborhood",
+          "variable_code": "sentinel2_ndvi_neighborhood",
+          "method": {
+            "protocol_code": "sentinelhub_neighborhood_records",
+            "protocol_version": "1.0.0",
+            "method_code": "sentinel2_clear_utm_neighborhood_v1",
+            "instructions": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "sentinelhub_s2_l2a_neighborhood_ndvi",
+            "definition_version": "1.0.0",
+            "contract_sha256": "ecf1e4a25d32b9e258e9e1c851789cba7d618cb6734586bb9ba443185e9516c0",
+            "value_nature": "estimated",
+            "source_system": "sentinelhub_s2_l2a_neighborhood",
+            "selectors": {
+              "spatial_aggregation": "median"
+            }
           },
           "start_offset_days": 0,
           "end_offset_days": null,
@@ -3716,7 +3667,7 @@
         "inputs": [
           {
             "code": "observations",
-            "name": "气象与实测冠层覆盖度",
+            "name": "气象、土壤、NDVI与实测目标",
             "role": "context",
             "data_type": {
               "semantic": "research_observation_table",
@@ -3737,50 +3688,14 @@
               "unit": "native_contract",
               "alignment": "context"
             }
-          },
-          {
-            "code": "soil",
-            "name": "表层土壤参考",
-            "role": "context",
-            "data_type": {
-              "semantic": "research_observation_table",
-              "version": 1,
-              "shape": "table",
-              "unit": "column_definitions",
-              "alignment": "business_date"
-            }
-          },
-          {
-            "code": "satellite",
-            "name": "哨兵卫星实际观测",
-            "role": "context",
-            "data_type": {
-              "semantic": "research_observation_table",
-              "version": 1,
-              "shape": "table",
-              "unit": "column_definitions",
-              "alignment": "business_date"
-            }
-          },
-          {
-            "code": "ndvi_config",
-            "name": "卫星指数计算设置",
-            "role": "parameter",
-            "data_type": {
-              "semantic": "sentinel_ndvi_features_request",
-              "version": 1,
-              "shape": "bundle",
-              "unit": "native_contract",
-              "alignment": "context"
-            }
           }
         ],
         "nodes": [
           {
-            "code": "satellite_features",
+            "code": "regression",
             "component": {
-              "code": "sentinel_ndvi_features",
-              "revision": 1
+              "code": "random_forest_training",
+              "revision": 2
             },
             "bindings": [
               {
@@ -3788,44 +3703,6 @@
                 "source": {
                   "node": null,
                   "port": "observations"
-                }
-              },
-              {
-                "port": "soil",
-                "source": {
-                  "node": null,
-                  "port": "soil"
-                }
-              },
-              {
-                "port": "satellite",
-                "source": {
-                  "node": null,
-                  "port": "satellite"
-                }
-              },
-              {
-                "port": "request",
-                "source": {
-                  "node": null,
-                  "port": "ndvi_config"
-                }
-              }
-            ],
-            "selections": {}
-          },
-          {
-            "code": "regression",
-            "component": {
-              "code": "random_forest_training",
-              "revision": 1
-            },
-            "bindings": [
-              {
-                "port": "observations",
-                "source": {
-                  "node": "satellite_features",
-                  "port": "table"
                 }
               },
               {
@@ -3863,7 +3740,10 @@
             "temperature_mean_daily",
             "solar_radiation_daily",
             "precipitation_daily",
-            "canopy_cover"
+            "soil_clay",
+            "soil_soc",
+            "canopy_cover",
+            "sentinel2_ndvi_neighborhood"
           ]
         },
         "regression_config": {
@@ -3875,7 +3755,7 @@
               "precipitation_daily",
               "soil_clay",
               "soil_soc",
-              "sentinel_ndvi"
+              "sentinel2_ndvi_neighborhood"
             ],
             "targets": [
               "canopy_cover"
@@ -3884,28 +3764,6 @@
           },
           "runtime_fields": {
             "training_end": "training_holdout_cutoff_date"
-          }
-        },
-        "soil": {
-          "kind": "observations",
-          "variable_codes": [
-            "soil_clay",
-            "soil_soc"
-          ]
-        },
-        "satellite": {
-          "kind": "observations",
-          "variable_codes": [
-            "sentinel2_red_reflectance",
-            "sentinel2_nir_reflectance"
-          ]
-        },
-        "ndvi_config": {
-          "kind": "configuration",
-          "value": {
-            "red_code": "sentinel2_red_reflectance",
-            "nir_code": "sentinel2_nir_reflectance",
-            "output_code": "sentinel_ndvi"
           }
         }
       },
@@ -3921,7 +3779,6 @@
       },
       "layout": {
         "node_labels": {
-          "satellite_features": "计算NDVI并按采样日配对",
           "regression": "学习卫星、土壤和气象与冠层覆盖度的关系"
         }
       }
@@ -3929,23 +3786,2226 @@
     "researcher": {
       "category": "遥感与生长",
       "question": "同日的卫星植被指数、土壤和天气，可以怎样帮助估测地面冠层覆盖度？",
-      "needed": "合格卫星红光和近红外反射率、土壤黏粒和有机碳参考、日气象，以及冠层覆盖度实测。",
-      "method": "平台计算 NDVI 并按过境业务日配对，再训练随机森林并留出较晚实测验证。",
+      "needed": "第三方NDVI（空间中位数）、日均气温、日太阳辐射、日降水量、土壤黏粒和有机碳参考，以及目标指标的人工实测。",
+      "method": "自动采集指标库中的NDVI，与气象、土壤和实测目标按同对象同日期配对后训练，并进行时间留出评价。",
       "outcome": "可保存的关系模型、按地块和日期输出的冠层覆盖度预测值，以及留出评价。",
       "limits": [
-        "仅在可取得合格影像的日期估测，云遮挡造成的空档需保留。",
-        "核对卫星网格覆盖与地面测量所代表的地块范围。",
-        "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。"
+        "NDVI使用Sentinel-2实际合格场景，参考点周边3×3个20 m像元逐像元计算后取空间中位数。",
+        "至少5个有效像元，缺景或质量不足保留缺测，仅代表约60 m×60 m的参考窗口。",
+        "需核对卫星窗口、土壤参考和人工实测的空间代表性，按同对象与实际业务日期配对。",
+        "较晚观测用于留出评价，跨地块、跨季节适用性需要独立验证。"
       ],
       "data_description": "实测指标与当前地块的因素或日期按原采样口径配对。",
-      "data_usage": "按地块、作物、种植季和业务日期配对，训练需目标实测。预测时提供已列出的因素。",
+      "data_usage": "提供人工实测目标。第三方平台自动取得NDVI、气象和土壤快照，按来源齐备的实际观测日期配对。",
       "references": [
         "Open-Meteo 天气",
         "SoilGrids 单位与网格参考适配",
-        "Sentinel-2 L2A单景反射率参考"
+        "Sentinel-2 L2A单景参考窗口"
       ]
     },
     "layout": {},
-    "sha256": "d65c9096835582d66398d0dd9c0712c316a2beb7670673b12d76ef2ec9a9d220"
+    "sha256": "4da73c22ab6f5a8b4402c61fbfc65c3d9bad422ab6b87eea69b72d6f3ea1757a"
+  },
+  {
+    "id": "atmospheric-dryness-canopy",
+    "revision": 2,
+    "title": "空气湿度与冠层覆盖",
+    "summary": "已知同一对象日期的日均空气相对湿度、日最大水汽压亏缺（VPD）、日平均气温，能否改善冠层覆盖度的估算？",
+    "sources": [
+      "Open-Meteo 气象"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日冠层覆盖度估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "区分日均相对湿度和日最大水汽压亏缺的日尺度信息；需检查与气温的共线性。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "空气湿度与冠层覆盖",
+      "question": "已知同一对象日期的日均空气相对湿度、日最大水汽压亏缺（VPD）、日平均气温，能否改善冠层覆盖度的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "relative_humidity_mean_daily",
+          "name": "日均空气相对湿度",
+          "definition_version": "1.0.0",
+          "description": "2 m 空气日均相对湿度，采用历史气象网格参考值。",
+          "value_type": "number",
+          "unit": "percent",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": 100.0,
+          "categories": []
+        },
+        {
+          "code": "vpd_maximum_daily",
+          "name": "日最大水汽压亏缺（VPD）",
+          "definition_version": "1.0.0",
+          "description": "当日最大水汽压亏缺，表达蒸腾环境。",
+          "value_type": "number",
+          "unit": "kpa",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "temperature_mean_daily",
+          "name": "日平均气温",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日平均气温。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "celsius",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+          "value_type": "number",
+          "unit": "fraction",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "relative_humidity_mean_daily",
+          "variable_code": "relative_humidity_mean_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "2 m 空气日均相对湿度，采用历史气象网格参考值。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_relative_humidity_mean_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "662bd49fd07d5e07afcef47ceb561e6c4772d6966d97672289273e6f932b3abc",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "vpd_maximum_daily",
+          "variable_code": "vpd_maximum_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "当日最大水汽压亏缺，表达蒸腾环境。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_vpd_maximum_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "ca55e97f5fefae6db6ba7a8baa5187ed627224d84af38437c0e850d5d3382940",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "temperature_mean_daily",
+          "variable_code": "temperature_mean_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_temperature_mean_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "27b6e8044804d85c4a5ef2ba3dbeb47e567a9e28bc027414e7ef033ac9bed7a1",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "canopy_cover",
+          "variable_code": "canopy_cover",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "canopy_cover",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "relative_humidity_mean_daily",
+            "vpd_maximum_daily",
+            "temperature_mean_daily",
+            "canopy_cover"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "relative_humidity_mean_daily",
+              "vpd_maximum_daily",
+              "temperature_mean_daily"
+            ],
+            "targets": [
+              "canopy_cover"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "canopy_cover"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "天气与生长",
+      "question": "已知同一对象日期的日均空气相对湿度、日最大水汽压亏缺（VPD）、日平均气温，能否改善冠层覆盖度的估算？",
+      "needed": "日均空气相对湿度、日最大水汽压亏缺（VPD）、日平均气温、地面实测冠层覆盖度",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日冠层覆盖度估算值、每个目标的留出误差与可复用模型。",
+      "limits": "区分日均相对湿度和日最大水汽压亏缺的日尺度信息；需检查与气温的共线性。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Open-Meteo 历史数据说明"
+      ]
+    },
+    "layout": {},
+    "sha256": "b406cc093aa324333c5659b60f5aa970bb1e4f61bd4b4de3a6d8e21921d7713b",
+    "icon_name": "temperature-extremes-canopy"
+  },
+  {
+    "id": "photoperiod-et0-biomass",
+    "revision": 2,
+    "title": "日长、辐射与蒸散需求下的地上生物量",
+    "summary": "已知同一对象日期的天文日长、日太阳辐射、日参考蒸散量（ET₀），能否改善地上生物量的估算？",
+    "sources": [
+      "Open-Meteo 气象"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日地上生物量估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "天文日长带有季节信息，评估时限定生育阶段；ET₀ 表示参考蒸散需求。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "日长、辐射与蒸散需求下的地上生物量",
+      "question": "已知同一对象日期的天文日长、日太阳辐射、日参考蒸散量（ET₀），能否改善地上生物量的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "daylight_duration_daily",
+          "name": "天文日长",
+          "definition_version": "1.0.0",
+          "description": "日出至日落时长，由秒转换成小时，用于光周期背景，与日照时数、PPFD分别定义。",
+          "value_type": "number",
+          "unit": "hour",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": 24.0,
+          "categories": []
+        },
+        {
+          "code": "solar_radiation_daily",
+          "name": "日太阳辐射",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日太阳辐射。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "kj_m2",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "reference_et0_daily",
+          "name": "日参考蒸散量（ET₀）",
+          "definition_version": "1.0.0",
+          "description": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+          "value_type": "number",
+          "unit": "mm",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+          "value_type": "number",
+          "unit": "kg_ha",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "daylight_duration_daily",
+          "variable_code": "daylight_duration_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "日出至日落时长，由秒转换成小时，用于光周期背景，与日照时数、PPFD分别定义。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_daylight_duration_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "d621efe075acb0a9ac9de8eeb2146749404dce91a46f061f84bc8ae538e92b10",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "solar_radiation_daily",
+          "variable_code": "solar_radiation_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_solar_radiation_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "eecfcf54a5e8cbd69df8f2706676f1f5d3d555127deca4d1f77fe27254527c2b",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "reference_et0_daily",
+          "variable_code": "reference_et0_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_reference_et0_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "a858a671a13320404f94674a9060b44bfc24f71870fd2a718b0f2cbf02baad7b",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "agb_kg_ha",
+          "variable_code": "agb_kg_ha",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+            "evidence_required": true
+          },
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "agb_kg_ha",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "daylight_duration_daily",
+            "solar_radiation_daily",
+            "reference_et0_daily",
+            "agb_kg_ha"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "daylight_duration_daily",
+              "solar_radiation_daily",
+              "reference_et0_daily"
+            ],
+            "targets": [
+              "agb_kg_ha"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "agb_kg_ha"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "天气与生长",
+      "question": "已知同一对象日期的天文日长、日太阳辐射、日参考蒸散量（ET₀），能否改善地上生物量的估算？",
+      "needed": "天文日长、日太阳辐射、日参考蒸散量（ET₀）、地面实测地上生物量",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日地上生物量估算值、每个目标的留出误差与可复用模型。",
+      "limits": "天文日长带有季节信息，评估时限定生育阶段；ET₀ 表示参考蒸散需求。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Open-Meteo 历史数据说明"
+      ]
+    },
+    "layout": {},
+    "sha256": "0c4a18dd1c10b8b49cfffde6b5668c248d5f6cc4a3d03509db199f3ceb8c19c6",
+    "icon_name": "rainfall-soil-retention-biomass"
+  },
+  {
+    "id": "shallow-soil-hydrothermal-lai",
+    "revision": 2,
+    "title": "浅层土壤水热与叶面积指数",
+    "summary": "已知同一对象日期的0–7 cm 表土日均温、7–28 cm 日均土壤体积含水率、日太阳辐射，能否改善叶面积指数的估算？",
+    "sources": [
+      "Open-Meteo 气象与 ERA5-Land"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日叶面积指数估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "浅层温度和水分来自不同固定土层的参考网格，实际土样可用于独立核对。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "浅层土壤水热与叶面积指数",
+      "question": "已知同一对象日期的0–7 cm 表土日均温、7–28 cm 日均土壤体积含水率、日太阳辐射，能否改善叶面积指数的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "soil_temperature_0_7cm_daily",
+          "name": "0–7 cm 表土日均温",
+          "definition_version": "1.0.0",
+          "description": "ERA5-Land 0–7 cm 表土日平均温度，作为网格参考。",
+          "value_type": "number",
+          "unit": "celsius",
+          "role": "covariate",
+          "minimum": -95.0,
+          "maximum": 65.0,
+          "categories": []
+        },
+        {
+          "code": "soil_moisture_7_28cm_daily",
+          "name": "7–28 cm 日均土壤体积含水率",
+          "definition_version": "1.0.0",
+          "description": "ERA5-Land 7–28 cm 模拟日均体积含水率，作为网格参考。",
+          "value_type": "number",
+          "unit": "fraction",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "categories": []
+        },
+        {
+          "code": "solar_radiation_daily",
+          "name": "日太阳辐射",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日太阳辐射。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "kj_m2",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "lai",
+          "name": "叶面积指数",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+          "value_type": "number",
+          "unit": "m2_m2",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": 15.0,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "soil_temperature_0_7cm_daily",
+          "variable_code": "soil_temperature_0_7cm_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "ERA5-Land 0–7 cm 表土日平均温度，作为网格参考。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_soil_temperature_0_7cm_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "94fdd68383e1ed9555fd39b9bd03d492fa42b1d6aaff30da557d94c78ffacfc3",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "soil_moisture_7_28cm_daily",
+          "variable_code": "soil_moisture_7_28cm_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "ERA5-Land 7–28 cm 模拟日均体积含水率，作为网格参考。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_soil_moisture_7_28cm_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "4c6de9c37ab3f77844b733f095658ac84f8869191c97c12b3a7d93312d236d56",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "solar_radiation_daily",
+          "variable_code": "solar_radiation_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_solar_radiation_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "eecfcf54a5e8cbd69df8f2706676f1f5d3d555127deca4d1f77fe27254527c2b",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "lai",
+          "variable_code": "lai",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "lai",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "soil_temperature_0_7cm_daily",
+            "soil_moisture_7_28cm_daily",
+            "solar_radiation_daily",
+            "lai"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "soil_temperature_0_7cm_daily",
+              "soil_moisture_7_28cm_daily",
+              "solar_radiation_daily"
+            ],
+            "targets": [
+              "lai"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "lai"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "土壤与生长",
+      "question": "已知同一对象日期的0–7 cm 表土日均温、7–28 cm 日均土壤体积含水率、日太阳辐射，能否改善叶面积指数的估算？",
+      "needed": "0–7 cm 表土日均温、7–28 cm 日均土壤体积含水率、日太阳辐射、地面实测叶面积指数",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日叶面积指数估算值、每个目标的留出误差与可复用模型。",
+      "limits": "浅层温度和水分来自不同固定土层的参考网格，实际土样可用于独立核对。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Open-Meteo 历史数据说明"
+      ]
+    },
+    "layout": {},
+    "sha256": "94ee960f36c9c746df15f85cb207af6529227ccc3aeac886140c5aa1d2a3390d",
+    "icon_name": "soil-weather-lai"
+  },
+  {
+    "id": "sentinel-red-edge-lai",
+    "revision": 2,
+    "title": "卫星红边指数与叶面积指数",
+    "summary": "已知同一对象日期的红边归一化植被指数（NDRE）、日平均气温，能否改善叶面积指数的估算？",
+    "sources": [
+      "Sentinel-2 L2A",
+      "Open-Meteo 气象"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日叶面积指数估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "红边指数按同景参考窗口有效像元中位数汇总，必须有同日实测 LAI；只评价真实配对的清晰过境样本。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "卫星红边指数与叶面积指数",
+      "question": "已知同一对象日期的红边归一化植被指数（NDRE）、日平均气温，能否改善叶面积指数的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "sentinel2_ndre_neighborhood",
+          "name": "红边归一化植被指数（NDRE）",
+          "definition_version": "1.0.0",
+          "description": "Sentinel-2 L2A 同景 B8A 与 B05 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "value_type": "number",
+          "unit": "dimensionless",
+          "role": "covariate",
+          "minimum": -1.0,
+          "maximum": 1.0,
+          "categories": []
+        },
+        {
+          "code": "temperature_mean_daily",
+          "name": "日平均气温",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日平均气温。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "celsius",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "lai",
+          "name": "叶面积指数",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+          "value_type": "number",
+          "unit": "m2_m2",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": 15.0,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "sentinel2_ndre_neighborhood",
+          "variable_code": "sentinel2_ndre_neighborhood",
+          "method": {
+            "protocol_code": "sentinelhub_neighborhood_records",
+            "protocol_version": "1.0.0",
+            "method_code": "sentinel2_clear_utm_neighborhood_v1",
+            "instructions": "Sentinel-2 L2A 同景 B8A 与 B05 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "sentinelhub_s2_l2a_neighborhood_ndre",
+            "definition_version": "1.0.0",
+            "contract_sha256": "b853b7721d4d1b31b56617061024662b6e074490f99a6eea6db8e122e714d8b5",
+            "value_nature": "estimated",
+            "source_system": "sentinelhub_s2_l2a_neighborhood",
+            "selectors": {
+              "spatial_aggregation": "median"
+            }
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "temperature_mean_daily",
+          "variable_code": "temperature_mean_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_temperature_mean_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "27b6e8044804d85c4a5ef2ba3dbeb47e567a9e28bc027414e7ef033ac9bed7a1",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "lai",
+          "variable_code": "lai",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "lai",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "sentinel2_ndre_neighborhood",
+            "temperature_mean_daily",
+            "lai"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "sentinel2_ndre_neighborhood",
+              "temperature_mean_daily"
+            ],
+            "targets": [
+              "lai"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "lai"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "遥感与生长",
+      "question": "已知同一对象日期的红边归一化植被指数（NDRE）、日平均气温，能否改善叶面积指数的估算？",
+      "needed": "红边归一化植被指数（NDRE）、日平均气温、地面实测叶面积指数",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日叶面积指数估算值、每个目标的留出误差与可复用模型。",
+      "limits": "红边指数按同景参考窗口有效像元中位数汇总，必须有同日实测 LAI；只评价真实配对的清晰过境样本。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Sentinel-2 L2A"
+      ]
+    },
+    "layout": {},
+    "sha256": "3e2d9f089d6501eb4c6df456e7aae57c9462fb5482c48b5f27c1b9e76598fbe3",
+    "icon_name": "soil-weather-satellite-lai"
+  },
+  {
+    "id": "sentinel-moisture-biomass",
+    "revision": 2,
+    "title": "卫星水分指数与地上生物量",
+    "summary": "已知同一对象日期的归一化水分指数（NDMI）、日参考蒸散量（ET₀）、日降水量，能否改善地上生物量的估算？",
+    "sources": [
+      "Sentinel-2 L2A",
+      "Open-Meteo 气象"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日地上生物量估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "NDMI 表示光谱水分响应，可混有土壤背景；参考窗口和实测区域需要匹配。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "卫星水分指数与地上生物量",
+      "question": "已知同一对象日期的归一化水分指数（NDMI）、日参考蒸散量（ET₀）、日降水量，能否改善地上生物量的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "sentinel2_ndmi_neighborhood",
+          "name": "归一化水分指数（NDMI）",
+          "definition_version": "1.0.0",
+          "description": "Sentinel-2 L2A 同景 B8A 与 B11 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "value_type": "number",
+          "unit": "dimensionless",
+          "role": "covariate",
+          "minimum": -1.0,
+          "maximum": 1.0,
+          "categories": []
+        },
+        {
+          "code": "reference_et0_daily",
+          "name": "日参考蒸散量（ET₀）",
+          "definition_version": "1.0.0",
+          "description": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+          "value_type": "number",
+          "unit": "mm",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "precipitation_daily",
+          "name": "日降水量",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日降水量。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "mm",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "definition_version": "1.1.0",
+          "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+          "value_type": "number",
+          "unit": "kg_ha",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "sentinel2_ndmi_neighborhood",
+          "variable_code": "sentinel2_ndmi_neighborhood",
+          "method": {
+            "protocol_code": "sentinelhub_neighborhood_records",
+            "protocol_version": "1.0.0",
+            "method_code": "sentinel2_clear_utm_neighborhood_v1",
+            "instructions": "Sentinel-2 L2A 同景 B8A 与 B11 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "sentinelhub_s2_l2a_neighborhood_ndmi",
+            "definition_version": "1.0.0",
+            "contract_sha256": "4efb0d5a974309b3ca2bec398e1e779f3cf039b99e931d15f82cc92a4cddc0d2",
+            "value_nature": "estimated",
+            "source_system": "sentinelhub_s2_l2a_neighborhood",
+            "selectors": {
+              "spatial_aggregation": "median"
+            }
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "reference_et0_daily",
+          "variable_code": "reference_et0_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_reference_et0_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "a858a671a13320404f94674a9060b44bfc24f71870fd2a718b0f2cbf02baad7b",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "precipitation_daily",
+          "variable_code": "precipitation_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_precipitation_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "0a2b99dc7b33a8bcc77346f22b32bbb22a523c335c5ef849dd5cdcb7cfe288d6",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "agb_kg_ha",
+          "variable_code": "agb_kg_ha",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+            "evidence_required": true
+          },
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "agb_kg_ha",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "sentinel2_ndmi_neighborhood",
+            "reference_et0_daily",
+            "precipitation_daily",
+            "agb_kg_ha"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "sentinel2_ndmi_neighborhood",
+              "reference_et0_daily",
+              "precipitation_daily"
+            ],
+            "targets": [
+              "agb_kg_ha"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "agb_kg_ha"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "遥感与生长",
+      "question": "已知同一对象日期的归一化水分指数（NDMI）、日参考蒸散量（ET₀）、日降水量，能否改善地上生物量的估算？",
+      "needed": "归一化水分指数（NDMI）、日参考蒸散量（ET₀）、日降水量、地面实测地上生物量",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日地上生物量估算值、每个目标的留出误差与可复用模型。",
+      "limits": "NDMI 表示光谱水分响应，可混有土壤背景；参考窗口和实测区域需要匹配。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Sentinel-2 L2A"
+      ]
+    },
+    "layout": {},
+    "sha256": "27b36d63f78cd8ec159398173f842696e8f3a5e33902d6176d0bd5518b561d75",
+    "icon_name": "satellite-biomass-prediction"
+  },
+  {
+    "id": "sentinel-savi-canopy",
+    "revision": 2,
+    "title": "土壤调节植被指数与冠层覆盖",
+    "summary": "已知同一对象日期的土壤调节植被指数（SAVI）、日太阳辐射，能否改善冠层覆盖度的估算？",
+    "sources": [
+      "Sentinel-2 L2A",
+      "Open-Meteo 气象"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日冠层覆盖度估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "SAVI 用 L=0.5，重点覆盖露土阶段；可另设 EVI2 候选并在相同配对样本上比较。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "土壤调节植被指数与冠层覆盖",
+      "question": "已知同一对象日期的土壤调节植被指数（SAVI）、日太阳辐射，能否改善冠层覆盖度的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "sentinel2_savi_neighborhood",
+          "name": "土壤调节植被指数（SAVI）",
+          "definition_version": "1.0.0",
+          "description": "Sentinel-2 L2A 同景 B08/B04，土壤调节系数 L=0.5。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "value_type": "number",
+          "unit": "dimensionless",
+          "role": "covariate",
+          "minimum": -1.5,
+          "maximum": 1.5,
+          "categories": []
+        },
+        {
+          "code": "solar_radiation_daily",
+          "name": "日太阳辐射",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日太阳辐射。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "kj_m2",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+          "value_type": "number",
+          "unit": "fraction",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "sentinel2_savi_neighborhood",
+          "variable_code": "sentinel2_savi_neighborhood",
+          "method": {
+            "protocol_code": "sentinelhub_neighborhood_records",
+            "protocol_version": "1.0.0",
+            "method_code": "sentinel2_clear_utm_neighborhood_v1",
+            "instructions": "Sentinel-2 L2A 同景 B08/B04，土壤调节系数 L=0.5。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "sentinelhub_s2_l2a_neighborhood_savi",
+            "definition_version": "1.0.0",
+            "contract_sha256": "39627efddecfc48bdbf3783612f0081a5dd15d358e08bbd3a21c42ea9935016b",
+            "value_nature": "estimated",
+            "source_system": "sentinelhub_s2_l2a_neighborhood",
+            "selectors": {
+              "spatial_aggregation": "median"
+            }
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "solar_radiation_daily",
+          "variable_code": "solar_radiation_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_solar_radiation_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "eecfcf54a5e8cbd69df8f2706676f1f5d3d555127deca4d1f77fe27254527c2b",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "canopy_cover",
+          "variable_code": "canopy_cover",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "canopy_cover",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "sentinel2_savi_neighborhood",
+            "solar_radiation_daily",
+            "canopy_cover"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "sentinel2_savi_neighborhood",
+              "solar_radiation_daily"
+            ],
+            "targets": [
+              "canopy_cover"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "canopy_cover"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "遥感与生长",
+      "question": "已知同一对象日期的土壤调节植被指数（SAVI）、日太阳辐射，能否改善冠层覆盖度的估算？",
+      "needed": "土壤调节植被指数（SAVI）、日太阳辐射、地面实测冠层覆盖度",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日冠层覆盖度估算值、每个目标的留出误差与可复用模型。",
+      "limits": "SAVI 用 L=0.5，重点覆盖露土阶段；可另设 EVI2 候选并在相同配对样本上比较。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Sentinel-2 L2A"
+      ]
+    },
+    "layout": {},
+    "sha256": "c62948ca2c9f7a3f51496d98d08d2d4c8d664e1a838e6c1e253913b0b89f40cc",
+    "icon_name": "satellite-canopy-cover"
+  },
+  {
+    "id": "irrigation-vpd-canopy",
+    "revision": 2,
+    "title": "灌溉、水汽压亏缺与冠层覆盖",
+    "summary": "已知同一对象日期的地块日灌溉深度、日最大水汽压亏缺（VPD）、日平均气温，能否改善冠层覆盖度的估算？",
+    "sources": [
+      "业务人工采集",
+      "Open-Meteo 气象"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "同日冠层覆盖度估算值、每个目标的留出误差与可复用模型。",
+    "limitations": [
+      "灌溉量采用地块日总深度；若用于起报时预测，需另行核对当日总量的可用时间。观察模型结果只支持关联与估算。",
+      "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "当前使用同日已知因素，不能仅据此声称能提前预测或判断因果。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "灌溉、水汽压亏缺与冠层覆盖",
+      "question": "已知同一对象日期的地块日灌溉深度、日最大水汽压亏缺（VPD）、日平均气温，能否改善冠层覆盖度的估算？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "irrigation_depth_daily",
+          "name": "地块日灌溉深度",
+          "definition_version": "1.0.0",
+          "description": "记录地块完整业务日灌溉总量按实际灌溉面积换算的水深。仅有确认未灌溉时记零，每地块每天保留一个有效日总值。",
+          "value_type": "number",
+          "unit": "mm",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "vpd_maximum_daily",
+          "name": "日最大水汽压亏缺（VPD）",
+          "definition_version": "1.0.0",
+          "description": "当日最大水汽压亏缺，表达蒸腾环境。",
+          "value_type": "number",
+          "unit": "kpa",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "temperature_mean_daily",
+          "name": "日平均气温",
+          "definition_version": "1.0.0",
+          "description": "研究变量：日平均气温。变量定义独立于提供方；跨来源比较须核对日界、空间支撑及测量方法。",
+          "value_type": "number",
+          "unit": "celsius",
+          "role": "covariate",
+          "minimum": null,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "definition_version": "1.1.0",
+          "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+          "value_type": "number",
+          "unit": "fraction",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "irrigation_depth_daily",
+          "variable_code": "irrigation_depth_daily",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "记录地块完整业务日灌溉总量按实际灌溉面积换算的水深。仅有确认未灌溉时记零，每地块每天保留一个有效日总值。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "irrigation_depth_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "6f6259ae1caf367e59522ce859375b1e03092de4d1538cdd42960edc3742c769",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "vpd_maximum_daily",
+          "variable_code": "vpd_maximum_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_reference_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_provider_daily_standard_record",
+            "instructions": "当日最大水汽压亏缺，表达蒸腾环境。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_vpd_maximum_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "ca55e97f5fefae6db6ba7a8baa5187ed627224d84af38437c0e850d5d3382940",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "temperature_mean_daily",
+          "variable_code": "temperature_mean_daily",
+          "method": {
+            "protocol_code": "openmeteo_daily_records",
+            "protocol_version": "1.0.0",
+            "method_code": "openmeteo_daily_standard_record",
+            "instructions": "由平台Open-Meteo数据链提供，保留Asia/Shanghai业务日、实际到达时刻及逐变量质量与来源证据；不生成人工采集任务。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "third_party",
+          "catalog_binding": {
+            "kind": "variable_source",
+            "code": "openmeteo_weather_temperature_mean_daily",
+            "definition_version": "1.0.0",
+            "contract_sha256": "27b6e8044804d85c4a5ef2ba3dbeb47e567a9e28bc027414e7ef033ac9bed7a1",
+            "value_nature": "estimated",
+            "source_system": "openmeteo_weather",
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "canopy_cover",
+          "variable_code": "canopy_cover",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "canopy_cover",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量线性回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "multivariate_linear_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "irrigation_depth_daily",
+            "vpd_maximum_daily",
+            "temperature_mean_daily",
+            "canopy_cover"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "irrigation_depth_daily",
+              "vpd_maximum_daily",
+              "temperature_mean_daily"
+            ],
+            "targets": [
+              "canopy_cover"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "canopy_cover"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "天气与生长",
+      "question": "已知同一对象日期的地块日灌溉深度、日最大水汽压亏缺（VPD）、日平均气温，能否改善冠层覆盖度的估算？",
+      "needed": "地块日灌溉深度、日最大水汽压亏缺（VPD）、日平均气温、地面实测冠层覆盖度",
+      "method": "多变量线性回归；按业务日留出",
+      "outcome": "同日冠层覆盖度估算值、每个目标的留出误差与可复用模型。",
+      "limits": "灌溉量采用地块日总深度；若用于起报时预测，需另行核对当日总量的可用时间。观察模型结果只支持关联与估算。",
+      "data_description": "按地块、作物、种植季和业务日期配对，仅使用来源可追溯的记录。",
+      "data_usage": "在相同留出样本上与简单基线比较，记录误差、配对条数、覆盖率和地块数。当前按时间留出，结论限于实际核对的地块与种植季。",
+      "references": [
+        "Open-Meteo 历史数据说明"
+      ]
+    },
+    "layout": {},
+    "sha256": "36c9abc95e9fcfecb17b3ed5782c7a9b2058700062473c7fed128a6b5d587469",
+    "icon_name": "wind-vapour-pressure-cover"
   }
 ]

@@ -16,24 +16,33 @@ import httpx
 from ..contracts.identifiers import identity_sha256
 from ..runtime.contracts import ObservationTable
 from .contracts import AcquisitionRequest, SourceSnapshot, instant
+from .sentinel_indices import INDEX_BANDS, INDEX_CODES, MIN_VALID_PIXELS, SPATIAL_REDUCERS
 from .sentinel_scene import SceneNotUsable, decode_scene, reference_grid, timestamp
 from .settings import SourceSettings
 from .transport import ProviderSession, SourceUnavailable
 
 SHANGHAI = timezone(timedelta(hours=8))
-EVALSCRIPT = """//VERSION=3
+def evalscript(bands: tuple[str, ...]) -> str:
+    """为原波段和参考窗口使用相同的单景 Process 输出协议。"""
+    names = (*bands, "SCL", "dataMask")
+    units = ["REFLECTANCE"] * len(bands) + ["DN", "DN"]
+    return """//VERSION=3
 function setup() { return {
-  input: [{bands:["B04","B08","SCL","dataMask"],units:["REFLECTANCE","REFLECTANCE","DN","DN"]}],
-  output: {id:"bands",bands:4,sampleType:"FLOAT32"}, mosaicking:"TILE"
+  input: [{bands:%s,units:%s}],
+  output: {id:"bands",bands:%s,sampleType:"FLOAT32"}, mosaicking:"TILE"
 }; }
 function evaluatePixel(samples) {
-  if (samples.length !== 1) return [0,0,0,0];
-  let s=samples[0]; return [s.B04,s.B08,s.SCL,s.dataMask];
+  if (samples.length !== 1) return %s;
+  let s=samples[0]; return [%s];
 }
 function updateOutputMetadata(scenes,inputMetadata,outputMetadata) {
   outputMetadata.userData={scenes:scenes.tiles,serviceVersion:inputMetadata.serviceVersion};
 }
-"""
+""" % (json.dumps(names), json.dumps(units), len(names), json.dumps([0] * len(names)),
+       ",".join("s." + band for band in names))
+
+EVALSCRIPT = evalscript(("B04", "B08"))
+NEIGHBORHOOD_SCRIPT = evalscript(INDEX_BANDS)
 
 
 class SentinelHubSource:
@@ -106,14 +115,14 @@ class SentinelHubSource:
                 raise SourceUnavailable("Sentinel provider request failed with HTTP %s" % status) from exc
         raise SourceUnavailable("Sentinel provider request is unavailable")
 
-    def _collect(self, request: AcquisitionRequest) -> dict:
+    def _collect(self, request: AcquisitionRequest, *, neighborhood: bool = False) -> dict:
         """Catalog只作候选；以窄窗Process实际单景及像元质量决定可用日期。"""
         if (request.end_date-request.start_date).days >= 31 or request.end_date >= instant().astimezone(SHANGHAI).date():
             raise ValueError("Sentinel requests require 1 to 31 complete historical business dates")
         start = datetime.combine(request.start_date, datetime.min.time(), SHANGHAI).astimezone(timezone.utc)
         end = datetime.combine(request.end_date+timedelta(days=1), datetime.min.time(), SHANGHAI).astimezone(timezone.utc)
         point = request.reference_point
-        grid = reference_grid(point.longitude, point.latitude)
+        grid = reference_grid(point.longitude, point.latitude, neighborhood=neighborhood)
         query = {"collections": ["sentinel-2-l2a"], "intersects": {"type": "Point", "coordinates": [point.longitude, point.latitude]}, "datetime": start.isoformat()+"/"+end.isoformat(), "limit": 100, "fields": {"include": ["id", "properties.datetime"], "exclude": []}}
         candidates, evidence, cursors = [], [], set()
         for _ in range(10):
@@ -141,10 +150,13 @@ class SentinelHubSource:
                 continue
             tried.add(acquired)
             body = {"input": {"bounds": {"bbox": grid["bbox"], "properties": {"crs": "http://www.opengis.net/def/crs/EPSG/0/"+str(grid["epsg"])}}, "data": [{"type": "sentinel-2-l2a", "dataFilter": {"timeRange": {"from": (acquired-timedelta(seconds=1)).isoformat(), "to": (acquired+timedelta(seconds=1)).isoformat()}, "mosaickingOrder": "mostRecent"}, "processing": {"harmonizeValues": True, "upsampling": "NEAREST", "downsampling": "NEAREST"}}]}, "output": {"width": 1, "height": 1, "responses": [{"identifier": "bands", "format": {"type": "image/tiff"}}, {"identifier": "userdata", "format": {"type": "application/json"}}]}, "evalscript": EVALSCRIPT}
+            if neighborhood:
+                body["output"].update(width=3, height=3)
+                body["evalscript"] = NEIGHBORHOOD_SCRIPT
             raw, record = self._request("/process/v1", body, binary=True)
             evidence.append(record)
             try:
-                actual = decode_scene(raw, grid, acquired)
+                actual = decode_scene(raw, grid, acquired, neighborhood=neighborhood)
             except SceneNotUsable as exc:
                 rejected.append({"catalog_candidate": candidate, "acquired_at": acquired.isoformat(), "reason": str(exc)})
                 continue
@@ -160,21 +172,35 @@ class SentinelHubSource:
         return {"grid": grid, "scenes": scenes, "rejected": rejected, "evidence": {"sha256": sha256(raw).hexdigest(), "body_base64": base64.b64encode(raw).decode("ascii"), "content_type": "application/json"}}
 
     def acquire(self, entry: dict, binding: dict, request: AcquisitionRequest) -> SourceSnapshot:
-        """每个波段保留同一实际场景，不把稀疏过境扩写为完整日序列。"""
-        if binding["selectors"]:
+        """波段和指数复用准确场景，空间聚合只处理接收的有效像元。"""
+        band = entry["source"]["definition"]["field_code"]
+        neighborhood = band in INDEX_CODES
+        selectors = binding["selectors"]
+        reducer = None
+        if neighborhood:
+            reducer = SPATIAL_REDUCERS.get(selectors.get("spatial_aggregation"))
+            if reducer is None or set(selectors) != {"spatial_aggregation"}:
+                raise ValueError("Sentinel index requires an adopted spatial aggregation")
+        elif band not in {"B04", "B08"} or selectors:
             raise ValueError("Sentinel reference method has no mutable acquisition selectors")
-        key = identity_sha256(request.model_dump(mode="json"))
+        key = (identity_sha256(request.model_dump(mode="json")), neighborhood)
         if key not in self._cache:
-            self._cache[key] = self._collect(request)
+            self._cache[key] = self._collect(request, neighborhood=neighborhood)
         collected = self._cache[key]
         variable = entry["variable"]
-        band = entry["source"]["definition"]["field_code"]
-        if band not in {"B04", "B08"}:
-            raise ValueError("Sentinel source does not supply the adopted band")
-        rows = [{"object": request.object.model_dump(mode="json"), "business_date": day, "values": {variable["code"]: scene["bands"][band]}} for day, scene in sorted(collected["scenes"].items())]
+        scenes = {day: scene for day, scene in sorted(collected["scenes"].items())
+                  if not neighborhood or scene["valid_pixel_counts"][band] >= MIN_VALID_PIXELS}
+        if not scenes:
+            raise SourceUnavailable("No Sentinel scene has sufficient valid pixels for this index")
+        rows = [{"object": request.object.model_dump(mode="json"), "business_date": day,
+                 "values": {variable["code"]: reducer(scene["bands"][band]) if reducer else scene["bands"][band]}}
+                for day, scene in scenes.items()]
         table = ObservationTable.model_validate({"columns": [{"code": variable["code"], "name": variable["name"], "unit": variable["unit"], "value_kind": "estimated"}], "rows": rows})
         all_dates = {(request.start_date+timedelta(days=i)).isoformat() for i in range((request.end_date-request.start_date).days+1)}
         return SourceSnapshot(binding=binding, adapter=self.adapter, request=request, observations=table,
-            support={**entry["source"]["definition"]["support"], "requested_point": request.reference_point.model_dump(), "grid": collected["grid"], "scene_records": [{"business_date": day, **{key: value for key, value in scene.items() if key != "bands"}} for day, scene in sorted(collected["scenes"].items())]},
-            quality={"complete": True, "coverage": "actual_clear_scene_dates", "missing_dates": sorted(all_dates-set(collected["scenes"])), "rejected_scenes": collected["rejected"], "information_time": "unknown", "usage": "retrospective_or_given_factors", "license": "Copernicus Sentinel data; Sentinel Hub account conditions apply"},
+            support={**entry["source"]["definition"]["support"], "requested_point": request.reference_point.model_dump(), "grid": collected["grid"], "scene_records": [{"business_date": day, **{key: value for key, value in scene.items() if key != "bands"}} for day, scene in scenes.items()]},
+            quality={"complete": True, "coverage": "actual_clear_scene_dates", "missing_dates": sorted(all_dates-set(scenes)), "rejected_scenes": collected["rejected"], "information_time": "unknown", "usage": "retrospective_or_given_factors", "license": "Copernicus Sentinel data; Sentinel Hub account conditions apply",
+                     **({"spatial_aggregation": selectors["spatial_aggregation"], "minimum_valid_pixels": MIN_VALID_PIXELS,
+                         "valid_pixel_fraction": {day: scene["valid_pixel_counts"][band] / scene["total_pixels"]
+                                                  for day, scene in scenes.items()}} if neighborhood else {})},
             acquired_at=instant(), evidence=(collected["evidence"],))

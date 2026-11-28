@@ -1,0 +1,63 @@
+{
+  "accepted_at": "2026-11-27T14:46:46.980774+08:00",
+  "baseline_commit": "e2ebc34ced53f9d110605ba6b93763f187119cf3",
+  "evidence_kind": "real_local_scheduler_and_containers_with_simulated_external_boundaries",
+  "python_batches": {
+    "current_loop": 48,
+    "scope_source_regression": 97,
+    "related_regression": 70,
+    "counts_overlap": true
+  },
+  "ui_passed": 175,
+  "focus_crops": [
+    "potato",
+    "sugarbeet",
+    "maize",
+    "tomato"
+  ],
+  "local_scheduler": {
+    "test_passed": 1,
+    "source_runs": 40,
+    "training_runs": 1,
+    "calendar_events": 80,
+    "dataset_rows": 40,
+    "model_saved": true
+  },
+  "diagnostic": {
+    "current_training_images_verified": 21,
+    "accurate_state_tests": 26,
+    "profile": {
+      "research_training_diagnostics@1": {
+        "image": "sha256:ad0b491e422cce2ddfa547e6d405dc0969e7ac19e44c14c7e4a84be7c1dc116e",
+        "outputs": [
+          "fitted_values"
+        ],
+        "manifest_digest": "sha256:b174bf995d3668ed0e1c9c961f91b7307bdc0cd499c9b086f89da3d0989c612f",
+        "memory_bytes": 1073741824
+      }
+    }
+  },
+  "mysql": {
+    "status": "passed",
+    "version": "8.4.13",
+    "tables": 45,
+    "rejection_cases": 8,
+    "checks": [
+      "cross-company",
+      "cross-study dataset/run/model",
+      "model without run",
+      "manual event with automatic acquisition",
+      "retry self-reference",
+      "duplicate retry"
+    ],
+    "boundary": "isolated MySQL mirror schema; business application not supplied"
+  },
+  "external_boundaries": [
+    "business_authorization",
+    "business_form_approval_and_entry_application",
+    "field_observations",
+    "weather_provider_http"
+  ],
+  "production_deployment": false,
+  "remote_push": false
+}

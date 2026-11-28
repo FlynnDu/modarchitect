@@ -1,0 +1,11 @@
+{
+  "from_revision": "0019",
+  "to_revision": "0022",
+  "status": "passed",
+  "historical_crop_links": 144,
+  "historical_method_links": 100,
+  "current_crop_links": 210,
+  "current_method_links": 105,
+  "withdrawn_date_only_methods": 14,
+  "downgrade_reupgrade": "passed"
+}

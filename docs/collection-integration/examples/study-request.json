@@ -1,0 +1,43 @@
+{
+  "design_version_id": "01a218e0-a145-7baa-abe8-3c7cabd92d18",
+  "observation_start": "2025-04-01",
+  "observation_end": "2025-04-09",
+  "fields": {
+    "selection": {
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              116,
+              39
+            ],
+            [
+              117,
+              39
+            ],
+            [
+              117,
+              40
+            ],
+            [
+              116,
+              39
+            ]
+          ]
+        ]
+      },
+      "crop_code": "maize",
+      "season_start": "2025-04-01",
+      "season_end": "2025-08-10"
+    },
+    "field_refs": [
+      "field-a",
+      "field-b"
+    ]
+  },
+  "point_refs": [
+    "field-a-point",
+    "field-b-point"
+  ]
+}

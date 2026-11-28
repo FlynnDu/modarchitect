@@ -1,0 +1,49 @@
+{
+  "event_id": "01a21dc0-4f13-709d-93c0-831e2d0a6789",
+  "status": "completed",
+  "forms": [
+    {
+      "snapshot_id": "01a21dc0-7b26-72b4-8976-b39f0f286a91",
+      "binding": {
+        "kind": "variable_source",
+        "code": "openmeteo_weather_precipitation_daily",
+        "definition_version": "1.0.0",
+        "contract_sha256": "0a2b99dc7b33a8bcc77346f22b32bbb22a523c335c5ef849dd5cdcb7cfe288d6",
+        "value_nature": "estimated",
+        "source_system": "openmeteo_weather",
+        "selectors": {}
+      },
+      "observations": {
+        "columns": [
+          {
+            "code": "precipitation_daily",
+            "name": "日降水量",
+            "unit": "mm",
+            "value_kind": "estimated"
+          }
+        ],
+        "rows": [
+          {
+            "object": {
+              "field_ref": "field-b",
+              "crop_code": "maize",
+              "season_ref": "season"
+            },
+            "business_date": "2025-04-01",
+            "values": {
+              "precipitation_daily": 1.0
+            }
+          }
+        ],
+        "source_sha256": []
+      },
+      "quality": {
+        "complete": true,
+        "hourly_count_per_day": 24,
+        "information_time": "unknown",
+        "usage": "retrospective_or_given_factors",
+        "license": "CC BY 4.0; Open-Meteo"
+      }
+    }
+  ]
+}

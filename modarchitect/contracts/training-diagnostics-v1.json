@@ -1,0 +1,245 @@
+[
+  {
+    "code": "research_training_diagnostics",
+    "revision": 1,
+    "name": "训练拟合诊断",
+    "summary": "只读冻结状态求训练成员的拟合值，保留原对象、日期和样本；不参与重新训练或未来预测。",
+    "category": "assessment",
+    "execution_mode": "external_cli",
+    "implementation": {
+      "module": "components.training_diagnostics.component",
+      "symbol": "diagnose",
+      "source_sha256": "654c22509918f44417dd54a7fc2a7c9aaeda013e5510d36011ecd9ac29350dab"
+    },
+    "algorithm": "冻结数值状态只读求值",
+    "mechanism": "沿准确状态格式复用现有数值求值器",
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "包含已对齐的候选因子和目标。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "data_type": {
+          "semantic": "research_training_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        },
+        "required": true,
+        "description": "获准模型制品的状态及列定义",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "outputs": [
+      {
+        "code": "fitted_values",
+        "name": "训练成员拟合值",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "只包含训练截止日前的实际成员，不能标为留出预测。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "requirements": [
+      "输入必须是该节点原始封存训练表和该次实际训练模型。",
+      "训练组件代码、修订和状态格式必须由诊断适配明确支持。"
+    ],
+    "limitations": [
+      "只读求值，不拟合、不校准、不推断缺失状态；不修改日期绕过未来预测约束。",
+      "训练拟合误差不代表泛化能力；需要同口径留出和独立观测。"
+    ],
+    "configuration": {
+      "execution_only": true,
+      "research_model": {
+        "execution": {
+          "operations": [
+            "analyze"
+          ],
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "training_component"
+          ],
+          "properties": {
+            "training_component": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "revision"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                }
+              }
+            }
+          }
+        }
+      },
+      "supported_training_components": [
+        {
+          "code": "historical_logistic_training",
+          "revision": 1
+        },
+        {
+          "code": "multivariate_linear_training",
+          "revision": 1
+        },
+        {
+          "code": "random_forest_training",
+          "revision": 1
+        },
+        {
+          "code": "xgboost_training",
+          "revision": 1
+        },
+        {
+          "code": "gaussian_process_training",
+          "revision": 1
+        },
+        {
+          "code": "multivariate_linear_training",
+          "revision": 2
+        },
+        {
+          "code": "random_forest_training",
+          "revision": 2
+        },
+        {
+          "code": "xgboost_training",
+          "revision": 2
+        },
+        {
+          "code": "gaussian_process_training",
+          "revision": 2
+        },
+        {
+          "code": "gompertz_curve_training",
+          "revision": 1
+        },
+        {
+          "code": "richards_curve_training",
+          "revision": 1
+        },
+        {
+          "code": "ridge_training",
+          "revision": 1
+        },
+        {
+          "code": "lasso_training",
+          "revision": 1
+        },
+        {
+          "code": "elastic_net_training",
+          "revision": 1
+        },
+        {
+          "code": "pls_training",
+          "revision": 1
+        },
+        {
+          "code": "pcr_training",
+          "revision": 1
+        },
+        {
+          "code": "additive_spline_training",
+          "revision": 1
+        },
+        {
+          "code": "svr_training",
+          "revision": 1
+        },
+        {
+          "code": "kernel_ridge_training",
+          "revision": 1
+        },
+        {
+          "code": "knn_training",
+          "revision": 1
+        },
+        {
+          "code": "extra_trees_training",
+          "revision": 1
+        },
+        {
+          "code": "gradient_boosting_training",
+          "revision": 1
+        },
+        {
+          "code": "hist_gradient_boosting_training",
+          "revision": 1
+        },
+        {
+          "code": "lightgbm_training",
+          "revision": 1
+        },
+        {
+          "code": "catboost_training",
+          "revision": 1
+        },
+        {
+          "code": "mlp_training",
+          "revision": 1
+        }
+      ]
+    },
+    "selection_options": {},
+    "related_capabilities": [],
+    "composable": false,
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "training_component",
+        "required": true
+      }
+    ],
+    "runtime_parameters": [],
+    "requires_instance": true
+  }
+]

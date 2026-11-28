@@ -7,7 +7,8 @@
 from datetime import date
 from typing import Annotated
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_serializer, model_validator
+from shapely.geometry import shape
 
 from modarchitect.contracts.model_center.components import Code, Contract, Text
 from modarchitect.contracts.sampling_geometry import normalize_sampling_geometry
@@ -57,6 +58,23 @@ class FieldSelectionCandidate(Contract):
     boundary_ref: Text
     geometry: dict
     context: StudyContext
+    sampling_geometries: dict[Text, dict] = Field(default_factory=dict)
+
+    @field_validator("sampling_geometries", mode="before")
+    @classmethod
+    def sampling_geometry_structure(cls, value):
+        """位置引用可对应点或区域，沿用准确 GeoJSON 结构而不推测面积。"""
+        if not isinstance(value, dict) or len(value) > 10000:
+            raise ValueError("Sampling geometries must be a bounded mapping")
+        return {key: normalize_sampling_geometry(geometry) for key, geometry in value.items()}
+
+    @model_serializer(mode="wrap")
+    def serialized_candidate(self, handler):
+        """没有几何的历史引用合同保持原始摘要，不补造位置证据。"""
+        result = handler(self)
+        if not self.sampling_geometries:
+            result.pop("sampling_geometries", None)
+        return result
 
     @field_validator("geometry", mode="before")
     @classmethod
@@ -69,7 +87,7 @@ class FieldSelectionCandidate(Contract):
         """确保候选只包含同一地块及其点位。"""
         field, *points = self.context.units
         if field.kind != "field_season" or any(
-            point.kind != "point"
+            point.kind != "point" or point.parent_ref not in (None, field.unit_ref)
             or (point.field_ref, point.season_ref, point.crop_code)
             != (field.field_ref, field.season_ref, field.crop_code)
             for point in points
@@ -77,6 +95,16 @@ class FieldSelectionCandidate(Contract):
             raise ValueError(
                 "Field selection requires one field and its sampling points"
             )
+        boundary = shape(self.geometry)
+        if boundary.is_empty or not boundary.is_valid or boundary.area <= 0:
+            raise ValueError("Business field boundary is invalid")
+        refs = {point.unit_ref for point in points}
+        if not self.sampling_geometries.keys() <= refs:
+            raise ValueError("Sampling geometry does not identify a field sampling unit")
+        for geometry in self.sampling_geometries.values():
+            location = shape(geometry)
+            if location.is_empty or not location.is_valid or not boundary.covers(location):
+                raise ValueError("Sampling geometry is invalid or outside its field")
         return self
 
 

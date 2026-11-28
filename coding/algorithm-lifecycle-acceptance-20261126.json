@@ -1,0 +1,140 @@
+{
+  "checked_at": "2026-11-26T18:45:22.777564+08:00",
+  "evidence_kind": "synthetic_engineering_and_exact_contract_acceptance",
+  "scope": "Phase A: algorithm inventory, lifecycle architecture and shared state/inference validation",
+  "status": "passed_across_full_run_and_targeted_repair_run",
+  "head_before_uncommitted_work": "6f9dc526d5abe284431ee0acb8ebcde5337b7212",
+  "requirements": "coding/agricultural-model-lifecycle-20261126.md",
+  "full_run": {
+    "command": ".venv/Scripts/python.exe -X utf8 .ops/scientific-hardening/run_tests.py -q -m 'not provider_live' --tb=short",
+    "passed": 420,
+    "failed": 1,
+    "skipped": 0,
+    "deselected_provider_live": 4,
+    "elapsed_seconds": 831.0,
+    "failed_test": "tests/test_study_templates.py::test_native_graph_uses_actual_artifacts_without_observation_placeholder",
+    "failure_reason": "Legacy transport-only fixture omitted outputs required by the actual ContainerRunner protocol; newly shared preflight rejected it."
+  },
+  "repair": {
+    "changed_only_fixture_after_full_run": true,
+    "file": "tests/test_study_templates.py",
+    "behavior": "Populate the fixture output manifest from the exact component catalog; no production check was weakened."
+  },
+  "final_targeted_run": {
+    "command": ".venv/Scripts/python.exe -X utf8 .ops/scientific-hardening/run_tests.py -q tests/test_model_lifecycle_contracts.py tests/test_runtime_adversarial.py tests/test_research_methods.py tests/test_research_inspection.py tests/test_execution_contracts.py tests/test_study_templates.py --tb=short",
+    "passed": 63,
+    "failed": 0,
+    "skipped": 0,
+    "elapsed_seconds": 33.18
+  },
+  "coverage": {
+    "unique_selected_tests_covered_after_repair": 421,
+    "single_full_run_all_green": false,
+    "new_contract_tests": 22,
+    "new_api_tests": 3,
+    "existing_repaired_fixture": 1,
+    "note": "420 initial passes plus the repaired failing test passing in the 63-test relevant rerun. The 63 rerun includes 62 previously passing cases."
+  },
+  "test_first_evidence": {
+    "new_contract_file_before_fix": {
+      "failed": 11,
+      "passed": 11
+    },
+    "contract_and_execution_tests_after_fix": {
+      "passed": 27
+    },
+    "initial_targeted_api_run": {
+      "passed": 54,
+      "elapsed_seconds": 40.87
+    }
+  },
+  "static_checks": {
+    "ruff": "passed",
+    "python_header_check": {
+      "checked": 6,
+      "failed": 0,
+      "scan_errors": 0
+    },
+    "python_file_sha256": {
+      "modarchitect/execution_contracts.py": "7139cd5fdcdedee64aae89d4218e7355e494b14e2168ac7ca1f56f4f003d098e",
+      "modarchitect/research_methods.py": "6667bd9f82eb7060da171cbc74950e4bb007ae37abc676c0d1caecd084493f92",
+      "modarchitect/runtime/service.py": "f970637fcabc1cbbea97c03f25d71123dfb928119937376323f797b1b3ff0823",
+      "tests/test_model_lifecycle_contracts.py": "9505a2e47cf483a45823b9c52b676bf54648714288b418df63d375eb98a3d1cd",
+      "tests/test_runtime_adversarial.py": "6fbe613c2c5a471ddbaafeb5e12ed60578cbcf6d8d9fd0b580ec8f0f5ef6796a",
+      "tests/test_study_templates.py": "c97fe1ed383b49c0bae8a4d2404a7b1282c20fb92f575a200e1c97b0c28bc3da"
+    }
+  },
+  "catalog": {
+    "component_versions": 40,
+    "contract_sha256_unchanged": true,
+    "reusable_train_inference_pairs": 9,
+    "templates": 25,
+    "template_method_combinations": 125,
+    "synthetic_execution_passed": 79,
+    "registry_rejected": 44,
+    "contract_rejected": 2,
+    "crop_count": 29,
+    "crop_form_mappings": 1249
+  },
+  "regenerated_matrices": {
+    "template_method_matrix": {
+      "matches_prior_acceptance": true,
+      "sha256": "a520882281186072fd2c0214d2f7188a431d8e04ab670e0cd0d2d14084ed8867"
+    },
+    "crop_form_matrix": {
+      "matches_prior_acceptance": true,
+      "sha256": "0017506a9ab80b6ab0fca3b520e113e547cddbefb8663387c2f956277d23ed98"
+    },
+    "migration_roundtrip": {
+      "matches_prior_acceptance": true,
+      "sha256": "8573d5591cdcab57c47c9bdc0e2011ead1785d9e6a9f28c5da112820891d1614"
+    },
+    "form_quality": {
+      "matches_prior_acceptance": true,
+      "sha256": "f4498eedb0b6769bdc665c415a2143d20b8d8eed7e65224adc1147a1493b905e"
+    }
+  },
+  "environment": {
+    "engine": "WSL Ubuntu Docker Engine",
+    "database": "dedicated ephemeral PostgreSQL 18.4",
+    "application_role": "non-superuser",
+    "test_port": 15433,
+    "preview_database_used": false,
+    "full_run_container_cleanup_reported": true,
+    "targeted_run_container_cleanup_reported": true
+  },
+  "frontend": {
+    "modified_this_task": false,
+    "rerun_this_task": false,
+    "prior_acceptance_passed": 168,
+    "reference": "coding/comprehensive-acceptance-20261126.json"
+  },
+  "warnings": [
+    "Existing Starlette TestClient httpx deprecation"
+  ],
+  "boundaries": [
+    "Four provider_live scheduler/Worker/image integration tests were explicitly excluded; no live integration claim.",
+    "Unprovided business forms and data remain simulated fixtures.",
+    "No new algorithm, engine, template, metric, migration, push or deployment was introduced.",
+    "Candidate engine parameters, artifact approval, licensing and actual agronomic validation remain per-integration requirements."
+  ],
+  "logs": [
+    {
+      "path": ".ops/scientific-hardening/algorithm-lifecycle-targeted-54.log",
+      "sha256": "ddfccf795cbbf4985768bfb753ca33c583334b443248b50be7b38ee343e19558"
+    },
+    {
+      "path": ".ops/scientific-hardening/algorithm-lifecycle-full-initial-420.log",
+      "sha256": "70b2b999b0bd3f0c85ab255a3f49a1920157b1ae5d6c93887b3af613d4aa08f2"
+    },
+    {
+      "path": ".ops/scientific-hardening/algorithm-lifecycle-targeted-final-63.log",
+      "sha256": "0a999fbd5a8f5af59921de8fced18fc89d1a530d968c6af04dc9d4210413ea32"
+    }
+  ],
+  "documentation_checks": {
+    "document_files": 9,
+    "local_link_targets_checked": 125,
+    "broken_links": []
+  }
+}

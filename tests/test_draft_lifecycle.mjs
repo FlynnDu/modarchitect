@@ -5,21 +5,22 @@ import { JSDOM } from "jsdom";
 import { mountDraftLifecycle } from "../modarchitect/web/designer/draft-lifecycle.js";
 
 test("正式方案只读且保留查看导航，显式开启草稿后恢复原控件规则", async () => {
-  const html = await readFile(new URL("../modarchitect/web/designer/index.html", import.meta.url), "utf8");
+  const html = await readFile(new URL("../modarchitect/web/designer/create.html", import.meta.url), "utf8");
   const dom = new JSDOM(html);
   globalThis.document = dom.window.document;
   try {
     let opened = 0, changed = 0;
     const lifecycle = mountDraftLifecycle({ onOpen: () => opened++, report() {} });
     const input = document.getElementById("wizard-name"), technical = document.getElementById("auto-layout");
-    const reviewFields = [...document.querySelectorAll("#wizard-review [data-draft-fields] :is(input, textarea)")];
-    assert.equal(reviewFields.length, 2);
+    const reviewFields = [document.getElementById("wizard-success"), document.getElementById("wizard-study-version")];
     technical.disabled = false;
     technical.addEventListener("click", () => changed++);
     lifecycle.set({ draft_state: "published" });
     assert.ok(input.matches(":disabled"));
     assert.ok(reviewFields.every((field) => field.matches(":disabled")));
-    assert.equal(document.querySelector('[data-section="calculation"]').matches(":disabled"), false);
+    assert.ok(document.getElementById("wizard-prepare-collection").matches(":disabled"));
+    assert.ok(!document.getElementById("wizard-back-review").matches(":disabled"));
+    assert.equal(document.querySelector('[data-stage="calculation"]').matches(":disabled"), false);
     technical.click(); assert.equal(changed, 0);
     document.getElementById("open-version-draft").click(); assert.equal(opened, 1);
     const dynamic = document.createElement("input"); document.getElementById("wizard-role-table").append(dynamic);

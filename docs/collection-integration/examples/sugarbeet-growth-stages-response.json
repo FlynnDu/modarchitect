@@ -1,0 +1,63 @@
+{
+  "crop_code": "sugarbeet",
+  "status": "approved",
+  "template_version": "2026-11-26.1",
+  "template_sha256": "3e13231515d2661aa58186827c629ba60942874a971152b0bea3e86306bcfbcf",
+  "items": [
+    {
+      "code": "sowing",
+      "name": "播种期",
+      "bbch_code": null,
+      "description": "以该作业发生为阶段起点，参考长度在品种中填写，至下一阶段起点。",
+      "kind": "reference_phase",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "emergence",
+      "name": "出苗期",
+      "bbch_code": "09",
+      "description": "幼芽或幼苗出土。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "leaf_development",
+      "name": "展叶与苗期",
+      "bbch_code": "11",
+      "description": "按真实叶片展开情况判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "root_development",
+      "name": "储藏根发育期",
+      "bbch_code": null,
+      "description": "观察储藏根增粗，不解释为茎块茎。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "root_harvestable",
+      "name": "储藏根达到采收状态",
+      "bbch_code": "49",
+      "description": "按实际采收器官与规程判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    }
+  ],
+  "note": "BBCH 作物专用分期；只采用本目录列出的粗阶段，实际判定按对应规程。 本清单面向营养器官生产，留种阶段应使用相应生产用途模板。",
+  "sources": [
+    {
+      "code": "bbch2001",
+      "title": "Meier (ed.), BBCH Monograph, 2nd edition, 2001",
+      "url": "https://www.masaf.gov.it/flex/AppData/WebLive/Agrometeo/MIEPFY800/BBCHengl2001.pdf",
+      "scope": "General scale and crop-specific chapters; common stage names and morphology, no fixed calendar durations"
+    }
+  ],
+  "potato_tuber_formation_codes": []
+}

@@ -64,7 +64,7 @@ function editEvaluation(host, evaluation, section, onEdit, opener) {
   const message = element("p", "wizard-error"); message.hidden = true; message.setAttribute("role", "status");
   const actions = element("div", "method-dialog-actions");
   const cancel = element("button", "button button-secondary", "取消"); cancel.type = "button";
-  const save = element("button", "button button-primary", "应用设置"); save.type = "submit";
+  const save = element("button", "button button-primary", "实施设置"); save.type = "submit";
   const close = () => {
     if (dialog.open && dialog.close) dialog.close();
     dialog.remove(); opener.focus();
@@ -85,7 +85,12 @@ function editEvaluation(host, evaluation, section, onEdit, opener) {
   if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
 }
 
-function evaluationCards(host, evaluation, onEdit) {
+export function renderEvaluation(host, evaluation, onEdit, policy = {}) {
+  host.replaceChildren();
+  if (!evaluation) {
+    host.append(element("p", "modeling-muted", "当前方案没有可编辑的训练划分或训练评价指标。"));
+    return;
+  }
   const createCard = (title, editable) => {
     const card = element("section", "calculation-part");
     const head = element("div", "calculation-heading");
@@ -107,6 +112,7 @@ function evaluationCards(host, evaluation, onEdit) {
   const fields = element("dl", "calculation-split");
   const items = [["数据划分方式", strategies[evaluation.strategy]]];
   if (percent != null) items.push(["训练集比例", percent + "%"], ["验证集比例", 100 - percent + "%"]);
+  if (policy.numeric_gate) items.push(["已保存的验证日期", policy.numeric_gate.holdout_start + " 至 " + policy.numeric_gate.holdout_end]);
   for (const [label, value] of items) {
     const field = element("div");
     field.append(element("dt", "", label), element("dd", "", value));
@@ -129,25 +135,7 @@ function evaluationCards(host, evaluation, onEdit) {
   metrics.append(options);
 }
 
-export function updateObservationSummary(host, table, dataKind, requiredCodes) {
-  if (!host) return;
-  const rows = table?.rows || [];
-  const title = element("h4", "", "观测数据");
-  host.replaceChildren(title);
-  if (!rows.length) {
-    host.append(element("p", "modeling-muted", "未载入观测。时间匹配、完整性和缺失值将在运行前核验。"));
-    return;
-  }
-  const dates = rows.map((row) => row.business_date).filter(Boolean).sort();
-  const range = dates.length ? dates[0] + " 至 " + dates.at(-1) : "日期待核对";
-  const missing = rows.reduce((count, row) => count + requiredCodes.filter((key) => !Number.isFinite(row.values?.[key])).length, 0);
-  const kind = dataKind === "synthetic" ? "合成示例" : "已载入";
-  host.append(element("p", "", `${kind} · ${rows.length} 条 · ${range}`));
-  host.append(element("p", "modeling-muted", missing ? `必需列中有 ${missing} 个值未提供或无效。` : "已载入表的所需列齐全。"));
-  host.append(element("p", "modeling-muted", "来源与时间匹配在运行前核验。"));
-}
-
-export function calculationSummary(inspection, names, descriptions, onEdit) {
+export function calculationSummary(inspection, names, descriptions) {
   const grid = element("div", "calculation-overview");
   const resources = element("section", "method-preview-card calculation-card");
   const settings = element("section", "method-preview-card calculation-card");
@@ -172,10 +160,6 @@ export function calculationSummary(inspection, names, descriptions, onEdit) {
     resources.append(resourceGroup("预测目标", codes.map((code) => names.get(code) || code),
       codes.map((code) => descriptions.get(code) || code), "待选择实测目标。", "训练和验证需要这些目标的实测值。"));
   }
-  const observations = element("div", "calculation-part"); observations.dataset.calculationObservations = "";
-  resources.append(observations);
-
-  if (inspection.evaluation) evaluationCards(settings, inspection.evaluation, onEdit);
   for (const node of inspection.nodes) {
     if (!node.settings?.length) continue;
     const values = element("dl", "calculation-settings");
@@ -188,8 +172,4 @@ export function calculationSummary(inspection, names, descriptions, onEdit) {
   }
   grid.append(resources, settings);
   return grid;
-}
-
-export function observationCodes(inspection) {
-  return [...new Set(inspection.materials.flatMap((material) => material.variable_codes))];
 }

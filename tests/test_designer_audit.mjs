@@ -14,10 +14,11 @@ import { inspect } from "../modarchitect/web/designer/panels.js";
 
 const root = new URL("../modarchitect/", import.meta.url);
 const json = async (path) => JSON.parse(await readFile(new URL(path, root), "utf8"));
-const html = await readFile(new URL("web/designer/index.html", root), "utf8");
+const html = await readFile(new URL("web/designer/create.html", root), "utf8");
 const templates = [...await json("contracts/study-templates-v1.json"), ...await json("contracts/study-templates-growth-v1.json")];
 const names = ["logistic-growth-contracts", "multivariate-regression", "chain-components", "runtime-components", "analysis-components", "native-study-components", "agronomic-research-components", "field-research-components", "tabular-learning-components"];
 const definitions = (await Promise.all(names.map((name) => json("contracts/" + name + "-v1.json")))).flat();
+definitions.push(...await json("contracts/sample-learning-components-v2.json"));
 const compatibility = { ...await json("contracts/execution-compatibility-v1.json"), ...await json("contracts/native-study-execution-v1.json") };
 const records = new Map(definitions.map((definition) => {
   const key = definition.code + "@" + definition.revision, research = definition.configuration.research_model;
@@ -46,43 +47,87 @@ test("技术区只读展示指标定义和来源说明，不提供新增私有�
   } finally { dom.window.close(); }
 });
 
-test("第5步直达确认页，确认页保留评价和版本设置并定位错误", async () => {
+test("创建流程按单一横向步骤导航，检查能返回可编辑的原字段", async () => {
   const dom = environment(), plan = structuredClone(templates.find((row) => row.id === "soil-weather-lai").definition);
   try {
     history.replaceState(null, "", "#configure/outputs");
     let issue = { path: ["collection_requirements", 0], type: "unregistered_indicator" }, saves = 0;
-    const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => records, onEdit(next) { Object.assign(plan, next); },
+    const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => records, onEdit(next) { Object.assign(plan, next); }, onTechnical() {},
       onSave: async () => { saves++; return { revision: 1 }; },
       validate: async () => issue ? { valid: false, issues: [issue] } : { valid: true, issues: [] } });
     assert.equal(location.hash, "#review");
-    assert.equal(document.querySelectorAll("[data-section]").length, 5);
-    document.querySelector('[data-section="calculation"]').click();
+    assert.deepEqual([...document.querySelectorAll("[data-stage]")].map((step) => step.dataset.stage),
+      ["basic", "inputs", "calculation", "sampling", "review", "initialize"]);
+    assert.equal(document.getElementById("wizard-objective").value, "预测");
+    document.querySelector('[data-stage="inputs"]').click();
+    const source = document.querySelector(".input-provision details");
+    assert.equal(source.open, false);
+    source.querySelector("summary").click();
+    assert.equal(source.open, true);
+    assert.equal(location.hash, "#inputs");
     document.getElementById("wizard-next").click();
-    assert.equal(location.hash, "#review");
-    document.getElementById("wizard-edit-again").click();
-    assert.equal(location.hash, "#configure/calculation");
+    assert.equal(location.hash, "#calculation");
+    assert.equal(document.querySelector('#wizard-configure [data-wizard-section="samples"]'), null);
+    assert.equal(document.querySelector('#wizard-configure [data-wizard-section="validation"]'), null);
+    assert.equal(document.querySelector('#upload-observations, #observation-file, #download-observations'), null);
+    document.getElementById("select-model-next").click();
+    assert.equal(location.hash, "#basic");
+    assert.equal(document.querySelector('#upload-observations, #observation-file, #download-observations'), null);
+    assert.equal(document.getElementById("nav-data"), null);
+    assert.equal(document.getElementById("research-runtime").hidden, true);
+    document.querySelector('[data-stage="calculation"]').click();
+    assert.ok(document.querySelector('[data-wizard-section="calculation"] #wizard-success'));
+    assert.ok(document.querySelector('[data-wizard-section="calculation"] #research-evaluation'));
+    assert.ok(document.querySelector("#wizard-planned-products .product-row"));
     document.getElementById("wizard-next").click();
-    assert.ok(document.querySelector("#wizard-review #wizard-study-version"));
+    assert.equal(location.hash, "#sampling");
+    document.getElementById("wizard-back-review").click();
+    assert.equal(location.hash, "#calculation");
+    document.getElementById("wizard-next").click();
+    assert.ok(document.querySelector("#wizard-initialize #wizard-study-version"));
     const save = document.getElementById("wizard-save-design");
+    wizard.openInitialization();
     save.click(); await new Promise(setImmediate);
     assert.equal(saves, 0);
+    assert.equal(location.hash, "#review");
     document.querySelector(".review-issue button").click();
-    assert.equal(location.hash, "#configure/sources");
+    assert.equal(location.hash, "#inputs");
     wizard.openReview();
     issue = { path: ["evaluation", "success_criteria"], message: "Invalid criteria" };
     assert.equal(await wizard.check(), false);
     document.querySelector(".review-issue button").click();
     const criteria = document.getElementById("wizard-success");
+    assert.equal(location.hash, "#calculation");
     assert.equal(document.activeElement, criteria);
     criteria.value = "使用同日期的独立观测判断预测误差";
     criteria.dispatchEvent(new window.Event("change"));
     assert.equal(plan.evaluation.success_criteria, criteria.value);
+    wizard.openReview();
+    assert.match(document.getElementById("wizard-review-summary").textContent, /使用同日期的独立观测判断预测误差/);
     issue = null;
+    document.querySelector('[data-stage="sampling"]').click(); await new Promise(setImmediate);
+    assert.equal(location.hash, "#sampling");
+    document.getElementById("wizard-next-initialize").click(); await new Promise(setImmediate);
+    assert.equal(location.hash, "#review");
+    document.getElementById("wizard-next-sampling").click(); await new Promise(setImmediate);
+    assert.equal(location.hash, "#initialize");
     save.click(); await new Promise(setImmediate);
     assert.equal(saves, 1);
-    assert.match(document.getElementById("wizard-check-result").textContent, /研究方案已保存 · 修订 1/);
-    assert.deepEqual([...document.querySelectorAll("[data-stage]")].map((step) => step.dataset.stage), ["select", "configure", "review"]);
+    assert.match(document.getElementById("wizard-save-result").textContent, /研究方案已保存 · 修订 1/);
+    assert.deepEqual([...document.querySelectorAll("[data-stage]")].map((step) => step.dataset.stage), ["basic", "inputs", "calculation", "sampling", "review", "initialize"]);
   } finally { dom.window.close(); }
+});
+
+test("旧来源、样本和验证链接回到对应的实际配置", () => {
+  for (const [old, current] of [["sources", "inputs"], ["samples", "inputs"], ["validation", "calculation"]]) {
+    const dom = environment(), plan = structuredClone(templates.find((row) => row.id === "soil-weather-lai").definition);
+    try {
+      history.replaceState(null, "", "#configure/" + old);
+      mountWizard({ getDefinition: () => plan, getRecords: () => records, onEdit() {}, validate() {} });
+      assert.equal(location.hash, "#" + current);
+      assert.equal(document.querySelector('[data-wizard-section="' + current + '"]').hidden, false);
+    } finally { dom.window.close(); }
+  }
 });
 
 test("分析方案只有实际资料、分析和成果，不追加训练、数据划分或评价", () => {
@@ -151,7 +196,7 @@ test("指定资料在准确端口显示指标、用途和来源，保留可见�
   try {
     const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => records, onEdit() {}, validate() {} });
     wizard.setTemplate(template); wizard.openInputs();
-    assert.equal(location.hash, "#configure/inputs");
+    assert.equal(location.hash, "#inputs");
     assert.ok(document.getElementById("open-indicator-library").hidden);
     const view = flowOverview(plan, records, { template });
     for (const item of template.input_requirements) {
@@ -200,20 +245,20 @@ test("冠层温度方案显示只读模型输入与实测目标，成果统一�
     const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => records,
       onEdit: unexpected, onExample: unexpected, onSave: unexpected, validate: unexpected });
     wizard.setTemplate(template); wizard.openInputs();
-    const input = document.querySelector('#wizard-role-table [aria-label="模型输入"]');
+    const input = document.querySelector('#wizard-role-table [aria-label="模型输入 X"]');
     assert.deepEqual([...input.querySelectorAll("tbody tr")].map((line) => line.dataset.variableCode), ["air_temperature"]);
     assert.match(input.textContent, /空气温度.*合成方法示例.*°C.*训练因素/);
     assert.equal(input.querySelector("button, input, select"), null);
     assert.equal(input.closest("[data-wizard-section]").hidden, false);
     assert.doesNotMatch(document.getElementById("wizard-role-table").textContent, /训练冻结时间/);
     assert.equal(document.getElementById("open-system-example").hidden, true);
-    document.querySelector('[data-section="targets"]').click();
     const targets = document.querySelector('#wizard-output-table [aria-label="目标指标（实测参照）"]');
     assert.deepEqual([...targets.querySelectorAll("tbody tr")].map((line) => line.dataset.variableCode), ["canopy_temperature"]);
     assert.match(targets.closest('[data-io-group="output"]').textContent, /目标指标.*冠层温度/);
     assert.doesNotMatch(targets.closest('[data-io-group="output"]').textContent, /独立留出预测/);
     assert.match(document.getElementById("wizard-review-summary").textContent, /独立留出预测/);
     assert.equal(targets.closest("[data-wizard-section]").hidden, false);
+    assert.equal(targets.closest("[data-wizard-section]").dataset.wizardSection, "inputs");
     assert.equal(targets.closest("details, dialog"), null);
     assert.equal(JSON.stringify(plan), fingerprint);
     assert.ok(document.querySelector('#wizard-select #wizard-standard-example'));
@@ -240,8 +285,9 @@ test("只有当前已加载合成数据时才提供记录预览", async () => {
   } finally { dom.window.close(); }
 });
 
-test("土壤气象卫星方案按三路资料汇合后计算，不套用不存在的划分和评价", () => {
-  const row = templates.find((item) => item.id === "soil-weather-satellite-lai");
+test("历史土壤气象卫星方案保留三路资料汇合和原始计算步骤", async () => {
+  const history = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-archive-v4.json", import.meta.url), "utf8"));
+  const row = history.find((item) => item.id === "soil-weather-satellite-lai");
   const overview = flowOverview(row.definition, records, { template: row });
   assert.equal(overview.stages.length, 6);
   assert.equal(overview.stages.filter((stage) => stage.kind === "input").length, 3);
@@ -404,10 +450,10 @@ test("未参与资料有明确用途入口及移除，历史趋势的驱动仍�
   Object.values(plan.input_recipes).find((recipe) => recipe.kind === "observations").variable_codes.push(extra.code);
   try {
     wizard = mountWizard({ getDefinition: () => plan, getRecords: () => records, onEdit(next) { plan = next; wizard.render(); }, onTechnical() {}, onExample() {}, validate() {} });
-    const group = document.querySelector('[data-io-group="other"]'); assert.match(group.textContent, /尚未用于计算.*添加研究资料/);
+    const group = document.querySelector('[data-io-group="other"]'); assert.match(group.textContent, /尚未用于计算.*计算与检验设置/);
     const row = group.querySelector('[data-variable-code="spare_factor"]');
-    row.querySelector("button").click(); assert.equal(location.hash, "#configure/calculation");
-    document.querySelector('[data-section="inputs"]').click();
+    row.querySelector("button").click(); assert.equal(location.hash, "#calculation");
+    document.querySelector('[data-stage="inputs"]').click();
     document.querySelector('[data-variable-code="spare_factor"]').querySelectorAll("button")[1].click();
     assert.ok(!plan.variables.some((variable) => variable.code === extra.code));
     assert.ok(!plan.collection_requirements.some((requirement) => requirement.variable_code === extra.code));

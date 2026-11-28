@@ -1,0 +1,186 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/11/27 12:22
+# @Author  : Codex
+# @File    : study_loop_routes.py
+"""业务实施日历与训练状态协议，平台维护采集和训练权威记录。"""
+
+from datetime import date
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+
+from .business import BusinessUnavailable
+from .collection_scheduler import require_collection_instance, require_collection_schedule
+from .collection_tasks import CollectionSubmission
+from .collection_workspace import ViewerPermission, issue_ticket, router as page_sessions, viewer_owner
+from .contracts.enterprise.identity import VerifiedPrincipal
+from .contracts.research.collection_settings import CollectionSchedulerInstance
+from .routes import Principal, require_key
+from .runtime.routes import worker_key
+from .persistence.collection_catalog_store import CollectionCatalogUnavailable
+from .study_calendar import ActivateCollection, CalendarTick, SourceRetry, StageConfirmation
+from .study_loop import StudyCollectionLoop
+from .study_routes import Studies
+
+business = APIRouter(prefix="/api/v1/research/studies/{study_id}", tags=["研究采集日历与训练"], dependencies=[Depends(require_key)])
+internal = APIRouter(prefix="/internal/v1/collection-calendar", dependencies=[Depends(worker_key)])
+ViewerOwner = Annotated[VerifiedPrincipal, Depends(viewer_owner)]
+
+
+def collection_loop(studies: Studies) -> StudyCollectionLoop:
+    """复用已验证的研究实例服务。"""
+    return StudyCollectionLoop(studies)
+
+
+Loop = Annotated[StudyCollectionLoop, Depends(collection_loop)]
+
+
+def collection_routes(owner_dependency) -> APIRouter:
+    """业务后端和单研究会话共用协议，各入口分别验证身份。"""
+    router = APIRouter()
+
+    @router.get("/collection-application/requirements")
+    def requirements(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """列出全部实际下达绑定要求，不让业务端自行推断表单或点位规则。"""
+        return service.requirements(owner, study_id)
+
+
+    @router.post("/collection-application", status_code=201)
+    def activate(study_id: UUID, body: ActivateCollection, owner: owner_dependency, service: Loop) -> dict:
+        """一次固定全部执行安排；相同绑定重放，改绑定返回冲突。"""
+        return service.activate(owner, study_id, body)
+
+
+    @router.get("/collection-application")
+    def application(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """查询冻结实施设置及首轮训练状态。"""
+        return service.view(owner, study_id)
+
+
+    @router.get("/collection-calendar")
+    def calendar(study_id: UUID, start_date: date, end_date: date, owner: owner_dependency, service: Loop,
+                 offset: Annotated[int, Query(ge=0, le=20000)] = 0,
+                 limit: Annotated[int, Query(ge=1, le=200)] = 100,
+                 kind: Literal["manual", "automatic"] | None = None) -> dict:
+        """分页查询月份或日期范围内的任务、表单、人员和准确状态。"""
+        return service.calendar(owner, study_id, start_date, end_date, offset=offset, limit=limit, kind=kind)
+
+
+    @router.post("/collection-calendar/{event_id}/observed-stage")
+    def stage(study_id: UUID, event_id: UUID, body: StageConfirmation, owner: owner_dependency, service: Loop) -> dict:
+        """确认同地块同日的实际物候并下达适用任务。"""
+        return service.confirm_stage(owner, study_id, event_id, body)
+
+
+    @router.post("/collection-application/advance")
+    def advance(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """恢复人工任务下达和首轮训练，自动取数时钟只接受真实海豚回调。"""
+        return service.advance(owner, study_id)
+
+
+    @router.get("/training-readiness")
+    def readiness(study_id: UUID, owner: owner_dependency, service: Loop, through_date: date | None = None) -> dict:
+        """返回真实完整样本与划分门槛，数据不足不创建训练运行。"""
+        return service.readiness(owner, study_id, through_date=through_date)[0]
+
+
+    @router.post("/initial-training", status_code=202)
+    def train(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """明确请求首轮训练；未就绪时返回等待原因，同一研究只产生一轮。"""
+        return service.start_training(owner, study_id)
+
+    @router.get("/training")
+    def training(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """返回实际过程、实测、拟合及留出结果，不向页面发送完整模型状态。"""
+        return service.dashboard(owner, study_id)
+
+    @router.get("/collection-summary")
+    def summary(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """日历只取研究与任务摘要，不传输训练数据及模型成果。"""
+        return service.dashboard(owner, study_id, include_results=False)
+
+    @router.get("/collection-calendar/{event_id}/source-data")
+    def source_data(study_id: UUID, event_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """自动采集表单只读准确快照值，待采时返回空记录。"""
+        return service.source_data(owner, study_id, event_id)
+
+    @router.post("/collection-calendar/{event_id}/retry", status_code=202)
+    def retry(study_id: UUID, event_id: UUID, body: SourceRetry, owner: owner_dependency, service: Loop) -> dict:
+        """按前次失败身份幂等重试，未知结果不盲目再次投递。"""
+        return service.retry_source(owner, study_id, event_id, body.previous_acquisition_id)
+
+    @router.get("/collection-scheduler")
+    def scheduling(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """按实际配置核对海豚时钟，失败时明确保留待启用状态。"""
+        service.studies.applied(owner, study_id)
+        try:
+            return require_collection_schedule()
+        except BusinessUnavailable:
+            return {"status": "unavailable", "message": "采集日历的海豚时钟尚未就绪，自动任务仍在等待调度。"}
+
+
+    return router
+
+
+business.include_router(collection_routes(Principal))
+page_sessions.include_router(collection_routes(ViewerOwner), prefix="/studies/{study_id}")
+
+
+@business.post("/viewer-sessions")
+def viewer_ticket(study_id: UUID, body: ViewerPermission, response: Response, owner: Principal, service: Loop) -> dict:
+    """业务后端为已授权研究签发短期页面权限，服务密钥留在后端。"""
+    service.studies.applied(owner, study_id)
+    response.headers["Cache-Control"] = "no-store"
+    return issue_ticket(owner, study_id, body.access)
+
+
+@page_sessions.get("/studies/{study_id}/collection-tasks/{task_id}")
+def page_task(study_id: UUID, task_id: UUID, owner: ViewerOwner, service: Loop) -> dict:
+    """返回单任务的准确表单合同供页面生成录入字段。"""
+    service.studies.applied(owner, study_id)
+    return service.manual.detail(owner, study_id, task_id)
+
+
+@page_sessions.post("/studies/{study_id}/collection-tasks/{task_id}/submission")
+def page_submit(study_id: UUID, task_id: UUID, body: CollectionSubmission, request: Request,
+                owner: ViewerOwner, service: Loop) -> dict:
+    """同一录入权威验收管理会话提交，保留不可变回执和幂等键。"""
+    key = request.headers.get("Idempotency-Key", "")
+    if not 1 <= len(key) <= 128:
+        raise ValueError("Collection submission requires an idempotency key")
+    return service.manual.submit(owner, study_id, task_id, key, body)
+
+
+@internal.get("/scheduler")
+def schedule_status() -> dict:
+    """维护端在线核对日历时钟，不把环境变量存在当作已启用。"""
+    return require_collection_schedule()
+
+
+@internal.post("/tick")
+def tick(body: CalendarTick, service: Loop) -> dict:
+    """真实海豚分钟回调恢复持久进度，重复回调不重复下达或训练。"""
+    require_collection_instance(body.scheduler_instance_id, body.scheduled_at)
+    return advance_scheduled_studies(service, body.scheduled_at)
+
+
+@internal.post("/trigger")
+def trigger(body: CollectionSchedulerInstance, service: Loop) -> dict:
+    """真实海豚回调只传内置实例号，服务端取得并核对准确逻辑时刻。"""
+    logical = require_collection_instance(body.scheduler_instance_id)
+    return advance_scheduled_studies(service, logical)
+
+
+def advance_scheduled_studies(service: StudyCollectionLoop, logical) -> dict:
+    """两种可信触发协议共用有界推进，不重复业务状态逻辑。"""
+    outcomes = []
+    for owner, study_id in service.store.due_studies():
+        try:
+            service.advance(owner, study_id, through=logical, scheduled=True)
+            outcomes.append({"study_id": str(study_id), "status": "advanced"})
+        except (ValueError, LookupError, BusinessUnavailable, CollectionCatalogUnavailable):
+            # 每个研究独立授权/资格；一个研究失败不能阻止其他研究恢复。
+            service.store.ticked(owner, study_id)
+            outcomes.append({"study_id": str(study_id), "status": "blocked"})
+    return {"items": outcomes}

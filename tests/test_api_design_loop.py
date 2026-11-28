@@ -16,6 +16,7 @@ import pytest
 
 from modarchitect.api import create_app
 from modarchitect.catalog import component
+from modarchitect.collection_catalog import plan_selection
 from modarchitect.contracts.identifiers import identity_sha256
 from modarchitect.contracts.research.plans import ResearchPlan
 from modarchitect.system_inputs import seal_input_sources
@@ -25,22 +26,70 @@ API = "/api/v1/research"
 ROOT = Path(__file__).parents[1]
 
 
+def test_pending_indicator_survives_draft_and_requires_binding_at_confirmation():
+    """未接入的卫星指标保留取数属性，完整检查拦截，报告归组保留该指标。"""
+    catalog = "/api/v1/model-center"
+    key = "variable_source:sentinel2_ndre_neighborhood@1.0.0"
+    with TestClient(create_app()) as client:
+        templates = json.loads((ROOT / "modarchitect/contracts/study-templates-archive-v4.json").read_bytes())
+        plan = next(row["definition"] for row in templates if row["id"] == "soil-weather-satellite-lai")
+        plan["crop_code"] = "maize"
+        configured = client.post(catalog + "/research-inputs/configure", json={
+            "key": key, "selectors": {"spatial_aggregation": "median"},
+        }).raise_for_status().json()
+        code = configured["variable"]["code"]
+        plan["variables"].append(configured["variable"])
+        plan["collection_requirements"].append(configured["requirement"])
+        plan["pending_input_bindings"] = [code]
+        draft = client.post("/designer/validate", json=plan).raise_for_status().json()
+        restored = client.post("/designer/import", json=draft["configuration"]).raise_for_status().json()
+        assert restored["configuration"]["definition"]["pending_input_bindings"] == [code]
+        issue = restored["check"]["issues"][0]
+        assert issue["type"] == "pending_input_binding"
+        assert issue["path"] == ["variables", len(plan["variables"]) - 1]
+        with pytest.raises(ValueError, match="waiting for a model input"):
+            compile_plan(ResearchPlan.model_validate(plan), adopted=True)
+
+        target_plan = deepcopy(plan)
+        target = client.post(catalog + "/research-inputs/configure", json={
+            "key": "sampling_indicator:height_cm@1.0.0", "role": "target",
+        }).raise_for_status().json()
+        target_plan["variables"].append(target["variable"])
+        target_plan["collection_requirements"].append(target["requirement"])
+        target_plan["pending_input_bindings"] = ["height_cm"]
+        target_plan["evaluation"]["target_codes"] = []
+        assert client.post("/designer/validate", json=target_plan).raise_for_status().json()["check"]["issues"][0]["type"] == "pending_input_binding"
+
+        del plan["pending_input_bindings"]
+        plan["report"] = {"schema_version": "1.0", "summaries": [{"variable_code": code, "operation": "mean", "period": "week"}]}
+        assert client.post("/designer/validate", json=plan).raise_for_status().json()["check"]["valid"]
+        assert "pending_input_bindings" not in ResearchPlan.model_validate(plan).model_dump(mode="json")
+        assert code not in plan["input_recipes"]["regression_config"]["value"]["features"]
+        assert any(item.key == key and item.source_binding.selectors == {"spatial_aggregation": "median"}
+                   for item in plan_selection(plan).indicators)
+
+
 def all_indicator_design(client: TestClient) -> dict:
-    """只通过公开目录和配置接口构造含65个固定指标的自定义方案。"""
+    """从公开目录为每个已启用变量选一个准确的观测合同。"""
     plan = json.loads((ROOT / "modarchitect/web/designer/system-study.json").read_bytes())["definition"]
     catalog = client.get("/api/v1/model-center/research-inputs").json()
     plan["schema_version"] = "1.5"
     plan["name"] = "多来源指标联合研究（设计验收）"
     plan["variables"], plan["collection_requirements"] = [], []
-    for entry in catalog["items"]:
+    adopted_codes = set()
+    for entry in (item for item in catalog["items"] if item["selectable"]):
+        code = entry["variable"]["code"]
+        if code in adopted_codes:
+            continue
         selectors = {key: value["enum"][0] for key, value in entry["source"]["selection_schema"]["properties"].items()}
-        result = client.post("/api/v1/model-center/research-inputs/configure", json={"key": entry["key"], "selectors": selectors, "role": "target" if entry["variable"]["code"] == "lai" else "covariate"})
+        result = client.post("/api/v1/model-center/research-inputs/configure", json={"key": entry["key"], "selectors": selectors, "role": "target" if code == "lai" else "covariate"})
         assert result.status_code == 200, result.text
         configured = result.json()
         plan["variables"].append(configured["variable"])
         plan["collection_requirements"].append(configured["requirement"])
+        adopted_codes.add(code)
     codes = [item["code"] for item in plan["variables"]]
-    assert len(set(codes)) == len(codes) == 65
+    assert len(set(codes)) == len(codes) == 137
     for recipe in plan["input_recipes"].values():
         if recipe["kind"] == "observations":
             recipe["variable_codes"] = codes
@@ -81,11 +130,11 @@ def test_design_accepts_all_indicators_and_future_typed_model_but_execution_refu
     assert check_definition(future)["valid"], check_definition(future)
     with pytest.raises(ValueError, match="adapter|field-season"):
         compile_plan(ResearchPlan.model_validate(future))
-    source = next(requirement for requirement in plan["collection_requirements"] if requirement["catalog_binding"]["kind"] == "planned_source" and requirement["catalog_binding"]["value_nature"] == "estimated")
+    source = next(requirement for requirement in plan["collection_requirements"] if requirement["variable_code"] == "height_cm")
     variable = next(item for item in plan["variables"] if item["code"] == source["variable_code"])
-    table = {"columns": [{"code": variable["code"], "name": variable["name"], "unit": variable["unit"], "value_kind": "estimated"}], "rows": [{"object": {"field_ref": "test", "crop_code": "potato", "season_ref": "2026"}, "business_date": "2026-05-01", "values": {variable["code"]: 0.5}}], "source_sha256": ["0" * 64]}
-    with pytest.raises(ValueError, match="unavailable"):
-        seal_input_sources(plan, table, "user_supplied", "acceptance")
+    table = {"columns": [{"code": variable["code"], "name": variable["name"], "unit": variable["unit"], "value_kind": "observed"}], "rows": [{"object": {"field_ref": "test", "crop_code": "potato", "season_ref": "2026"}, "business_date": "2026-05-01", "values": {variable["code"]: 0.5}}], "source_sha256": ["0" * 64]}
+    manifest = seal_input_sources(plan, table, "user_supplied", "acceptance")
+    assert manifest["sha256"]
 
 
 @pytest.fixture
@@ -100,10 +149,50 @@ def business_client():
         yield client, scope
 
 
+def test_pending_indicator_can_be_saved_as_draft_and_report_still_gets_collection_item(business_client):
+    """草稿可重开待绑定指标，正式发布受阻，改为汇总后按真实目录生成卫星采集项。"""
+    client, scope = business_client
+    plan = client.get(API + "/study-templates/crop-growth-prediction").raise_for_status().json()["definition"]
+    key = "variable_source:sentinel2_ndre_neighborhood@1.0.0"
+    configured = client.post("/api/v1/model-center/research-inputs/configure", json={
+        "key": key, "selectors": {"spatial_aggregation": "median"},
+    }).raise_for_status().json()
+    code = configured["variable"]["code"]
+    plan["variables"].append(configured["variable"])
+    plan["collection_requirements"].append(configured["requirement"])
+    plan["pending_input_bindings"] = [code]
+    form = client.post(API + "/configurations/draft", json=plan).raise_for_status().json()
+    response = client.post(API + "/design-drafts", params=scope, headers={"Idempotency-Key": str(uuid4())}, json=form)
+    assert response.status_code == 201, response.text
+    saved = response.json()
+    path = API + "/design-drafts/" + saved["design_id"]
+    reopened = client.get(path, params=scope).raise_for_status().json()
+    assert reopened["configuration"]["definition"]["pending_input_bindings"] == [code]
+    assert client.post(path + "/check", params=scope).raise_for_status().json()["issues"][0]["type"] == "pending_input_binding"
+    assert client.post(path + "/publish", params=scope, json={"expected_revision": saved["revision"]}).status_code == 422
+
+    del plan["pending_input_bindings"]
+    plan["report"] = {"schema_version": "1.0", "summaries": [{"variable_code": code, "operation": "mean", "period": "week"}]}
+    selection = plan_selection(plan).model_dump(mode="json")
+    result = client.post("/api/v1/model-center/collection-items/resolve", json=selection).raise_for_status().json()
+    assert result["unresolved"] == []
+    items = [item for category in result["categories"] for item in category["items"]]
+    satellite = next(item for item in items if item["item_code"] == "third_party_satellite")
+    assert satellite["is_automatic"] and any(indicator["key"] == key for indicator in satellite["indicators"])
+    plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]} for item in items]
+    complete = client.post(API + "/configurations/draft", json=plan).raise_for_status().json()
+    client.put(path, params=scope, json={"expected_revision": saved["revision"], "configuration": complete}).raise_for_status()
+    assert client.post(path + "/check", params=scope).raise_for_status().json()["valid"]
+
+
 def test_study_versions_are_assigned_and_reserved_per_design(business_client) -> None:
     """名称随准确快照固定，改稿不改变已应用版本。"""
     client, scope = business_client
     template = client.get(API + "/study-templates/crop-growth-prediction").json()["definition"]
+    preview = client.post("/api/v1/model-center/collection-items/resolve", json=plan_selection(template).model_dump(mode="json")).raise_for_status().json()
+    assert preview["unresolved"] == []
+    template["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
+                                   for category in preview["categories"] for item in category["items"]]
     draft_file = client.post(API + "/configurations/draft", json=template).json()
 
     def save(body: dict, key: str | None = None):
@@ -167,7 +256,7 @@ def test_check_save_query_and_graph_references_share_one_validated_definition(bu
     """正式保存重验，错误不落库，成功回执可重放，查询可复原全部节点和连线。"""
     client, scope = business_client
     templates = client.get(API + "/study-templates")
-    assert templates.status_code == 200 and len(templates.json()["items"]) == 20
+    assert templates.status_code == 200 and len(templates.json()["items"]) == 25
     assert client.get(API + "/study-templates/crop-growth-prediction").status_code == 200
     plan = all_indicator_design(client)
     if future_model:

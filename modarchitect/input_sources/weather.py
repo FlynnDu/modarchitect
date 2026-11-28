@@ -20,6 +20,14 @@ DAILY = {
     "shortwave_radiation_sum": "MJ/m²",
 }
 HOURLY = {"temperature_2m": "°C", "wind_speed_10m": "m/s", "dew_point_2m": "°C"}
+REFERENCE_DAILY = {
+    "relative_humidity_2m_mean": ("%", 0, 100),
+    "vapour_pressure_deficit_max": ("kPa", 0, None),
+    "daylight_duration": ("s", 0, 86400),
+    "et0_fao_evapotranspiration": ("mm", 0, None),
+    "soil_temperature_0_to_7cm_mean": ("°C", -95, 65),
+    "soil_moisture_7_to_28cm_mean": ("m³/m³", 0, 1),
+}
 
 
 def number(value: object) -> float:
@@ -111,6 +119,25 @@ def convert_weather(raw: dict, start: date, end: date) -> list[dict]:
     return result
 
 
+def convert_daily_reference(raw: dict, field: str, code: str, start: date, end: date) -> list[dict]:
+    """按提供方原生日值读取指定指标，拒绝单位、时间和有效范围不符的记录。"""
+    unit, minimum, maximum = REFERENCE_DAILY[field]
+    days = [(start + timedelta(days=index)).isoformat() for index in range((end - start).days + 1)]
+    daily = raw.get("daily", {})
+    values = daily.get(field)
+    if (raw.get("timezone") != "Asia/Shanghai" or raw.get("utc_offset_seconds") != 28800
+            or daily.get("time") != days or raw.get("daily_units", {}).get(field) != unit
+            or not isinstance(values, list) or len(values) != len(days)):
+        raise ValueError("Daily reference weather timestamps, units or values differ")
+    rows = []
+    for day, value in zip(days, values, strict=True):
+        value = number(value)
+        if value < minimum or maximum is not None and value > maximum:
+            raise ValueError("Daily reference weather value is outside its bounds")
+        rows.append({"business_date": day, "values": {code: value / 3600 if field == "daylight_duration" else value}})
+    return rows
+
+
 class OpenMeteoSource:
     """提供方通信与纯转换组合；接入凭据来自 Worker 装配。"""
 
@@ -144,6 +171,8 @@ class OpenMeteoSource:
         ):
             raise ValueError("Historical weather dates are outside the supported range")
         point = request.reference_point
+        field = entry["source"]["definition"]["field_code"]
+        reference = field in REFERENCE_DAILY
         params = [
             ("latitude", str(point.latitude)),
             ("longitude", str(point.longitude)),
@@ -153,9 +182,12 @@ class OpenMeteoSource:
             ("temperature_unit", "celsius"),
             ("wind_speed_unit", "ms"),
             ("precipitation_unit", "mm"),
-            ("daily", ",".join(DAILY)),
-            ("hourly", ",".join(HOURLY)),
+            ("daily", field if reference else ",".join(DAILY)),
         ]
+        if not reference:
+            params.append(("hourly", ",".join(HOURLY)))
+        if field in {"soil_temperature_0_to_7cm_mean", "soil_moisture_7_to_28cm_mean"}:
+            params.append(("models", "era5_land"))
         endpoint = self.endpoints["archive"]
         if self.api_key:
             endpoint = self.endpoints["customer"]
@@ -170,9 +202,10 @@ class OpenMeteoSource:
         grid = [number(raw.get("longitude")), number(raw.get("latitude"))]
         if not -180 <= grid[0] <= 180 or not -90 <= grid[1] <= 90:
             raise ValueError("Weather reference grid is invalid")
-        rows = convert_weather(raw, request.start_date, request.end_date)
         variable = entry["variable"]
         code = variable["code"]
+        rows = (convert_daily_reference(raw, field, code, request.start_date, request.end_date) if reference
+                else convert_weather(raw, request.start_date, request.end_date))
         table = ObservationTable.model_validate(
             {
                 "columns": [
@@ -207,7 +240,7 @@ class OpenMeteoSource:
             },
             quality={
                 "complete": True,
-                "hourly_count_per_day": 24,
+                **({"provider_daily_field": field} if reference else {"hourly_count_per_day": 24}),
                 "information_time": "unknown",
                 "usage": "retrospective_or_given_factors",
                 "license": "CC BY 4.0; Open-Meteo",

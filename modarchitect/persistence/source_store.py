@@ -5,7 +5,7 @@
 """持久化独立采集执行和不可变来源快照，保持主体隔离与准确回执。"""
 
 from collections.abc import Mapping, Sequence
-from datetime import timedelta
+from datetime import date, timedelta
 from secrets import compare_digest, token_urlsafe
 from uuid import UUID
 
@@ -55,6 +55,7 @@ acquisitions = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     UniqueConstraint("design_id", "request_key", name="uq_input_acquisition_request"),
+    UniqueConstraint("acquisition_id", "study_id", name="uq_acquisition_study_identity"),
     ForeignKeyConstraint(["study_id", "design_id"],
                          ["research_studies.study_id", "research_studies.design_id"], name="fk_acquisition_study"),
     CheckConstraint(
@@ -261,13 +262,31 @@ class SourceStore:
             )
             if row is None:
                 raise LookupError("Input source snapshot was not found")
-            if identity_sha256(row["snapshot_json"]) != row["snapshot_sha256"]:
-                raise DesignConflict("Persisted source snapshot checksum differs")
-            return {
-                "snapshot_id": str(identity),
-                "sha256": row["snapshot_sha256"],
-                "snapshot": row["snapshot_json"],
-            }
+            return self._snapshot_evidence(row)
+
+    @staticmethod
+    def _snapshot_evidence(row: Mapping) -> dict:
+        """核对持久化摘要后返回快照与来源标识。"""
+        if identity_sha256(row["snapshot_json"]) != row["snapshot_sha256"]:
+            raise DesignConflict("Persisted source snapshot checksum differs")
+        return {"snapshot_id": str(row["snapshot_id"]), "sha256": row["snapshot_sha256"],
+                "snapshot": row["snapshot_json"]}
+
+    def study_report_snapshots(self, owner: VerifiedPrincipal, study_id: UUID,
+                               codes: set[str], start: date, end: date) -> list[dict]:
+        """读取实例范围内相交日期的已完成快照，继续使用主体的数据库权限。"""
+        request = snapshots.c.snapshot_json["request"]
+        query = select(snapshots).join(acquisitions).where(
+            acquisitions.c.study_id == study_id, acquisitions.c.status == "succeeded",
+            snapshots.c.variable_code.in_(codes),
+            request["start_date"].as_string() <= end.isoformat(),
+            request["end_date"].as_string() >= start.isoformat(),
+        ).limit(1001)
+        with self.store.transaction(owner) as tx:
+            rows = tx.connection.execute(query).mappings().all()
+        if len(rows) > 1000:
+            raise ValueError("Select a smaller collection data window")
+        return [self._snapshot_evidence(row) for row in rows]
 
     def resolve(
         self, owner: VerifiedPrincipal, identities: Sequence[UUID], *, study_id: UUID | None = None,

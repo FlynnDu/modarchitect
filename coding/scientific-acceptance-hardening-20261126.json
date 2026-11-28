@@ -1,0 +1,76 @@
+{
+  "accepted_at": "2026-11-26T15:53:26.290064+08:00",
+  "evidence_kind": "synthetic_engineering_and_contract_acceptance",
+  "selected_python_cases": 346,
+  "accepted_unique_python_cases": 346,
+  "provider_live_deselected": 4,
+  "backend_batches": [
+    {
+      "passed": 203,
+      "initial_whole_command_status": "stopped by dedicated migration database name guard",
+      "counted_as_accepted": "only the 203 individual passes before the guard",
+      "log_sha256": "b7a95d374ee2010c5d510f4d67fcbef59065b66028c99cb241a3feaf39bab4c8"
+    },
+    {
+      "passed": 143,
+      "status": "passed after isolated empty migration database was configured",
+      "scope": "migration guard case plus all test modules after test_milestone_acceptance.py",
+      "log_sha256": "d4cd64fc59ddc51c04514d754ab70dbd2198b01d6a076b70078994c2f85bb478"
+    }
+  ],
+  "new_scientific_pytest_cases": 24,
+  "new_scientific_targeted_result": "24 passed",
+  "frontend_cases": 167,
+  "frontend_failed": 0,
+  "frontend_log_sha256": "d19ae60a36d41e7a264c78339d89305ffd226f618dd1a23d00a29ea175a8db99",
+  "python_headers": {
+    "checked": 5,
+    "failed": 0
+  },
+  "ruff": "passed",
+  "git_diff_check": "passed",
+  "preview_static_assets": {
+    "result-views.js": "HTTP 200 and new renderer present",
+    "research.js": "HTTP 200 and new resource version present",
+    "studio.js": "HTTP 200 and new resource version present"
+  },
+  "files_sha256": {
+    "modarchitect/runtime/executor.py": "74cce8ef1f021de24c5ea326169455d8ec78d80d1c6ac8c4eed4ed42f59c4e2b",
+    "modarchitect/web/designer/research.js": "21aeee5c33b8f571ce82693cc15c14966f77cd3465645feb2547b56f61a13c72",
+    "modarchitect/web/designer/result-views.js": "540b3d97310ff60b2cd346517dd3f3b6eb44ea7e8f5b93190572324ecc4a82c1",
+    "modarchitect/web/designer/studio.js": "e66af53920e2d55fa1d27b9e834a016c93d68bcf554df8abe4619e02b7584053",
+    "tests/test_collection_tasks_api.py": "413a10ccac85d60aede8c6dddcae97142f7a1d7f129493884dc460ff182acf4a",
+    "tests/test_scientific_acceptance.py": "0ebeb48c2835b6e75764a5c45b51ac1d0e591dfac764fd4828396bd8d244b0b6",
+    "tests/test_modeling.mjs": "393facda801573ef8283225fc903a6e3ba7d2bb3774e4a86e8334c96fbfef8a0"
+  },
+  "migration": {
+    "from_revision": "0019",
+    "to_revision": "0023",
+    "status": "passed",
+    "historical_crop_links": 144,
+    "historical_method_links": 100,
+    "current_crop_links": 210,
+    "current_method_links": 180,
+    "withdrawn_date_only_methods": 14,
+    "downgrade_reupgrade": "passed"
+  },
+  "greenhouse_source_report": "scientific-greenhouse-acceptance-20261126.json",
+  "test_environment": {
+    "engine": "WSL Ubuntu Docker Engine",
+    "postgres": "18.4",
+    "database": "modarchitect_science",
+    "migration_database": "milestone_upgrade_science_20261126",
+    "application_role": "non-superuser, separate migration role",
+    "test_container": "modarchitect-science-20261126-test",
+    "removed": true,
+    "growth_stage_default": "fixed HTTP 404 for unspecified source; explicit mocked stage tests preserve their responses"
+  },
+  "not_validated": [
+    "real business online collection forms",
+    "field accuracy and agricultural effects",
+    "actual greenhouse data and equipment",
+    "production component images and live DolphinScheduler",
+    "live MLGrowth production catalog"
+  ],
+  "release_actions": "no commit, push or production deployment"
+}

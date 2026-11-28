@@ -53,7 +53,7 @@ export function splitAcquisitionRange(range, maximum) {
 }
 
 export function acquisitionRange(table) {
-  if (!table?.rows?.length) throw new Error("请先载入实测观测，用它确定研究对象与日期。");
+  if (!table?.rows?.length) throw new Error("请先采用已验收的实测记录，用它确定研究对象与日期。");
   const first = table.rows[0].object;
   if (table.rows.some((row) => ["field_ref", "crop_code", "season_ref"].some((key) => row.object[key] !== first[key]))) throw new Error("本次采集支持一个地块种植季，多个对象请分开采集和研究。");
   const dates = table.rows.map((row) => row.business_date).sort();
@@ -87,10 +87,16 @@ export function mountSourceData({ api, getDefinition, getData, getDataKind, save
   const status = document.createElement("p"); status.className = "research-caption"; status.setAttribute("role", "status");
   const adoption = document.createElement("div"); adoption.hidden = true;
   const coverage = document.createElement("p"), dates = document.createElement("p");
-  const apply = document.createElement("button"); apply.type = "button"; apply.className = "button button-secondary"; apply.textContent = "重新应用已取得资料";
+  const apply = document.createElement("button"); apply.type = "button"; apply.className = "button button-secondary"; apply.textContent = "重新实施已取得资料";
   const intersect = document.createElement("button"); intersect.type = "button"; intersect.className = "button button-secondary"; intersect.textContent = "仅采用来源齐备的对象和日期";
   adoption.append(coverage, dates, apply, intersect);
   host.append(title, note, form, status, adoption);
+  function modelRequirements() {
+    const definition = getDefinition();
+    const reportCodes = new Set((definition.report?.summaries || []).map((item) => item.variable_code));
+    return definition.collection_requirements.filter((item) =>
+      item.catalog_binding && item.source === "third_party" && !reportCodes.has(item.variable_code));
+  }
   function applySources(onlyCommon = false) {
     if (!candidates || JSON.stringify(getDefinition()) !== candidates.definition) throw new Error("研究输入已变化，请重新核对取数要求。");
     const tables = candidates.sources.map((source) => source.observations);
@@ -111,7 +117,7 @@ export function mountSourceData({ api, getDefinition, getData, getDataKind, save
     pending = true; button.disabled = true;
     for (const input of form.querySelectorAll("input")) input.disabled = true;
     try {
-      if (getDataKind() !== "user_supplied") throw new Error("请先载入自有实测记录；合成示例不能与平台资料组合后当作真实研究。");
+      if (getDataKind() !== "user_supplied") throw new Error("请先选择正式研究，合成示例仅用于查看计算流程。");
       const definition = JSON.stringify(getDefinition());
       const data = getData(), ranges = [];
       if (data?.rows?.length) {
@@ -126,7 +132,8 @@ export function mountSourceData({ api, getDefinition, getData, getDataKind, save
       }
       const saved = await saveDefinition();
       const catalog = await api("/api/v1/model-center/research-inputs");
-      const requirements = getDefinition().collection_requirements.filter((item) => item.source === "third_party");
+      const requirements = modelRequirements();
+      if (!requirements.length) throw new Error("当前模型没有需要自动取数的指标。");
       const selectedEntries = requirements.map((requirement) => catalog.items.find((item) => item.source.binding?.code === requirement.catalog_binding.code && item.source.binding?.contract_sha256 === requirement.catalog_binding.contract_sha256));
       if (selectedEntries.some((entry) => !entry)) throw new Error("取数要求未在当前目录中找到准确来源，请检查方案。");
       const maximum = Math.min(366, ...selectedEntries.map((entry) => entry.source.definition?.acquisition?.maximum_days || 366));
@@ -134,7 +141,7 @@ export function mountSourceData({ api, getDefinition, getData, getDataKind, save
       for (const [index, range] of ranges.entries()) {
       const suffix = index ? "_" + index : "";
       for (const part of splitAcquisitionRange(range, maximum)) {
-      const body = { ...part, expected_revision: saved.revision, reference_point: { latitude: form.elements.namedItem("latitude"+suffix).valueAsNumber, longitude: form.elements.namedItem("longitude"+suffix).valueAsNumber } };
+      const body = { ...part, expected_revision: saved.revision, requirements: requirements.map((item) => item.code), reference_point: { latitude: form.elements.namedItem("latitude"+suffix).valueAsNumber, longitude: form.elements.namedItem("longitude"+suffix).valueAsNumber } };
       const job = await api("/plans/" + saved.design_id + "/input-acquisitions", { method: "POST", body, idempotent: true });
       let value;
       const end = Date.now() + 600000;
@@ -146,8 +153,8 @@ export function mountSourceData({ api, getDefinition, getData, getDataKind, save
       }
       if (value?.status !== "succeeded") throw new Error(value?.error || "采集尚未完成，请稍后重试；当前观测未被替换。");
       const sources = await Promise.all(value.snapshot_ids.map((id) => api("/input-snapshots/" + id)));
-      if (JSON.stringify(getDefinition()) !== definition) throw new Error("采集期间研究方案发生变化，资料已保留，本次未自动应用。");
-      if (sources.some((item) => item.support?.requested_point?.latitude !== body.reference_point.latitude || item.support?.requested_point?.longitude !== body.reference_point.longitude)) throw new Error("平台资料的参考位置与本次请求不一致，未自动应用。");
+      if (JSON.stringify(getDefinition()) !== definition) throw new Error("采集期间研究方案发生变化，资料已保留，本次未自动实施。");
+      if (sources.some((item) => item.support?.requested_point?.latitude !== body.reference_point.latitude || item.support?.requested_point?.longitude !== body.reference_point.longitude)) throw new Error("平台资料的参考位置与本次请求不一致，未自动实施。");
       allSources.push(...sources); ids.push(...value.snapshot_ids);
       }
       }
@@ -165,7 +172,7 @@ export function mountSourceData({ api, getDefinition, getData, getDataKind, save
     finally { pending = false; render(); }
   });
   function render() {
-    host.hidden = !getDefinition().collection_requirements.some((item) => item.catalog_binding && item.source === "third_party");
+    host.hidden = !modelRequirements().length;
     button.disabled = pending;
     apply.disabled = pending; intersect.disabled = pending;
     if (candidates && candidates.definition !== JSON.stringify(getDefinition())) adoption.hidden = true;

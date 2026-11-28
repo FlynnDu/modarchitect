@@ -41,7 +41,9 @@ def test_designer_checks_actual_contract_and_round_trips_draft() -> None:
     with TestClient(create_app(business_key="engineering")) as client:
         assert client.get("/").url.path == "/designer/"
         page = client.get("/designer/")
-        assert page.status_code == 200 and "方案画布" in page.text
+        assert page.status_code == 200 and "我的研究" in page.text and 'data-page="plans"' in page.text
+        creator = client.get("/designer/create.html")
+        assert creator.status_code == 200 and "方案画布" in creator.text
         definition = client.get("/designer/example.json").json()["definition"]
         checked = client.post("/designer/validate", json=definition)
         assert checked.status_code == 200

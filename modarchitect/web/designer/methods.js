@@ -96,7 +96,7 @@ export function prepareMethodDraft(plan, records, key, nodeCode = null, training
   for (const [field] of requestProperties(schema)) if (Object.hasOwn(previous, field)) values[field] = structuredClone(previous[field]);
   if (!deferParameters) for (const [field, property] of requestProperties(schema, values)) {
     const spec = property["x-research-variables"];
-    if (spec?.roles?.join() === "driver" && spec.unit === "day" && !spec.new_column && !variableCandidates(draft, node, spec).some((variable) => variable.code === values[field])) {
+    if (spec?.roles?.join() === "driver" && spec.unit === "day" && !spec.new_column && !variableCandidates(draft, node, spec, records).some((variable) => variable.code === values[field])) {
       const code = ensureCalendarAxis(draft, records, node, spec);
       if (code) values[field] = code;
     }
@@ -106,10 +106,16 @@ export function prepareMethodDraft(plan, records, key, nodeCode = null, training
       const spec = property["x-research-variables"];
       const use = configuration?.input_uses?.[field] || record.research_contract.input_uses?.[field] || capability(record)?.input_uses?.[field];
       const role = use?.role || (spec.roles?.join() === "target" ? "label" : spec.roles?.join() === "driver" ? "driver" : "feature");
-      const allowed = variableCandidates(draft, node, spec);
+      const allowed = variableCandidates(draft, node, spec, records);
       const preferred = Object.hasOwn(values, field) ? (Array.isArray(values[field]) ? values[field] : [values[field]]) : role === "label" ? previous.targets || plan.evaluation.target_codes
         : ["driver", "analysis"].includes(role) ? allowed.map((v) => v.code) : previous.features || allowed.filter((v) => !plan.evaluation.target_codes.includes(v.code)).map((v) => v.code);
+      if (configuration && role === "label" && property.type !== "array" && new Set(preferred).size > 1) {
+        throw new Error("此方法每个计算节点只支持一个预测目标。请选择支持多目标的计算方式，或为每个目标分别配置节点。");
+      }
       const chosen = preferred.filter((code) => allowed.some((v) => v.code === code));
+      if (property.type === "array" && Number.isInteger(property.maxItems) && chosen.length > property.maxItems) {
+        throw new Error(`此方法的“${property.title || field}”最多支持 ${property.maxItems} 项，当前已选 ${chosen.length} 项。请保留所需指标并选择支持该数量的方法。`);
+      }
       if (property.type === "array") values[field] = chosen;
       else values[field] = configuration && chosen.length !== 1 ? undefined : chosen[0];
     } else if (property.format === "date" && !values[field]) values[field] = trainingEnd || previous.training_end || previous.fit_through || "";
@@ -127,7 +133,9 @@ export function prepareMethodDraft(plan, records, key, nodeCode = null, training
   if (changed) {
     draft.composition.outputs = draft.composition.outputs.filter((output) => output.source.node !== node.code);
     for (const output of record.definition.outputs) setOutput(draft, node.code, output.code, true);
-    if (draft.layout) delete draft.layout.study_template;
+    if (draft.layout && Object.values(plan.input_recipes).some((recipe) => recipe.kind === "artifact")) {
+      delete draft.layout.study_template;
+    }
   }
   const used = new Set(draft.composition.nodes.flatMap((item) => item.bindings.filter((b) => !b.source.node).map((b) => b.source.port)));
   for (const output of draft.composition.outputs) if (!output.source.node) used.add(output.source.port);

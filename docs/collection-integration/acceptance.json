@@ -1,0 +1,48 @@
+{
+  "accepted_at": "2026-11-27T01:25:04.742977+08:00",
+  "evidence_kind": "synthetic_engineering_acceptance",
+  "python_tests_passed": 670,
+  "real_provider_tests_excluded": 4,
+  "test_counting": "Final outcome per unique test member; overlapping regression batches are not added together.",
+  "full_run": {
+    "tests": 670,
+    "passed": 668,
+    "failed": 2
+  },
+  "post_fix_regression": {
+    "tests": 167,
+    "failed": 0
+  },
+  "ui_tests_passed": 171,
+  "crop_forms": 29,
+  "form_fields": 426,
+  "indicator_mappings": 1219,
+  "focus_crop_template_method_combinations": 1241,
+  "standalone_tabular_methods": 15,
+  "standalone_curve_methods": 2,
+  "mysql": {
+    "engine": "mysql:8.4",
+    "checks": [
+      "39 tables created with foreign keys and CHECK enforcement",
+      "JSON and regex preserved in default and NO_BACKSLASH_ESCAPES modes",
+      "1219 exact mappings seeded with original approval status",
+      "missing sampling unit rejected",
+      "cross-company task rejected",
+      "quadrat without sample rejected",
+      "invalid submission state rejected",
+      "observation without receipt rejected",
+      "canopy range rejected",
+      "wrong measurement kind rejected",
+      "duplicate record rejected",
+      "cross-crop table and forged crop identity rejected",
+      "complete maize accepted mirror persisted",
+      "transaction rollback leaves no partial observation"
+    ],
+    "version": "8.4.13",
+    "schema_sha256": "ae182b5ff0ed4b43f81fff672c8385cf6d5e3b442864617f1a916ac907ac06f4",
+    "seed_sha256": "a7fcfdcf551b174d2012c59ca40c4784b13e55e0c87de5e2f4e575c56d233ec4",
+    "status": "passed"
+  },
+  "production_deployment": false,
+  "external_boundary": "External business forms and approval/authorization use explicit fixtures; field precision and production DolphinScheduler are not jointly accepted."
+}

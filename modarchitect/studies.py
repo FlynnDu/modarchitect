@@ -2,14 +2,14 @@
 # @Time    : 2026/11/18 22:25
 # @Author  : Codex
 # @File    : studies.py
-"""每次应用、取数、封存和训练沿同一研究实例执行。"""
+"""每次实施、取数、封存和训练沿同一研究实例执行。"""
 
 from collections import Counter
 from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 from shapely.geometry import shape
 
 from .business import authorized_fields
@@ -17,14 +17,22 @@ from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Contract, Text
 from .contracts.research.field_selection import SelectedResearchFields
+from .contracts.research.plans import sampling_points_required
+from .contracts.research.collection_settings import require_crop_match
 from .input_sources.contracts import AcquisitionRequest, AcquisitionWindow
 from .input_sources.service import prepare_acquisition
 from .persistence.design_store import DesignConflict
 from .persistence.study_store import StudyStore
+from .persistence.collection_task_store import CollectionTaskStore
+from .observation_products import collection_products, daily_model_table, source_report_bindings, source_report_rows
 from .report_tasks.contracts import ReportObject, StudyPeriod
-from .runtime.contracts import ObservationTable
-from .runtime.preparation import prepare_observations
-from .runtime.service import ResearchRuntime, execution_profiles
+from .runtime.contracts import ObservationTable, PredictionRequest
+from .runtime.preparation import prepare_observations, prepare_prediction
+from .runtime.service import ResearchRuntime, execution_profiles, profiles
+from .sample_datasets import validate_sample_scope
+from .collection_catalog import validate_collection_locations
+from .persistence.collection_catalog_store import CollectionCatalogStore
+from .contracts.research.business_context import DirectStudyStart, direct_study_context, has_collection_scope, plan_execution_period
 
 
 class WorkspaceStudyStart(StudyPeriod):
@@ -48,19 +56,32 @@ class BusinessStudyStart(StudyPeriod):
 
 
 class StudyExecution(Contract):
-    """应用运行基于一个确定数据集。"""
+    """实施运行基于一个确定数据集。"""
 
     dataset_snapshot_id: UUID
     operation: Literal["train", "analyze", "simulate", "calibrate"]
+    include_training_diagnostics: bool = False
+
+    @model_serializer(mode="wrap")
+    def retain_original_request(self, handler):
+        """未采用训练诊断的历史请求保留原幂等摘要。"""
+        value = handler(self)
+        if not self.include_training_diagnostics:
+            value.pop("include_training_diagnostics", None)
+        return value
 
 
 def study_view(row: dict) -> dict:
     """返回衔接采集和运行所需身份、范围与授权点位编号。"""
     context = row["context_json"]
     return {
-        **{key: row[key] for key in ("study_id", "design_version_id", "observation_start", "observation_end")},
+        **{key: row[key] for key in ("study_id", "design_id", "design_version_id", "observation_start", "observation_end")},
         "objects": [entry["object"] for entry in context["objects"]],
         "sampling_points": context.get("sampling_points", []),
+        **({"business_context": context["business_context"], "geometry": context["geometry"], "evidence_kind": context["evidence_kind"],
+            "crop_variety_no": context.get("crop_variety_no", context["business_binding"]["crop_variety_no"]),
+            **({"collection_locations": context["collection_locations"]} if "collection_locations" in context else {})}
+           if context.get("business_binding") else {}),
     }
 
 
@@ -95,15 +116,29 @@ class ResearchStudies:
             for unit in field.context.units[1:]:
                 if unit.unit_ref in selected:
                     bound_points[unit.unit_ref] = {"point_ref": unit.unit_ref, "object": object_ref}
+                    if unit.unit_ref in field.sampling_geometries:
+                        bound_points[unit.unit_ref]["geometry"] = field.sampling_geometries[unit.unit_ref]
         return objects, [bound_points[point] for point in points], identity_sha256([field.model_dump(mode="json") for field in fields])
 
-    def create(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart, key: str) -> dict:
-        """将受权业务对象与指定方案版本一次固定。"""
-        version = self.runtime.designs.version(owner, version_id=body.design_version_id)
-        definition = version["definition"].get("research_plan")
-        if definition is None:
-            raise ValueError("Study requires a frozen research plan")
-        needs_points = any(item["unit_kind"] == "point" for item in definition["collection_requirements"])
+    def prepare_context(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, definition: dict) -> dict:
+        """预检和实际创建共用在线对象核权，不写入占位研究。"""
+        needs_points = any(sampling_points_required(item["unit_kind"], item.get("requires_sampling_points"))
+                           for item in definition["collection_requirements"])
+        if isinstance(body, DirectStudyStart):
+            if needs_points and not body.sampling_points:
+                raise ValueError("Select at least one sampling location required by this plan")
+            validate_collection_locations(CollectionCatalogStore(self.runtime.designs.store.engine), definition, body.collection_locations)
+            context = direct_study_context(owner, body, definition)
+            selected = [row["growth_stages"] for row in definition.get("collection_plan") or ()
+                        if row.get("enabled", True) and (row.get("growth_stages") or {}).get("mode") == "selected"]
+            if definition.get("observation_windows") is not None and selected:
+                from .crop_varieties import read_variety_stage_schedule
+
+                if len({row["template_sha256"] for row in selected}) != 1:
+                    raise ValueError("所选采集阶段必须来自同一准确作物模板版本。")
+                context["variety_stage_schedule"] = read_variety_stage_schedule(
+                    definition["crop_code"], body.crop_variety_no, body.sowing_date, selected[0]["template_sha256"])
+            return context
         if needs_points and (
             not isinstance(body, BusinessStudyStart) or not body.point_refs
         ):
@@ -121,15 +156,40 @@ class ResearchStudies:
                            business_selection=body.fields.model_dump(mode="json"), sampling_points=sampling_points)
         else:
             context["objects"] = [item.model_dump(mode="json") for item in body.objects]
-        return study_view(self.store.create(owner, version["design_id"], body.design_version_id, key,
-                                            context, body.observation_start, body.observation_end))
+        require_crop_match(definition.get("crop_code"), (entry["object"]["crop_code"] for entry in context["objects"]))
+        if definition.get("crop_variety_no"):
+            context["crop_variety_no"] = definition["crop_variety_no"]
+        return context
 
-    def _applied(self, owner: VerifiedPrincipal, study_id: UUID) -> tuple[dict, dict]:
+    def create(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, key: str, *, origin: dict | None = None, prepared_context: dict | None = None) -> dict:
+        """将受权业务对象与指定方案版本一次固定。"""
+        if isinstance(body, DirectStudyStart):
+            previous = self.store.find_request(owner, body.design_id, key) if body.design_version_id is None else None
+            version = self.runtime.designs.implementation_version(owner, body.design_id,
+                previous["design_version_id"] if previous else body.design_version_id)
+            body = body.model_copy(update={"design_version_id": version["design_version_id"]})
+        else:
+            version = self.runtime.designs.version(owner, version_id=body.design_version_id)
+        definition = version["definition"].get("research_plan")
+        if definition is None:
+            raise ValueError("Study requires a frozen research plan")
+        context = prepared_context if prepared_context is not None else self.prepare_context(owner, body, definition)
+        start, end = plan_execution_period(definition, context) if isinstance(body, DirectStudyStart) else (body.observation_start, body.observation_end)
+        if origin is not None:
+            context["application_origin"] = origin
+            context["request_sha256"] = identity_sha256({"request": body.model_dump(mode="json"), "origin": {
+                key: origin[key] for key in ("workspace", "source_design_id", "source_version_id", "source_sha256")}})
+        return study_view(self.store.create(owner, version["design_id"], body.design_version_id, key,
+                                            context, start, end))
+
+    def applied(self, owner: VerifiedPrincipal, study_id: UUID) -> tuple[dict, dict]:
         """执行前复查选地授权，并从准确版本装配本次方案。"""
         study = self.store.read(owner, study_id)
         if study["request_key"] is None:
             raise ValueError("Daily studies use their report batch operations")
         context = study["context_json"]
+        if context.get("business_binding") and identity_sha256(context["business_binding"]) != context["business_binding_sha256"]:
+            raise DesignConflict("Study business binding checksum differs")
         if context.get("business_selection"):
             _, _, evidence = self._business_scope(
                 owner, SelectedResearchFields.model_validate(context["business_selection"]),
@@ -142,12 +202,13 @@ class ResearchStudies:
 
     def acquire(self, owner: VerifiedPrincipal, study_id: UUID, body: AcquisitionWindow, key: str) -> dict:
         """采集使用实例固定的参考点、日期边界和来源合同。"""
-        study, version = self._applied(owner, study_id)
+        study, version = self.applied(owner, study_id)
         selected = next((entry for entry in study["context_json"]["objects"]
                          if entry["object"] == body.object.model_dump(mode="json")), None)
         if selected is None or body.start_date < study["observation_start"] or body.end_date > study["observation_end"]:
             raise ValueError("Acquisition is outside the applied study scope")
         definition = version["definition"]["research_plan"]
+        self.runtime.designs.check_source_collection_window(definition, body.requirements, body.start_date, body.end_date, context=study["context_json"])
         request = AcquisitionRequest(**body.model_dump(), reference_point=selected["reference_point"],
                                      expected_revision=version["revision"])
         payload = prepare_acquisition(definition, request, retained_definition=definition)
@@ -157,24 +218,88 @@ class ResearchStudies:
         return self.runtime.sources.enqueue(owner, study["design_id"], request_key, digest, payload,
                                             frozen_version_id=study["design_version_id"], study_id=study_id)
 
+    def collection_data(self, owner: VerifiedPrincipal, study_id: UUID, start: date | None = None, end: date | None = None) -> dict:
+        """按准确实施范围返回每日聚合和独立报告汇总。"""
+        study, version = self.applied(owner, study_id)
+        return self._collection_data(owner, study, version["definition"]["research_plan"], start, end)
+
+    def _collection_data(self, owner: VerifiedPrincipal, study: dict, definition: dict,
+                         start: date | None = None, end: date | None = None,
+                         *, require_complete_model: bool = False) -> dict:
+        """读取已确认计划及范围内不可变验收记录。"""
+        start, end = start or study["observation_start"], end or study["observation_end"]
+        if not study["observation_start"] <= start <= end <= study["observation_end"]:
+            raise ValueError("Collection data window is outside the applied study")
+        storage = CollectionTaskStore(self.runtime.designs.store)
+        plan = storage.plan(owner, study["study_id"])
+        bindings = source_report_bindings(definition)
+        if plan is None and not bindings:
+            raise LookupError("Collection plan was not found")
+        model_codes = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
+                       for code in recipe.get("variable_codes", ())}
+        required = tuple(rule["rule_code"] for rule in plan["rules"]
+                         if any(indicator["code"] in model_codes for indicator in rule["indicators"])) if plan and require_complete_model else ()
+        accepted = storage.accepted(owner, study["study_id"], start, end, require_complete_rules=required) if plan is not None else []
+        sources = self.runtime.sources.study_report_snapshots(owner, study["study_id"], set(bindings), start, end) if bindings else []
+        rows = source_report_rows(bindings, sources, start, end)
+        return collection_products(definition, plan or {"rules": []}, accepted, source_rows=rows)
+
     def dataset(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
-                observations: ObservationTable | None, data_kind: str) -> dict:
+                observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
+                through_date: date | None = None) -> dict:
+        """准备通过后封存；只读就绪检查复用准备过程而不产生数据库写入。"""
+        study, content = self.dataset_content(owner, study_id, source_ids, observations, data_kind,
+                                             use_collection_tasks=use_collection_tasks, through_date=through_date)
+        result = self.runtime.datasets.store.save(owner, study["design_id"], content, study_id=study_id)
+        return {"dataset_snapshot_id": result["dataset_id"]}
+
+    def dataset_content(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
+                        observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
+                        through_date: date | None = None) -> tuple[dict, dict]:
         """只封存本实例来源以及属于已确权对象和日期的观测。"""
-        study, version = self._applied(owner, study_id)
-        if study["context_json"].get("business_selection") and data_kind != "user_supplied":
+        study, version = self.applied(owner, study_id)
+        if has_collection_scope(study["context_json"]) and data_kind != "user_supplied":
             raise ValueError("Business studies require observed or authorized source data")
         definition = version["definition"]["research_plan"]
-        if any(item["unit_kind"] != "field_season" for item in definition["collection_requirements"]):
-            raise ValueError("The current study dataset adapter requires field-season observations")
+        if through_date is not None and (not use_collection_tasks or not
+                study["observation_start"] <= through_date <= study["observation_end"]):
+            raise ValueError("Dataset cutoff requires task-based data inside the study period")
+        summary_codes = {row["variable_code"] for row in (definition.get("report") or {}).get("summaries") or ()}
+        if has_collection_scope(study["context_json"]) and not use_collection_tasks and observations is not None:
+            supplied = {column.code for column in observations.columns}
+            sampling = any(requirement["variable_code"] in supplied and requirement["unit_kind"] != "field_season"
+                           for requirement in definition["collection_requirements"])
+            if sampling or any(row.sample is not None for row in observations.rows):
+                raise ValueError("Sample-based business datasets require accepted collection tasks")
+        refs = []
+        report = {}
+        if use_collection_tasks:
+            if observations is not None or data_kind != "user_supplied":
+                raise ValueError("Task-based datasets cannot substitute uploaded or synthetic observations")
+            products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=True)
+            observations, refs = daily_model_table(definition, products)
+            if summary_codes:
+                report = {key: products[key] for key in ("report_summaries", "missing_report_indicators")}
         datasets = self.runtime.datasets
-        content = datasets.prepare(owner, definition, source_ids, observations, data_kind, study_id=study_id)
+        content = datasets.prepare(owner, definition, source_ids, observations, data_kind, study_id=study_id,
+                                   select_observation_sources=use_collection_tasks and observations is not None)
+        if study["context_json"].get("business_binding"):
+            content["business_context"] = study["context_json"]["business_context"]
+            content["geometry"] = study["context_json"]["geometry"]
+            content["sampling_points"] = study["context_json"]["sampling_points"]
+        if through_date is not None:
+            content["collection_through_date"] = through_date.isoformat()
+        if refs:
+            content["collection_submission_ids"] = refs
+        if report:
+            content["collection_report"] = report
         allowed = {identity_sha256(entry["object"]) for entry in study["context_json"]["objects"]}
         if any(identity_sha256(row["object"]) not in allowed or not
                study["observation_start"] <= date.fromisoformat(row["business_date"]) <= study["observation_end"]
                for row in content["observations"]["rows"]):
             raise ValueError("Dataset observations are outside the applied study scope")
-        result = datasets.store.save(owner, study["design_id"], content, study_id=study_id)
-        return {"dataset_snapshot_id": result["dataset_id"]}
+        validate_sample_scope(study, content["observations"])
+        return study, content
 
     def read_dataset(self, owner: VerifiedPrincipal, study_id: UUID, dataset_id: UUID) -> dict:
         """通过本实例查证样本和来源，不公开内部采集凭据。"""
@@ -183,11 +308,12 @@ class ResearchStudies:
             raise LookupError("Research study dataset was not found")
         content = row["content_json"]
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("source_snapshot_ids", "data_kind", "observations")}}
+                **{key: content[key] for key in ("source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points")
+                   if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str) -> dict:
         """读取冻结版本和本实例数据集，并登记可回查的运行。"""
-        study, version = self._applied(owner, study_id)
+        study, version = self.applied(owner, study_id)
         digest = identity_sha256({"study_id": str(study_id), **body.model_dump(mode="json")})
         request_key = "study:" + identity_sha256([str(study_id), key])
         prior = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
@@ -205,16 +331,55 @@ class ResearchStudies:
         )
         payload = {**prepared.payload, "version_id": str(study["design_version_id"]),
                    "dataset_snapshot_id": str(body.dataset_snapshot_id), "request_sha256": digest}
+        if body.include_training_diagnostics:
+            from .runtime.training_diagnostics import enable_training_diagnostics
+
+            enable_training_diagnostics(payload)
         return self.runtime.store.enqueue(owner, study["design_id"], study["design_version_id"],
                                           body.operation, request_key, payload, study_id=study_id,
                                           dataset_snapshot_id=body.dataset_snapshot_id)
 
     def read_run(self, owner: VerifiedPrincipal, study_id: UUID, run_id: UUID) -> dict:
         """读取本实例的运行，拒绝把同企业其他实例的运行当成本实例证据。"""
-        row = self.runtime.store.read(owner, run_id)
-        if row["study_id"] != study_id:
-            raise LookupError("Research study run was not found")
-        return row
+        return self.runtime.read_run(owner, run_id, study_id=study_id)
+
+    def predict(self, owner: VerifiedPrincipal, study_id: UUID, body: PredictionRequest, key: str) -> dict:
+        """在当前授权实例封存独立预测因素，模型与样本范围分别核对。"""
+        study, version = self.applied(owner, study_id)
+        model = self.runtime.store.model(owner, body.model_id)
+        training = self.runtime.store.read(owner, model["run_id"])
+        if training["design_version_id"] != study["design_version_id"]:
+            raise ValueError("Prediction model belongs to a different study design version")
+        digest = identity_sha256({"study_id": str(study_id), **body.model_dump(mode="json")})
+        request_key = "study:" + identity_sha256([str(study_id), key])
+        previous = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
+        if previous is not None:
+            return previous
+        if body.dataset_snapshot_id is not None:
+            row = self.runtime.datasets.store.read(owner, body.dataset_snapshot_id)
+            if row["study_id"] != study_id:
+                raise ValueError("Prediction dataset belongs to a different study")
+            content = row["content_json"]
+        else:
+            content = self.runtime.datasets.prepare(
+                owner, version["definition"]["research_plan"], body.source_snapshot_ids,
+                body.observations, body.data_kind, study_id=study_id,
+            )
+        if has_collection_scope(study["context_json"]) and content["data_kind"] != "user_supplied":
+            raise ValueError("Business prediction requires observed or authorized source data")
+        validate_sample_scope(study, content["observations"])
+        source_ids = tuple(UUID(value) for value in content["source_snapshot_ids"])
+        prepared = prepare_prediction(
+            model, ObservationTable.model_validate(content["observations"]), content["data_kind"], owner.subject,
+            profiles(), self.runtime.sources.resolve(owner, source_ids, study_id=study_id),
+        )
+        with self.runtime.designs.store.transaction(owner) as tx:
+            dataset = self.runtime.datasets.store.save(owner, study["design_id"], content,
+                                                       transaction=tx, study_id=study_id)
+            payload = {**prepared.payload, "dataset_snapshot_id": str(dataset["dataset_id"]), "request_sha256": digest}
+            return self.runtime.store.enqueue(owner, study["design_id"], study["design_version_id"], "predict",
+                                              request_key, payload, transaction=tx, study_id=study_id,
+                                              dataset_snapshot_id=dataset["dataset_id"])
 
     def save_model(self, owner: VerifiedPrincipal, study_id: UUID, run_id: UUID, name: str) -> dict:
         """登记本实例训练的模型并回读原始运行。"""

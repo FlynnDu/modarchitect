@@ -11,10 +11,11 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.engine import Engine
 
 from .contracts.research.drafts import draft_file
-from .validation import check_definition, load_configuration
-from .inspection import inspect_definition
+from .validation import load_configuration
+from .inspection import check_adoptable_definition, inspect_definition
 
 class DesignerAssets(StaticFiles):
     """设计器更新时重新校验静态资源，避免旧页面与新模块混用。"""
@@ -57,10 +58,10 @@ async def _read_json(request: Request) -> dict:
     return value
 
 
-def _prepare(definition: dict) -> dict:
+def _prepare(definition: dict, engine: Engine | None = None) -> dict:
     """生成可导出的草稿，并复用研究方案检查。"""
     configuration = draft_file(definition)
-    check = check_definition(definition)
+    check = check_adoptable_definition(definition, engine)
     return {"configuration": configuration, "check": check,
             "inspection": inspect_definition(definition, check).model_dump(mode="json")}
 
@@ -68,15 +69,15 @@ def _prepare(definition: dict) -> dict:
 @router.post("/designer/validate")
 async def validate(request: Request) -> dict:
     """检查浏览器内的定义并返回完整草稿信封。"""
-    return await run_in_threadpool(_prepare, await _read_json(request))
+    return await run_in_threadpool(_prepare, await _read_json(request), request.app.state.study_template_crop_engine)
 
 
-def _restore(file: dict) -> dict:
+def _restore(file: dict, engine: Engine | None) -> dict:
     """验明文件摘要和准确版本，再检查恢复后的定义。"""
-    return _prepare(load_configuration(file)["definition"])
+    return _prepare(load_configuration(file)["definition"], engine)
 
 
 @router.post("/designer/import")
 async def restore(request: Request) -> dict:
     """读入演示文件，返回恢复后的草稿与检查结果。"""
-    return await run_in_threadpool(_restore, await _read_json(request))
+    return await run_in_threadpool(_restore, await _read_json(request), request.app.state.study_template_crop_engine)

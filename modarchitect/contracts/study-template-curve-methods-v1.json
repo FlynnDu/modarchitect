@@ -1,0 +1,36 @@
+{
+  "canopy-lai-proxy": {
+    "sha256": "d0d95a497a7fc71e55128d131f4a0c0557a67383e5535c9299c17d979c2d9964",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      },
+      {
+        "code": "gompertz_curve_training",
+        "revision": 1
+      },
+      {
+        "code": "richards_curve_training",
+        "revision": 1
+      }
+    ]
+  }
+}

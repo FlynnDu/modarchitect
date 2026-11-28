@@ -72,21 +72,25 @@ export function connectInput(definition, records, node, port, source) {
 }
 
 export function addObservationInput(definition) {
+  const reportOnly = new Set((definition.report?.summaries || []).map((item) => item.variable_code));
   const code = availableCode(definition.composition.inputs, "observations");
   definition.composition.inputs.push({ code, name: "观测表", data_type: { ...observationType }, role: "context" });
   definition.input_recipes[code] = {
     kind: "observations",
     variable_codes: [...new Set(definition.collection_requirements
-      .filter((item) => item.required_for.includes(definition.purpose))
+      .filter((item) => item.required_for.includes(definition.purpose) && !reportOnly.has(item.variable_code)
+        && !definition.pending_input_bindings?.includes(item.variable_code))
       .map((item) => item.variable_code))],
   };
   return code;
 }
 
 export function addDeferredInput(definition, node, port) {
+  const reportOnly = new Set((definition.report?.summaries || []).map((item) => item.variable_code));
   const code = availableCode(definition.composition.inputs, node.code + "_" + port.code);
   definition.composition.inputs.push({ code, name: port.name + "（待接入）", data_type: structuredClone(port.data_type), role: port.code === "request" ? "parameter" : "context" });
-  definition.input_recipes[code] = { kind: "deferred", variable_codes: definition.collection_requirements.filter((r) => r.required_for.includes(definition.purpose)).map((r) => r.variable_code) };
+  definition.input_recipes[code] = { kind: "deferred", variable_codes: definition.collection_requirements.filter((r) => r.required_for.includes(definition.purpose)
+    && !reportOnly.has(r.variable_code) && !definition.pending_input_bindings?.includes(r.variable_code)).map((r) => r.variable_code) };
   return { node: null, port: code };
 }
 

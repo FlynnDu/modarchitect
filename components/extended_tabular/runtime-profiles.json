@@ -1,0 +1,287 @@
+{
+  "ridge_training@1": {
+    "image": "sha256:643ab72965bdba9b6e09b15531f2fc339c9165bb07537154e21404d6414517d3",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:12a7991d8f82456a5b43df01f5998c122ba0bbb6a7c865255c39e1121672f24e",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "ridge_predict@1"
+  },
+  "ridge_predict@1": {
+    "image": "sha256:bd424bcc98f51ddf9777d6d2eb221db461d7061456b980f3cf6c331f9030b303",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:505cd1667de948ec7c754ae004bed73e95dee9e94cccd8542b76052c86adf3bd",
+    "memory_bytes": 1073741824
+  },
+  "lasso_training@1": {
+    "image": "sha256:2243b309fabd744c9a7460a491b2131847ee985128d075c9e42c2b551bfa3a1b",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:1ba35d94ba06099d1bd23b341a5b70f9aa7254840ccb9aafcad8128b42709f0c",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "lasso_predict@1"
+  },
+  "lasso_predict@1": {
+    "image": "sha256:11e2a25becd2c1cab690fff973d176abdf227c4057e7f68678bea670784f5718",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:9537c9896010e6bea5a0dc951f512190205ddb97ccc44c512a19654eff57d1d0",
+    "memory_bytes": 1073741824
+  },
+  "elastic_net_training@1": {
+    "image": "sha256:14101a6bdc8df3effab6f2d31a4620849dcfbb3f534f93c0bf4da7ae6fb4fa89",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:4020f36dc2c563970be20f399d2a7c5ce13057e85ce13df871c2fbf9eb5254e5",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "elastic_net_predict@1"
+  },
+  "elastic_net_predict@1": {
+    "image": "sha256:084374c4614ddab83c3b5f9867d5840df8ff8549a8fc3a05c85e6b62a2b0aa97",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:e7be6e9a6d3107539cc0d3994269eabd59540a80e5c77ba37165b773d89b934c",
+    "memory_bytes": 1073741824
+  },
+  "pls_training@1": {
+    "image": "sha256:19acbb02315aafe7d55fb2456802b0d59e9d786d372458e8fca0d1bbfebc90ea",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:976c7beb01178af2a99ba40867d1004e8f37b8ccdd9ec4d84ce22ee46d684d7b",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "pls_predict@1"
+  },
+  "pls_predict@1": {
+    "image": "sha256:6e00517ac617803b44a4bacf4b4440be228f035815d225489b5a5478ff5e27d3",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:2415129bec4910327c515850e7498ea5c5a94f27030819faf8a7b89e00a39580",
+    "memory_bytes": 1073741824
+  },
+  "pcr_training@1": {
+    "image": "sha256:1a3d13d392310145b5b7a4c7954956077b80202ad5d809b3b5abfe1ce0432be8",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:af25dc004a663b254f442b7b241e31cac497742ddb207c40027c4126d799fa5b",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "pcr_predict@1"
+  },
+  "pcr_predict@1": {
+    "image": "sha256:dd80383cdf8f9ac4ba98d8fdc1fbbd433e18713e35b36e4a44c4bfbbe3ea82a4",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:5834e9ddf21f0286ede95e81d33e8ed55129dd82c6d72cbc0154fc5a2bf044d5",
+    "memory_bytes": 1073741824
+  },
+  "additive_spline_training@1": {
+    "image": "sha256:b52935f932a4bf6b3f1e744d22e6d442c695c9ba5e6290c8abec213c83074833",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:3a02d9aa2e306b341124f046a1a262155f120be0f97e4322a566a631f02b5334",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "additive_spline_predict@1"
+  },
+  "additive_spline_predict@1": {
+    "image": "sha256:f1b9c733375bc29475bf6c80ba2b1137459e27a18ce6dd7a93fa4f079e41d4d5",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:b9a5baf03c0ecac51d66e2c68b7d09adee6534240dfc085706b5a53a9bf9bcbf",
+    "memory_bytes": 1073741824
+  },
+  "svr_training@1": {
+    "image": "sha256:b764d880c9aa04d101c1ef0d6c7e503acfc599e702def78a9f85a0a1952399a5",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:cd35db75c24abf161e7c737b7c33b20f5ce6fcd39b54eb51c1af865a24ef388c",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "svr_predict@1"
+  },
+  "svr_predict@1": {
+    "image": "sha256:283861f995a4a5fdc14c41d3a59ecf03d6910c40d7506e87a1ae013985d55c5d",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:623e3d5487f096d0bbc11943b5ac99ecda9a17d9d8673078b9f15e520e54094c",
+    "memory_bytes": 1073741824
+  },
+  "kernel_ridge_training@1": {
+    "image": "sha256:f16490ec548ba9df1e4e8f68127f77fe253e2eff7f0a0215465c28e3972c0dee",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:5979c98dc63646d7f4c9ff39501646e3d4df4d6dcae3c50ba13081b1775dc106",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "kernel_ridge_predict@1"
+  },
+  "kernel_ridge_predict@1": {
+    "image": "sha256:8bb68a0464bcd78f7b4c492194244e437271fff6223f9e0bce6dc8f6de5a9712",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:e3a41289fd9e986c7f2f0b96a14bcb23604d410b959eb00652352c20f4eb881b",
+    "memory_bytes": 1073741824
+  },
+  "knn_training@1": {
+    "image": "sha256:9d573a420ed223794566e69bc4af684987ce2d71d60e19b564d1383c470be385",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:4f81aa065b6a3994f273272c969ae780a05c1d6e0ee0160875784bd3ff2fb7be",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "knn_predict@1"
+  },
+  "knn_predict@1": {
+    "image": "sha256:20afe199fd86ac9412285d6407b0099ce41143213bc1cc364e50b731f4121715",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:d62199cadbe1997e08b6ecf2756d88fd3ffd63469979949951ddba210cc184af",
+    "memory_bytes": 1073741824
+  },
+  "extra_trees_training@1": {
+    "image": "sha256:7551585826739f2e6b001d2afa94d65c6443a27e432e58ed722f386799b09376",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:a5b954b18f5758eaaf5eaff2a5415cd6f17ad0cb30b915d4d41743f8c1ededea",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "extra_trees_predict@1"
+  },
+  "extra_trees_predict@1": {
+    "image": "sha256:93ce35b81ba041d01ee6076b98e69abad2466f7886ffea50a6f32057c456f78e",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:a8967a1417b394f48789d141cd7626f69758d16905d3e4d6f817f264b93fd2e7",
+    "memory_bytes": 1073741824
+  },
+  "gradient_boosting_training@1": {
+    "image": "sha256:ffaea0b07ee929ad88a5e8c73a4f65b939ade9d436c3459d836f72d101b1711c",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:97a7f80f905fe76c1135cf9bc6ec5addf1749868392304dd938c9aae6d82171e",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "gradient_boosting_predict@1"
+  },
+  "gradient_boosting_predict@1": {
+    "image": "sha256:375022721cd53bb1bf2b4f13f2fd7b15bc343a767c60646e46decf345014812b",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:c53a105d7d8772c7b5149336776b17ba2fea35cd24b30ca447b4b62a583bdc48",
+    "memory_bytes": 1073741824
+  },
+  "hist_gradient_boosting_training@1": {
+    "image": "sha256:9e65e88be7e99e6f09e0215c2f4f86b4133cdee46edcf357dc2992ee0a66dcbc",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:96e29fcc0a490af75eeceeff99680d42b11d166c7d05dc35a55ecbdb97c84ec1",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "hist_gradient_boosting_predict@1"
+  },
+  "hist_gradient_boosting_predict@1": {
+    "image": "sha256:c1dfd6a5d41aafc96e24e61380362a97feb9f1dddece949435ee578e7774c660",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:33f81e3594ba92730bff8a75f44f4f9066a7f90c223a9db3d305e2d8b8e64b2e",
+    "memory_bytes": 1073741824
+  },
+  "lightgbm_training@1": {
+    "image": "sha256:097156419810da9693d73855632b7fb61740ba368c97bba6e034100bd120a873",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:ec05293fd4a7eff777706c6a68734752a1f21ef44c50fae4d2c4842433da2cbc",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "lightgbm_predict@1"
+  },
+  "lightgbm_predict@1": {
+    "image": "sha256:c5d569b7178ce1df47a1c62c6cd0dd564e6e2d6aea97a9bd67ffb42eaeadadf1",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:25240eebc049c967078fde813c11c41c72a7bbf0efcc66c591637f4eee797480",
+    "memory_bytes": 1073741824
+  },
+  "catboost_training@1": {
+    "image": "sha256:58026a48e5dc69e428bc82e360649a19db5307b614c07857440b2b7ae2576e1c",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:542ca010e4daf2cf95ea4c963000c6f71f6c54e8b34447801c6f4718c715d2e4",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "catboost_predict@1"
+  },
+  "catboost_predict@1": {
+    "image": "sha256:63d6bdda94cd5442dc5faee3de0ff645a19b5b475ca49b90ba6d060de27312f9",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:64ae312ebdad2244652256cbfb0662046885ef43f1f3a2a927ec9f8a8649fb30",
+    "memory_bytes": 1073741824
+  },
+  "mlp_training@1": {
+    "image": "sha256:9616e966e82d8cb41f8b904d4167c70b4c1973836fa694203eac2439725ace39",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:6af32f4662ecfaed0722f556a3f0ee28724b167308bd4a5323a3786e2bb4a013",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "mlp_predict@1"
+  },
+  "mlp_predict@1": {
+    "image": "sha256:a0024ae8a4dcec976ed585e431c7034553a08040556501fb301eaa20375879f1",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:9770f8b61d28b07e5afd30662eed006e594c9963713ccedd59d7ce608f798b2a",
+    "memory_bytes": 1073741824
+  }
+}

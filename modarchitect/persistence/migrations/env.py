@@ -12,6 +12,7 @@ from modarchitect.persistence import source_store
 from modarchitect.persistence import dataset_store
 from modarchitect.persistence import report_store
 from modarchitect.persistence import design_save_store
+from modarchitect.persistence import collection_task_store
 
 
 def migrate() -> None:
@@ -22,6 +23,7 @@ def migrate() -> None:
     assert dataset_store.datasets.metadata is metadata
     assert report_store.tasks.metadata is metadata
     assert design_save_store.saves.metadata is metadata
+    assert collection_task_store.plans.metadata is metadata
     context.configure(connection=connection, target_metadata=metadata)
     with context.begin_transaction():
         context.run_migrations()

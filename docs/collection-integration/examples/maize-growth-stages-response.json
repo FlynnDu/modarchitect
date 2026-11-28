@@ -1,0 +1,91 @@
+{
+  "crop_code": "maize",
+  "status": "approved",
+  "template_version": "2026-11-26.1",
+  "template_sha256": "2c32f74e6a0a0e0346a53f899b3085c4369763d37192333c8dc19d3db0d29092",
+  "items": [
+    {
+      "code": "sowing",
+      "name": "播种期",
+      "bbch_code": null,
+      "description": "以该作业发生为阶段起点，参考长度在品种中填写，至下一阶段起点。",
+      "kind": "reference_phase",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "emergence",
+      "name": "出苗期",
+      "bbch_code": "09",
+      "description": "幼芽或幼苗出土。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "leaf_development",
+      "name": "展叶与苗期",
+      "bbch_code": "11",
+      "description": "按真实叶片展开情况判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "stem_elongation",
+      "name": "茎伸长或拔节期",
+      "bbch_code": "31",
+      "description": "按主茎、节间或蔓的发育观察。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "tassel_emergence",
+      "name": "抽雄期",
+      "bbch_code": "51",
+      "description": "雄穗露出并展开。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "silking",
+      "name": "吐丝期",
+      "bbch_code": "63",
+      "description": "雌穗花丝露出。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "grain_filling",
+      "name": "籽粒形成与灌浆期",
+      "bbch_code": "71",
+      "bbch_end_code": "77",
+      "description": "观察籽粒形成和灌浆情况。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    },
+    {
+      "code": "grain_maturity",
+      "name": "成熟期",
+      "bbch_code": "89",
+      "description": "按成熟籽粒特征判定。",
+      "kind": "phenological",
+      "basis": "specific",
+      "source_ref": "bbch2001"
+    }
+  ],
+  "note": "BBCH 作物专用分期；只采用本目录列出的粗阶段，实际判定按对应规程。",
+  "sources": [
+    {
+      "code": "bbch2001",
+      "title": "Meier (ed.), BBCH Monograph, 2nd edition, 2001",
+      "url": "https://www.masaf.gov.it/flex/AppData/WebLive/Agrometeo/MIEPFY800/BBCHengl2001.pdf",
+      "scope": "General scale and crop-specific chapters; common stage names and morphology, no fixed calendar durations"
+    }
+  ],
+  "potato_tuber_formation_codes": []
+}

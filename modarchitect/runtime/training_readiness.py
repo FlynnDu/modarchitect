@@ -1,0 +1,58 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/11/27 12:20
+# @Author  : Codex
+# @File    : training_readiness.py
+"""首轮自动训练的保守数据门槛，数量就绪不代替组件拟合与独立验证。"""
+
+import numpy as np
+
+from ..execution_contracts import execution_capability
+from .executor import configuration
+
+
+def training_readiness(payload: dict) -> dict:
+    """按实际划分和节点参数检查数量、留出成员及线性可辨识性。"""
+    table, plan = payload["observations"], payload["plan"]
+    results = []
+    for node in plan["composition"]["nodes"]:
+        capability = execution_capability(node["component"])
+        if capability is None or "train" not in capability.operations or capability.state_output is None:
+            continue
+        recipes = [plan["input_recipes"][binding["source"]["port"]] for binding in node["bindings"]
+                   if binding["source"].get("node") is None]
+        recipe = next((row for row in recipes if row["kind"] == "configuration"), None)
+        if recipe is None:
+            results.append({"node": node["code"], "ready": False, "reason": "training_configuration_unavailable"})
+            continue
+        parameters = configuration(recipe, plan, table, training_cutoff=payload.get("training_cutoff"))
+        cutoff = parameters.get("training_end") or parameters.get("fit_through")
+        if not cutoff:
+            results.append({"node": node["code"], "ready": False, "reason": "training_cutoff_unavailable"})
+            continue
+        history = [row for row in table["rows"] if row["business_date"] <= cutoff]
+        last = (plan["evaluation"].get("numeric_gate") or {}).get("holdout_end", "9999-12-31")
+        holdout = [row for row in table["rows"] if cutoff < row["business_date"] <= last]
+        features = parameters.get("features", [])
+        code = node["component"]["code"]
+        # 8 是首轮应用的保守操作门槛，不是统计功效或田间精度的承诺。
+        minimum = max(8, len(features) + 2) if code == "multivariate_linear_training" else 8
+        reason = None
+        if len(history) < minimum or len(holdout) < 2:
+            reason = "insufficient_data"
+        if code == "multivariate_linear_training" and history and features and all(set(features) <= row["values"].keys() for row in history):
+            matrix = np.array([[1, *(row["values"][feature] for feature in features)] for row in history], dtype=float)
+            if len(history) >= minimum and np.linalg.matrix_rank(matrix) != len(features) + 1:
+                reason = "unidentifiable_features"
+        if code in {"gompertz_curve_training", "richards_curve_training"} and features:
+            if not all(features[0] in row["values"] for row in history):
+                reason = "upstream_driver_requires_execution"
+            elif len({row["values"][features[0]] for row in history}) < 8:
+                reason = "insufficient_distinct_driver_values"
+        results.append({"node": node["code"], "component": node["component"], "ready": reason is None,
+                        "reason": reason, "minimum_training_rows": minimum, "minimum_holdout_rows": 2,
+                        "training_rows": len(history), "holdout_rows": len(holdout), "training_cutoff": cutoff,
+                        "training_dates": sorted({row["business_date"] for row in history}),
+                        "holdout_dates": sorted({row["business_date"] for row in holdout})})
+    ready = bool(results) and all(row["ready"] for row in results)
+    return {"status": "ready" if ready else "insufficient_data", "rows": len(table["rows"]), "nodes": results,
+            "message": "数据已达到首轮训练门槛，拟合资格仍由准确组件校验。" if ready else "数据不足或因素不可辨识，尚未开始训练。"}

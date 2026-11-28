@@ -1,0 +1,114 @@
+{
+  "soil-weather-satellite-lai": {
+    "sha256": "204dd4e36fd076d0a88e0b736adf41df274681f0211630cc7985733591225113",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "historical_logistic_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      }
+    ]
+  },
+  "satellite-biomass-prediction": {
+    "sha256": "92faded357664b7b9575635e21e78ee957d06d5e83334d6f17194a11b08a8f41",
+    "crop_codes": [
+      "alfalfa",
+      "barley",
+      "forage",
+      "maize",
+      "melilotoides",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "sunflower",
+      "sweetpotato",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "historical_logistic_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      }
+    ]
+  },
+  "satellite-canopy-cover": {
+    "sha256": "82f46b5e139d89368b1484b968316444089ac905b585140c7bf6df933092e8b9",
+    "crop_codes": [
+      "atractylodes",
+      "cassava",
+      "forage",
+      "groundnut",
+      "maize",
+      "medicinal_herb",
+      "melilotoides",
+      "potato",
+      "seed_onion",
+      "sugarbeet",
+      "sweetpotato",
+      "watermelon"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "historical_logistic_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      }
+    ]
+  }
+}

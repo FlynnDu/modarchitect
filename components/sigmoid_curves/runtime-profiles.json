@@ -1,0 +1,44 @@
+{
+  "gompertz_curve_training@1": {
+    "image": "sha256:315b27ba59d4a64c04c244691280114ef04ac1b5241cb3a1bd5206a486033659",
+    "outputs": [
+      "trained_model",
+      "predictions",
+      "application_report"
+    ],
+    "manifest_digest": "sha256:f2d0aa9e5d461f046396ec572ee953311750fbedad12e172dc82d848ddfe62a8",
+    "memory_bytes": 536870912,
+    "state_output": "trained_model",
+    "inference": "gompertz_curve_predict@1"
+  },
+  "gompertz_curve_predict@1": {
+    "image": "sha256:71461238a5812ed41076c9186eac187165eaa8e56416bf14c7969ce9bc4734c8",
+    "outputs": [
+      "predictions",
+      "application_report"
+    ],
+    "manifest_digest": "sha256:b2f321f5c3db63aa862f1c9b8fa54cf4bf909e3a995475a6a2961009ba2c28bf",
+    "memory_bytes": 536870912
+  },
+  "richards_curve_training@1": {
+    "image": "sha256:6ff1e690a595d9e6a4c151840c821937f6477832743af0c13e258a117f236163",
+    "outputs": [
+      "trained_model",
+      "predictions",
+      "application_report"
+    ],
+    "manifest_digest": "sha256:0c9db1d403e8a34837395889ce135b8fd2a30b10d695ddaa717625669ef1068a",
+    "memory_bytes": 536870912,
+    "state_output": "trained_model",
+    "inference": "richards_curve_predict@1"
+  },
+  "richards_curve_predict@1": {
+    "image": "sha256:b19bcceb8726261bcaf06b1df7d9e0fad63a30d33660121728d2b2f6b02663bb",
+    "outputs": [
+      "predictions",
+      "application_report"
+    ],
+    "manifest_digest": "sha256:f2e58c74b16d394d285e9f375cf36e0b8c8352f94384310507536d0b55b391b1",
+    "memory_bytes": 536870912
+  }
+}

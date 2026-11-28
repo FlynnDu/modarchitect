@@ -1,0 +1,60 @@
+{
+  "study_id": "01a21bbd-2f60-7efb-b54c-9c22c78258bf",
+  "status": "active",
+  "settings_json": {
+    "bindings": [
+      {
+        "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+        "field_ref": "field-a",
+        "point_ref": "field-a-point",
+        "variety_no": "simulated-maize-variety",
+        "collector_ref": "simulated-collector",
+        "sample_refs": [],
+        "samples_by_date": {},
+        "local_time": null,
+        "event_dates": []
+      },
+      {
+        "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+        "field_ref": "field-b",
+        "point_ref": "field-b-point",
+        "variety_no": "simulated-maize-variety",
+        "collector_ref": "simulated-collector",
+        "sample_refs": [],
+        "samples_by_date": {},
+        "local_time": null,
+        "event_dates": []
+      }
+    ],
+    "auto_train": true,
+    "occurrence_count": 80,
+    "automatic_rules": [
+      {
+        "rule_code": "automatic_21aa4f7131b0a3e6256e20685ad877303606cb3027ce39f02442cf0d7ef1794d",
+        "item_code": "third_party_weather",
+        "item_version": "2026-11-24.draft.1",
+        "form_code": "third_party_weather",
+        "form_version": "2026-11-25.draft.3",
+        "display_name": "气象采集",
+        "unit_kind": "field_season",
+        "window_start": "2025-04-01",
+        "window_end": "2025-04-20",
+        "interval_days": 1,
+        "local_time": "09:00",
+        "use": "model",
+        "requirements": [
+          "temperature_mean_daily"
+        ]
+      }
+    ],
+    "growth_stage_templates": {}
+  },
+  "dataset_id": null,
+  "run_id": null,
+  "model_id": null,
+  "training_json": {
+    "status": "collecting_data"
+  },
+  "created_at": "2026-11-27T06:41:53.209040Z",
+  "updated_at": "2026-11-27T06:41:53.209040Z"
+}

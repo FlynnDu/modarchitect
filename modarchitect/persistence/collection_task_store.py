@@ -1,0 +1,167 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/11/24 16:05
+# @Author  : Codex
+# @File    : collection_task_store.py
+"""持久化研究实例的冻结采样计划、任务和人工观测验收回执。"""
+
+from datetime import date
+from uuid import UUID
+
+from sqlalchemy import Column, Date, DateTime, ForeignKeyConstraint, String, Table, UniqueConstraint, Uuid, func, insert, or_, select
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.exc import ProgrammingError
+
+from ..contracts.enterprise.identity import VerifiedPrincipal
+from ..contracts.identifiers import identity_sha256, new_uuid7
+from .collection_catalog_store import CollectionCatalogUnavailable
+from .design_store import DesignConflict, DesignStore
+from .schema import metadata
+
+
+plans = Table(
+    "research_collection_plans", metadata,
+    Column("study_id", Uuid, primary_key=True),
+    Column("design_id", Uuid, nullable=False),
+    Column("design_version_id", Uuid, nullable=False),
+    Column("rules", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id", "design_id", "design_version_id"],
+                         ["research_studies.study_id", "research_studies.design_id", "research_studies.design_version_id"],
+                         name="fk_collection_plan_study_version"),
+)
+
+tasks = Table(
+    "research_collection_tasks", metadata,
+    Column("task_id", Uuid, primary_key=True),
+    Column("study_id", Uuid, nullable=False),
+    Column("rule_code", String(96), nullable=False),
+    Column("window_sha256", String(64), nullable=False),
+    Column("business_date", Date, nullable=False),
+    Column("scope", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id"], ["research_collection_plans.study_id"], name="fk_collection_task_plan"),
+    UniqueConstraint("study_id", "task_id", name="uq_collection_task_study"),
+    UniqueConstraint("study_id", "window_sha256", name="uq_collection_task_window"),
+)
+
+submissions = Table(
+    "research_collection_submissions", metadata,
+    Column("task_id", Uuid, primary_key=True),
+    Column("study_id", Uuid, nullable=False),
+    Column("submission_id", Uuid, nullable=False, unique=True),
+    Column("request_key", String(128), nullable=False),
+    Column("request_sha256", String(64), nullable=False),
+    Column("submitted_by", String(2000), nullable=False),
+    Column("records", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"],
+                         name="fk_collection_submission_task"),
+)
+
+
+class CollectionTaskStore:
+    """在已有企业作用域事务内读写采集链路。"""
+
+    def __init__(self, store: DesignStore):
+        """复用现有研究库与授权事务。"""
+        self.store = store
+
+    def plan(self, owner: VerifiedPrincipal, study_id: UUID) -> dict | None:
+        """回读已冻结计划，允许该实例尚未确认安排。"""
+        with self.store.transaction(owner) as tx:
+            try:
+                row = tx.connection.execute(select(plans).where(plans.c.study_id == study_id)).mappings().one_or_none()
+            except ProgrammingError as exc:
+                if getattr(exc.orig, "sqlstate", None) in {"42P01", "42501"}:
+                    raise CollectionCatalogUnavailable("Collection plan storage is unavailable") from exc
+                raise
+            return dict(row) if row is not None else None
+
+    def save_plan(self, owner: VerifiedPrincipal, study: dict, rules: list[dict]) -> dict:
+        """同一研究实例仅登记一个不可变计划，并发确认沿用首个计划。"""
+        with self.store.transaction(owner) as tx:
+            tx.lock_design(study["design_id"])
+            lineage = {key: study[key] for key in ("study_id", "design_id", "design_version_id")}
+            found = tx.connection.execute(select(plans).where(plans.c.study_id == study["study_id"])).mappings().one_or_none()
+            if found is not None:
+                return dict(found)
+            return dict(tx.connection.execute(insert(plans).values(**lineage, rules=rules).returning(plans)).mappings().one())
+
+    def create_task(self, owner: VerifiedPrincipal, plan: dict, rule_code: str, business_date: date, scope: dict) -> dict:
+        """用业务对象和日窗去重，拒绝相同任务的品种或作用域变更。"""
+        with self.store.transaction(owner) as tx:
+            tx.lock_design(plan["design_id"])
+            identity = [rule_code, scope["object"], scope["point_ref"], business_date.isoformat()]
+            if "sample_ref" in scope:
+                identity.append(scope["sample_ref"])
+            window = identity_sha256(identity)
+            query = select(tasks).where(tasks.c.study_id == plan["study_id"], tasks.c.window_sha256 == window)
+            found = tx.connection.execute(query).mappings().one_or_none()
+            if found is not None:
+                if found["scope"] != scope:
+                    raise DesignConflict("Collection task window already uses a different scope")
+                return dict(found)
+            from .study_loop_store import applications, events
+
+            application = tx.connection.execute(select(applications.c.status).where(applications.c.study_id == plan["study_id"])).scalar_one_or_none()
+            if application is not None:
+                expected = {"rule_code": rule_code, "business_date": business_date.isoformat(),
+                            "field_ref": scope["object"]["field_ref"], "point_ref": scope["point_ref"],
+                            "sample_ref": scope.get("sample_ref"), "variety_no": scope["variety_no"]}
+                event = tx.connection.execute(select(events).where(events.c.study_id == plan["study_id"],
+                    events.c.kind == "manual", events.c.spec["request"].cast(JSONB).contains(expected)).with_for_update()).mappings().one_or_none()
+                if application != "active" or event is None or event["status"] == "not_applicable":
+                    raise ValueError("Collection task is outside the frozen applied calendar")
+                if event["spec"]["rule"].get("growth_stages") and (event["stage_json"] is None or scope.get("growth_stage") != event["stage_json"]):
+                    raise ValueError("Collection task requires the calendar's confirmed observed-stage evidence")
+            values = {"study_id": plan["study_id"], "rule_code": rule_code, "business_date": business_date,
+                      "window_sha256": window, "task_id": new_uuid7(), "scope": scope}
+            return dict(tx.connection.execute(insert(tasks).values(**values).returning(tasks)).mappings().one())
+
+    def task(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID) -> tuple[dict, dict | None]:
+        """原子读取同一实例下的任务与回执摘要。"""
+        columns = (submissions.c.submission_id, submissions.c.created_at.label("submitted_at"))
+        query = select(tasks, *columns).outerjoin(submissions, tasks.c.task_id == submissions.c.task_id).where(
+            tasks.c.study_id == study_id, tasks.c.task_id == task_id,
+        )
+        with self.store.transaction(owner) as tx:
+            row = tx.connection.execute(query).mappings().one_or_none()
+            if row is None:
+                raise LookupError("Collection task was not found")
+            data = dict(row)
+            receipt = {key: data.pop(key) for key in ("submission_id", "submitted_at")}
+            return data, receipt if receipt["submission_id"] is not None else None
+
+    def accepted(self, owner: VerifiedPrincipal, study_id: UUID, start: date, end: date,
+                 *, require_complete_rules: tuple[str, ...] = ()) -> list[dict]:
+        """一次查询核对必需任务与回执，避免未完成样本被内连接静默排除。"""
+        query = select(tasks, submissions.c.submission_id, submissions.c.records).outerjoin(
+            submissions, tasks.c.task_id == submissions.c.task_id,
+        ).where(tasks.c.study_id == study_id, tasks.c.business_date.between(start, end),
+                or_(submissions.c.submission_id.is_not(None), tasks.c.rule_code.in_(require_complete_rules))).order_by(
+            tasks.c.business_date, tasks.c.task_id,
+        ).limit(1001)
+        with self.store.transaction(owner) as tx:
+            rows = list(tx.connection.execute(query).mappings())
+        if len(rows) > 1000:
+            raise ValueError("Select a smaller collection data window")
+        if any(row["submission_id"] is None for row in rows):
+            raise ValueError("Issued model collection tasks must be accepted before freezing the dataset")
+        return [dict(row) for row in rows]
+
+    def submit(self, owner: VerifiedPrincipal, plan: dict, task: dict, key: str, records: list[dict]) -> dict:
+        """保存唯一完整回执，重复提交不会覆盖已验收的原始证据。"""
+        digest = identity_sha256(records)
+        with self.store.transaction(owner) as tx:
+            tx.lock_design(plan["design_id"])
+            found = tx.connection.execute(select(submissions).where(
+                submissions.c.study_id == task["study_id"], submissions.c.task_id == task["task_id"],
+            )).mappings().one_or_none()
+            if found is not None:
+                if found["request_key"] != key or found["request_sha256"] != digest:
+                    raise DesignConflict("Collection task already has an accepted submission")
+                return dict(found)
+            return dict(tx.connection.execute(insert(submissions).values(
+                study_id=task["study_id"], task_id=task["task_id"], submission_id=new_uuid7(),
+                submitted_by=owner.subject, request_key=key, request_sha256=digest, records=records,
+            ).returning(submissions)).mappings().one())

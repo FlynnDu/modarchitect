@@ -19,6 +19,7 @@ from ..system_inputs import (
 )
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256
+from ..contracts.research.collection_settings import require_crop_match
 from ..designs import ResearchDesigns
 from .contracts import (
     AcquisitionRequest,
@@ -62,8 +63,10 @@ class InputAcquisition:
             from ..persistence.design_store import DesignConflict
 
             raise DesignConflict("Research draft revision has changed")
+        definition = draft["configuration"]["definition"]
+        self.designs.check_source_collection_window(definition, body.requirements, body.start_date, body.end_date)
         payload = prepare_acquisition(
-            draft["configuration"]["definition"],
+            definition,
             body,
             retained_definition=draft["configuration"]["definition"],
         )
@@ -80,6 +83,7 @@ def prepare_acquisition(
     retained_definition: dict | None = None,
 ) -> dict:
     """从准确定义选取需求并冻结接入制品，未知或未接通来源不得入队。"""
+    require_crop_match(definition.get("crop_code"), (request.object.crop_code,))
     validate_input_bindings(definition, require_catalog=True)
     validate_input_adoption(definition, retained_definition)
     requirements = {
