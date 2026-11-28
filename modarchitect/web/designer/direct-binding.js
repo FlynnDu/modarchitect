@@ -5,9 +5,9 @@ import { mountTaskPreview } from "./collection-task-preview.js?v=coverage1";
 
 const json = (value) => JSON.stringify(value, null, 2);
 
-export async function mountDirectBinding(main, { designId, request = api, source, workspace, navigate = openApplied, storage = sessionStorage, renderMap }) {
+export async function mountDirectBinding(main, { designId, request = api, source, workspace, navigate = openApplied, storage = sessionStorage, renderMap, simulation = false }) {
   const plan = source.definition, error = node("div"); error.hidden = true; main.append(error);
-  main.append(node("p", "本地模拟业务请求 · 接收业务地块种植周期和已有采样位置，校验后保存。", "notice warning"));
+  main.append(node("p", simulation ? "本地模拟业务请求 · 接收业务地块种植周期和已有采样位置，校验后保存。" : "填写地块种植周期，按采集项绑定采样位置与人员，预览任务日历后确认实施。", simulation ? "notice warning" : "notice"));
   const layout = node("div", "", "apply-layout"), content = node("div"), summary = node("aside", "", "panel summary");
   summary.append(node("p", "本次实施的准确版本", "eyebrow"), node("h2", plan.name), node("p", source.version_name, "muted"), node("p", "研究作物：" + (cropNames.get(plan.crop_code) || plan.crop_code), "notice"));
   if (plan.crop_variety_no) summary.append(node("p", "此历史版本明确限定品种 " + plan.crop_variety_no + "，实际种植周期品种须与其一致。", "notice warning"));
@@ -36,7 +36,7 @@ export async function mountDirectBinding(main, { designId, request = api, source
     summary.append(box); }
   summary.append(node("p", "执行范围、频率和生育阶段沿用此计划，在实施时不能另设。", "notice"), link("查看或修改原方案", "create.html?study=" + designId, "text-action"));
   const pending = items.filter((item) => item.indicators?.some((row) => row.planning_status !== "selectable"));
-  if (pending.length) summary.append(node("p", "正式目录仍待审核。本地仅对已登记工程映射提供模拟预览和演练，未登记或变化的映射仍阻断。", "notice warning"));
+  if (pending.length) summary.append(node("p", simulation ? "正式目录仍待审核。本地仅对已登记工程映射提供模拟预览和演练，未登记或变化的映射仍阻断。" : "部分采集字段映射尚未通过正式审核，预检通过后才能下达任务。", "notice warning"));
   layout.append(content, summary); main.append(layout);
   const panel = node("section", "", "panel"), form = node("form"), controls = node("fieldset"); controls.className = "business-fields"; controls.style.border = "0"; controls.style.padding = "0";
   const quickActions = node("div", "", "actions");
@@ -70,7 +70,7 @@ export async function mountDirectBinding(main, { designId, request = api, source
     for (const [key, value] of Object.entries(values)) fields[key].value = value;
     geometry.value = json({ type: "Polygon", coordinates: [[[116, 39], [116.01, 39], [116.01, 39.01], [116, 39.01], [116, 39]]] });
     locations.setExample(); map.replaceChildren();
-  })); quickActions.append(locationActions.lastChild); controls.append(locationActions, map);
+  })); if (simulation) quickActions.append(locationActions.lastChild); else locationActions.lastChild.remove(); controls.append(locationActions, map);
   const next = node("button", "继续预览采集任务", "button primary"); next.type = "submit"; controls.append(next);
   const pendingKey = "sono.direct-application." + workspace + "." + source.design_version_id;
   async function submitPayload(payload, key) {

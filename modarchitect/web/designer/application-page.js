@@ -1,6 +1,6 @@
 import { api, applicationsBase, button, cropNames, emptyState, href, link, node, openApplied, session, shell, showError } from "./portal.js?v=applications1";
 import { bindingForm } from "./collection-bindings.js?v=annual1";
-import { mountDirectBinding } from "./direct-binding.js?v=coverage1";
+import { mountDirectBinding } from "./direct-binding.js?v=production-direct1";
 
 function input(parent, label, type, value = "", options = {}) {
   const wrap = node("label", label, "field"), field = node("input"); field.type = type; field.required = true; field.value = value;
@@ -23,7 +23,7 @@ export function fieldMap(field) {
 }
 
 export async function mountApplication(main, { designId, request = api, access, source, workspace, navigate = openApplied, storage = sessionStorage }) {
-  if (access.mode === "local_simulation") return mountDirectBinding(main, { designId, request, source, workspace, navigate, storage, renderMap: fieldMap });
+  if (["local_simulation", "workspace_direct"].includes(access.mode)) return mountDirectBinding(main, { designId, request, source, workspace, navigate, storage, renderMap: fieldMap, simulation: access.mode === "local_simulation" });
   const plan = source.definition, error = node("div"); error.hidden = true; main.append(error);
   const steps = node("ol", "", "stepbar"); ["绑定研究对象", "确认采集与下达"].forEach((text, index) => { const li = node("li"); li.append(node("span", String(index + 1)), document.createTextNode(text)); if (!index) { li.className = "current"; li.setAttribute("aria-current", "step"); } steps.append(li); }); main.append(steps);
   if (!access.authorized) main.append(node("p", "尚未获得业务端实施授权。可核对本方案的版本与计划；接通企业、地块和采样区域授权后才能下达任务。", "notice warning"));

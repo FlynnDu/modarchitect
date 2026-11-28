@@ -1,0 +1,57 @@
+{
+  "version": "2026-11-28.2",
+  "scope": "exact_collection_mapping",
+  "evidence": [
+    "implementation-production-entry-20261128.md",
+    "tests/test_implementation_release_qualification.py",
+    "tests/test_collection_form_matrix.py",
+    "tests/test_input_acquisition.py"
+  ],
+  "mappings": [
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "source_kind": "sampling_indicator",
+      "source_code": "lai",
+      "source_version": "1.1.0",
+      "source_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+      "unit_kind": "point",
+      "field_code": "lai_point",
+      "form_code": "manual_obs_sugarbeet",
+      "form_version": "2026-11-25.draft.6",
+      "row_sha256": "7b5704e6a3f9701226f45fa362cbfdf3606c28f157a5dbaca08e0650d7409c3b",
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4"
+    },
+    {
+      "item_code": "third_party_soil",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "variable_source:soil_clay@1.0.0",
+      "source_kind": "variable_source",
+      "source_code": "soilgrids_reference_soil_clay",
+      "source_version": "2.0.0",
+      "source_sha256": "2db9da519ea62de917f012fa918b636b82468f552e2a2aac0fcedc0988b8450a",
+      "unit_kind": "field_season",
+      "field_code": "soil_clay",
+      "form_code": "third_party_soil",
+      "form_version": "2026-11-24.draft.2",
+      "row_sha256": "a44bf68684306fe7c152136c2ab6a3e869bcef49f4629db236abd6a0eeb16176",
+      "form_sha256": null
+    },
+    {
+      "item_code": "third_party_soil",
+      "item_version": "2026-11-24.draft.1",
+      "catalog_key": "variable_source:soil_soc@1.0.0",
+      "source_kind": "variable_source",
+      "source_code": "soilgrids_reference_soil_soc",
+      "source_version": "2.0.0",
+      "source_sha256": "adb81f85c24a78f4863d3817c2469c4410c9ed66952dcd7293ca6bbc86e56535",
+      "unit_kind": "field_season",
+      "field_code": "soil_soc",
+      "form_code": "third_party_soil",
+      "form_version": "2026-11-24.draft.2",
+      "row_sha256": "a8440f72eb08b4b317f1d7c6f32cb96aea05693f03161423cfac72c3690eb785",
+      "form_sha256": null
+    }
+  ]
+}

@@ -196,7 +196,7 @@ def direct_study_context(owner, body: DirectStudyStart, definition: dict) -> dic
     point = shape(body.geometry).representative_point()
     return {"request_sha256": identity_sha256(payload), "business_context": business, "business_binding": payload,
             "business_binding_sha256": identity_sha256(payload), "geometry": body.geometry,
-            "evidence_kind": "engineering_simulation" if owner.company.source == "modarchitect_workspace" else "business",
+            "evidence_kind": "user_supplied" if owner.company.source == "modarchitect_workspace" else "business",
             "objects": [{"object": obj, "reference_point": {"latitude": point.y, "longitude": point.x}}],
             "sampling_points": [{**row.model_dump(mode="json"), "object": obj} for row in body.sampling_points],
             "crop_variety_no": variety, "collection_locations": [row.model_dump(mode="json") for row in body.collection_locations]}
