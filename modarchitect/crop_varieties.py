@@ -73,15 +73,57 @@ def check_plan_variety(definition: dict, retained: dict | None, owner) -> None:
         raise ValueError("Selected variety does not belong to the research crop")
 
 
-def read_variety_stage_schedule(crop_code: str, variety_no: str, sowing_date: date, template_sha256: str) -> dict:
-    """按登记的准确模板和时长推算参考分段；不把日历推算当实际物候。"""
+def read_variety_registration(crop_code: str, variety_no: str) -> dict:
+    """全周期和指定阶段共同核验品种身份，上游不可用不能当作校验通过。"""
+    if re.fullmatch(VARIETY_PATTERN, variety_no) is None:
+        raise ValueError("Invalid crop variety identifier")
     base = os.getenv("MODARCHITECT_MLGROWTH_URL", "https://api.sumfen.com/mlgrowth").rstrip("/")
     key = os.getenv("MODARCHITECT_MLGROWTH_BUSINESS_KEY")
-    headers = {"X-MLGrowth-Business-Key": key} if key else {}
     try:
-        response = httpx.get(base + "/api/crops/varieties/" + variety_no, headers=headers, timeout=5)
+        response = httpx.get(base + "/api/crops/varieties/" + variety_no,
+                            headers={"X-MLGrowth-Business-Key": key} if key else {}, timeout=5)
         response.raise_for_status()
         registration = response.json()
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise ValueError("MLGrowth 中不存在该作物品种，请选择研究作物的真实品种。") from exc
+        raise VarietyStagesUnavailable("MLGrowth variety identity is unavailable") from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise VarietyStagesUnavailable("MLGrowth variety identity is unavailable") from exc
+    if not isinstance(registration, dict) or registration.get("variety_no") != variety_no:
+        raise ValueError("MLGrowth 返回的品种编号与本次实施不一致。")
+    if registration.get("crop_code") != crop_code:
+        raise ValueError("实施品种所属作物（%s）与研究作物（%s）不一致，请选择研究作物的品种。" % (registration.get("crop_code"), crop_code))
+    return registration
+
+
+def variety_identity(registration: dict) -> dict:
+    """只封存作物和品种身份依据，不复制模型参数或虚构模型运行资格。"""
+    result = {key: registration[key] for key in ("crop_code", "variety_no")}
+    return {**result, "sha256": identity_sha256(result)}
+
+
+def require_study_variety(context: dict, crop_code: str | None) -> None:
+    """直接实施写入前核验冻结身份；旧无证据实例必须补查真实登记。"""
+    binding = context.get("business_binding")
+    if not binding:
+        return
+    if not crop_code:
+        raise ValueError("直接实施缺少研究作物，不能核验品种身份。")
+    expected = {"crop_code": crop_code, "variety_no": binding["crop_variety_no"]}
+    frozen = context.get("variety_identity")
+    if frozen is not None:
+        if frozen != {**expected, "sha256": identity_sha256(expected)}:
+            raise ValueError("Study variety identity differs from the frozen crop binding")
+    else:
+        read_variety_registration(crop_code, expected["variety_no"])
+
+
+def read_variety_stage_schedule(crop_code: str, variety_no: str, sowing_date: date, template_sha256: str, *, registration: dict | None = None) -> dict:
+    """按登记的准确模板和时长推算参考分段；不把日历推算当实际物候。"""
+    base = os.getenv("MODARCHITECT_MLGROWTH_URL", "https://api.sumfen.com/mlgrowth").rstrip("/")
+    try:
+        registration = registration if registration is not None else read_variety_registration(crop_code, variety_no)
         if registration["crop_code"] != crop_code or registration["variety_no"] != variety_no:
             raise ValueError("Variety identity differs")
         params = {"template_version": registration["template_version"]}

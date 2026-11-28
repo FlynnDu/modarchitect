@@ -2,6 +2,8 @@
 
 Base：`/api/v1/research/studies/{study_id}`。认证、企业范围与原采集接口相同，见[公共约定](../API.md)。[OpenAPI](openapi.json) 可导入 Apifox；[完整实际 Request / Response](examples.md)。
 
+历史人工任务Excel下载、预检、原子入库及自动历史补齐见[补录接口](excel-backfill.md)。全周期实施同样必须核验MLGrowth品种所属作物；错误旧绑定只能读取，不能继续执行。
+
 ## 调用顺序与职责
 
 |顺序|平台 API / 行为|业务系统负责|

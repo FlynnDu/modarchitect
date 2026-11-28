@@ -12,6 +12,8 @@
 
 主代理负责范围、整合与验收。会话允许且已授权时，独立调查、实现或审查可委派。委派提供工作目录、基线、可写文件和验收方式。共享契约、迁移及未隔离的测试资源由主代理安排顺序。
 
+长时间使用WSL Docker测试时，执行器在整个验收期间持有独立的WSL前台会话，并在自身清理阶段释放。仅有systemd后台服务不能保证WSL实例持续运行，见[微软说明](https://learn.microsoft.com/en-us/windows/wsl/systemd/)。环境中断时先区分数据库消失与业务断言失败，保留已完成用例及准确日志，清洁隔离库续跑未完成项；最终对照完整收集清单，不能把中断批次称为全量通过，也不为保活启动Docker Desktop。
+
 新增能力和重构按 [架构与编码质量规范](engineering-standards.md) 检查模块职责、依赖及可改造性。该文档保留 Anthropic 官方资料、Karpathy 社区指南、Ousterhout、Fowler 和 Matt Pocock 技能的来源及适用范围。
 
 ## Python 规范

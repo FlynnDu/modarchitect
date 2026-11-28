@@ -186,7 +186,8 @@ def test_daily_report_acquires_background_outside_observation_period_and_runs(ru
     client.post("/internal/v1/report-tasks/advance", headers=WORKER).raise_for_status()
     job = client.post(SOURCE_INTERNAL + "/dispatch/next", headers=WORKER).raise_for_status().json()["job"]
     assert job is not None, json.dumps(client.get(endpoint).json(), ensure_ascii=False)
-    claim = client.post(SOURCE_INTERNAL + "/claim", headers=WORKER, json=job).raise_for_status().json()
+    claim = client.post(SOURCE_INTERNAL + "/claim", headers=WORKER,
+                        json={key: job[key] for key in ("acquisition_id", "dispatch_token")}).raise_for_status().json()
     assert claim["input"]["request"]["start_date"] == first_day
     assert claim["input"]["request"]["end_date"] == "2025-04-30"
 

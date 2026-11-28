@@ -8,11 +8,13 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Body, Depends, Query, Request, Response
+from pydantic import BaseModel
 
 from .business import BusinessUnavailable
 from .collection_scheduler import require_collection_instance, require_collection_schedule
-from .collection_tasks import CollectionSubmission
+from .collection_tasks import CollectionSubmission, CollectionSubmissionView
+from .collection_spreadsheets import CollectionSpreadsheets, MEDIA_TYPE
 from .collection_workspace import ViewerPermission, issue_ticket, router as page_sessions, viewer_owner
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.research.collection_settings import CollectionSchedulerInstance
@@ -28,6 +30,15 @@ internal = APIRouter(prefix="/internal/v1/collection-calendar", dependencies=[De
 ViewerOwner = Annotated[VerifiedPrincipal, Depends(viewer_owner)]
 
 
+class CollectionImportResult(BaseModel):
+    """预检统计与确认后的原任务回执，供业务端按同一身份镜像。"""
+    preview: bool
+    tasks: int
+    records: int
+    blank_rows: int
+    receipts: list[CollectionSubmissionView]
+
+
 def collection_loop(studies: Studies) -> StudyCollectionLoop:
     """复用已验证的研究实例服务。"""
     return StudyCollectionLoop(studies)
@@ -39,6 +50,21 @@ Loop = Annotated[StudyCollectionLoop, Depends(collection_loop)]
 def collection_routes(owner_dependency) -> APIRouter:
     """业务后端和单研究会话共用协议，各入口分别验证身份。"""
     router = APIRouter()
+
+    @router.get("/collection-import/template", response_class=Response,
+                responses={200: {"content": {MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}})
+    def spreadsheet_template(study_id: UUID, rule_code: str, start_date: date, end_date: date,
+                             owner: owner_dependency, service: Loop) -> Response:
+        """按已下达任务生成动态Excel，下载无写入且继承研究授权。"""
+        content = CollectionSpreadsheets(service.manual).template(owner, study_id, rule_code, start_date, end_date)
+        return Response(content, media_type=MEDIA_TYPE, headers={"Cache-Control": "no-store",
+            "Content-Disposition": 'attachment; filename="collection-tasks.xlsx"'})
+
+    @router.post("/collection-import", response_model=CollectionImportResult)
+    def spreadsheet_upload(study_id: UUID, rule_code: str, content: Annotated[bytes, Body(media_type=MEDIA_TYPE)],
+                           owner: owner_dependency, service: Loop, preview: bool = True) -> dict:
+        """二进制上传默认只预检；明确确认后整批验收，不开放自动来源代填。"""
+        return CollectionSpreadsheets(service.manual).upload(owner, study_id, rule_code, content, preview=preview)
 
     @router.get("/collection-application/requirements")
     def requirements(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:

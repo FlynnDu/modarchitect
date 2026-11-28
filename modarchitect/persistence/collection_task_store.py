@@ -151,17 +151,41 @@ class CollectionTaskStore:
 
     def submit(self, owner: VerifiedPrincipal, plan: dict, task: dict, key: str, records: list[dict]) -> dict:
         """保存唯一完整回执，重复提交不会覆盖已验收的原始证据。"""
-        digest = identity_sha256(records)
+        return self.submit_many(owner, plan, [(task, key, records)])[0]
+
+    def submit_many(self, owner: VerifiedPrincipal, plan: dict, entries: list[tuple[dict, str, list[dict]]], *, preview: bool = False) -> list[dict]:
+        """同一设计锁内先查全部冲突再入库，任一失败整批回滚；预检只读。"""
+        results = []
         with self.store.transaction(owner) as tx:
             tx.lock_design(plan["design_id"])
-            found = tx.connection.execute(select(submissions).where(
-                submissions.c.study_id == task["study_id"], submissions.c.task_id == task["task_id"],
-            )).mappings().one_or_none()
-            if found is not None:
-                if found["request_key"] != key or found["request_sha256"] != digest:
-                    raise DesignConflict("Collection task already has an accepted submission")
-                return dict(found)
-            return dict(tx.connection.execute(insert(submissions).values(
-                study_id=task["study_id"], task_id=task["task_id"], submission_id=new_uuid7(),
-                submitted_by=owner.subject, request_key=key, request_sha256=digest, records=records,
-            ).returning(submissions)).mappings().one())
+            for task, key, records in entries:
+                digest = identity_sha256(records)
+                found = tx.connection.execute(select(submissions).where(
+                    submissions.c.study_id == task["study_id"], submissions.c.task_id == task["task_id"],
+                )).mappings().one_or_none()
+                if found is not None:
+                    if found["request_key"] != key or found["request_sha256"] != digest:
+                        raise DesignConflict("Collection task already has an accepted submission: %s" % task["task_id"])
+                    results.append(dict(found))
+                else:
+                    results.append(None)
+            if preview:
+                return []
+            for index, (task, key, records) in enumerate(entries):
+                if results[index] is None:
+                    results[index] = dict(tx.connection.execute(insert(submissions).values(
+                        study_id=task["study_id"], task_id=task["task_id"], submission_id=new_uuid7(),
+                        submitted_by=owner.subject, request_key=key, request_sha256=identity_sha256(records), records=records,
+                    ).returning(submissions)).mappings().one())
+        return results
+
+    def pending_tasks(self, owner: VerifiedPrincipal, study_id: UUID, rule_code: str, start: date, end: date) -> list[dict]:
+        """只下载已下达未验收任务，有界查询且不代用户创建不存在的任务。"""
+        with self.store.transaction(owner) as tx:
+            rows = tx.connection.execute(select(tasks).outerjoin(submissions, tasks.c.task_id == submissions.c.task_id).where(
+                tasks.c.study_id == study_id, tasks.c.rule_code == rule_code, tasks.c.business_date.between(start, end),
+                submissions.c.task_id.is_(None),
+            ).order_by(tasks.c.business_date, tasks.c.task_id).limit(501)).mappings().all()
+        if len(rows) > 500:
+            raise ValueError("Select at most 500 pending tasks per spreadsheet")
+        return [dict(row) for row in rows]

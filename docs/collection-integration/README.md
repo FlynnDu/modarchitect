@@ -2,6 +2,7 @@
 
 |交付|文件|
 |---|---|
+|历史任务Excel下载、预检、确认入库及训练检查|[loop/excel-backfill.md](loop/excel-backfill.md)|
 |浏览器实施授权、我的研究列表与独立实施入口|[loop/application-portal.md](loop/application-portal.md)|
 |新增完整闭环：实施、日历、阶段、失败重试、训练及页面会话|[loop/API.md](loop/API.md)、[loop/openapi.json](loop/openapi.json)|
 |新增6张MySQL镜像表（总45张）、调度与Worker配置|[loop/mysql-dictionary.md](loop/mysql-dictionary.md)、[loop/deployment.md](loop/deployment.md)|

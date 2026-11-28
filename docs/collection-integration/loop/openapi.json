@@ -5901,6 +5901,233 @@
         }
       }
     },
+    "/api/v1/research/studies/{study_id}/collection-import/template": {
+      "get": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Spreadsheet Template",
+        "description": "按已下达任务生成动态Excel，下载无写入且继承研究授权。",
+        "operationId": "spreadsheet_template_api_v1_research_studies__study_id__collection_import_template_get",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "rule_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Code"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End Date"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/studies/{study_id}/collection-import": {
+      "post": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Spreadsheet Upload",
+        "description": "二进制上传默认只预检；明确确认后整批验收，不开放自动来源代填。",
+        "operationId": "spreadsheet_upload_api_v1_research_studies__study_id__collection_import_post",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "rule_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Code"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Preview"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/research/studies/{study_id}/collection-application/requirements": {
       "get": {
         "tags": [
@@ -17824,6 +18051,155 @@
         }
       }
     },
+    "/api/v1/collection-workspace/studies/{study_id}/collection-import/template": {
+      "get": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Spreadsheet Template",
+        "description": "按已下达任务生成动态Excel，下载无写入且继承研究授权。",
+        "operationId": "spreadsheet_template_api_v1_collection_workspace_studies__study_id__collection_import_template_get",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "rule_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Code"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Start Date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "End Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/collection-import": {
+      "post": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Spreadsheet Upload",
+        "description": "二进制上传默认只预检；明确确认后整批验收，不开放自动来源代填。",
+        "operationId": "spreadsheet_upload_api_v1_collection_workspace_studies__study_id__collection_import_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "rule_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rule Code"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/collection-workspace/studies/{study_id}/collection-application/requirements": {
       "get": {
         "tags": [
@@ -21149,7 +21525,7 @@
           "工作区研究实施"
         ],
         "summary": "Current Access",
-        "description": "缺接入时返回真实未授权状态，不给匿名工作区默认企业权限。",
+        "description": "工作区直接实施与企业授权分开，填写企业资料不产生企业访问权。",
         "operationId": "current_access_api_v1_workspace_research_applications_access_get",
         "responses": {
           "200": {
@@ -22457,6 +22833,43 @@
         ],
         "title": "CollectionDirectory",
         "description": "全局采集项目录。"
+      },
+      "CollectionImportResult": {
+        "properties": {
+          "preview": {
+            "type": "boolean",
+            "title": "Preview"
+          },
+          "tasks": {
+            "type": "integer",
+            "title": "Tasks"
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "blank_rows": {
+            "type": "integer",
+            "title": "Blank Rows"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionSubmissionView"
+            },
+            "type": "array",
+            "title": "Receipts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "preview",
+          "tasks",
+          "records",
+          "blank_rows",
+          "receipts"
+        ],
+        "title": "CollectionImportResult",
+        "description": "预检统计与确认后的原任务回执，供业务端按同一身份镜像。"
       },
       "CollectionIndicator": {
         "properties": {
@@ -24629,10 +25042,17 @@
             "title": "Title"
           },
           "url": {
-            "type": "string",
-            "maxLength": 2083,
-            "minLength": 1,
-            "format": "uri",
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2083,
+                "minLength": 1,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Url"
           },
           "scope": {

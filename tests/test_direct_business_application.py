@@ -39,6 +39,11 @@ def direct(portal, monkeypatch):
         if str(url).endswith("/api/crops/varieties"):
             crop = kwargs["params"]["crop_code"]
             return httpx.Response(200, json=[{"variety_no": "sim-" + crop, "crop_code": crop, "variety_name": "模拟品种"}], request=httpx.Request("GET", url))
+        if "/api/crops/varieties/sim-" in str(url):
+            number = str(url).rsplit("/", 1)[1]
+            return httpx.Response(200, json={"variety_no": number, "crop_code": number.removeprefix("sim-")}, request=httpx.Request("GET", url))
+        if str(url).rsplit("/", 1)[-1] in {"another-variety", "business-variety-B"}:
+            return httpx.Response(200, json={"variety_no": str(url).rsplit("/", 1)[-1], "crop_code": "maize"}, request=httpx.Request("GET", url))
         return original_get(url, **kwargs)
 
     monkeypatch.setattr(httpx, "get", catalog)

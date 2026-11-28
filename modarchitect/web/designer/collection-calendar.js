@@ -1,4 +1,5 @@
 import { bindingForm } from "./collection-bindings.js?v=annual1";
+import { collectionImport } from "./collection-import.js?v=collection-backfill1";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";
 export { datedSamples } from "./collection-bindings.js?v=annual1";
@@ -68,7 +69,8 @@ export function renderComparison(host, observed, diagnostics) {
 export async function mountCollectionWorkspace({ host, api, access = "read", view = "overview" }) {
   const state = { dashboard: null, required: null, events: [], month: null, trainingMonth: null, kind: new Set(["manual", "automatic"]), busy: false };
   host.replaceChildren(); const message = node("p", "", "status"); message.setAttribute("role", "status"); message.setAttribute("aria-live", "polite"); host.append(message);
-  const setup = node("section", "", "panel"), calendar = node("section", "", "panel"), taskPanel = node("section", "", "panel task-panel"), training = node("section", "", "panel"); taskPanel.hidden = true; if (view === "overview") host.append(setup); if (view !== "training") host.append(calendar, taskPanel); if (view !== "calendar") host.append(training);
+  const issue = node("p", "", "status error"); issue.hidden = true; host.append(issue);
+  const setup = node("section", "", "panel"), calendar = node("section", "", "panel"), taskPanel = node("section", "", "panel task-panel"), training = node("section", "", "panel"), imports = node("div"); taskPanel.hidden = imports.hidden = true; if (view === "overview") host.append(setup); if (view !== "training") host.append(calendar, imports, taskPanel); if (view !== "calendar") host.append(training);
   const report = (text, error = false) => { message.textContent = text; message.classList.toggle("error", error); };
   const guard = async (work) => { if (state.busy) return; state.busy = true; host.setAttribute("aria-busy", "true"); try { await work(); } catch (error) { report(error.message, true); } finally { state.busy = false; host.setAttribute("aria-busy", "false"); } };
 
@@ -87,6 +89,7 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
 
   async function openTask(row) {
     taskPanel.hidden = false; taskPanel.replaceChildren(); taskPanel.append(node("h2", row.rule.display_name), node("p", row.business_date + " · " + (row.field_ref || row.object?.field_ref) + " / " + (row.point_ref || "整地块") + " · " + labelStatus(row.status) + (row.collector_ref ? " · 采集人员：" + row.collector_ref : ""), "caption"));
+    if (state.dashboard.binding_issue) { taskPanel.append(node("p", state.dashboard.binding_issue.reason, "status error")); return; }
     if (row.status === "awaiting_stage" && access === "manage") {
       const form = node("form"), label = node("label", "实际生育阶段", "field"), select = node("select"); select.required = true;
       const crop = state.required.objects.find((entry) => entry.object.field_ref === row.field_ref).object.crop_code;
@@ -128,6 +131,11 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     for (const [kind, title] of [["manual", "人工采集"], ["automatic", "平台自动采集"]]) { const label = node("label", title + " · " + state.events.filter((row) => row.kind === kind).length), check = node("input"); check.type = "checkbox"; check.checked = state.kind.has(kind); check.addEventListener("change", () => { if (check.checked) state.kind.add(kind); else state.kind.delete(kind); renderCalendar(); }); label.prepend(check); side.append(label); }
     side.append(node("p", "本月 " + state.events.length + " 项安排；完成状态以实际回执为准。", "caption"));
     if (access === "manage") side.append(button("刷新并检查训练", () => guard(async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("已回读任务与训练进度。"); })));
+    if (access === "manage" && state.required.manual_rules?.length && !state.dashboard.binding_issue) side.append(button("补齐历史人工采集", () => {
+      imports.replaceChildren(collectionImport({ rules: state.required.manual_rules, start: state.dashboard.observation_start, end: state.dashboard.observation_end, api,
+        onAccepted: async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("补录已保存。" + (state.dashboard.training.message || "请查看训练详情。")); } }));
+      imports.hidden = false; imports.scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
     const scroll = monthGrid(state.month, state.events.filter((row) => state.kind.has(row.kind)), {
       dateOf: (row) => row.calendar_date || row.business_date,
       card: (row) => { const card = button("", () => guard(() => openTask(row)), "calendar-event " + row.kind); card.append(node("span", row.rule.display_name, "event-title"), node("span", new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(row.scheduled_at)) + " · " + (row.business_context?.name || row.field_ref || row.object?.field_ref) + (row.point_ref ? " / " + row.point_ref : ""), "event-detail"), node("span", (row.kind === "automatic" ? "自动 · " : "人工 · ") + labelStatus(row.status) + (row.collector_ref ? " · " + row.collector_ref : ""), "event-detail")); return card; }
@@ -176,6 +184,7 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
   }
   async function refresh() {
     state.dashboard = await api(view === "calendar" ? "/collection-summary" : "/training");
+    issue.hidden = !state.dashboard.binding_issue; issue.textContent = state.dashboard.binding_issue ? state.dashboard.binding_issue.message + " " + state.dashboard.binding_issue.reason : "";
     if (view !== "training") state.required = await api("/collection-application/requirements");
     document.getElementById("study-name").textContent = state.dashboard.name; document.getElementById("study-period").textContent = state.dashboard.observation_start + " 至 " + state.dashboard.observation_end;
     state.month ||= state.dashboard.observation_start.slice(0, 7); if (view === "overview") renderSetup(); if (view !== "training") await loadCalendar(); if (view !== "calendar") renderTraining();

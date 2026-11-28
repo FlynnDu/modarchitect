@@ -82,7 +82,8 @@ def _submit_model(client, study, row, *, incomplete=False):
                        headers={**AUTH, "Idempotency-Key": str(uuid4())})
 
 
-def test_application_calendar_and_initial_training_are_recoverable(maize, monkeypatch, tmp_path):
+@pytest.mark.parametrize("ingestion", ["json", "excel"])
+def test_application_calendar_and_initial_training_are_recoverable(maize, monkeypatch, tmp_path, ingestion):
     """完整链路及缺字段拒绝、报告不阻塞、首轮仅一次和真实模型保存。"""
     monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "profiles.json")))
     monkeypatch.setenv("MODARCHITECT_WORKER_KEY", WORKER["X-Research-Worker-Key"])
@@ -115,7 +116,34 @@ def test_application_calendar_and_initial_training_are_recoverable(maize, monkey
     assert early["status"] == "insufficient_data", early
     for row in model_rows:
         if row["business_date"] not in first_days:
-            _submit_model(maize, study, row).raise_for_status()
+            if ingestion == "json":
+                _submit_model(maize, study, row).raise_for_status()
+    if ingestion == "excel":
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from modarchitect.collection_spreadsheets import MEDIA_TYPE
+
+        # 动态下载尚未完成任务，沿原真实记录构造规则填入同一模型数值。
+        for rule_code in {row["rule"]["rule_code"] for row in model_rows}:
+            path = study + "/collection-import"
+            response = maize.get(path + "/template", headers=AUTH, params={"rule_code": rule_code, "start_date": "2025-04-01", "end_date": "2025-05-01"}).raise_for_status()
+            book = load_workbook(BytesIO(response.content))
+            sheet = book["采集填报"]
+            for cells in sheet.iter_rows(min_row=3):
+                task = maize.get(study + "/collection-tasks/" + cells[0].value, headers=AUTH).raise_for_status().json()
+                day = (date.fromisoformat(task["business_date"]) - date(2025, 4, 1)).days
+                keys = [cell.value for cell in sheet[1]]
+                values = {"record_ref": "simulated-excel-" + task["task_id"], "observed_at": task["business_date"] + "T09:00:00+08:00", "evidence_refs": "simulated-measurement-evidence"}
+                for indicator in task["rule"]["indicators"]:
+                    values["value:" + indicator["field_code"]] = 1.0 + day * 0.1 if indicator["code"] == "lai" else 100.0 + day * 10
+                for key, cell in zip(keys, cells):
+                    if key in values:
+                        cell.value = values[key]
+            output = BytesIO()
+            book.save(output)
+            for preview in (True, False):
+                result = maize.post(path, params={"rule_code": rule_code, "preview": str(preview).lower()}, headers={**AUTH, "Content-Type": MEDIA_TYPE}, content=output.getvalue())
+                assert result.status_code == 200, result.text
     ready = maize.get(study + "/training-readiness", headers=AUTH).raise_for_status().json()
     assert ready["status"] == "ready", ready
     def start_training(_):
@@ -181,10 +209,26 @@ def test_automatic_calendar_waits_for_verified_tick_and_provider_receipt(maize, 
     maize.post(study + "/collection-application/advance", headers=AUTH).raise_for_status()
     initial = [row for row in _calendar(maize, study) if row["kind"] == "automatic"]
     assert initial and all(row["status"] == "planned" and "acquisition" not in row for row in initial)
+    sources = maize.app.state.research_runtime.sources
+    with sources.store.engine.connect() as connection:
+        prior_jobs = set(connection.execute(select(dispatch.c.acquisition_id)).scalars())
     # 仅隔离海豚核验传输；API、持久队列、适配器和验收仍运行实际实现。
     monkeypatch.setattr("modarchitect.study_loop_routes.require_collection_instance", lambda *args: None)
     tick = {"scheduler_instance_id": "123", "scheduled_at": datetime.now(timezone.utc).replace(second=0, microsecond=0).isoformat()}
-    maize.post("/internal/v1/collection-calendar/tick", headers=WORKER, json=tick).raise_for_status()
+    from sqlalchemy import func
+    from modarchitect.persistence.study_loop_store import execution_index
+
+    # 全局时钟按20项轮转，已有研究不能让本例依赖“第一次回调必命中”。
+    with sources.store.engine.connect() as connection:
+        study_count = connection.execute(select(func.count()).select_from(execution_index)).scalar_one()
+    for _ in range((study_count + 19) // 20):
+        advanced = maize.post("/internal/v1/collection-calendar/tick", headers=WORKER, json=tick).raise_for_status().json()
+        current = next((row for row in advanced["items"] if row["study_id"] == study.rsplit("/", 1)[-1]), None)
+        if current:
+            assert current["status"] == "advanced", current
+            break
+    else:
+        pytest.fail("Collection clock did not reach this study within one full rotation")
     queued = [row for row in _calendar(maize, study) if row["kind"] == "automatic"]
     assert all(row["status"] == "queued" for row in queued)
     ids = {row["event_id"]: row["acquisition"]["acquisition_id"] for row in queued}
@@ -192,9 +236,14 @@ def test_automatic_calendar_waits_for_verified_tick_and_provider_receipt(maize, 
     assert {row["event_id"]: row["acquisition"]["acquisition_id"] for row in _calendar(maize, study) if row["kind"] == "automatic"} == ids
     event = queued[0]
     identity = UUID(event["acquisition"]["acquisition_id"])
-    sources = maize.app.state.research_runtime.sources
     queued_job = sources.next_dispatch()
-    assert queued_job["workflow_scope"]["study_id"] == study.split("/")[-1]
+    from modarchitect.persistence.source_store import acquisitions
+
+    # 全局时钟也会推进本隔离库内其他研究；核验实际返回任务的归属。
+    dispatched_id = UUID(queued_job["acquisition_id"])
+    with sources.store.transaction(sources._owner(dispatched_id)) as tx:
+        actual_study = tx.connection.execute(select(acquisitions.c.study_id).where(acquisitions.c.acquisition_id == dispatched_id)).scalar_one()
+    assert queued_job["workflow_scope"]["study_id"] == str(actual_study)
     assert "采集" in queued_job["workflow_scope"]["activity"]
     assert queued_job["workflow_scope"]["name"]
     with sources.store.engine.connect() as connection:
@@ -257,6 +306,13 @@ def test_automatic_calendar_waits_for_verified_tick_and_provider_receipt(maize, 
         acquisition_id = row["effective_acquisition_id"]
         if acquisition_id and sources.read(owner, acquisition_id)["status"] == "queued":
             sources.cancel(owner, acquisition_id)
+    # 本例触发的全局tick产生的其他隔离研究队列也由本例收尾。
+    with sources.store.engine.connect() as connection:
+        created_jobs = set(connection.execute(select(dispatch.c.acquisition_id)).scalars()) - prior_jobs
+    for acquisition_id in created_jobs:
+        scope = sources._owner(acquisition_id)
+        if sources.read(scope, acquisition_id)["status"] in {"queued", "dispatching", "submitted"}:
+            sources.cancel(scope, acquisition_id)
 
 
 def test_observed_stage_applies_atomically_to_field_day_and_rejects_future(maize, monkeypatch):

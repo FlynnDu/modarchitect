@@ -55,6 +55,19 @@ def test_annual_preview_and_calendar_match_and_keep_legacy(direct):
     assert "observation_windows" not in old and old["collection_plan"][0]["execution_window"]["start_date"] == "2025-04-01"
 
 
+@pytest.mark.parametrize("month", ["02", "09"])
+def test_nonoverlapping_annual_period_rejects_preview_and_direct_activation(direct, month):
+    """观察窗口完全在真实种植周期前或后时，绕过预览也不能下达空实施。"""
+    client, original, _, body = direct
+    _, old_payload = preview_and_bind(client, original, body)
+    saved, body = publish_annual(client, original, body, [{"start_month_day": month + "-01", "end_month_day": month + "-28"}])
+    path = BASE + "/plans/" + saved["design_id"]
+    for action, payload in [("preview", body), ("activate", {**old_payload, "study": body})]:
+        response = client.post(path + "/" + action, headers={**WRITE, "Idempotency-Key": str(uuid4())}, json=payload)
+        assert response.status_code == 422 and "没有交集" in response.json()["detail"], response.text
+    assert client.get(BASE).json()["items"] == []
+
+
 def test_reference_stages_freeze_and_replay_without_upstream(direct, monkeypatch):
     """真实规则从预计阶段起日展开，重试只读封存版本，上游失联不会重排已下达任务。"""
     client, original, _, body = direct
@@ -155,7 +168,7 @@ def test_unavailable_registration_is_explained_without_exposing_upstream(direct,
                                 {"mode": "selected", "template_sha256": template["template_sha256"], "stage_codes": ["organ_growth"]})
     monkeypatch.setattr(httpx, "get", lambda url, **kwargs: httpx.Response(404, text="private upstream diagnostic", request=httpx.Request("GET", url)))
     response = client.post(BASE + "/plans/" + saved["design_id"] + "/preview", headers=WRITE, json=body)
-    assert response.status_code == 503 and "品种的阶段时长" in response.json()["detail"]
+    assert response.status_code == 422 and "不存在该作物品种" in response.json()["detail"]
     assert "private" not in response.text and "http" not in response.text
     assert client.get(BASE).json()["items"] == []
 
