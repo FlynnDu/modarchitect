@@ -8,6 +8,7 @@ import { fieldLimits, groupedCalendarEvents, openCollectionForm } from "../modar
 test("日历按服务端采集组归并，全部测量成员完成才显示完成", () => {
   const grouped = groupedCalendarEvents([{ event_id: "a", collection_group_id: "g", status: "completed" }, { event_id: "b", collection_group_id: "g", status: "pending" }, { event_id: "c", status: "completed" }]);
   assert.equal(grouped.length, 2); assert.equal(grouped[0].status, "pending"); assert.equal(grouped[0].members.length, 2);
+  assert.equal(groupedCalendarEvents([{ collection_group_id: "g", status: "pending" }, { collection_group_id: "g", status: "not_applicable" }])[0].status, "pending");
   assert.match(fieldLimits({ type: "number", minimum: 0, maximum: 1 }), /≥ 0，≤ 1/);
   assert.match(fieldLimits({ type: "number", exclusiveMinimum: 0 }), /> 0/);
 });
