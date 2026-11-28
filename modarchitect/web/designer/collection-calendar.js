@@ -1,5 +1,6 @@
+import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=group-form1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
-import { collectionImport } from "./collection-import.js?v=collection-backfill1";
+import { collectionImport } from "./collection-import.js?v=group-form1";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";
 export { datedSamples } from "./collection-bindings.js?v=binding-review1";
@@ -10,13 +11,7 @@ const labelStatus = (value) => statusLabels[value] || value;
 const objectKey = (row) => JSON.stringify([row.object.field_ref, row.object.crop_code, row.object.season_ref,
   row.sample ? [row.sample.kind, row.sample.point_ref, row.sample.sample_ref, row.sample.variety_no] : null]);
 const sameObject = (a, b) => a.field_ref === b.field_ref && a.crop_code === b.crop_code && a.season_ref === b.season_ref;
-const splitValues = (text) => text.split(/[,，\n]/).map((value) => value.trim()).filter(Boolean);
 const numeric = (value) => Number.isFinite(value) ? Number(value.toPrecision(5)).toString() : "暂不可计算";
-
-function field(parent, title, { type = "text", required = true, value = "", readonly = false } = {}) {
-  const label = node("label", title, "field"), input = node("input");
-  input.type = type; input.required = required; input.value = value; input.readOnly = readonly; label.append(input); parent.append(label); return input;
-}
 
 function button(text, action, cls = "button") {
   const el = node("button", text, cls); el.type = "button"; el.addEventListener("click", action); return el;
@@ -88,55 +83,37 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
   }
 
   async function openTask(row) {
+    if (row.kind === "manual") {
+      if (state.dashboard.binding_issue) throw Error(state.dashboard.binding_issue.message);
+      return openCollectionForm({ host, row, api, access, onAccepted: async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("本次采集已完整验收，已更新训练资料检查。"); } });
+    }
     taskPanel.hidden = false; taskPanel.replaceChildren(); taskPanel.append(node("h2", row.rule.display_name), node("p", row.business_date + " · " + (row.field_ref || row.object?.field_ref) + " / " + (row.point_ref || "整地块") + " · " + labelStatus(row.status) + (row.collector_ref ? " · 采集人员：" + row.collector_ref : ""), "caption"));
     if (state.dashboard.binding_issue) { taskPanel.append(node("p", state.dashboard.binding_issue.reason, "status error")); return; }
-    if (row.status === "awaiting_stage" && access === "manage") {
-      const form = node("form"), label = node("label", "实际生育阶段", "field"), select = node("select"); select.required = true;
-      const crop = state.required.objects.find((entry) => entry.object.field_ref === row.field_ref).object.crop_code;
-      select.append(node("option", "请选择实际观测阶段")); select.firstChild.value = "";
-      for (const stage of state.required.growth_stage_templates[crop].items) { const option = node("option", stage.name); option.value = stage.code; select.append(option); } label.append(select); form.append(label);
-      const evidence = field(form, "阶段观测证据引用"), submit = node("button", "确认实际阶段", "button primary"); submit.type = "submit"; form.append(submit);
-      form.addEventListener("submit", (event) => { event.preventDefault(); guard(async () => { await api("/collection-calendar/" + row.event_id + "/observed-stage", { method: "POST", body: { code: select.value, evidence_ref: evidence.value.trim() } }); report("实际阶段已确认；适用任务已下达，不适用项保留阶段证据。"); await refresh(); taskPanel.hidden = true; }); }); taskPanel.append(form);
-    } else if (row.kind === "automatic") {
+    if (row.kind === "automatic") {
       const result = await api("/collection-calendar/" + row.event_id + "/source-data");
       if (!result.forms.length) taskPanel.append(node("p", row.acquisition?.error || "等待平台自动采集成功后回填，当前没有已验收数值。", "status"));
       if (access === "manage" && ["failed", "cancelled"].includes(row.status)) taskPanel.append(button("重新获取资料", () => guard(async () => { await api("/collection-calendar/" + row.event_id + "/retry", { method: "POST", body: { previous_acquisition_id: row.acquisition.acquisition_id } }); report("已建立独立重试任务，原失败记录继续保留。"); await refresh(); taskPanel.hidden = true; })));
       for (const form of result.forms) { const table = node("table"), head = node("tr"); head.append(node("th", "日期")); form.observations.columns.forEach((column) => head.append(node("th", column.name + " · " + unit(column.unit)))); table.append(head); for (const record of form.observations.rows) { const line = node("tr"); line.append(node("td", record.business_date)); form.observations.columns.forEach((column) => line.append(node("td", numeric(record.values[column.code])))); table.append(line); } taskPanel.append(node("p", "来源快照 " + form.snapshot_id, "caption"), table); }
-    } else if (row.task_id && row.status === "pending" && access === "manage") {
-      const task = await api("/collection-tasks/" + row.task_id), rule = task.rule, form = node("form"), grid = node("div", "", "form-grid");
-      const fields = rule.form_contract?.fields || Object.fromEntries(rule.indicators.map((item) => [item.field_code, { name: item.display_name || item.field_code, unit: item.variable.unit, schema: item.validation_schema }]));
-      const calculated = new Set(Object.keys(rule.form_contract?.calculations || {})), values = new Map();
-      for (const [code, definition] of Object.entries(fields)) {
-        if (calculated.has(code)) { grid.append(node("p", definition.name + "：由原始测量计算", "caption")); continue; }
-        const input = field(grid, definition.name + (definition.unit ? " · " + unit(definition.unit) : ""), { type: definition.unit ? "number" : definition.schema.format === "date" ? "date" : "text" });
-        if (definition.unit) { input.step = definition.schema.type === "integer" ? "1" : "any"; if (definition.schema.minimum !== undefined) input.min = definition.schema.minimum; if (definition.schema.maximum !== undefined) input.max = definition.schema.maximum; }
-        if (definition.schema.pattern) input.pattern = definition.schema.pattern; values.set(code, { input, definition });
-      }
-      form.append(grid); const evidence = field(form, "测量证据引用（多个用逗号分隔）", { required: rule.indicators.some((item) => item.requirement.method.evidence_required) });
-      const observedAt = field(form, "实际采集时刻（北京时间）", { type: "datetime-local", value: task.business_date + "T" + (rule.local_time || "09:00") });
-      const recordRef = field(form, "记录编号", { value: crypto.randomUUID() }), submit = node("button", "提交并验收完整记录", "button primary"); submit.type = "submit"; form.append(submit);
-      form.addEventListener("submit", (event) => { event.preventDefault(); guard(async () => { const measurements = {}, context = {}; for (const [code, { input, definition }] of values) if (definition.unit) measurements[code] = { value: Number(input.value), unit: definition.unit }; else context[code] = input.value.trim();
-        const receipt = await api("/collection-tasks/" + row.task_id + "/submission", { method: "POST", idempotent: true, body: { object: task.object, point_ref: task.point_ref, ...(task.sample_ref ? { sample_ref: task.sample_ref } : {}), variety_no: task.variety_no, observations: [{ record_ref: recordRef.value.trim(), observed_at: observedAt.value + (observedAt.value.length === 16 ? ":00+08:00" : "+08:00"), evidence_refs: splitValues(evidence.value), measurements, ...(Object.keys(context).length ? { context } : {}) }] } });
-        report("记录已验收。回执：" + receipt.submission_id); await api("/collection-application/advance", { method: "POST" }); await refresh(); taskPanel.hidden = true; }); }); taskPanel.append(form);
     } else taskPanel.append(node("p", row.submission ? "验收回执：" + row.submission.submission_id : row.status === "not_applicable" ? "实际观测阶段不在本项采集阶段内，未生成采集数值。" : "当前状态下没有可提交的表单。", "status"));
     taskPanel.append(button("关闭详情", () => { taskPanel.hidden = true; })); taskPanel.scrollIntoView?.({ block: "start" });
   }
 
   function renderCalendar() {
+    const displayed = groupedCalendarEvents(state.events);
     calendar.replaceChildren(); const heading = node("div", "", "panel-heading"); heading.append(node("h2", "采集日历"));
     const nav = node("div", "", "toolbar"), month = node("input"); month.type = "month"; month.value = state.month; month.setAttribute("aria-label", "采集月份");
     const move = async (offset) => { const [year, number] = state.month.split("-").map(Number); state.month = new Date(Date.UTC(year, number - 1 + offset, 1)).toISOString().slice(0, 7); await loadCalendar(); };
     nav.append(button("上个月", () => guard(() => move(-1))), month, button("下个月", () => guard(() => move(1)))); month.addEventListener("change", () => guard(async () => { if (month.value) { state.month = month.value; await loadCalendar(); } })); heading.append(nav); calendar.append(heading);
     const layout = node("div", "", "calendar-layout"), side = node("aside", "", "calendar-sidebar"); side.append(node("h3", "采集类型"));
-    for (const [kind, title] of [["manual", "人工采集"], ["automatic", "平台自动采集"]]) { const label = node("label", title + " · " + state.events.filter((row) => row.kind === kind).length), check = node("input"); check.type = "checkbox"; check.checked = state.kind.has(kind); check.addEventListener("change", () => { if (check.checked) state.kind.add(kind); else state.kind.delete(kind); renderCalendar(); }); label.prepend(check); side.append(label); }
-    side.append(node("p", "本月 " + state.events.length + " 项安排；完成状态以实际回执为准。", "caption"));
+    for (const [kind, title] of [["manual", "人工采集"], ["automatic", "平台自动采集"]]) { const label = node("label", title + " · " + displayed.filter((row) => row.kind === kind).length), check = node("input"); check.type = "checkbox"; check.checked = state.kind.has(kind); check.addEventListener("change", () => { if (check.checked) state.kind.add(kind); else state.kind.delete(kind); renderCalendar(); }); label.prepend(check); side.append(label); }
+    side.append(node("p", "本月 " + displayed.length + " 项安排；完成状态以实际回执为准。", "caption"));
     if (access === "manage") side.append(button("刷新并检查训练", () => guard(async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("已回读任务与训练进度。"); })));
     if (access === "manage" && state.required.manual_rules?.length && !state.dashboard.binding_issue) side.append(button("补齐历史人工采集", () => {
       imports.replaceChildren(collectionImport({ rules: state.required.manual_rules, start: state.dashboard.observation_start, end: state.dashboard.observation_end, api,
         onAccepted: async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("补录已保存。" + (state.dashboard.training.message || "请查看训练详情。")); } }));
       imports.hidden = false; imports.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
-    const scroll = monthGrid(state.month, state.events.filter((row) => state.kind.has(row.kind)), {
+    const scroll = monthGrid(state.month, displayed.filter((row) => state.kind.has(row.kind)), {
       dateOf: (row) => row.calendar_date || row.business_date,
       card: (row) => { const card = button("", () => guard(() => openTask(row)), "calendar-event " + row.kind); card.append(node("span", row.rule.display_name, "event-title"), node("span", new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(row.scheduled_at)) + " · " + (row.business_context?.name || row.field_ref || row.object?.field_ref) + (row.point_ref ? " / " + row.point_ref : ""), "event-detail"), node("span", (row.kind === "automatic" ? "自动 · " : "人工 · ") + labelStatus(row.status) + (row.collector_ref ? " · " + row.collector_ref : ""), "event-detail")); return card; }
     }); layout.append(side, scroll); calendar.append(layout);

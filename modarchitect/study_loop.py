@@ -8,6 +8,8 @@ from datetime import date, timedelta
 from uuid import UUID
 
 from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, ResearchCollectionTasks, _freeze_rules
+from .collection_schedule import planned_growth_stage
+from .collection_groups import collection_group_id
 from .contracts.identifiers import identity_sha256
 from .input_sources.contracts import AcquisitionWindow
 from .persistence.design_store import DesignConflict
@@ -124,7 +126,7 @@ class StudyCollectionLoop:
         return self.view(owner, study_id)
 
     def materialize(self, owner, study_id: UUID, *, limit=500) -> int:
-        """有界恢复人工下达，阶段受限安排等待实际证据。"""
+        """按封存品种日程下达；旧无时长依据的阶段安排仍等待原实测证据。"""
         study, _ = self.studies.applied(owner, study_id, for_execution=True)
         count = 0
         offset = 0
@@ -134,7 +136,8 @@ class StudyCollectionLoop:
             for row in rows:
                 if row["task_id"] is not None or row["status"] == "not_applicable":
                     continue
-                if row["status"] == "awaiting_stage" and row["stage_json"] is None:
+                if (row["status"] == "awaiting_stage" and row["stage_json"] is None
+                        and planned_growth_stage(study["context_json"], row["spec"]["rule"], row["business_date"]) is None):
                     continue
                 request = {**row["spec"]["request"]}
                 if row["stage_json"]:
@@ -182,6 +185,8 @@ class StudyCollectionLoop:
             if row["task_id"]:
                 task = self.manual.detail(owner, row["study_id"], row["task_id"])
                 result.update(task_id=row["task_id"], status=task["status"], submission=task["submission"], object=task["object"])
+                result["planned_growth_stage"] = task.get("planned_growth_stage")
+            result["collection_group_id"] = collection_group_id(row)
         elif row.get("effective_acquisition_id") or row["acquisition_id"]:
             acquisition_id = row.get("effective_acquisition_id") or row["acquisition_id"]
             acquisition = self.studies.runtime.sources.read(owner, acquisition_id, study_id=row["study_id"])

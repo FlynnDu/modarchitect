@@ -14,6 +14,8 @@ from pydantic import BaseModel
 from .business import BusinessUnavailable
 from .collection_scheduler import require_collection_instance, require_collection_schedule
 from .collection_tasks import CollectionSubmission, CollectionSubmissionView
+from .collection_groups import CollectionGroups, CollectionGroupSubmission
+from .collection_group_spreadsheets import CollectionGroupSpreadsheets
 from .collection_spreadsheets import CollectionSpreadsheets, MEDIA_TYPE
 from .collection_workspace import ViewerPermission, issue_ticket, router as page_sessions, viewer_owner
 from .contracts.enterprise.identity import VerifiedPrincipal
@@ -50,6 +52,19 @@ Loop = Annotated[StudyCollectionLoop, Depends(collection_loop)]
 def collection_routes(owner_dependency) -> APIRouter:
     """业务后端和单研究会话共用协议，各入口分别验证身份。"""
     router = APIRouter()
+
+    @router.get("/collection-import/group-template", response_class=Response,
+                responses={200: {"content": {MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}})
+    def group_template(study_id: UUID, owner: owner_dependency, service: Loop) -> Response:
+        """自动下载截至今天的待补采集组，调用方无需传采集项或日期。"""
+        return Response(CollectionGroupSpreadsheets(service).template(owner, study_id), media_type=MEDIA_TYPE,
+                        headers={"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="collection-history.xlsx"'})
+
+    @router.post("/collection-import/groups", response_model=CollectionImportResult)
+    def group_upload(study_id: UUID, content: Annotated[bytes, Body(media_type=MEDIA_TYPE)],
+                     owner: owner_dependency, service: Loop, preview: bool = True) -> dict:
+        """联合工作簿预检与整批事务验收，阶段与身份来自原研究。"""
+        return CollectionGroupSpreadsheets(service).upload(owner, study_id, content, preview=preview)
 
     @router.get("/collection-import/template", response_class=Response,
                 responses={200: {"content": {MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}})
@@ -97,6 +112,20 @@ def collection_routes(owner_dependency) -> APIRouter:
     def stage(study_id: UUID, event_id: UUID, body: StageConfirmation, owner: owner_dependency, service: Loop) -> dict:
         """确认同地块同日的实际物候并下达适用任务。"""
         return service.confirm_stage(owner, study_id, event_id, body)
+
+    @router.get("/collection-calendar/{event_id}/form")
+    def group_form(study_id: UUID, event_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """查询同一采集项本次应填指标、原始依赖及计划阶段。"""
+        return CollectionGroups(service).detail(owner, study_id, event_id)
+
+    @router.post("/collection-calendar/{event_id}/submission")
+    def group_submit(study_id: UUID, event_id: UUID, body: CollectionGroupSubmission,
+                     request: Request, owner: owner_dependency, service: Loop) -> dict:
+        """一次原子验收整张采集表单，不接受漏填的待办成员。"""
+        key = request.headers.get("Idempotency-Key", "")
+        if not 1 <= len(key) <= 128:
+            raise ValueError("Collection submission requires an idempotency key")
+        return CollectionGroups(service).submit(owner, study_id, event_id, key, body)
 
 
     @router.post("/collection-application/advance")

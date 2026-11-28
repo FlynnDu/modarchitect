@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "modarchitect",
-    "version": "0.5.0"
+    "version": "0.5.6"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -5884,6 +5884,195 @@
                   "task_id": "01a21bbd-3ce9-7f16-a1aa-2db1dd39270e",
                   "accepted_records": 1,
                   "status": "completed"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/studies/{study_id}/collection-import/group-template": {
+      "get": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Group Template",
+        "description": "自动下载截至今天的待补采集组，调用方无需传采集项或日期。",
+        "operationId": "group_template_api_v1_research_studies__study_id__collection_import_group_template_get",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/studies/{study_id}/collection-import/groups": {
+      "post": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Group Upload",
+        "description": "联合工作簿预检与整批事务验收，阶段与身份来自原研究。",
+        "operationId": "group_upload_api_v1_research_studies__study_id__collection_import_groups_post",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Preview"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionImportResult"
                 }
               }
             }
@@ -13839,6 +14028,206 @@
         }
       }
     },
+    "/api/v1/research/studies/{study_id}/collection-calendar/{event_id}/form": {
+      "get": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Group Form",
+        "description": "查询同一采集项本次应填指标、原始依赖及计划阶段。",
+        "operationId": "group_form_api_v1_research_studies__study_id__collection_calendar__event_id__form_get",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Group Form Api V1 Research Studies  Study Id  Collection Calendar  Event Id  Form Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/studies/{study_id}/collection-calendar/{event_id}/submission": {
+      "post": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Group Submit",
+        "description": "一次原子验收整张采集表单，不接受漏填的待办成员。",
+        "operationId": "group_submit_api_v1_research_studies__study_id__collection_calendar__event_id__submission_post",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionGroupSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Group Submit Api V1 Research Studies  Study Id  Collection Calendar  Event Id  Submission Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/research/studies/{study_id}/collection-application/advance": {
       "post": {
         "tags": [
@@ -18051,6 +18440,117 @@
         }
       }
     },
+    "/api/v1/collection-workspace/studies/{study_id}/collection-import/group-template": {
+      "get": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Group Template",
+        "description": "自动下载截至今天的待补采集组，调用方无需传采集项或日期。",
+        "operationId": "group_template_api_v1_collection_workspace_studies__study_id__collection_import_group_template_get",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/collection-import/groups": {
+      "post": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Group Upload",
+        "description": "联合工作簿预检与整批事务验收，阶段与身份来自原研究。",
+        "operationId": "group_upload_api_v1_collection_workspace_studies__study_id__collection_import_groups_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Preview"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "title": "Content"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionImportResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/collection-workspace/studies/{study_id}/collection-import/template": {
       "get": {
         "tags": [
@@ -18505,6 +19005,128 @@
                   "type": "object",
                   "additionalProperties": true,
                   "title": "Response Stage Api V1 Collection Workspace Studies  Study Id  Collection Calendar  Event Id  Observed Stage Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/collection-calendar/{event_id}/form": {
+      "get": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Group Form",
+        "description": "查询同一采集项本次应填指标、原始依赖及计划阶段。",
+        "operationId": "group_form_api_v1_collection_workspace_studies__study_id__collection_calendar__event_id__form_get",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Group Form Api V1 Collection Workspace Studies  Study Id  Collection Calendar  Event Id  Form Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/collection-calendar/{event_id}/submission": {
+      "post": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Group Submit",
+        "description": "一次原子验收整张采集表单，不接受漏填的待办成员。",
+        "operationId": "group_submit_api_v1_collection_workspace_studies__study_id__collection_calendar__event_id__submission_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Event Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionGroupSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Group Submit Api V1 Collection Workspace Studies  Study Id  Collection Calendar  Event Id  Submission Post"
                 }
               }
             }
@@ -22833,6 +23455,37 @@
         ],
         "title": "CollectionDirectory",
         "description": "全局采集项目录。"
+      },
+      "CollectionGroupSubmission": {
+        "properties": {
+          "event_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Event Ids"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/TaskObservation"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Observations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "event_ids",
+          "observations"
+        ],
+        "title": "CollectionGroupSubmission",
+        "description": "显式提交本次完整待填成员；字段合同与对象一律从服务端冻结任务取得。"
       },
       "CollectionImportResult": {
         "properties": {

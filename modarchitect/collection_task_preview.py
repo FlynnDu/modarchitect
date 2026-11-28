@@ -7,6 +7,8 @@
 from .contracts.identifiers import identity_sha256
 from .study_calendar import expand_calendar
 from .collection_coverage import planned_model_coverage
+from .collection_schedule import planned_growth_stage
+from .collection_groups import collection_group_id
 
 
 def preview_collection(source: dict, context: dict, required: dict, collection, *, offset: int = 0, limit: int = 200) -> dict:
@@ -27,10 +29,12 @@ def preview_collection(source: dict, context: dict, required: dict, collection, 
                      "scheduled_at": event["scheduled_at"].isoformat(), "item_code": rule["item_code"],
                      "item_version": rule["item_version"], "display_name": rule["display_name"],
                      "rule_code": rule["rule_code"], "point_ref": point, "point_name": (points[point].get("name") or point) if point else None,
+                     **({"collection_group_id": collection_group_id(event)} if event["kind"] == "manual" else {}),
                      "indicators": [{key: variables[code][key] for key in ("code", "name", "unit")} for code in codes],
                      "form_code": rule["form_code"], "form_version": rule["form_version"],
                      "collector_ref": spec.get("collector_ref"), "sample_ref": request.get("sample_ref"),
-                     "requires_stage_confirmation": bool(rule.get("growth_stages")),
+                     "requires_stage_confirmation": bool(rule.get("growth_stages")) and planned_growth_stage(context, rule, event["business_date"]) is None,
+                     "planned_growth_stage": planned_growth_stage(context, rule, event["business_date"]),
                      "spec_sha256": identity_sha256(spec),
                      **({"expected_stages": [{"code": row["code"], "name": row["name"]} for row in context["variety_stage_schedule"]["stages"]
                                              if (row["duration_days"] or row.get("same_day_onset")) and row["start_date"] <= event["business_date"].isoformat() <= row["end_date"]]}

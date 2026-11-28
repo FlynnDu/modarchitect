@@ -170,6 +170,33 @@ def _text(value) -> str:
     return "" if value is None else str(value)
 
 
+def parse_observation(row: dict, fields: dict) -> dict:
+    """旧单任务与联合表单Excel共用严格字段类型、实际时刻及证据解析。"""
+    moment = row["observed_at"]
+    if isinstance(moment, str):
+        moment = datetime.fromisoformat(moment)
+    if not isinstance(moment, datetime):
+        raise ValueError("Actual observation timestamp is required")
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=BUSINESS_ZONE)
+    measurements, context = {}, {}
+    for code, field in fields.items():
+        value = row.get("value:" + code)
+        if field["unit"] is not None:
+            if type(value) not in (int, float):
+                raise ValueError("Numeric field requires a number: %s" % code)
+            measurements[code] = {"value": value, "unit": field["unit"]}
+        else:
+            if isinstance(value, (datetime, date)) and field["schema"].get("format") == "date":
+                value = value.date().isoformat() if isinstance(value, datetime) else value.isoformat()
+            if not isinstance(value, str):
+                raise ValueError("Text field requires a value: %s" % code)
+            context[code] = value
+    return {"record_ref": row["record_ref"], "observed_at": moment.isoformat(),
+                   "evidence_refs": [value.strip() for value in _text(row["evidence_refs"]).splitlines() if value.strip()],
+                   "measurements": measurements, "context": context}
+
+
 def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, list[tuple[int, dict, list[str]]]], int]:
     """解析填写行，保留Excel行号；任务归属及科学质量由调用方验证。"""
     workbook = _open(content)
@@ -190,29 +217,7 @@ def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, l
                 continue
             try:
                 identity = UUID(_text(row["task_id"]))
-                moment = row["observed_at"]
-                if isinstance(moment, str):
-                    moment = datetime.fromisoformat(moment)
-                if not isinstance(moment, datetime):
-                    raise ValueError("Actual observation timestamp is required")
-                if moment.tzinfo is None:
-                    moment = moment.replace(tzinfo=BUSINESS_ZONE)
-                measurements, context = {}, {}
-                for code, field in fields.items():
-                    value = row.get("value:" + code)
-                    if field["unit"] is not None:
-                        if type(value) not in (int, float):
-                            raise ValueError("Numeric field requires a number: %s" % code)
-                        measurements[code] = {"value": value, "unit": field["unit"]}
-                    else:
-                        if isinstance(value, (datetime, date)) and field["schema"].get("format") == "date":
-                            value = value.date().isoformat() if isinstance(value, datetime) else value.isoformat()
-                        if not isinstance(value, str):
-                            raise ValueError("Text field requires a value: %s" % code)
-                        context[code] = value
-                observation = {"record_ref": row["record_ref"], "observed_at": moment.isoformat(),
-                               "evidence_refs": [value.strip() for value in _text(row["evidence_refs"]).splitlines() if value.strip()],
-                               "measurements": measurements, "context": context}
+                observation = parse_observation(row, fields)
                 grouped.setdefault(identity, []).append((number, observation, [_text(row[key]) for key in FIXED]))
             except (KeyError, TypeError, ValueError) as exc:
                 raise ValueError("Excel row %s: %s" % (number, exc)) from exc
