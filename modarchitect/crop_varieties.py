@@ -13,6 +13,7 @@ from jsonschema import Draft202012Validator, ValidationError
 
 from .business import BusinessUnavailable
 from .contracts.identifiers import identity_sha256
+from .crop_growth_stages import growth_stages_from_template
 
 VARIETY_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
 
@@ -89,11 +90,14 @@ def read_variety_stage_schedule(crop_code: str, variety_no: str, sowing_date: da
         response = httpx.get(base + "/api/crops/" + crop_code + "/variety-template", params=params, timeout=5)
         response.raise_for_status()
         template = response.json()
+        catalog = growth_stages_from_template(template, crop_code)
         digest = template.pop("template_sha256")
         if (digest != template_sha256 or digest != registration["template_sha256"]
                 or identity_sha256(template) != digest or template["crop_code"] != crop_code
                 or template["template_version"] != registration["template_version"]
-                or template["stages"]["crop_observation_stages_status"] != "approved"):
+                or catalog.status != "approved"
+                or (registration.get("profile_code") is not None
+                    and registration["profile_code"] != template.get("profile_code"))):
             raise ValueError("Variety stage template checksum differs")
         stages = template["stages"]["crop_observation_stages"]
         properties = template["request_schema"]["properties"]

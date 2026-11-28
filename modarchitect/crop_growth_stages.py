@@ -12,6 +12,7 @@ from pydantic import Field, computed_field, model_serializer, model_validator, H
 
 from .contracts.model_center.components import Code, Contract, Text
 from .contracts.research.collection_settings import StageDigest
+from .contracts.identifiers import identity_sha256
 
 
 class CropObservationStage(Contract):
@@ -55,7 +56,7 @@ class GrowthStageSource(Contract):
 
     code: Code
     title: Text
-    url: HttpUrl
+    url: HttpUrl | None
     scope: Text
 
 
@@ -103,6 +104,51 @@ class CropGrowthStages(Contract):
         )
 
 
+def growth_stages_from_template(template: dict, crop_code: str) -> CropGrowthStages:
+    """按准确上游合同投影；新版须逐用途与阶段核验采集资格。"""
+    if template["crop_code"] != crop_code:
+        raise ValueError("MLGrowth returned a different crop")
+    stages = template["stages"]
+    status = stages["crop_observation_stages_status"]
+    rows = stages["crop_observation_stages"]
+    sources = stages.get("crop_observation_stage_sources", ())
+    approved = status == "approved"
+    if "domain_catalog_version" in template:
+        content = {key: value for key, value in template.items() if key != "template_sha256"}
+        if identity_sha256(content) != template["template_sha256"]:
+            raise ValueError("MLGrowth template checksum differs")
+        profile = template["production_profile"]
+        approved = (
+            status == profile["stage_review_status"] == "reviewed_specific"
+            and profile["collection_eligible"] is True
+            and profile["code"] == template["profile_code"]
+            and len(profile["cycles"]) == 1
+            and bool(rows)
+            and all(row.get("collection_allowed") is True and (
+                row.get("review_status") == "reviewed"
+                or (row.get("review_status") == "reference_only"
+                    and row.get("kind") in {"reference_phase", "management_event"})
+            ) for row in rows)
+        )
+        if approved:
+            refs = {row["source_ref"] for row in rows}
+            sources = [{"code": code, "title": template["domain_sources"][code]["title"],
+                        "url": template["domain_sources"][code].get("url"),
+                        "scope": template["domain_sources"][code].get("scope", "作物阶段定义来源")}
+                       for code in sorted(refs)]
+            rows = [{key: value for key, value in row.items() if key in CropObservationStage.model_fields}
+                    for row in rows]
+    items = tuple(CropObservationStage.model_validate(row) for row in rows) if approved else ()
+    if len({item.code for item in items}) != len(items):
+        raise ValueError("MLGrowth returned duplicate stage codes")
+    return CropGrowthStages(
+        crop_code=crop_code, status="approved" if items else "pending_evidence",
+        template_version=template["template_version"], template_sha256=template["template_sha256"],
+        items=items, note=stages.get("crop_observation_stages_note"),
+        sources=tuple(GrowthStageSource.model_validate(item) for item in sources),
+    )
+
+
 def read_crop_growth_stages(crop_code: str) -> CropGrowthStages:
     """读取同作物品种模板，严格区分观测阶段与 DVS 参考点。"""
     base = os.getenv(
@@ -114,31 +160,6 @@ def read_crop_growth_stages(crop_code: str) -> CropGrowthStages:
         if response.status_code == 404:
             return CropGrowthStages(crop_code=crop_code, status="pending_evidence")
         response.raise_for_status()
-        template = response.json()
-        if template["crop_code"] != crop_code:
-            raise ValueError("MLGrowth returned a different crop")
-        stages = template["stages"]
-        items = (
-            tuple(
-                CropObservationStage.model_validate(item)
-                for item in stages["crop_observation_stages"]
-            )
-            if stages["crop_observation_stages_status"] == "approved"
-            else ()
-        )
-        if len({item.code for item in items}) != len(items):
-            raise ValueError("MLGrowth returned duplicate stage codes")
-        return CropGrowthStages(
-            crop_code=crop_code,
-            status="approved" if items else "pending_evidence",
-            template_version=template["template_version"],
-            template_sha256=template["template_sha256"],
-            items=items,
-            note=stages.get("crop_observation_stages_note"),
-            sources=tuple(
-                GrowthStageSource.model_validate(item)
-                for item in stages.get("crop_observation_stage_sources", ())
-            ),
-        )
+        return growth_stages_from_template(response.json(), crop_code)
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         return CropGrowthStages(crop_code=crop_code, status="unavailable")
