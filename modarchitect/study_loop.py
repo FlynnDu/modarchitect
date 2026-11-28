@@ -31,6 +31,18 @@ class StudyCollectionLoop:
         self.manual = ResearchCollectionTasks(studies)
         self.store = StudyLoopStore(studies.runtime.designs.store)
 
+    @staticmethod
+    def binding_issue(study: dict, version: dict) -> dict | None:
+        """旧错误绑定可查看，执行入口返回同一明确阻断原因。"""
+        from .crop_varieties import VarietyStagesUnavailable, require_study_variety
+
+        try:
+            require_study_variety(study["context_json"], version["definition"]["research_plan"].get("crop_code"))
+        except (ValueError, VarietyStagesUnavailable) as exc:
+            return {"status": "waiting_binding", "reason": str(exc),
+                    "message": "实施作物与品种尚未通过校验，不能采集或训练。请修正实际品种后重新实施；历史记录保留。"}
+        return None
+
     def requirements(self, owner, study_id: UUID) -> dict:
         """返回实际绑定所需的准确规则、已选对象和点位。"""
         study, version = self.studies.applied(owner, study_id)
@@ -81,7 +93,7 @@ class StudyCollectionLoop:
 
     def activate(self, owner, study_id: UUID, body: ActivateCollection) -> dict:
         """先完整核对所有绑定，原子保存日历后再恢复式下达可执行任务。"""
-        study, version = self.studies.applied(owner, study_id)
+        study, version = self.studies.applied(owner, study_id, for_execution=True)
         digest = identity_sha256(body.model_dump(mode="json", exclude={"daily_training_time"} if body.daily_training_time is None else set()))
         try:
             previous = self.store.read(owner, study_id)
@@ -113,7 +125,7 @@ class StudyCollectionLoop:
 
     def materialize(self, owner, study_id: UUID, *, limit=500) -> int:
         """有界恢复人工下达，阶段受限安排等待实际证据。"""
-        study, _ = self.studies.applied(owner, study_id)
+        study, _ = self.studies.applied(owner, study_id, for_execution=True)
         count = 0
         offset = 0
         while count < limit:
@@ -139,7 +151,7 @@ class StudyCollectionLoop:
 
     def confirm_stage(self, owner, study_id: UUID, event_id: UUID, body: StageConfirmation) -> dict:
         """同地块同日使用一致的实测物候，不允许预测未来阶段或覆盖证据。"""
-        self.studies.applied(owner, study_id)
+        self.studies.applied(owner, study_id, for_execution=True)
         event = self.store.event(owner, study_id, event_id)
         if event["kind"] != "manual" or not event["spec"]["rule"].get("growth_stages"):
             raise ValueError("This calendar event does not require an observed growth stage")
@@ -209,6 +221,11 @@ class StudyCollectionLoop:
             return {**result, "application": None, "training": {"status": "not_applied", "message": "尚未实施采集计划。"}}
         result["application"] = application
         result["training"] = application["training_json"]
+        issue = self.binding_issue(study, version)
+        if issue:
+            result["binding_issue"] = issue
+            if not application["run_id"]:
+                result["training"] = issue
         result["daily_training"] = self.store.daily_cycles(owner, study_id)
         if application["run_id"]:
             run = self.studies.read_run(owner, study_id, application["run_id"])
@@ -268,8 +285,13 @@ class StudyCollectionLoop:
         row = self.store.read(owner, study_id)
         if row["status"] != "active":
             return self.view(owner, study_id)
+        study, version = self.studies.applied(owner, study_id)
+        issue = self.binding_issue(study, version)
+        if issue:
+            self.store.training(owner, study_id, issue)
+            self.store.ticked(owner, study_id)
+            return self.view(owner, study_id)
         self.materialize(owner, study_id)
-        study, _ = self.studies.applied(owner, study_id)
         instant = min(through or now(), now())
         rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
         pending = [event for event in rows if scheduled and event["scheduled_at"] <= instant and event["acquisition_id"] is None]
@@ -290,6 +312,9 @@ class StudyCollectionLoop:
     def readiness(self, owner, study_id: UUID, *, through_date: date | None = None) -> tuple[dict, dict | None]:
         """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""
         study, version = self.studies.applied(owner, study_id)
+        issue = self.binding_issue(study, version)
+        if issue:
+            return issue, None
         end = min(study["observation_end"], now().astimezone(BUSINESS_ZONE).date() - timedelta(days=1))
         if through_date is not None:
             if not study["observation_start"] <= through_date <= end:

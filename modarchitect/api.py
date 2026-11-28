@@ -77,7 +77,7 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
     elif isinstance(exc, StudyTemplateMethodUnavailable):
         status, detail = 503, "Study template method directory is unavailable"
     elif isinstance(exc, VarietyStagesUnavailable):
-        status, detail = 503, "无法从 MLGrowth 读取该品种的阶段时长，请先完成品种登记并配置品种 API。"
+        status, detail = 503, "无法从 MLGrowth 核验品种资料或阶段时长，请检查品种登记与品种 API，恢复后重试。"
     elif isinstance(exc, (BusinessUnavailable, OperationalError)):
         status, detail = 503, "Research dependency is unavailable"
     else:

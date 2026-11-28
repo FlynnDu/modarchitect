@@ -13,7 +13,7 @@ import pytest
 from modarchitect.collection_schedule import annual_windows, collection_dates, date_allowed, schedule_windows
 from modarchitect.contracts.identifiers import identity_sha256
 from modarchitect.crop_varieties import read_variety_stage_schedule
-from modarchitect.crop_varieties import VarietyStageAnchorRequired, VarietyStagesUnavailable
+from modarchitect.crop_varieties import VarietyStageAnchorRequired
 
 
 WINDOWS = [{"start_month_day": "03-01", "end_month_day": "05-24"},
@@ -174,5 +174,5 @@ def test_upstream_unavailable_never_falls_back_to_fake_durations(monkeypatch):
     """上游404即使在显式模拟部署也不生成假品种日历。"""
     monkeypatch.setenv("MODARCHITECT_LOCAL_BUSINESS_SIMULATION", "1")
     monkeypatch.setattr(httpx, "get", lambda url, **kwargs: httpx.Response(404, request=httpx.Request("GET", url)))
-    with pytest.raises(VarietyStagesUnavailable):
+    with pytest.raises(ValueError, match="无法推算"):
         read_variety_stage_schedule("potato", "missing", date(2026, 4, 1), "a" * 64)

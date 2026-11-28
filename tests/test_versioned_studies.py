@@ -147,7 +147,8 @@ def test_business_applied_scope_verifies_points_and_acquisition_lineage(live_des
     monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "study-profiles.json")))
     job = client.post(SOURCE_INTERNAL + "/dispatch/next", headers=WORKER).raise_for_status().json()["job"]
     assert job["acquisition_id"] == queued["acquisition_id"]
-    claim = client.post(SOURCE_INTERNAL + "/claim", headers=WORKER, json=job).raise_for_status().json()
+    claim = client.post(SOURCE_INTERNAL + "/claim", headers=WORKER,
+                        json={key: job[key] for key in ("acquisition_id", "dispatch_token")}).raise_for_status().json()
 
     def provider(request):
         """测试采集协议及转换，外部提供方由工程响应替代。"""

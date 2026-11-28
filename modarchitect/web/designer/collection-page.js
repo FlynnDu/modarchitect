@@ -1,5 +1,5 @@
 import { applicationPath } from "./http-path.js?v=proxy1";
-import { mountCollectionWorkspace } from "./collection-calendar.js?v=daily-training1";
+import { mountCollectionWorkspace } from "./collection-calendar.js?v=collection-backfill1";
 import { api, applicationsBase, link, node, session, shell, showError } from "./portal.js?v=applications1";
 import { applicationPicker } from "./portal-page.js?v=applications1";
 
@@ -13,10 +13,12 @@ async function open() {
     if (!study) { await session(); await applicationPicker(main, { view }); return; }
     if (!/^[a-f0-9-]{36}$/i.test(study)) throw Error("请选择一个实际实施的研究实例。");
     const host = node("div"), base = "/api/v1/collection-workspace", pending = new Map(); main.append(host);
-    const request = async (path, { method = "GET", body, idempotent = false } = {}) => {
+    const request = async (path, { method = "GET", body, binary, responseType, idempotent = false } = {}) => {
       const headers = { "X-Collection-Request": "1" }; if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (binary !== undefined) headers["Content-Type"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       if (idempotent) { const key = path + JSON.stringify(body); if (!pending.has(key)) pending.set(key, crypto.randomUUID()); headers["Idempotency-Key"] = pending.get(key); }
-      const response = await fetch(applicationPath(base + path), { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: "same-origin", signal: AbortSignal.timeout(45000) });
+      const response = await fetch(applicationPath(base + path), { method, headers, body: binary ?? (body === undefined ? undefined : JSON.stringify(body)), credentials: "same-origin", signal: AbortSignal.timeout(45000) });
+      if (response.ok && responseType === "blob") return response.blob();
       const result = await response.json(); if (!response.ok) { const error = new Error(response.status === 401 ? "页面授权已到期，请从实施研究重新打开此研究。" : typeof result.detail === "string" ? result.detail : "请核对必填字段、单位和任务范围。"); error.status = response.status; throw error; } return result;
     };
     if (ticket) await request("/sessions", { method: "POST", body: { ticket } });

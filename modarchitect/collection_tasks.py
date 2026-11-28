@@ -451,7 +451,7 @@ class ResearchCollectionTasks:
 
     def confirm(self, owner: VerifiedPrincipal, study_id: UUID) -> dict:
         """只以已发布方案和确权业务实例生成采样计划。"""
-        study, version = self.studies.applied(owner, study_id)
+        study, version = self.studies.applied(owner, study_id, for_execution=True)
         if not has_collection_scope(study["context_json"]):
             raise ValueError("Manual collection requires an applied business scope")
         found = self.store.plan(owner, study_id)
@@ -469,7 +469,7 @@ class ResearchCollectionTasks:
 
     def issue(self, owner: VerifiedPrincipal, study_id: UUID, body: CollectionTaskRequest) -> dict:
         """确认计划存在且授权未变化后下单，重复下单回读同一个任务。"""
-        study, _ = self.studies.applied(owner, study_id)
+        study, _ = self.studies.applied(owner, study_id, for_execution=True)
         plan = self.plan(owner, study_id)
         rule = _rule(plan, body.rule_code)
         task = self.store.create_task(owner, plan, body.rule_code, body.business_date, _scope(study, rule, body))
@@ -483,8 +483,15 @@ class ResearchCollectionTasks:
 
     def submit(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID, key: str, body: CollectionSubmission) -> dict:
         """重新核验授权，通过冻结规则后一次性登记验收回执。"""
-        self.studies.applied(owner, study_id)
+        self.studies.applied(owner, study_id, for_execution=True)
         plan = self.plan(owner, study_id)
+        task, records = self.validate_submission(owner, study_id, task_id, body, plan)
+        result = self.store.submit(owner, plan, task, key, records)
+        return self.submission_view(task, result)
+
+    def validate_submission(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID,
+                            body: CollectionSubmission, plan: dict) -> tuple[dict, list[dict]]:
+        """JSON和Excel共用任务范围及完整字段校验，校验阶段不写回执。"""
         task, receipt = self.store.task(owner, study_id, task_id)
         rule = _rule(plan, task["rule_code"])
         try:
@@ -498,7 +505,11 @@ class ResearchCollectionTasks:
             if receipt is not None:
                 raise DesignConflict("Collection task already has an accepted submission") from exc
             raise
-        result = self.store.submit(owner, plan, task, key, records)
-        return {"submission_id": result["submission_id"], "task_id": task_id,
+        return task, records
+
+    @staticmethod
+    def submission_view(task: dict, result: dict) -> dict:
+        """单条和批量入口返回同一成功回执。"""
+        return {"submission_id": result["submission_id"], "task_id": task["task_id"],
                 "accepted_records": len(result["records"]), "status": "completed",
                 **({"business_context": task["scope"]["business_context"]} if task["scope"].get("business_context") else {})}

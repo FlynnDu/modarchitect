@@ -2,6 +2,38 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { datedSamples, monthDays, mountCollectionWorkspace, renderComparison } from "../modarchitect/web/designer/collection-calendar.js";
+import { collectionImport } from "../modarchitect/web/designer/collection-import.js";
+
+test("Excel补录预检不写入、改变文件使确认失效、确认沿相同文件入库", async () => {
+  const dom = new JSDOM("<main></main>"), previous = globalThis.document; globalThis.document = dom.window.document;
+  try {
+    const calls = [], accepted = [], bytes = new Uint8Array([1, 2]).buffer;
+    const panel = collectionImport({ rules: [{ rule_code: "one", display_name: "人工指标" }], start: "2025-04-01", end: "2025-04-03",
+      api: async (path, options) => { calls.push([path, options]); return { tasks: 2, records: 3, blank_rows: 1 }; }, onAccepted: async (result) => accepted.push(result) });
+    document.querySelector("main").append(panel);
+    const file = panel.querySelector('[type="file"]'), buttons = [...panel.querySelectorAll("button")], preview = buttons.find((el) => el.textContent === "预检文件"), commit = buttons.find((el) => el.textContent === "确认入库");
+    Object.defineProperty(file, "files", { value: [{ name: "观测.xlsx", size: 2, arrayBuffer: async () => bytes }] });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    file.dispatchEvent(new dom.window.Event("change")); assert.equal(commit.disabled, true);
+    preview.click(); await settle(); assert.equal(commit.disabled, false); assert.match(panel.textContent, /尚未入库/); assert.equal(accepted.length, 0);
+    file.dispatchEvent(new dom.window.Event("change")); assert.equal(commit.disabled, true);
+    preview.click(); await settle(); commit.click(); await settle();
+    assert.equal(accepted.length, 1); assert.equal(calls.length, 3); assert.match(calls[0][0], /preview=true/); assert.match(calls[2][0], /preview=false/); assert.equal(calls[2][1].binary, bytes); assert.equal(commit.disabled, true);
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
+
+test("Excel错误有可聚焦提示且不能确认，失败不会显示导入成功", async () => {
+  const dom = new JSDOM("<main></main>"), previous = globalThis.document; globalThis.document = dom.window.document;
+  try {
+    const panel = collectionImport({ rules: [{ rule_code: "one", display_name: "人工指标" }], start: "2025-04-01", end: "2025-04-03",
+      api: async () => { throw Error("Excel第4行：缺少冠层覆盖度"); }, onAccepted: () => assert.fail("不能入库") });
+    document.querySelector("main").append(panel);
+    const file = panel.querySelector('[type="file"]'); Object.defineProperty(file, "files", { value: [{ name: "数据.xlsx", size: 1, arrayBuffer: async () => new ArrayBuffer(1) }] }); file.dispatchEvent(new dom.window.Event("change"));
+    [...panel.querySelectorAll("button")].find((el) => el.textContent === "预检文件").click(); await new Promise((resolve) => setImmediate(resolve));
+    assert.match(panel.querySelector(".error").textContent, /第4行/); assert.equal(document.activeElement, panel.querySelector(".error"));
+    assert.equal([...panel.querySelectorAll("button")].find((el) => el.textContent === "确认入库").disabled, true);
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
 
 test("训练日历初次显示最新记录，独立切换月份且不触发业务写入", async () => {
   const dom = new JSDOM('<h1 id="study-name"></h1><p id="study-period"></p><main></main>'), previous = globalThis.document; globalThis.document = dom.window.document;

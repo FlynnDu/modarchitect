@@ -129,6 +129,10 @@ class ResearchStudies:
                 raise ValueError("Select at least one sampling location required by this plan")
             validate_collection_locations(CollectionCatalogStore(self.runtime.designs.store.engine), definition, body.collection_locations)
             context = direct_study_context(owner, body, definition)
+            from .crop_varieties import read_variety_registration, variety_identity
+
+            registration = read_variety_registration(definition["crop_code"], body.crop_variety_no)
+            context["variety_identity"] = variety_identity(registration)
             selected = [row["growth_stages"] for row in definition.get("collection_plan") or ()
                         if row.get("enabled", True) and (row.get("growth_stages") or {}).get("mode") == "selected"]
             if definition.get("observation_windows") is not None and selected:
@@ -137,7 +141,7 @@ class ResearchStudies:
                 if len({row["template_sha256"] for row in selected}) != 1:
                     raise ValueError("所选采集阶段必须来自同一准确作物模板版本。")
                 context["variety_stage_schedule"] = read_variety_stage_schedule(
-                    definition["crop_code"], body.crop_variety_no, body.sowing_date, selected[0]["template_sha256"])
+                    definition["crop_code"], body.crop_variety_no, body.sowing_date, selected[0]["template_sha256"], registration=registration)
             return context
         if needs_points and (
             not isinstance(body, BusinessStudyStart) or not body.point_refs
@@ -182,7 +186,7 @@ class ResearchStudies:
         return study_view(self.store.create(owner, version["design_id"], body.design_version_id, key,
                                             context, start, end))
 
-    def applied(self, owner: VerifiedPrincipal, study_id: UUID) -> tuple[dict, dict]:
+    def applied(self, owner: VerifiedPrincipal, study_id: UUID, *, for_execution: bool = False) -> tuple[dict, dict]:
         """执行前复查选地授权，并从准确版本装配本次方案。"""
         study = self.store.read(owner, study_id)
         if study["request_key"] is None:
@@ -198,11 +202,16 @@ class ResearchStudies:
             )
             if evidence != context["field_evidence"]:
                 raise DesignConflict("Study business scope evidence has changed")
-        return study, self.runtime.designs.version(owner, version_id=study["design_version_id"])
+        version = self.runtime.designs.version(owner, version_id=study["design_version_id"])
+        if for_execution:
+            from .crop_varieties import require_study_variety
+
+            require_study_variety(context, version["definition"]["research_plan"].get("crop_code"))
+        return study, version
 
     def acquire(self, owner: VerifiedPrincipal, study_id: UUID, body: AcquisitionWindow, key: str) -> dict:
         """采集使用实例固定的参考点、日期边界和来源合同。"""
-        study, version = self.applied(owner, study_id)
+        study, version = self.applied(owner, study_id, for_execution=True)
         selected = next((entry for entry in study["context_json"]["objects"]
                          if entry["object"] == body.object.model_dump(mode="json")), None)
         if selected is None or body.start_date < study["observation_start"] or body.end_date > study["observation_end"]:
@@ -257,7 +266,7 @@ class ResearchStudies:
                         observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
                         through_date: date | None = None) -> tuple[dict, dict]:
         """只封存本实例来源以及属于已确权对象和日期的观测。"""
-        study, version = self.applied(owner, study_id)
+        study, version = self.applied(owner, study_id, for_execution=True)
         if has_collection_scope(study["context_json"]) and data_kind != "user_supplied":
             raise ValueError("Business studies require observed or authorized source data")
         definition = version["definition"]["research_plan"]
@@ -313,7 +322,7 @@ class ResearchStudies:
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str) -> dict:
         """读取冻结版本和本实例数据集，并登记可回查的运行。"""
-        study, version = self.applied(owner, study_id)
+        study, version = self.applied(owner, study_id, for_execution=True)
         digest = identity_sha256({"study_id": str(study_id), **body.model_dump(mode="json")})
         request_key = "study:" + identity_sha256([str(study_id), key])
         prior = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
@@ -345,7 +354,7 @@ class ResearchStudies:
 
     def predict(self, owner: VerifiedPrincipal, study_id: UUID, body: PredictionRequest, key: str) -> dict:
         """在当前授权实例封存独立预测因素，模型与样本范围分别核对。"""
-        study, version = self.applied(owner, study_id)
+        study, version = self.applied(owner, study_id, for_execution=True)
         model = self.runtime.store.model(owner, body.model_id)
         training = self.runtime.store.read(owner, model["run_id"])
         if training["design_version_id"] != study["design_version_id"]:
