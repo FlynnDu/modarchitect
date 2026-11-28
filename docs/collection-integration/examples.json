@@ -1,0 +1,2549 @@
+{
+  "evidence_kind": "synthetic_engineering_acceptance",
+  "external_form_approval": "mocked",
+  "exchanges": [
+    {
+      "method": "POST",
+      "path": "/api/v1/research/configurations/draft",
+      "request": {
+        "schema_version": "1.5",
+        "name": "系统输入：叶面积指数与生物量双目标研究",
+        "question": "用冠层覆盖度和块茎干物质建立叶面积指数与地上生物量的预测关系（合成工程演示）",
+        "objective": "prediction",
+        "purpose": "train",
+        "variables": [
+          {
+            "code": "canopy_cover",
+            "name": "冠层覆盖度",
+            "definition_version": "1.1.0",
+            "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+            "value_type": "number",
+            "unit": "fraction",
+            "role": "covariate",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "categories": []
+          },
+          {
+            "code": "lai",
+            "name": "叶面积指数",
+            "definition_version": "1.1.0",
+            "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+            "value_type": "number",
+            "unit": "m2_m2",
+            "role": "target",
+            "minimum": 0.0,
+            "maximum": 15.0,
+            "categories": []
+          }
+        ],
+        "collection_requirements": [
+          {
+            "code": "canopy_cover",
+            "variable_code": "canopy_cover",
+            "method": {
+              "protocol_code": "system_manual_record",
+              "protocol_version": "1.0.0",
+              "method_code": "standard_manual_entry",
+              "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+              "evidence_required": true
+            },
+            "unit_kind": "point",
+            "requires_sampling_points": true,
+            "required_for": [
+              "train"
+            ],
+            "source": "manual",
+            "catalog_binding": {
+              "kind": "sampling_indicator",
+              "code": "canopy_cover",
+              "definition_version": "1.1.0",
+              "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+              "value_nature": "observed",
+              "source_system": null,
+              "selectors": {}
+            },
+            "start_offset_days": 0,
+            "end_offset_days": null,
+            "interval_days": 2,
+            "minimum_observations_per_unit": 1,
+            "minimum_independent_units": 1
+          },
+          {
+            "code": "lai",
+            "variable_code": "lai",
+            "method": {
+              "protocol_code": "system_manual_record",
+              "protocol_version": "1.0.0",
+              "method_code": "standard_manual_entry",
+              "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+              "evidence_required": true
+            },
+            "unit_kind": "point",
+            "requires_sampling_points": true,
+            "required_for": [
+              "train"
+            ],
+            "source": "manual",
+            "catalog_binding": {
+              "kind": "sampling_indicator",
+              "code": "lai",
+              "definition_version": "1.1.0",
+              "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+              "value_nature": "observed",
+              "source_system": null,
+              "selectors": {}
+            },
+            "start_offset_days": 0,
+            "end_offset_days": null,
+            "interval_days": 2,
+            "minimum_observations_per_unit": 1,
+            "minimum_independent_units": 1
+          }
+        ],
+        "composition": {
+          "schema_version": "1.0",
+          "object_scope": "field_crop_season",
+          "inputs": [
+            {
+              "code": "observations",
+              "name": "系统标准人工记录",
+              "role": "context",
+              "data_type": {
+                "semantic": "research_observation_table",
+                "version": 1,
+                "shape": "table",
+                "unit": "column_definitions",
+                "alignment": "business_date"
+              }
+            },
+            {
+              "code": "regression_config",
+              "name": "多变量线性回归配置",
+              "role": "parameter",
+              "data_type": {
+                "semantic": "multivariate_regression_request",
+                "version": 1,
+                "shape": "bundle",
+                "unit": "native_contract",
+                "alignment": "context"
+              }
+            }
+          ],
+          "nodes": [
+            {
+              "code": "regression",
+              "component": {
+                "code": "multivariate_linear_training",
+                "revision": 2
+              },
+              "bindings": [
+                {
+                  "port": "observations",
+                  "source": {
+                    "node": null,
+                    "port": "observations"
+                  }
+                },
+                {
+                  "port": "request",
+                  "source": {
+                    "node": null,
+                    "port": "regression_config"
+                  }
+                }
+              ],
+              "selections": {}
+            }
+          ],
+          "outputs": [
+            {
+              "code": "trained_model",
+              "source": {
+                "node": "regression",
+                "port": "trained_model"
+              }
+            },
+            {
+              "code": "predictions",
+              "source": {
+                "node": "regression",
+                "port": "predictions"
+              }
+            }
+          ]
+        },
+        "input_recipes": {
+          "observations": {
+            "kind": "observations",
+            "variable_codes": [
+              "canopy_cover",
+              "lai"
+            ]
+          },
+          "regression_config": {
+            "kind": "configuration",
+            "value": {
+              "features": [
+                "canopy_cover"
+              ],
+              "targets": [
+                "lai"
+              ]
+            },
+            "runtime_fields": {
+              "training_end": "training_holdout_cutoff_date"
+            }
+          }
+        },
+        "evaluation": {
+          "target_codes": [
+            "lai"
+          ],
+          "purpose": "exploratory",
+          "split_unit": "time",
+          "success_criteria": "按留出日期核对每个目标的误差、样本与覆盖；合成样例仅验证工程计算。",
+          "update_policy": "manual_candidate",
+          "numeric_gate": null
+        },
+        "layout": {}
+      },
+      "status": 200,
+      "response": {
+        "format": "research_plan_draft",
+        "definition": {
+          "schema_version": "1.5",
+          "name": "系统输入：叶面积指数与生物量双目标研究",
+          "question": "用冠层覆盖度和块茎干物质建立叶面积指数与地上生物量的预测关系（合成工程演示）",
+          "objective": "prediction",
+          "purpose": "train",
+          "variables": [
+            {
+              "code": "canopy_cover",
+              "name": "冠层覆盖度",
+              "definition_version": "1.1.0",
+              "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+              "value_type": "number",
+              "unit": "fraction",
+              "role": "covariate",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "categories": []
+            },
+            {
+              "code": "lai",
+              "name": "叶面积指数",
+              "definition_version": "1.1.0",
+              "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+              "value_type": "number",
+              "unit": "m2_m2",
+              "role": "target",
+              "minimum": 0.0,
+              "maximum": 15.0,
+              "categories": []
+            }
+          ],
+          "collection_requirements": [
+            {
+              "code": "canopy_cover",
+              "variable_code": "canopy_cover",
+              "method": {
+                "protocol_code": "system_manual_record",
+                "protocol_version": "1.0.0",
+                "method_code": "standard_manual_entry",
+                "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                "evidence_required": true
+              },
+              "unit_kind": "point",
+              "requires_sampling_points": true,
+              "required_for": [
+                "train"
+              ],
+              "source": "manual",
+              "catalog_binding": {
+                "kind": "sampling_indicator",
+                "code": "canopy_cover",
+                "definition_version": "1.1.0",
+                "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "start_offset_days": 0,
+              "end_offset_days": null,
+              "interval_days": 2,
+              "minimum_observations_per_unit": 1,
+              "minimum_independent_units": 1
+            },
+            {
+              "code": "lai",
+              "variable_code": "lai",
+              "method": {
+                "protocol_code": "system_manual_record",
+                "protocol_version": "1.0.0",
+                "method_code": "standard_manual_entry",
+                "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                "evidence_required": true
+              },
+              "unit_kind": "point",
+              "requires_sampling_points": true,
+              "required_for": [
+                "train"
+              ],
+              "source": "manual",
+              "catalog_binding": {
+                "kind": "sampling_indicator",
+                "code": "lai",
+                "definition_version": "1.1.0",
+                "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "start_offset_days": 0,
+              "end_offset_days": null,
+              "interval_days": 2,
+              "minimum_observations_per_unit": 1,
+              "minimum_independent_units": 1
+            }
+          ],
+          "composition": {
+            "schema_version": "1.0",
+            "object_scope": "field_crop_season",
+            "inputs": [
+              {
+                "code": "observations",
+                "name": "系统标准人工记录",
+                "role": "context",
+                "data_type": {
+                  "semantic": "research_observation_table",
+                  "version": 1,
+                  "shape": "table",
+                  "unit": "column_definitions",
+                  "alignment": "business_date"
+                }
+              },
+              {
+                "code": "regression_config",
+                "name": "多变量线性回归配置",
+                "role": "parameter",
+                "data_type": {
+                  "semantic": "multivariate_regression_request",
+                  "version": 1,
+                  "shape": "bundle",
+                  "unit": "native_contract",
+                  "alignment": "context"
+                }
+              }
+            ],
+            "nodes": [
+              {
+                "code": "regression",
+                "component": {
+                  "code": "multivariate_linear_training",
+                  "revision": 2
+                },
+                "bindings": [
+                  {
+                    "port": "observations",
+                    "source": {
+                      "node": null,
+                      "port": "observations"
+                    }
+                  },
+                  {
+                    "port": "request",
+                    "source": {
+                      "node": null,
+                      "port": "regression_config"
+                    }
+                  }
+                ],
+                "selections": {}
+              }
+            ],
+            "outputs": [
+              {
+                "code": "trained_model",
+                "source": {
+                  "node": "regression",
+                  "port": "trained_model"
+                }
+              },
+              {
+                "code": "predictions",
+                "source": {
+                  "node": "regression",
+                  "port": "predictions"
+                }
+              }
+            ]
+          },
+          "input_recipes": {
+            "observations": {
+              "kind": "observations",
+              "variable_codes": [
+                "canopy_cover",
+                "lai"
+              ]
+            },
+            "regression_config": {
+              "kind": "configuration",
+              "value": {
+                "features": [
+                  "canopy_cover"
+                ],
+                "targets": [
+                  "lai"
+                ]
+              },
+              "runtime_fields": {
+                "training_end": "training_holdout_cutoff_date"
+              }
+            }
+          },
+          "evaluation": {
+            "target_codes": [
+              "lai"
+            ],
+            "purpose": "exploratory",
+            "split_unit": "time",
+            "success_criteria": "按留出日期核对每个目标的误差、样本与覆盖；合成样例仅验证工程计算。",
+            "update_policy": "manual_candidate",
+            "numeric_gate": null
+          },
+          "layout": {}
+        },
+        "sha256": "5e6ce097758c33cfaeef1a39fe7714951035e8304e3e42c8fdb79063986acd12"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/design-saves",
+      "request": {
+        "configuration": {
+          "format": "research_plan_draft",
+          "definition": {
+            "schema_version": "1.5",
+            "name": "系统输入：叶面积指数与生物量双目标研究",
+            "question": "用冠层覆盖度和块茎干物质建立叶面积指数与地上生物量的预测关系（合成工程演示）",
+            "objective": "prediction",
+            "purpose": "train",
+            "variables": [
+              {
+                "code": "canopy_cover",
+                "name": "冠层覆盖度",
+                "definition_version": "1.1.0",
+                "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                "value_type": "number",
+                "unit": "fraction",
+                "role": "covariate",
+                "minimum": 0.0,
+                "maximum": 1.0,
+                "categories": []
+              },
+              {
+                "code": "lai",
+                "name": "叶面积指数",
+                "definition_version": "1.1.0",
+                "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                "value_type": "number",
+                "unit": "m2_m2",
+                "role": "target",
+                "minimum": 0.0,
+                "maximum": 15.0,
+                "categories": []
+              }
+            ],
+            "collection_requirements": [
+              {
+                "code": "canopy_cover",
+                "variable_code": "canopy_cover",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "canopy_cover",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              {
+                "code": "lai",
+                "variable_code": "lai",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "lai",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              }
+            ],
+            "composition": {
+              "schema_version": "1.0",
+              "object_scope": "field_crop_season",
+              "inputs": [
+                {
+                  "code": "observations",
+                  "name": "系统标准人工记录",
+                  "role": "context",
+                  "data_type": {
+                    "semantic": "research_observation_table",
+                    "version": 1,
+                    "shape": "table",
+                    "unit": "column_definitions",
+                    "alignment": "business_date"
+                  }
+                },
+                {
+                  "code": "regression_config",
+                  "name": "多变量线性回归配置",
+                  "role": "parameter",
+                  "data_type": {
+                    "semantic": "multivariate_regression_request",
+                    "version": 1,
+                    "shape": "bundle",
+                    "unit": "native_contract",
+                    "alignment": "context"
+                  }
+                }
+              ],
+              "nodes": [
+                {
+                  "code": "regression",
+                  "component": {
+                    "code": "multivariate_linear_training",
+                    "revision": 2
+                  },
+                  "bindings": [
+                    {
+                      "port": "observations",
+                      "source": {
+                        "node": null,
+                        "port": "observations"
+                      }
+                    },
+                    {
+                      "port": "request",
+                      "source": {
+                        "node": null,
+                        "port": "regression_config"
+                      }
+                    }
+                  ],
+                  "selections": {}
+                }
+              ],
+              "outputs": [
+                {
+                  "code": "trained_model",
+                  "source": {
+                    "node": "regression",
+                    "port": "trained_model"
+                  }
+                },
+                {
+                  "code": "predictions",
+                  "source": {
+                    "node": "regression",
+                    "port": "predictions"
+                  }
+                }
+              ]
+            },
+            "input_recipes": {
+              "observations": {
+                "kind": "observations",
+                "variable_codes": [
+                  "canopy_cover",
+                  "lai"
+                ]
+              },
+              "regression_config": {
+                "kind": "configuration",
+                "value": {
+                  "features": [
+                    "canopy_cover"
+                  ],
+                  "targets": [
+                    "lai"
+                  ]
+                },
+                "runtime_fields": {
+                  "training_end": "training_holdout_cutoff_date"
+                }
+              }
+            },
+            "evaluation": {
+              "target_codes": [
+                "lai"
+              ],
+              "purpose": "exploratory",
+              "split_unit": "time",
+              "success_criteria": "按留出日期核对每个目标的误差、样本与覆盖；合成样例仅验证工程计算。",
+              "update_policy": "manual_candidate",
+              "numeric_gate": null
+            },
+            "layout": {}
+          },
+          "sha256": "5e6ce097758c33cfaeef1a39fe7714951035e8304e3e42c8fdb79063986acd12"
+        }
+      },
+      "status": 200,
+      "response": {
+        "design_id": "01a218e0-a111-7ad3-8efb-6ce573c0e1cb",
+        "revision": 1,
+        "configuration_sha256": "ee0dfbc1f54f90a503cf2afa61da97684e6499be32cc3dfc62af8bd133839cbd"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/design-drafts/01a218e0-a111-7ad3-8efb-6ce573c0e1cb/publish",
+      "request": {
+        "expected_revision": 1
+      },
+      "status": 200,
+      "response": {
+        "design_version_id": "01a218e0-a145-7baa-abe8-3c7cabd92d18",
+        "version_name": "1.0.0",
+        "revision": 1,
+        "contract_sha256": "85d85c1f03df8c06e9d65de618914f22efab8ea5bf1e106a83e373745c3e6e53",
+        "published_at": "2026-11-26T17:21:44.251676Z",
+        "design_id": "01a218e0-a111-7ad3-8efb-6ce573c0e1cb",
+        "definition": {
+          "name": "系统输入：叶面积指数与生物量双目标研究",
+          "description": "",
+          "revision": 1,
+          "composition": {
+            "schema_version": "1.0",
+            "object_scope": "field_crop_season",
+            "inputs": [
+              {
+                "code": "observations",
+                "name": "系统标准人工记录",
+                "data_type": {
+                  "semantic": "research_observation_table",
+                  "version": 1,
+                  "shape": "table",
+                  "unit": "column_definitions",
+                  "alignment": "business_date"
+                },
+                "role": "context"
+              },
+              {
+                "code": "regression_config",
+                "name": "多变量线性回归配置",
+                "data_type": {
+                  "semantic": "multivariate_regression_request",
+                  "version": 1,
+                  "shape": "bundle",
+                  "unit": "native_contract",
+                  "alignment": "context"
+                },
+                "role": "parameter"
+              }
+            ],
+            "nodes": [
+              {
+                "code": "regression",
+                "component": {
+                  "code": "multivariate_linear_training",
+                  "revision": 2
+                },
+                "bindings": [
+                  {
+                    "port": "observations",
+                    "source": {
+                      "node": null,
+                      "port": "observations"
+                    }
+                  },
+                  {
+                    "port": "request",
+                    "source": {
+                      "node": null,
+                      "port": "regression_config"
+                    }
+                  }
+                ],
+                "selections": {}
+              }
+            ],
+            "outputs": [
+              {
+                "code": "trained_model",
+                "source": {
+                  "node": "regression",
+                  "port": "trained_model"
+                }
+              },
+              {
+                "code": "predictions",
+                "source": {
+                  "node": "regression",
+                  "port": "predictions"
+                }
+              }
+            ]
+          },
+          "research_plan": {
+            "schema_version": "1.5",
+            "name": "系统输入：叶面积指数与生物量双目标研究",
+            "question": "用冠层覆盖度和块茎干物质建立叶面积指数与地上生物量的预测关系（合成工程演示）",
+            "objective": "prediction",
+            "purpose": "train",
+            "variables": [
+              {
+                "code": "canopy_cover",
+                "name": "冠层覆盖度",
+                "definition_version": "1.1.0",
+                "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                "value_type": "number",
+                "unit": "fraction",
+                "role": "covariate",
+                "minimum": 0.0,
+                "maximum": 1.0,
+                "categories": []
+              },
+              {
+                "code": "lai",
+                "name": "叶面积指数",
+                "definition_version": "1.1.0",
+                "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                "value_type": "number",
+                "unit": "m2_m2",
+                "role": "target",
+                "minimum": 0.0,
+                "maximum": 15.0,
+                "categories": []
+              }
+            ],
+            "collection_requirements": [
+              {
+                "code": "canopy_cover",
+                "variable_code": "canopy_cover",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "canopy_cover",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              {
+                "code": "lai",
+                "variable_code": "lai",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "lai",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              }
+            ],
+            "composition": {
+              "schema_version": "1.0",
+              "object_scope": "field_crop_season",
+              "inputs": [
+                {
+                  "code": "observations",
+                  "name": "系统标准人工记录",
+                  "data_type": {
+                    "semantic": "research_observation_table",
+                    "version": 1,
+                    "shape": "table",
+                    "unit": "column_definitions",
+                    "alignment": "business_date"
+                  },
+                  "role": "context"
+                },
+                {
+                  "code": "regression_config",
+                  "name": "多变量线性回归配置",
+                  "data_type": {
+                    "semantic": "multivariate_regression_request",
+                    "version": 1,
+                    "shape": "bundle",
+                    "unit": "native_contract",
+                    "alignment": "context"
+                  },
+                  "role": "parameter"
+                }
+              ],
+              "nodes": [
+                {
+                  "code": "regression",
+                  "component": {
+                    "code": "multivariate_linear_training",
+                    "revision": 2
+                  },
+                  "bindings": [
+                    {
+                      "port": "observations",
+                      "source": {
+                        "node": null,
+                        "port": "observations"
+                      }
+                    },
+                    {
+                      "port": "request",
+                      "source": {
+                        "node": null,
+                        "port": "regression_config"
+                      }
+                    }
+                  ],
+                  "selections": {}
+                }
+              ],
+              "outputs": [
+                {
+                  "code": "trained_model",
+                  "source": {
+                    "node": "regression",
+                    "port": "trained_model"
+                  }
+                },
+                {
+                  "code": "predictions",
+                  "source": {
+                    "node": "regression",
+                    "port": "predictions"
+                  }
+                }
+              ]
+            },
+            "input_recipes": {
+              "observations": {
+                "kind": "observations",
+                "variable_codes": [
+                  "canopy_cover",
+                  "lai"
+                ],
+                "value": null,
+                "artifact_output": null,
+                "runtime_fields": {}
+              },
+              "regression_config": {
+                "kind": "configuration",
+                "variable_codes": [],
+                "value": {
+                  "features": [
+                    "canopy_cover"
+                  ],
+                  "targets": [
+                    "lai"
+                  ]
+                },
+                "artifact_output": null,
+                "runtime_fields": {
+                  "training_end": "training_holdout_cutoff_date"
+                }
+              }
+            },
+            "evaluation": {
+              "target_codes": [
+                "lai"
+              ],
+              "purpose": "exploratory",
+              "split_unit": "time",
+              "holdout_unit_refs": [],
+              "success_criteria": "按留出日期核对每个目标的误差、样本与覆盖；合成样例仅验证工程计算。",
+              "update_policy": "manual_candidate",
+              "maximum_runs": 10,
+              "numeric_gate": null
+            },
+            "layout": {}
+          }
+        },
+        "plan": {
+          "validation_scope": "design_contract",
+          "compiler_version": "1.0.0",
+          "object_scope": "field_crop_season",
+          "order": [
+            "regression"
+          ],
+          "external_inputs": [
+            {
+              "code": "observations",
+              "name": "系统标准人工记录",
+              "data_type": {
+                "semantic": "research_observation_table",
+                "version": 1,
+                "shape": "table",
+                "unit": "column_definitions",
+                "alignment": "business_date"
+              },
+              "role": "context"
+            },
+            {
+              "code": "regression_config",
+              "name": "多变量线性回归配置",
+              "data_type": {
+                "semantic": "multivariate_regression_request",
+                "version": 1,
+                "shape": "bundle",
+                "unit": "native_contract",
+                "alignment": "context"
+              },
+              "role": "parameter"
+            }
+          ],
+          "nodes": [
+            {
+              "node": "regression",
+              "component": {
+                "code": "multivariate_linear_training",
+                "revision": 2
+              },
+              "execution_mode": "external_cli",
+              "runtime_parameters": [],
+              "composable": true,
+              "selections": {},
+              "requirements": [
+                "训练期每行应有完整的候选因子及实测目标。",
+                "预测期每行应提供同口径的候选因子。"
+              ],
+              "limitations": [
+                "用于线性基线，缺失值和不满秩的训练数据会被拒绝。",
+                "真实预测需独立评价，并核对各因子在预测时已可用。"
+              ]
+            }
+          ],
+          "binding_checks": [
+            "verified_company_and_object_access",
+            "crop_field_season_and_boundary_version",
+            "business_dates_cutoff_and_grid_alignment",
+            "source_quality_units_and_ground_truth",
+            "artifact_integrity_applicability_and_release_authorization"
+          ]
+        },
+        "inspection": {
+          "schema_version": "1.0",
+          "operation": "train",
+          "materials": [
+            {
+              "code": "observations",
+              "name": "系统标准人工记录",
+              "data_type": {
+                "semantic": "research_observation_table",
+                "version": 1,
+                "shape": "table",
+                "unit": "column_definitions",
+                "alignment": "business_date"
+              },
+              "kind": "observations",
+              "variable_codes": [
+                "canopy_cover",
+                "lai"
+              ],
+              "sources": [
+                {
+                  "variable_code": "canopy_cover",
+                  "source_name": "标准人工记录",
+                  "category": "manual",
+                  "unit_kind": "point",
+                  "selectors": {},
+                  "execution": {
+                    "available": true,
+                    "reason": null,
+                    "channel": "workspace_manual_entry"
+                  },
+                  "data_available": null
+                },
+                {
+                  "variable_code": "lai",
+                  "source_name": "标准人工记录",
+                  "category": "manual",
+                  "unit_kind": "point",
+                  "selectors": {},
+                  "execution": {
+                    "available": true,
+                    "reason": null,
+                    "channel": "workspace_manual_entry"
+                  },
+                  "data_available": null
+                }
+              ],
+              "indicators": []
+            }
+          ],
+          "nodes": [
+            {
+              "code": "regression",
+              "name": "多变量线性模型训练",
+              "component": {
+                "code": "multivariate_linear_training",
+                "revision": 2
+              },
+              "method_name": "多变量线性回归",
+              "relationship": "学习多个因素与生长目标的线性关系，并提供各因素的拟合系数。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+              "settings": [
+                {
+                  "code": "regression",
+                  "name": "回归方式",
+                  "value": "普通最小二乘"
+                },
+                {
+                  "code": "fit_intercept",
+                  "name": "拟合截距",
+                  "value": true
+                },
+                {
+                  "code": "regularization",
+                  "name": "正则化",
+                  "value": "无"
+                },
+                {
+                  "code": "standardization",
+                  "name": "数据标准化",
+                  "value": "沿用指标原单位"
+                }
+              ],
+              "operations": [
+                "train"
+              ],
+              "inputs": [
+                {
+                  "code": "observations",
+                  "name": "观测输入",
+                  "data_type": {
+                    "semantic": "research_observation_table",
+                    "version": 1,
+                    "shape": "table",
+                    "unit": "column_definitions",
+                    "alignment": "business_date"
+                  },
+                  "required": true,
+                  "description": "包含已对齐的候选因子和目标。",
+                  "projection": "identity",
+                  "allow_none": false,
+                  "output_view": null
+                },
+                {
+                  "code": "request",
+                  "name": "组件配置",
+                  "data_type": {
+                    "semantic": "multivariate_regression_request",
+                    "version": 1,
+                    "shape": "bundle",
+                    "unit": "native_contract",
+                    "alignment": "context"
+                  },
+                  "required": true,
+                  "description": "输入变量、预测目标和训练截止日期。",
+                  "projection": "identity",
+                  "allow_none": false,
+                  "output_view": null
+                }
+              ],
+              "bindings": [
+                {
+                  "port": "observations",
+                  "source": {
+                    "node": null,
+                    "port": "observations"
+                  }
+                },
+                {
+                  "port": "request",
+                  "source": {
+                    "node": null,
+                    "port": "regression_config"
+                  }
+                }
+              ],
+              "request_input": "regression_config",
+              "parameter_schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "features": {
+                    "title": "输入变量",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,95}$"
+                    },
+                    "x-research-variables": {
+                      "table_port": "observations",
+                      "roles": [
+                        "covariate",
+                        "driver"
+                      ]
+                    }
+                  },
+                  "targets": {
+                    "title": "预测目标",
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9_]{0,95}$"
+                    },
+                    "x-research-variables": {
+                      "table_port": "observations",
+                      "roles": [
+                        "target"
+                      ],
+                      "observed": true,
+                      "evaluation_target": true
+                    }
+                  },
+                  "training_end": {
+                    "title": "训练截止日期",
+                    "type": "string",
+                    "format": "date",
+                    "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+                  }
+                },
+                "required": [
+                  "features",
+                  "targets",
+                  "training_end"
+                ]
+              },
+              "parameters": {
+                "features": [
+                  "canopy_cover"
+                ],
+                "targets": [
+                  "lai"
+                ]
+              },
+              "runtime_fields": {
+                "training_end": "training_holdout_cutoff_date"
+              },
+              "input_usages": [
+                {
+                  "node": "regression",
+                  "port": "observations",
+                  "field": "features",
+                  "variable_code": "canopy_cover",
+                  "role": "feature",
+                  "phases": [
+                    "training",
+                    "application"
+                  ],
+                  "observed_required": false
+                },
+                {
+                  "node": "regression",
+                  "port": "observations",
+                  "field": "targets",
+                  "variable_code": "lai",
+                  "role": "label",
+                  "phases": [
+                    "training",
+                    "evaluation"
+                  ],
+                  "observed_required": true
+                }
+              ],
+              "outputs": [
+                {
+                  "code": "trained_model",
+                  "name": "训练后的模型",
+                  "data_type": {
+                    "semantic": "multivariate_linear_model",
+                    "version": 2,
+                    "shape": "bundle",
+                    "unit": "native_contract",
+                    "alignment": "context"
+                  },
+                  "required": true,
+                  "description": "按目标保存截距和各输入变量系数。",
+                  "projection": "identity",
+                  "allow_none": false,
+                  "output_view": null
+                },
+                {
+                  "code": "predictions",
+                  "name": "预测结果表",
+                  "data_type": {
+                    "semantic": "research_prediction_table",
+                    "version": 1,
+                    "shape": "table",
+                    "unit": "column_definitions",
+                    "alignment": "business_date"
+                  },
+                  "required": true,
+                  "description": "按地块、业务日期和目标输出预测数值。",
+                  "projection": "identity",
+                  "allow_none": false,
+                  "output_view": null
+                }
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "code": "trained_model",
+              "source": {
+                "node": "regression",
+                "port": "trained_model"
+              },
+              "definition": {
+                "code": "trained_model",
+                "name": "训练后的模型",
+                "data_type": {
+                  "semantic": "multivariate_linear_model",
+                  "version": 2,
+                  "shape": "bundle",
+                  "unit": "native_contract",
+                  "alignment": "context"
+                },
+                "required": true,
+                "description": "按目标保存截距和各输入变量系数。",
+                "projection": "identity",
+                "allow_none": false,
+                "output_view": null
+              },
+              "reusable_model": true
+            },
+            {
+              "code": "predictions",
+              "source": {
+                "node": "regression",
+                "port": "predictions"
+              },
+              "definition": {
+                "code": "predictions",
+                "name": "预测结果表",
+                "data_type": {
+                  "semantic": "research_prediction_table",
+                  "version": 1,
+                  "shape": "table",
+                  "unit": "column_definitions",
+                  "alignment": "business_date"
+                },
+                "required": true,
+                "description": "按地块、业务日期和目标输出预测数值。",
+                "projection": "identity",
+                "allow_none": false,
+                "output_view": null
+              },
+              "reusable_model": false
+            }
+          ],
+          "prediction": {
+            "input_codes": [
+              "canopy_cover"
+            ],
+            "target_codes": [
+              "lai"
+            ]
+          },
+          "evaluation": {
+            "strategy": "automatic_dates",
+            "training_percent": 80,
+            "metrics": [
+              {
+                "code": "r2",
+                "name": "决定系数（R²）",
+                "selected": true,
+                "required": false
+              },
+              {
+                "code": "rmse",
+                "name": "均方根误差",
+                "selected": true,
+                "required": false
+              },
+              {
+                "code": "mae",
+                "name": "平均绝对误差",
+                "selected": true,
+                "required": false
+              },
+              {
+                "code": "bias",
+                "name": "平均偏差",
+                "selected": true,
+                "required": false
+              }
+            ]
+          },
+          "checks": {
+            "configuration": {
+              "status": "passed",
+              "issues": []
+            },
+            "operation": {
+              "status": "passed",
+              "issues": []
+            },
+            "execution": {
+              "status": "not_checked",
+              "issues": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies",
+      "request": {
+        "design_version_id": "01a218e0-a145-7baa-abe8-3c7cabd92d18",
+        "observation_start": "2025-04-01",
+        "observation_end": "2025-04-09",
+        "fields": {
+          "selection": {
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    116,
+                    39
+                  ],
+                  [
+                    117,
+                    39
+                  ],
+                  [
+                    117,
+                    40
+                  ],
+                  [
+                    116,
+                    39
+                  ]
+                ]
+              ]
+            },
+            "crop_code": "maize",
+            "season_start": "2025-04-01",
+            "season_end": "2025-08-10"
+          },
+          "field_refs": [
+            "field-a",
+            "field-b"
+          ]
+        },
+        "point_refs": [
+          "field-a-point",
+          "field-b-point"
+        ]
+      },
+      "status": 201,
+      "response": {
+        "study_id": "01a218e0-a1a1-7cbe-a476-8784ea95ebbb",
+        "design_version_id": "01a218e0-a145-7baa-abe8-3c7cabd92d18",
+        "observation_start": "2025-04-01",
+        "observation_end": "2025-04-09",
+        "objects": [
+          {
+            "field_ref": "field-a",
+            "crop_code": "maize",
+            "season_ref": "season"
+          },
+          {
+            "field_ref": "field-b",
+            "crop_code": "maize",
+            "season_ref": "season"
+          }
+        ],
+        "sampling_points": [
+          {
+            "point_ref": "field-a-point",
+            "object": {
+              "field_ref": "field-a",
+              "crop_code": "maize",
+              "season_ref": "season"
+            }
+          },
+          {
+            "point_ref": "field-b-point",
+            "object": {
+              "field_ref": "field-b",
+              "crop_code": "maize",
+              "season_ref": "season"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-plan",
+      "request": null,
+      "status": 200,
+      "response": {
+        "study_id": "01a218e0-a1a1-7cbe-a476-8784ea95ebbb",
+        "design_id": "01a218e0-a111-7ad3-8efb-6ce573c0e1cb",
+        "design_version_id": "01a218e0-a145-7baa-abe8-3c7cabd92d18",
+        "rules": [
+          {
+            "rule_code": "manual_f02aa2769d1fe7659ec9f538c2b3e3e08979c8d2019ce1e487b5a973718580db",
+            "item_code": "manual_obs_maize",
+            "item_version": "2026-11-24.draft.1",
+            "form_code": "manual_obs_maize",
+            "form_version": "2026-11-25.draft.6",
+            "display_name": "玉米植株与穗粒",
+            "unit_kind": "point",
+            "window_start": "2025-04-01",
+            "window_end": "2025-04-09",
+            "interval_days": 2,
+            "local_time": null,
+            "assignment": null,
+            "collector_ref": null,
+            "use": null,
+            "indicators": [
+              {
+                "key": "sampling_indicator:canopy_cover@1.1.0",
+                "code": "canopy_cover",
+                "name": "冠层覆盖度",
+                "unit": "fraction",
+                "unit_kind": "point",
+                "source_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "canopy_cover",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "field_code": "canopy_cover_point",
+                "proposed_field_code": null,
+                "mapping_kind": "direct",
+                "planning_status": "selectable",
+                "source_channel_available": true,
+                "requirement": {
+                  "code": "canopy_cover",
+                  "variable_code": "canopy_cover",
+                  "method": {
+                    "protocol_code": "system_manual_record",
+                    "protocol_version": "1.0.0",
+                    "method_code": "standard_manual_entry",
+                    "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                    "evidence_required": true
+                  },
+                  "unit_kind": "point",
+                  "requires_sampling_points": true,
+                  "required_for": [
+                    "train"
+                  ],
+                  "source": "manual",
+                  "catalog_binding": {
+                    "kind": "sampling_indicator",
+                    "code": "canopy_cover",
+                    "definition_version": "1.1.0",
+                    "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                    "value_nature": "observed",
+                    "source_system": null,
+                    "selectors": {}
+                  },
+                  "start_offset_days": 0,
+                  "end_offset_days": null,
+                  "interval_days": 2,
+                  "minimum_observations_per_unit": 1,
+                  "minimum_independent_units": 1
+                },
+                "variable": {
+                  "code": "canopy_cover",
+                  "name": "冠层覆盖度",
+                  "definition_version": "1.1.0",
+                  "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                  "value_type": "number",
+                  "unit": "fraction",
+                  "role": "covariate",
+                  "minimum": 0.0,
+                  "maximum": 1.0,
+                  "categories": []
+                },
+                "validation_schema": {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                }
+              },
+              {
+                "key": "sampling_indicator:lai@1.1.0",
+                "code": "lai",
+                "name": "叶面积指数",
+                "unit": "m2_m2",
+                "unit_kind": "point",
+                "source_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "lai",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "field_code": "lai_point",
+                "proposed_field_code": null,
+                "mapping_kind": "direct",
+                "planning_status": "selectable",
+                "source_channel_available": true,
+                "requirement": {
+                  "code": "lai",
+                  "variable_code": "lai",
+                  "method": {
+                    "protocol_code": "system_manual_record",
+                    "protocol_version": "1.0.0",
+                    "method_code": "standard_manual_entry",
+                    "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                    "evidence_required": true
+                  },
+                  "unit_kind": "point",
+                  "requires_sampling_points": true,
+                  "required_for": [
+                    "train"
+                  ],
+                  "source": "manual",
+                  "catalog_binding": {
+                    "kind": "sampling_indicator",
+                    "code": "lai",
+                    "definition_version": "1.1.0",
+                    "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                    "value_nature": "observed",
+                    "source_system": null,
+                    "selectors": {}
+                  },
+                  "start_offset_days": 0,
+                  "end_offset_days": null,
+                  "interval_days": 2,
+                  "minimum_observations_per_unit": 1,
+                  "minimum_independent_units": 1
+                },
+                "variable": {
+                  "code": "lai",
+                  "name": "叶面积指数",
+                  "definition_version": "1.1.0",
+                  "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                  "value_type": "number",
+                  "unit": "m2_m2",
+                  "role": "target",
+                  "minimum": 0.0,
+                  "maximum": 15.0,
+                  "categories": []
+                },
+                "validation_schema": {
+                  "type": "number",
+                  "maximum": 15,
+                  "minimum": 0
+                }
+              }
+            ],
+            "form_contract": {
+              "fields": {
+                "lai_point": {
+                  "name": "叶面积指数",
+                  "unit": "m2_m2",
+                  "schema": {
+                    "type": "number",
+                    "maximum": 15,
+                    "minimum": 0
+                  }
+                },
+                "canopy_cover_point": {
+                  "name": "冠层覆盖度",
+                  "unit": "fraction",
+                  "schema": {
+                    "type": "number",
+                    "maximum": 1,
+                    "minimum": 0
+                  }
+                }
+              },
+              "sha256": "5ad93056d42bdbcfd91e61f0a5982c859db1516a30d3558e141fe5dbfa100acf",
+              "calculations": {},
+              "validation_rules": []
+            }
+          }
+        ],
+        "created_at": "2026-11-26T17:21:44.463603Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks",
+      "request": {
+        "rule_code": "manual_f02aa2769d1fe7659ec9f538c2b3e3e08979c8d2019ce1e487b5a973718580db",
+        "field_ref": "field-a",
+        "variety_no": "maize-demo-variety",
+        "business_date": "2025-04-01",
+        "point_ref": "field-a-point"
+      },
+      "status": 201,
+      "response": {
+        "task_id": "01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+        "study_id": "01a218e0-a1a1-7cbe-a476-8784ea95ebbb",
+        "business_date": "2025-04-01",
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "point_ref": "field-a-point",
+        "variety_no": "maize-demo-variety",
+        "rule": {
+          "rule_code": "manual_f02aa2769d1fe7659ec9f538c2b3e3e08979c8d2019ce1e487b5a973718580db",
+          "item_code": "manual_obs_maize",
+          "item_version": "2026-11-24.draft.1",
+          "form_code": "manual_obs_maize",
+          "form_version": "2026-11-25.draft.6",
+          "display_name": "玉米植株与穗粒",
+          "unit_kind": "point",
+          "window_start": "2025-04-01",
+          "window_end": "2025-04-09",
+          "interval_days": 2,
+          "local_time": null,
+          "assignment": null,
+          "collector_ref": null,
+          "use": null,
+          "indicators": [
+            {
+              "key": "sampling_indicator:canopy_cover@1.1.0",
+              "code": "canopy_cover",
+              "name": "冠层覆盖度",
+              "unit": "fraction",
+              "unit_kind": "point",
+              "source_binding": {
+                "kind": "sampling_indicator",
+                "code": "canopy_cover",
+                "definition_version": "1.1.0",
+                "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "field_code": "canopy_cover_point",
+              "proposed_field_code": null,
+              "mapping_kind": "direct",
+              "planning_status": "selectable",
+              "source_channel_available": true,
+              "requirement": {
+                "code": "canopy_cover",
+                "variable_code": "canopy_cover",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "canopy_cover",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              "variable": {
+                "code": "canopy_cover",
+                "name": "冠层覆盖度",
+                "definition_version": "1.1.0",
+                "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                "value_type": "number",
+                "unit": "fraction",
+                "role": "covariate",
+                "minimum": 0.0,
+                "maximum": 1.0,
+                "categories": []
+              },
+              "validation_schema": {
+                "type": "number",
+                "maximum": 1,
+                "minimum": 0
+              }
+            },
+            {
+              "key": "sampling_indicator:lai@1.1.0",
+              "code": "lai",
+              "name": "叶面积指数",
+              "unit": "m2_m2",
+              "unit_kind": "point",
+              "source_binding": {
+                "kind": "sampling_indicator",
+                "code": "lai",
+                "definition_version": "1.1.0",
+                "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "field_code": "lai_point",
+              "proposed_field_code": null,
+              "mapping_kind": "direct",
+              "planning_status": "selectable",
+              "source_channel_available": true,
+              "requirement": {
+                "code": "lai",
+                "variable_code": "lai",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "lai",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              "variable": {
+                "code": "lai",
+                "name": "叶面积指数",
+                "definition_version": "1.1.0",
+                "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                "value_type": "number",
+                "unit": "m2_m2",
+                "role": "target",
+                "minimum": 0.0,
+                "maximum": 15.0,
+                "categories": []
+              },
+              "validation_schema": {
+                "type": "number",
+                "maximum": 15,
+                "minimum": 0
+              }
+            }
+          ],
+          "form_contract": {
+            "fields": {
+              "lai_point": {
+                "name": "叶面积指数",
+                "unit": "m2_m2",
+                "schema": {
+                  "type": "number",
+                  "maximum": 15,
+                  "minimum": 0
+                }
+              },
+              "canopy_cover_point": {
+                "name": "冠层覆盖度",
+                "unit": "fraction",
+                "schema": {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                }
+              }
+            },
+            "sha256": "5ad93056d42bdbcfd91e61f0a5982c859db1516a30d3558e141fe5dbfa100acf",
+            "calculations": {},
+            "validation_rules": []
+          }
+        },
+        "status": "pending",
+        "submission": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+      "request": {
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "variety_no": "maize-demo-variety",
+        "observations": [
+          {
+            "record_ref": "business-maize-record-01",
+            "observed_at": "2025-04-01T09:30:00+08:00",
+            "evidence_refs": [
+              "business-maize-evidence-01"
+            ],
+            "measurements": {
+              "canopy_cover_point": {
+                "value": 0.6,
+                "unit": "fraction"
+              }
+            }
+          }
+        ],
+        "point_ref": "field-a-point"
+      },
+      "status": 422,
+      "response": {
+        "detail": "Collection form raw fields differ; missing: lai_point; unexpected: "
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+      "request": null,
+      "status": 200,
+      "response": {
+        "task_id": "01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+        "study_id": "01a218e0-a1a1-7cbe-a476-8784ea95ebbb",
+        "business_date": "2025-04-01",
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "point_ref": "field-a-point",
+        "variety_no": "maize-demo-variety",
+        "rule": {
+          "rule_code": "manual_f02aa2769d1fe7659ec9f538c2b3e3e08979c8d2019ce1e487b5a973718580db",
+          "item_code": "manual_obs_maize",
+          "item_version": "2026-11-24.draft.1",
+          "form_code": "manual_obs_maize",
+          "form_version": "2026-11-25.draft.6",
+          "display_name": "玉米植株与穗粒",
+          "unit_kind": "point",
+          "window_start": "2025-04-01",
+          "window_end": "2025-04-09",
+          "interval_days": 2,
+          "local_time": null,
+          "assignment": null,
+          "collector_ref": null,
+          "use": null,
+          "indicators": [
+            {
+              "key": "sampling_indicator:canopy_cover@1.1.0",
+              "code": "canopy_cover",
+              "name": "冠层覆盖度",
+              "unit": "fraction",
+              "unit_kind": "point",
+              "source_binding": {
+                "kind": "sampling_indicator",
+                "code": "canopy_cover",
+                "definition_version": "1.1.0",
+                "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "field_code": "canopy_cover_point",
+              "proposed_field_code": null,
+              "mapping_kind": "direct",
+              "planning_status": "selectable",
+              "source_channel_available": true,
+              "requirement": {
+                "code": "canopy_cover",
+                "variable_code": "canopy_cover",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "canopy_cover",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              "variable": {
+                "code": "canopy_cover",
+                "name": "冠层覆盖度",
+                "definition_version": "1.1.0",
+                "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                "value_type": "number",
+                "unit": "fraction",
+                "role": "covariate",
+                "minimum": 0.0,
+                "maximum": 1.0,
+                "categories": []
+              },
+              "validation_schema": {
+                "type": "number",
+                "maximum": 1,
+                "minimum": 0
+              }
+            },
+            {
+              "key": "sampling_indicator:lai@1.1.0",
+              "code": "lai",
+              "name": "叶面积指数",
+              "unit": "m2_m2",
+              "unit_kind": "point",
+              "source_binding": {
+                "kind": "sampling_indicator",
+                "code": "lai",
+                "definition_version": "1.1.0",
+                "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "field_code": "lai_point",
+              "proposed_field_code": null,
+              "mapping_kind": "direct",
+              "planning_status": "selectable",
+              "source_channel_available": true,
+              "requirement": {
+                "code": "lai",
+                "variable_code": "lai",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "lai",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              "variable": {
+                "code": "lai",
+                "name": "叶面积指数",
+                "definition_version": "1.1.0",
+                "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                "value_type": "number",
+                "unit": "m2_m2",
+                "role": "target",
+                "minimum": 0.0,
+                "maximum": 15.0,
+                "categories": []
+              },
+              "validation_schema": {
+                "type": "number",
+                "maximum": 15,
+                "minimum": 0
+              }
+            }
+          ],
+          "form_contract": {
+            "fields": {
+              "lai_point": {
+                "name": "叶面积指数",
+                "unit": "m2_m2",
+                "schema": {
+                  "type": "number",
+                  "maximum": 15,
+                  "minimum": 0
+                }
+              },
+              "canopy_cover_point": {
+                "name": "冠层覆盖度",
+                "unit": "fraction",
+                "schema": {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                }
+              }
+            },
+            "sha256": "5ad93056d42bdbcfd91e61f0a5982c859db1516a30d3558e141fe5dbfa100acf",
+            "calculations": {},
+            "validation_rules": []
+          }
+        },
+        "status": "pending",
+        "submission": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-data",
+      "request": null,
+      "status": 200,
+      "response": {
+        "daily": [],
+        "report_summaries": [],
+        "issues": [],
+        "missing_report_indicators": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/datasets",
+      "request": {
+        "use_collection_tasks": true
+      },
+      "status": 422,
+      "response": {
+        "detail": "Issued model collection tasks must be accepted before freezing the dataset"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+      "request": {
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "variety_no": "maize-demo-variety",
+        "observations": [
+          {
+            "record_ref": "business-maize-record-01",
+            "observed_at": "2025-04-01T09:30:00+08:00",
+            "evidence_refs": [
+              "business-maize-evidence-01"
+            ],
+            "measurements": {
+              "canopy_cover_point": {
+                "value": 0.6,
+                "unit": "fraction"
+              },
+              "lai_point": {
+                "value": 2.4,
+                "unit": "m2_m2"
+              }
+            }
+          }
+        ],
+        "point_ref": "field-a-point"
+      },
+      "status": 200,
+      "response": {
+        "submission_id": "01a218e0-a301-7037-aabe-62892e757b7b",
+        "task_id": "01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+        "accepted_records": 1,
+        "status": "completed"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+      "request": {
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "variety_no": "maize-demo-variety",
+        "observations": [
+          {
+            "record_ref": "business-maize-record-01",
+            "observed_at": "2025-04-01T09:30:00+08:00",
+            "evidence_refs": [
+              "business-maize-evidence-01"
+            ],
+            "measurements": {
+              "canopy_cover_point": {
+                "value": 0.6,
+                "unit": "fraction"
+              },
+              "lai_point": {
+                "value": 2.4,
+                "unit": "m2_m2"
+              }
+            }
+          }
+        ],
+        "point_ref": "field-a-point"
+      },
+      "status": 200,
+      "response": {
+        "submission_id": "01a218e0-a301-7037-aabe-62892e757b7b",
+        "task_id": "01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+        "accepted_records": 1,
+        "status": "completed"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+      "request": {
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "variety_no": "maize-demo-variety",
+        "observations": [
+          {
+            "record_ref": "business-maize-record-01",
+            "observed_at": "2025-04-01T09:30:00+08:00",
+            "evidence_refs": [
+              "business-maize-evidence-01"
+            ],
+            "measurements": {
+              "canopy_cover_point": {
+                "value": 0.6,
+                "unit": "fraction"
+              },
+              "lai_point": {
+                "value": 3,
+                "unit": "m2_m2"
+              }
+            }
+          }
+        ],
+        "point_ref": "field-a-point"
+      },
+      "status": 409,
+      "response": {
+        "detail": "Collection task already has an accepted submission"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+      "request": null,
+      "status": 200,
+      "response": {
+        "task_id": "01a218e0-a23a-7ddd-a2ff-45fcf4e9af33",
+        "study_id": "01a218e0-a1a1-7cbe-a476-8784ea95ebbb",
+        "business_date": "2025-04-01",
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "point_ref": "field-a-point",
+        "variety_no": "maize-demo-variety",
+        "rule": {
+          "rule_code": "manual_f02aa2769d1fe7659ec9f538c2b3e3e08979c8d2019ce1e487b5a973718580db",
+          "item_code": "manual_obs_maize",
+          "item_version": "2026-11-24.draft.1",
+          "form_code": "manual_obs_maize",
+          "form_version": "2026-11-25.draft.6",
+          "display_name": "玉米植株与穗粒",
+          "unit_kind": "point",
+          "window_start": "2025-04-01",
+          "window_end": "2025-04-09",
+          "interval_days": 2,
+          "local_time": null,
+          "assignment": null,
+          "collector_ref": null,
+          "use": null,
+          "indicators": [
+            {
+              "key": "sampling_indicator:canopy_cover@1.1.0",
+              "code": "canopy_cover",
+              "name": "冠层覆盖度",
+              "unit": "fraction",
+              "unit_kind": "point",
+              "source_binding": {
+                "kind": "sampling_indicator",
+                "code": "canopy_cover",
+                "definition_version": "1.1.0",
+                "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "field_code": "canopy_cover_point",
+              "proposed_field_code": null,
+              "mapping_kind": "direct",
+              "planning_status": "selectable",
+              "source_channel_available": true,
+              "requirement": {
+                "code": "canopy_cover",
+                "variable_code": "canopy_cover",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "canopy_cover",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              "variable": {
+                "code": "canopy_cover",
+                "name": "冠层覆盖度",
+                "definition_version": "1.1.0",
+                "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+                "value_type": "number",
+                "unit": "fraction",
+                "role": "covariate",
+                "minimum": 0.0,
+                "maximum": 1.0,
+                "categories": []
+              },
+              "validation_schema": {
+                "type": "number",
+                "maximum": 1,
+                "minimum": 0
+              }
+            },
+            {
+              "key": "sampling_indicator:lai@1.1.0",
+              "code": "lai",
+              "name": "叶面积指数",
+              "unit": "m2_m2",
+              "unit_kind": "point",
+              "source_binding": {
+                "kind": "sampling_indicator",
+                "code": "lai",
+                "definition_version": "1.1.0",
+                "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                "value_nature": "observed",
+                "source_system": null,
+                "selectors": {}
+              },
+              "field_code": "lai_point",
+              "proposed_field_code": null,
+              "mapping_kind": "direct",
+              "planning_status": "selectable",
+              "source_channel_available": true,
+              "requirement": {
+                "code": "lai",
+                "variable_code": "lai",
+                "method": {
+                  "protocol_code": "system_manual_record",
+                  "protocol_version": "1.0.0",
+                  "method_code": "standard_manual_entry",
+                  "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                  "evidence_required": true
+                },
+                "unit_kind": "point",
+                "requires_sampling_points": true,
+                "required_for": [
+                  "train"
+                ],
+                "source": "manual",
+                "catalog_binding": {
+                  "kind": "sampling_indicator",
+                  "code": "lai",
+                  "definition_version": "1.1.0",
+                  "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+                  "value_nature": "observed",
+                  "source_system": null,
+                  "selectors": {}
+                },
+                "start_offset_days": 0,
+                "end_offset_days": null,
+                "interval_days": 2,
+                "minimum_observations_per_unit": 1,
+                "minimum_independent_units": 1
+              },
+              "variable": {
+                "code": "lai",
+                "name": "叶面积指数",
+                "definition_version": "1.1.0",
+                "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+                "value_type": "number",
+                "unit": "m2_m2",
+                "role": "target",
+                "minimum": 0.0,
+                "maximum": 15.0,
+                "categories": []
+              },
+              "validation_schema": {
+                "type": "number",
+                "maximum": 15,
+                "minimum": 0
+              }
+            }
+          ],
+          "form_contract": {
+            "fields": {
+              "lai_point": {
+                "name": "叶面积指数",
+                "unit": "m2_m2",
+                "schema": {
+                  "type": "number",
+                  "maximum": 15,
+                  "minimum": 0
+                }
+              },
+              "canopy_cover_point": {
+                "name": "冠层覆盖度",
+                "unit": "fraction",
+                "schema": {
+                  "type": "number",
+                  "maximum": 1,
+                  "minimum": 0
+                }
+              }
+            },
+            "sha256": "5ad93056d42bdbcfd91e61f0a5982c859db1516a30d3558e141fe5dbfa100acf",
+            "calculations": {},
+            "validation_rules": []
+          }
+        },
+        "status": "completed",
+        "submission": {
+          "submission_id": "01a218e0-a301-7037-aabe-62892e757b7b",
+          "submitted_at": "2026-11-26T17:21:44.699261Z"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-data",
+      "request": null,
+      "status": 200,
+      "response": {
+        "daily": [
+          {
+            "object": {
+              "crop_code": "maize",
+              "field_ref": "field-a",
+              "season_ref": "season"
+            },
+            "point_ref": "field-a-point",
+            "variety_no": "maize-demo-variety",
+            "business_date": "2025-04-01",
+            "variable_code": "canopy_cover",
+            "unit": "fraction",
+            "aggregation": null,
+            "unit_kind": "point",
+            "value": 0.6,
+            "record_refs": [
+              "business-maize-record-01"
+            ],
+            "submission_ids": [
+              "01a218e0-a301-7037-aabe-62892e757b7b"
+            ]
+          },
+          {
+            "object": {
+              "crop_code": "maize",
+              "field_ref": "field-a",
+              "season_ref": "season"
+            },
+            "point_ref": "field-a-point",
+            "variety_no": "maize-demo-variety",
+            "business_date": "2025-04-01",
+            "variable_code": "lai",
+            "unit": "m2_m2",
+            "aggregation": null,
+            "unit_kind": "point",
+            "value": 2.4,
+            "record_refs": [
+              "business-maize-record-01"
+            ],
+            "submission_ids": [
+              "01a218e0-a301-7037-aabe-62892e757b7b"
+            ]
+          }
+        ],
+        "report_summaries": [],
+        "issues": [],
+        "missing_report_indicators": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/datasets",
+      "request": {
+        "use_collection_tasks": true
+      },
+      "status": 200,
+      "response": {
+        "dataset_snapshot_id": "01a218e0-a3b3-77cd-988c-f4815d6bf633"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/datasets/01a218e0-a3b3-77cd-988c-f4815d6bf633",
+      "request": null,
+      "status": 200,
+      "response": {
+        "dataset_snapshot_id": "01a218e0-a3b3-77cd-988c-f4815d6bf633",
+        "sha256": "ee3f856634b3c141ef651614330a43c5d3ac0ac82477650f8a95067be052ea2b",
+        "source_snapshot_ids": [],
+        "data_kind": "user_supplied",
+        "observations": {
+          "columns": [
+            {
+              "code": "canopy_cover",
+              "name": "冠层覆盖度",
+              "unit": "fraction",
+              "value_kind": "observed"
+            },
+            {
+              "code": "lai",
+              "name": "叶面积指数",
+              "unit": "m2_m2",
+              "value_kind": "observed"
+            }
+          ],
+          "rows": [
+            {
+              "object": {
+                "field_ref": "field-a",
+                "crop_code": "maize",
+                "season_ref": "season"
+              },
+              "business_date": "2025-04-01",
+              "values": {
+                "canopy_cover": 0.6,
+                "lai": 2.4
+              },
+              "sample": {
+                "kind": "point",
+                "point_ref": "field-a-point",
+                "sample_ref": "field-a-point",
+                "variety_no": "maize-demo-variety"
+              }
+            }
+          ],
+          "source_sha256": [
+            "5de29e40afe3c37f24d627fea81356d8c903bf746ca2f309141ea9afd0c3b616"
+          ]
+        },
+        "collection_submission_ids": [
+          "01a218e0-a301-7037-aabe-62892e757b7b"
+        ]
+      }
+    }
+  ]
+}

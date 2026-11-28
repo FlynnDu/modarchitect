@@ -111,6 +111,16 @@ def tabular_learning_contracts() -> list[dict]:
     return json.loads(resource.read_text(encoding="utf-8"))
 
 
+def sampling_learning_contracts() -> list[dict]:
+    """新修订声明实际采样对象能力，旧修订的定义和执行制品保留。"""
+    return json.loads(files("modarchitect.contracts").joinpath("sample-learning-components-v2.json").read_bytes())
+
+
+def curve_contracts() -> list[dict]:
+    """单因素经验曲线使用独立准确合同，沿用公共目录和执行协议。"""
+    return json.loads(files("modarchitect.contracts").joinpath("sigmoid-curve-components-v1.json").read_bytes())
+
+
 @lru_cache(maxsize=1)
 def catalog() -> dict[tuple[str, int], ComponentVersion]:
     """以稳定代码与修订索引版本，同时验证制品中的定义。"""
@@ -124,11 +134,17 @@ def catalog() -> dict[tuple[str, int], ComponentVersion]:
         *agronomic_contracts(),
         *field_research_contracts(),
         *tabular_learning_contracts(),
+        *sampling_learning_contracts(),
+        *curve_contracts(),
+        *json.loads(files("modarchitect.contracts").joinpath("extended-tabular-components-v1.json").read_bytes()),
+        *json.loads(files("modarchitect.contracts").joinpath("training-diagnostics-v1.json").read_bytes()),
     ]
     latest: dict[str, int] = {}
     for row in rows:
         latest[row["code"]] = max(row["revision"], latest.get(row["code"], 0))
     entries = {}
+    compatible = {(row["code"], revision) for row in rows
+                  for revision in row.get("configuration", {}).get("new_design_compatible_revisions", [])}
     for row in rows:
         definition = ComponentDefinition.model_validate(row)
         identity = (definition.code, definition.revision)
@@ -137,7 +153,8 @@ def catalog() -> dict[tuple[str, int], ComponentVersion]:
         entries[identity] = ComponentVersion(
             definition,
             identity_sha256(row),
-            latest[definition.code] == definition.revision,
+            (latest[definition.code] == definition.revision or identity in compatible)
+            and not row.get("configuration", {}).get("execution_only", False),
         )
     return entries
 

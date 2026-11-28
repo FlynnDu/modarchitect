@@ -38,8 +38,8 @@ export function choices(options, update, attribute) {
   return list;
 }
 
-function variableControl(grid, definition, node, spec, title, name, shape, value, change) {
-  const variables = variableCandidates(definition, node, spec);
+function variableControl(grid, definition, node, spec, title, name, shape, value, change, records) {
+  const variables = variableCandidates(definition, node, spec, records);
   if (spec.roles?.join() === "driver" && calendarAxes(definition).some((axis) => axis.code === value)) {
     const control = element("input"); control.type = "text"; control.readOnly = true; control.value = "平台观测日期（自动使用）";
     grid.append(field("时间驱动", name, control), element("p", "field-note", "由平台根据实际观测日期生成，无需采集或选择天数；不表示播种后天数或积温。"));
@@ -70,7 +70,7 @@ function variableControl(grid, definition, node, spec, title, name, shape, value
   return control;
 }
 
-export function parameters(definition, node, schema, requestPort, update, issue) {
+export function parameters(definition, node, schema, requestPort, update, issue, records) {
   const grid = element("div", "field-grid");
   const value = definition.input_recipes[requestPort].value;
   const runtimeFields = definition.input_recipes[requestPort].runtime_fields || {};
@@ -84,9 +84,9 @@ export function parameters(definition, node, schema, requestPort, update, issue)
         update(requestPort, name, next);
         if (schema.title === "LogisticGrowthRequest" && name === "axis_kind") {
           const spec = requestProperties(schema, value).find(([field]) => field === "x_code")[1]["x-research-variables"];
-          if (!variableCandidates(definition, node, spec).some((variable) => variable.code === value.x_code)) update(requestPort, "x_code", undefined);
+          if (!variableCandidates(definition, node, spec, records).some((variable) => variable.code === value.x_code)) update(requestPort, "x_code", undefined);
           if (spec.unit === "day" && !value.x_code) {
-            const automatic = calendarAxes(definition).find((axis) => variableCandidates(definition, node, spec).some((variable) => variable.code === axis.code));
+            const automatic = calendarAxes(definition).find((axis) => variableCandidates(definition, node, spec, records).some((variable) => variable.code === axis.code));
             if (automatic) update(requestPort, "x_code", automatic.code);
           }
           render(); grid.querySelector('[data-field="axis_kind"]')?.focus();
@@ -94,7 +94,7 @@ export function parameters(definition, node, schema, requestPort, update, issue)
       };
       let control;
       if (property["x-research-variables"]) {
-        control = variableControl(grid, definition, node, property["x-research-variables"], title, name, property.type, value[name], change);
+        control = variableControl(grid, definition, node, property["x-research-variables"], title, name, property.type, value[name], change, records);
       } else {
         const shape = property.type || property.anyOf?.find((option) => option.type !== "null")?.type;
         if (property.enum) {

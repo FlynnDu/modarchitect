@@ -1,0 +1,49 @@
+{
+  "daily": [
+    {
+      "object": {
+        "crop_code": "maize",
+        "field_ref": "field-a",
+        "season_ref": "season"
+      },
+      "point_ref": "field-a-point",
+      "variety_no": "maize-demo-variety",
+      "business_date": "2025-04-01",
+      "variable_code": "canopy_cover",
+      "unit": "fraction",
+      "aggregation": null,
+      "unit_kind": "point",
+      "value": 0.6,
+      "record_refs": [
+        "business-maize-record-01"
+      ],
+      "submission_ids": [
+        "01a218e0-a301-7037-aabe-62892e757b7b"
+      ]
+    },
+    {
+      "object": {
+        "crop_code": "maize",
+        "field_ref": "field-a",
+        "season_ref": "season"
+      },
+      "point_ref": "field-a-point",
+      "variety_no": "maize-demo-variety",
+      "business_date": "2025-04-01",
+      "variable_code": "lai",
+      "unit": "m2_m2",
+      "aggregation": null,
+      "unit_kind": "point",
+      "value": 2.4,
+      "record_refs": [
+        "business-maize-record-01"
+      ],
+      "submission_ids": [
+        "01a218e0-a301-7037-aabe-62892e757b7b"
+      ]
+    }
+  ],
+  "report_summaries": [],
+  "issues": [],
+  "missing_report_indicators": []
+}

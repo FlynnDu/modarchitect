@@ -1,0 +1,238 @@
+[
+  {
+    "id": "canopy-lai-proxy",
+    "revision": 1,
+    "title": "从冠层覆盖度估测叶面积指数",
+    "summary": "只有冠层覆盖度记录的日期，可以在多大范围内估测叶面积指数？",
+    "sources": [],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "可保存的关系模型、按地块和日期输出的叶面积指数预测值，以及留出评价。",
+    "limitations": [
+      "以同日实测叶面积指数验证，记录冠层较密阶段估测误差。",
+      "优先在训练覆盖过的冠层范围内使用。",
+      "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "从冠层覆盖度估测叶面积指数",
+      "question": "只有冠层覆盖度记录的日期，可以在多大范围内估测叶面积指数？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "definition_version": "1.0.0",
+          "description": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+          "value_type": "number",
+          "unit": "fraction",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "categories": []
+        },
+        {
+          "code": "lai",
+          "name": "叶面积指数",
+          "definition_version": "1.0.0",
+          "description": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+          "value_type": "number",
+          "unit": "m2_m2",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": 15.0,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "canopy_cover",
+          "variable_code": "canopy_cover",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "采样点绿色冠层覆盖地面的比例，作为现场诊断证据。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "canopy_cover",
+            "definition_version": "1.0.0",
+            "contract_sha256": "9f4897bce90f6fa697d4f390101b7698d4eb8d92a7337a0965d6c5bfa330796a",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "lai",
+          "variable_code": "lai",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "单位地表面积对应的单面绿色叶面积，仅使用有效地面实测校准。",
+            "evidence_required": true
+          },
+          "unit_kind": "field_season",
+          "requires_sampling_points": false,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "lai",
+            "definition_version": "1.0.0",
+            "contract_sha256": "33d3e338766b32fd68873f2a15d0aa46a88bf3de55bfcd654b1c330f5b9afd55",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "高斯过程回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "gaussian_process_training",
+              "revision": 1
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "canopy_cover",
+            "lai"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "canopy_cover"
+            ],
+            "targets": [
+              "lai"
+            ],
+            "seed": 17
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "lai"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "按地块、作物、种植季和日期配对留出实测，逐目标报告误差、配对条数及覆盖率。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {}
+    },
+    "researcher": {
+      "category": "生长指标",
+      "question": "只有冠层覆盖度记录的日期，可以在多大范围内估测叶面积指数？",
+      "needed": "冠层覆盖度，以及用于评价的叶面积指数实测。",
+      "method": "采用高斯过程回归学习同日因素与目标的关系，保留较晚实测检验预测。",
+      "outcome": "可保存的关系模型、按地块和日期输出的叶面积指数预测值，以及留出评价。",
+      "limits": [
+        "以同日实测叶面积指数验证，记录冠层较密阶段估测误差。",
+        "优先在训练覆盖过的冠层范围内使用。",
+        "验证使用未参与训练的较晚实测记录。跨地块、跨季节推广需独立验证。"
+      ],
+      "data_description": "实测指标与当前地块的因素或日期按原采样口径配对。",
+      "data_usage": "按地块、作物、种植季和业务日期配对，训练需目标实测。预测时提供已列出的因素。",
+      "references": []
+    },
+    "layout": {},
+    "sha256": "a4f6f51b471c724d2cb85f979d5d9f22d44b113d654a53f174ae8e9b72859c5b"
+  }
+]

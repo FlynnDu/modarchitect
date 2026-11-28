@@ -1,0 +1,26 @@
+{
+  "version": "2026-11-27.1",
+  "evidence_kind": "engineering_simulation",
+  "mappings": [
+    {
+      "item_code": "manual_obs_potato",
+      "item_version": "2026-11-24.draft.1",
+      "key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "source_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+      "binding_state": "source_matched",
+      "row_sha256": "526faa722c19589b0df8f669b1a24fd716850a64755bda9500931cc34c8e2e48",
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "item_version": "2026-11-24.draft.1",
+      "key": "sampling_indicator:tuber_dm_kg_ha@1.1.0",
+      "field_code": "tuber_dm_kg_ha_quadrat",
+      "source_sha256": "f2d2395320e215b8cb6cdab636af8f47f19110e27bf7e950e9a851f55f51a22d",
+      "binding_state": "source_matched",
+      "row_sha256": "fdc3974d225f2f89b0f9981be938f668bb9a9e6b5b97c29e68efd97851ddb47c",
+      "form_sha256": "d512184140bfdbef2a65903430862639c8f131e5cfac0d72056399aed79708b9"
+    }
+  ]
+}

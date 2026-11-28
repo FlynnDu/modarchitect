@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 from modarchitect.api import create_app
 from modarchitect.business import BusinessGateway, BusinessSettings
+from modarchitect.collection_catalog import plan_selection
 
 FILES = Path(__file__).parents[1] / "coding/model-designer-fixtures"
 ROOT = "/api/v1/research"
@@ -78,7 +79,12 @@ def test_platform_template_reads_use_service_key_without_company_scope():
         definition = result.json()
         assert "bundles" not in definition
         exact = client.get(path, headers=key, params={"sha256": definition["sha256"]})
-        assert exact.json() == definition
+        assert exact.status_code == 200
+        historical = exact.json()
+        assert historical["sha256"] == definition["sha256"]
+        crop_code = definition["crop_policy"]["default_crop_code"]
+        assert "crop_code" not in historical["definition"]
+        assert {**historical, "definition": {**historical["definition"], "crop_code": crop_code}} == definition
         assert client.get(path, headers=key, params={"sha256": "0" * 64}).status_code == 404
 
 
@@ -484,7 +490,7 @@ def test_enterprise_catalogs_use_business_identity_without_workspace_cookie(live
     client, _ = live_design_api
     assert not client.cookies.get("modarchitect_workspace")
     listed = client.get(ROOT + "/study-templates", headers=AUTH)
-    assert listed.status_code == 200 and len(listed.json()["items"]) == 20
+    assert listed.status_code == 200 and len(listed.json()["items"]) == 25
     detail = client.get(ROOT + "/study-templates/crop-growth-prediction", headers=AUTH)
     assert detail.status_code == 200 and detail.json()["definition"]["composition"]["nodes"]
     assert "bundles" not in detail.json()
@@ -567,10 +573,17 @@ def test_real_curl_and_business_reference_failure_recover_without_duplicate_desi
             "key": "variable_source:temperature_mean_daily@1.0.0"}, authorized=False)[0] == 200
         assert curl("GET", ROOT + "/models")[0] == 200
         status, listed = curl("GET", ROOT + "/study-templates")
-        assert status == 200 and len(listed["items"]) == 20
+        assert status == 200 and len(listed["items"]) == 25
         status, study = curl("GET", ROOT + "/study-templates/crop-growth-prediction")
         assert status == 200
-        status, configuration = curl("POST", ROOT + "/configurations/draft", study["definition"])
+        definition = study["definition"]
+        selection = plan_selection(definition)
+        assert selection is not None
+        status, preview = curl("POST", CATALOG + "/collection-items/resolve", selection.model_dump(mode="json"))
+        assert status == 200 and not preview["unresolved"]
+        definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
+                                         for category in preview["categories"] for item in category["items"]]
+        status, configuration = curl("POST", ROOT + "/configurations/draft", definition)
         assert status == 200
         assert curl("POST", ROOT + "/configurations/check", configuration)[0] == 200
         assert curl("POST", ROOT + "/configurations/import", configuration) == (200, configuration)
@@ -650,7 +663,8 @@ def test_point_authorization_is_checked_for_each_field_and_rechecked_at_publish(
     plan["collection_requirements"].append(
         {**requirement, "variable_code": "point_height"}
     )
-    assert create_draft(client, new_draft(client, plan)).status_code == 422
+    # 可复用草稿暂不绑定对象；已有显式绑定仍须逐地块重新核权。
+    assert create_draft(client, new_draft(client, plan)).status_code == 201
     plan["sampling_selection"] = {
         "selection": SELECTION,
         "field_refs": ["field-a", "field-b"],

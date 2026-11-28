@@ -76,6 +76,12 @@ def test_calendar_example_saves_runs_and_predicts_through_api(runtime_clients): 
     sample = client.get("/api/v1/workspace/examples/calendar").json()
     headers = {"X-Workspace-Request": "1", "Idempotency-Key": str(uuid4())}
     saved = client.post("/api/v1/workspace/plans", headers=headers, json={"definition": sample["definition"], "observations": sample["observations"], "data_kind": "synthetic"})
+    assert saved.status_code == 422 and "not new adoption" in saved.json()["detail"]
+    from historical_input_fixtures import historical_input_adoption
+
+    with historical_input_adoption():
+        saved = client.post("/api/v1/workspace/plans", headers=headers, json={"definition": sample["definition"],
+                            "observations": sample["observations"], "data_kind": "synthetic"})
     assert saved.status_code == 200, saved.text
     saved = saved.json()
     reopened = client.get("/api/v1/workspace/plans/" + saved["design_id"])

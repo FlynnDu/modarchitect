@@ -35,8 +35,8 @@ def number(value: object) -> float:
 
 
 def read_table(
-    table: dict, *, forecast: bool = False, allow_empty_columns: bool = False
-) -> tuple[dict[str, dict], dict[tuple[str, str, str, date], dict]]:
+    table: dict, *, forecast: bool = False, allow_empty_columns: bool = False, sample_aware: bool = False
+) -> tuple[dict[str, dict], dict[tuple, dict]]:
     """解析列、来源及完整对象日索引，并禁止重复对象日期。"""
     fields = {"columns", "rows", "source_sha256"}
     if forecast:
@@ -66,6 +66,15 @@ def read_table(
         obj = row["object"]
         day = business_date(row["business_date"])
         key = (obj["field_ref"], obj["crop_code"], obj["season_ref"], day)
+        sample = row.get("sample")
+        if sample is not None:
+            if (not sample_aware or not isinstance(sample, dict)
+                    or set(sample) != {"kind", "point_ref", "sample_ref", "variety_no"}
+                    or sample["kind"] not in {"point", "plant", "quadrat"}
+                    or any(not isinstance(value, str) or not value.strip() for value in sample.values())
+                    or sample["kind"] == "point" and sample["sample_ref"] != sample["point_ref"]):
+                raise ValueError("The component does not accept this sampling identity")
+            key += tuple(sample[name] for name in ("kind", "point_ref", "sample_ref", "variety_no"))
         if (
             key in rows
             or any(not isinstance(item, str) or not item.strip() for item in key[:3])

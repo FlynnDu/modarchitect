@@ -1,11 +1,11 @@
 import { requestInput, sourceFor } from "./editor.js?v=continuous1";
 import { dependencyLayers } from "./graph-layout.js?v=continuous1";
-import { requestProperties } from "./request-schema.js?v=continuous1";
+import { observationColumns, requestProperties } from "./request-schema.js?v=continuous1";
 
 const is = (node, code) => node?.component.code === code && node.component.revision === 1;
 const reference = (source) => source ? `${source.node || ""}:${source.port}` : "";
 const variableName = (plan, code) => plan.variables.find((v) => v.code === code)?.name || code;
-export const formatUnit = (unit) => ({ cm2: "cm²", cm2_plant: "cm²/株", m2_m2: "m²/m²", kg_ha: "kg/ha", fraction: "比例", celsius: "°C", kj_m2: "kJ/m²", "m3/m3": "m³/m³", deg_c: "°C", day: "天", "1": "无量纲" })[unit] || unit;
+export const formatUnit = (unit) => ({ cm2: "cm²", cm2_plant: "cm²/株", m2_m2: "m²/m²", kg_ha: "kg/ha", fraction: "比例", celsius: "°C", kj_m2: "kJ/m²", "m3/m3": "m³/m³", deg_c: "°C", day: "天", brix: "°Bx", "1": "无量纲" })[unit] || unit;
 export const variableLabel = (plan, code) => {
   const value = plan.variables.find((v) => v.code === code);
   return value ? `${value.name} · ${formatUnit(value.unit)}` : code;
@@ -16,52 +16,59 @@ export function nodeSettings(plan, node) {
   return recipe ? plan.input_recipes[recipe].value : null;
 }
 
+function nodeInputUses(plan, node, records, inspection) {
+  const inspected = inspection?.nodes?.find((item) => item.code === node.code);
+  if (inspected?.input_usages) return inspected.input_usages;
+  const contract = records.get(`${node.component.code}@${node.component.revision}`)?.research_contract;
+  const values = nodeSettings(plan, node);
+  return requestProperties(contract?.request_schema, values).flatMap(([field, property]) => {
+    const spec = property["x-research-variables"];
+    if (!spec || spec.new_column || !values?.[field]) return [];
+    const use = contract.input_uses?.[field] || contract.capabilities?.input_uses?.[field]
+      || (spec.roles?.join() === "target" ? { role: "label", phases: ["training"] } : { role: "feature", phases: ["application"] });
+    return [values[field]].flat().map((variable_code) => ({ ...use, variable_code, port: spec.table_port }));
+  });
+}
+
+function researchColumnUses(plan, records, inspection) {
+  return plan.composition.nodes.flatMap((node) => {
+    const definition = records.get(`${node.component.code}@${node.component.revision}`)?.definition;
+    const preparation = definition?.category === "transform" ? definition.name : null;
+    return nodeInputUses(plan, node, records, inspection).flatMap((use) => {
+      const column = observationColumns(plan, sourceFor(node, use.port), records)?.get(use.variable_code);
+      return column ? [{ ...use, ...column, preparation }] : [];
+    });
+  });
+}
+
+export function derivedModelInputs(plan, records, inspection) {
+  const items = new Map();
+  const nodes = new Map(plan.composition.nodes.map((node) => [node.code, node.component]));
+  for (const use of researchColumnUses(plan, records, inspection)) {
+    if (use.origin !== null || use.preparation || use.role !== "feature") continue;
+    const component = nodes.get(use.node), variable = plan.variables.find((item) => item.code === use.variable_code);
+    if (!component || !variable) continue;
+    const source = records.get(`${component.code}@${component.revision}`)?.definition.name || component.code;
+    const item = items.get(variable.code) || { ...variable, source, phases: new Set() };
+    for (const phase of use.phases) item.phases.add(phase);
+    items.set(variable.code, item);
+  }
+  return [...items.values()];
+}
+
 export function inputUsageRows(plan, records = new Map(), inspection) {
   const context = studySettings(plan, records);
   const external = new Set(Object.values(plan.input_recipes).filter((r) => r.kind === "observations").flatMap((r) => r.variable_codes));
   const projected = new Map();
-  const origins = (source, code, visited = new Set()) => {
-    if (!source) return [];
-    if (!source.node) return plan.input_recipes[source.port]?.variable_codes?.includes(code) ? [code] : [];
-    const key = source.node+":"+source.port+":"+code;
-    if (visited.has(key)) return [];
-    const next = new Set(visited); next.add(key);
-    const upstream = plan.composition.nodes.find((node) => node.code === source.node);
-    if (!upstream) return [];
-    const contract = records.get(upstream.component.code+"@"+upstream.component.revision)?.definition.configuration?.research_model;
-    const declaration = contract?.table_outputs?.[source.port], value = nodeSettings(plan, upstream);
-    if (!declaration || !value || !declaration.inherit) return [];
-    if ((declaration.computed || []).some((field) => value[field] === code)) return [];
-    const append = declaration.append;
-    if (append && value[append.as] === code) return origins(sourceFor(upstream, append.port), value[append.column], next);
-    return [...new Set([declaration.inherit, ...(declaration.merge || [])].flatMap((port) => origins(sourceFor(upstream, port), code, next)))];
-  };
-  for (const node of plan.composition.nodes) {
-    if (inspection) {
-      for (const use of inspection.nodes.find((item) => item.code === node.code)?.input_usages || []) {
-        for (const original of origins(sourceFor(node, use.port), use.variable_code)) {
-          if (!projected.has(original)) projected.set(original, []);
-          projected.get(original).push(use);
-        }
-      }
-      continue;
-    }
-    const record = records.get(node.component.code+"@"+node.component.revision);
-    for (const [field, property] of requestProperties(record?.research_contract?.request_schema)) {
-      const spec = property["x-research-variables"];
-      const use = record.research_contract.input_uses?.[field] || record.research_contract.capabilities?.input_uses?.[field]
-        || (spec?.roles?.join() === "target" ? { role: "label", phases: ["training"] } : spec ? { role: "feature", phases: ["application"] } : null);
-      if (!spec || spec.new_column) continue;
-      const value = nodeSettings(plan, node)?.[field];
-      for (const code of (Array.isArray(value) ? value : [value])) for (const original of origins(sourceFor(node, spec.table_port), code)) {
-        if (!projected.has(original)) projected.set(original, []);
-        projected.get(original).push(use);
-      }
-    }
+  for (const use of researchColumnUses(plan, records, inspection)) {
+    if (use.origin === null) continue;
+    if (!projected.has(use.origin)) projected.set(use.origin, []);
+    projected.get(use.origin).push(use);
   }
   return plan.variables.filter((v) => external.has(v.code) || plan.collection_requirements.some((r) => r.variable_code === v.code)).map((variable) => {
     const usages = projected.get(variable.code) || [];
-    if ((!context || inspection) && usages.length) return { variable, role: usages.some((u) => u.role === "label") ? "target" : "covariate", train: usages.some((u) => u.phases.includes("training")), application: usages.some((u) => u.phases.includes("application")), analysis: usages.some((u) => u.phases.includes("analysis")), used: true, editable: Boolean(context) };
+    if ((!context || inspection) && usages.length) return { variable, role: usages.some((u) => u.role === "label") ? "target" : "covariate", train: usages.some((u) => u.phases.includes("training")), application: usages.some((u) => u.phases.includes("application")), analysis: usages.some((u) => u.phases.includes("analysis")), used: true, editable: Boolean(context),
+      preparation: usages.every((use) => use.preparation) ? [...new Set(usages.map((use) => use.preparation))] : [] };
     const pending = !plan.composition.nodes.length;
     const target = context ? context.parameters.targets.includes(variable.code) : pending && variable.role === "target";
     const feature = context ? context.parameters.features.includes(variable.code) || variable.code === context.history?.x_code : pending && ["covariate", "driver"].includes(variable.role);

@@ -1,0 +1,26 @@
+{
+  "tomato-morphology-fresh-mass": {
+    "sha256": "d8e48c6523d9c9c92b52123cb4b5f704e4f2984398278ca2a0dc3bfbb34dab7a",
+    "crop_codes": [
+      "tomato"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      }
+    ]
+  }
+}

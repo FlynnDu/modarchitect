@@ -1,0 +1,208 @@
+{
+  "status": "waiting_collection",
+  "through_date": "2025-04-20",
+  "blocked_count": 40,
+  "blocked": [
+    {
+      "event_id": "01a21bbd-30bb-7286-b734-9838e9e5ec2d",
+      "status": "planned",
+      "business_date": "2025-04-01"
+    },
+    {
+      "event_id": "01a21bbd-30bb-793c-ac77-da3f8066fd84",
+      "status": "planned",
+      "business_date": "2025-04-01"
+    },
+    {
+      "event_id": "01a21bbd-30bb-749b-bd86-cd149ddf9997",
+      "status": "planned",
+      "business_date": "2025-04-02"
+    },
+    {
+      "event_id": "01a21bbd-30bb-77d9-b21b-d796bb854f2a",
+      "status": "planned",
+      "business_date": "2025-04-02"
+    },
+    {
+      "event_id": "01a21bbd-30bb-72e8-ba08-9913d5057ca1",
+      "status": "planned",
+      "business_date": "2025-04-03"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7ce4-b1a5-9ac5ee707f4e",
+      "status": "planned",
+      "business_date": "2025-04-03"
+    },
+    {
+      "event_id": "01a21bbd-30bb-72cd-92bb-353a006f8994",
+      "status": "planned",
+      "business_date": "2025-04-04"
+    },
+    {
+      "event_id": "01a21bbd-30bb-799e-b486-ad0d6e03ff5b",
+      "status": "planned",
+      "business_date": "2025-04-04"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7167-b9ef-1c69c6bed7f7",
+      "status": "planned",
+      "business_date": "2025-04-05"
+    },
+    {
+      "event_id": "01a21bbd-30bb-76fc-8136-bf267b4429b7",
+      "status": "planned",
+      "business_date": "2025-04-05"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7448-9346-b1c10e29562a",
+      "status": "planned",
+      "business_date": "2025-04-06"
+    },
+    {
+      "event_id": "01a21bbd-30bb-79bb-8d71-44047827d345",
+      "status": "planned",
+      "business_date": "2025-04-06"
+    },
+    {
+      "event_id": "01a21bbd-30bb-72e1-be5e-cd47d88b66ac",
+      "status": "planned",
+      "business_date": "2025-04-07"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7587-9669-c0db0a71abb4",
+      "status": "planned",
+      "business_date": "2025-04-07"
+    },
+    {
+      "event_id": "01a21bbd-30bb-708d-8e09-94a9bc9cad0d",
+      "status": "planned",
+      "business_date": "2025-04-08"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7523-a472-c537b81c8b07",
+      "status": "planned",
+      "business_date": "2025-04-08"
+    },
+    {
+      "event_id": "01a21bbd-30bb-744c-afc7-f5a02a5696c8",
+      "status": "planned",
+      "business_date": "2025-04-09"
+    },
+    {
+      "event_id": "01a21bbd-30bb-780e-9c67-0041a642b633",
+      "status": "planned",
+      "business_date": "2025-04-09"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7333-a687-4356e68ad153",
+      "status": "planned",
+      "business_date": "2025-04-10"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7cd7-b31f-f0074b01e661",
+      "status": "planned",
+      "business_date": "2025-04-10"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7268-9c70-19aaca75d492",
+      "status": "planned",
+      "business_date": "2025-04-11"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7987-9fa5-fa76c6a2bf9a",
+      "status": "planned",
+      "business_date": "2025-04-11"
+    },
+    {
+      "event_id": "01a21bbd-30bb-72a8-b339-44cca46336d8",
+      "status": "planned",
+      "business_date": "2025-04-12"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7ac6-a097-d15ca2d973cb",
+      "status": "planned",
+      "business_date": "2025-04-12"
+    },
+    {
+      "event_id": "01a21bbd-30bb-73cb-8d3b-d0eed8289cdf",
+      "status": "planned",
+      "business_date": "2025-04-13"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7d06-aa18-b48ff85bef05",
+      "status": "planned",
+      "business_date": "2025-04-13"
+    },
+    {
+      "event_id": "01a21bbd-30bb-71c1-9883-824a4316f5e7",
+      "status": "planned",
+      "business_date": "2025-04-14"
+    },
+    {
+      "event_id": "01a21bbd-30bb-77c2-8a27-34f33b4132f7",
+      "status": "planned",
+      "business_date": "2025-04-14"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7eb0-b1b4-2c8bee131dc6",
+      "status": "planned",
+      "business_date": "2025-04-15"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7ef1-828c-43f3437361e9",
+      "status": "planned",
+      "business_date": "2025-04-15"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7d6b-9fc1-f76befc8d94f",
+      "status": "planned",
+      "business_date": "2025-04-16"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7def-bddb-aa90ffb604fd",
+      "status": "planned",
+      "business_date": "2025-04-16"
+    },
+    {
+      "event_id": "01a21bbd-30bb-732b-9334-a36e071c13ec",
+      "status": "planned",
+      "business_date": "2025-04-17"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7a76-8d12-8fe400a88155",
+      "status": "planned",
+      "business_date": "2025-04-17"
+    },
+    {
+      "event_id": "01a21bbd-30bb-720f-82a5-a24dd451762a",
+      "status": "planned",
+      "business_date": "2025-04-18"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7acf-b7ee-57dbf1b1bd87",
+      "status": "planned",
+      "business_date": "2025-04-18"
+    },
+    {
+      "event_id": "01a21bbd-30bb-78ec-9be7-5046d243c552",
+      "status": "planned",
+      "business_date": "2025-04-19"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7f52-a19e-453838801ff0",
+      "status": "planned",
+      "business_date": "2025-04-19"
+    },
+    {
+      "event_id": "01a21bbd-30bb-7274-8793-1263d6500a5d",
+      "status": "planned",
+      "business_date": "2025-04-20"
+    },
+    {
+      "event_id": "01a21bbd-30bb-734d-a1b0-5a9cc5611561",
+      "status": "planned",
+      "business_date": "2025-04-20"
+    }
+  ],
+  "message": "当前截止日前仍有必需采集待完成，尚未开始训练。"
+}

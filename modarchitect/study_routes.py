@@ -2,19 +2,25 @@
 # @Time    : 2026/11/18 22:25
 # @Author  : Codex
 # @File    : study_routes.py
-"""提供业务与个人工作区的固定版本应用协议。"""
+"""提供业务与个人工作区的固定版本实施协议。"""
 
 from typing import Annotated
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from .collection_tasks import (
+    CollectionPlanView, CollectionSubmission, CollectionSubmissionView, CollectionTaskRequest,
+    CollectionTaskView, ResearchCollectionTasks,
+)
 from .input_sources.contracts import AcquisitionWindow
 from .routes import Principal, RequestKey, require_key
-from .runtime.contracts import ModelRequest, RunView
+from .runtime.contracts import ModelRequest, PredictionRequest, RunReportView, RunView
 from .runtime.dataset_routes import CreateDataset
 from .runtime.routes import Owner
 from .studies import BusinessStudyStart, ResearchStudies, StudyExecution, WorkspaceStudyStart, study_view
+from .contracts.research.business_context import DirectStudyStart
 
 workspace = APIRouter(prefix="/api/v1/workspace", tags=["研究实例"])
 business = APIRouter(prefix="/api/v1/research", tags=["业务研究实例"], dependencies=[Depends(require_key)])
@@ -31,14 +37,61 @@ def service(request: Request) -> ResearchStudies:
 Studies = Annotated[ResearchStudies, Depends(service)]
 
 
+def manual_collection(studies: Studies) -> ResearchCollectionTasks:
+    """从已配置的研究库装配人工采集服务。"""
+    return ResearchCollectionTasks(studies)
+
+
+ManualCollection = Annotated[ResearchCollectionTasks, Depends(manual_collection)]
+manual = APIRouter(prefix="/studies/{study_id}", tags=["人工采集计划与任务"])
+
+
+@manual.post("/collection-plan", response_model=CollectionPlanView)
+def confirm_collection_plan(study_id: UUID, owner: Principal, collection: ManualCollection) -> dict:
+    """按准确方案及目录版本确认采样计划，重复调用回读已冻结安排。"""
+    return collection.confirm(owner, study_id)
+
+
+@manual.get("/collection-plan", response_model=CollectionPlanView)
+def read_collection_plan(study_id: UUID, owner: Principal, collection: ManualCollection) -> dict:
+    """回读实施实例已冻结的人工采样计划。"""
+    return collection.plan(owner, study_id)
+
+
+@manual.get("/collection-data")
+def read_collection_data(study_id: UUID, owner: Principal, studies: Studies,
+                         start_date: date | None = None, end_date: date | None = None) -> dict:
+    """分别提供可用日值和报告专用摘要，保留回执可追溯性。"""
+    return studies.collection_data(owner, study_id, start_date, end_date)
+
+
+@manual.post("/collection-tasks", status_code=201, response_model=CollectionTaskView)
+def issue_collection_task(study_id: UUID, body: CollectionTaskRequest, owner: Principal, collection: ManualCollection) -> dict:
+    """按计划规则和已授权对象下达某日的一条任务。"""
+    return collection.issue(owner, study_id, body)
+
+
+@manual.get("/collection-tasks/{task_id}", response_model=CollectionTaskView)
+def read_collection_task(study_id: UUID, task_id: UUID, owner: Principal, collection: ManualCollection) -> dict:
+    """读取任务冻结范围、必交字段及验收状态。"""
+    return collection.detail(owner, study_id, task_id)
+
+
+@manual.post("/collection-tasks/{task_id}/submission", response_model=CollectionSubmissionView)
+def submit_collection_task(study_id: UUID, task_id: UUID, body: CollectionSubmission, owner: Principal,
+                           collection: ManualCollection, key: RequestKey) -> dict:
+    """验收一批真实观测，原子提交回执并完成任务。"""
+    return collection.submit(owner, study_id, task_id, key, body)
+
+
 @workspace.post("/studies", status_code=201)
 def create_workspace(body: WorkspaceStudyStart, owner: Owner, studies: Studies, key: RequestKey) -> dict:
-    """在个人工作区应用固定方案版本。"""
+    """在个人工作区实施固定方案版本。"""
     return studies.create(owner, body, key)
 
 
 @business.post("/studies", status_code=201)
-def create_business(body: BusinessStudyStart, owner: Principal, studies: Studies, key: RequestKey) -> dict:
+def create_business(body: BusinessStudyStart | DirectStudyStart, owner: Principal, studies: Studies, key: RequestKey) -> dict:
     """按业务授权绑定地块、作物种植季和采集点。"""
     return studies.create(owner, body, key)
 
@@ -49,12 +102,12 @@ def study_actions(owner_dependency) -> APIRouter:
 
     @router.get("")
     def detail(study_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
-        """查询固定版本及应用范围。"""
+        """查询固定版本及实施范围。"""
         return study_view(studies.store.read(owner, study_id))
 
     @router.post("/input-acquisitions", status_code=202)
     def acquire(study_id: UUID, body: AcquisitionWindow, owner: owner_dependency, studies: Studies, key: RequestKey) -> dict:
-        """按已应用范围提交一次采集。"""
+        """按已实施范围提交一次采集。"""
         return studies.acquire(owner, study_id, body, key)
 
     @router.get("/input-acquisitions/{acquisition_id}")
@@ -65,7 +118,8 @@ def study_actions(owner_dependency) -> APIRouter:
     @router.post("/datasets")
     def dataset(study_id: UUID, body: CreateDataset, owner: owner_dependency, studies: Studies) -> dict:
         """用同一实例的来源快照和人工记录封存数据集。"""
-        return studies.dataset(owner, study_id, body.source_snapshot_ids, body.observations, body.data_kind)
+        return studies.dataset(owner, study_id, body.source_snapshot_ids, body.observations, body.data_kind,
+                               use_collection_tasks=body.use_collection_tasks, through_date=body.through_date)
 
     @router.get("/datasets/{dataset_id}")
     def read_dataset(study_id: UUID, dataset_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
@@ -77,7 +131,7 @@ def study_actions(owner_dependency) -> APIRouter:
         """按固定方案及本实例封存数据提交运行。"""
         return studies.run(owner, study_id, body, key)
 
-    @router.get("/runs/{run_id}", response_model=RunView)
+    @router.get("/runs/{run_id}", response_model=RunReportView, response_model_exclude_unset=True)
     def read_run(study_id: UUID, run_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
         """读取本实例运行和数据集归属。"""
         return studies.read_run(owner, study_id, run_id)
@@ -87,8 +141,14 @@ def study_actions(owner_dependency) -> APIRouter:
         """保存本实例已经成功训练的准确模型。"""
         return studies.save_model(owner, study_id, body.run_id, body.name)
 
+    @router.post("/predictions", status_code=202, response_model=RunView)
+    def predict(study_id: UUID, body: PredictionRequest, owner: owner_dependency, studies: Studies, key: RequestKey) -> dict:
+        """按实例授权核验无标签因素并原子封存独立预测。"""
+        return studies.predict(owner, study_id, body, key)
+
     return router
 
 
 workspace.include_router(study_actions(Owner))
 business.include_router(study_actions(Principal))
+business.include_router(manual)

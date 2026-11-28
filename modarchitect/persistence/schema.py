@@ -27,6 +27,15 @@ from sqlalchemy import (
 
 metadata = MetaData()
 
+study_template_crops = Table(
+    "study_template_crops",
+    metadata,
+    Column("template_id", String(96), primary_key=True),
+    Column("template_sha256", String(64), primary_key=True),
+    Column("crop_code", String(96), primary_key=True),
+    CheckConstraint("template_sha256 ~ '^[a-f0-9]{64}$'", name="ck_study_template_crop_sha256"),
+)
+
 scopes = Table(
     "resource_scopes",
     metadata,
@@ -48,6 +57,20 @@ components = Table(
     UniqueConstraint("code", "revision", name="uq_component_revision"),
     CheckConstraint("revision >= 1", name="ck_component_revision"),
     CheckConstraint("contract_sha256 ~ '^[a-f0-9]{64}$'", name="ck_component_sha256"),
+)
+
+study_template_methods = Table(
+    "study_template_methods",
+    metadata,
+    Column("template_id", String(96), primary_key=True),
+    Column("template_sha256", String(64), primary_key=True),
+    Column("method_code", String(96), primary_key=True),
+    Column("method_revision", Integer, primary_key=True),
+    CheckConstraint("template_sha256 ~ '^[a-f0-9]{64}$'", name="ck_study_template_method_sha256"),
+    ForeignKeyConstraint(
+        ["method_code", "method_revision"], [components.c.code, components.c.revision],
+        name="fk_study_template_method_component",
+    ),
 )
 
 designs = Table(

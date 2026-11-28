@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "modarchitect"
-version = "0.4.2"
+version = "0.5.0"
 description = "Model design and research workflow service"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -13,6 +13,7 @@ dependencies = [
     "fastapi>=0.136,<1",
     "httpx>=0.28,<1",
     "jsonschema>=4.23,<5",
+    "numpy>=2,<3",
     "psycopg[binary]>=3.2,<4",
     "pydantic>=2,<3",
     "pyproj>=3.7,<4",
@@ -25,6 +26,8 @@ dependencies = [
 [project.optional-dependencies]
 ops = ["paramiko==3.5.1; sys_platform == 'win32'"]
 learning-test = ["scikit-learn==1.7.2", "xgboost==3.1.2", "joblib==1.5.2", "threadpoolctl==3.6.0"]
+curve-test = ["numpy==2.3.5", "scipy==1.16.3"]
+extended-learning-test = ["scikit-learn==1.7.2", "lightgbm==4.6.0", "catboost==1.2.8"]
 test = [
     "pytest>=8,<10",
     "numpy>=2,<3",
@@ -46,7 +49,7 @@ include = ["modarchitect", "modarchitect.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["provider_live: explicit real third-party acquisition checks"]
+markers = ["provider_live: explicit real third-party acquisition checks", "scheduler_live: explicit local WSL DolphinScheduler integration checks"]
 
 [tool.ruff]
 target-version = "py311"

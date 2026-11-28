@@ -1,0 +1,28 @@
+{
+  "object": {
+    "field_ref": "field-a",
+    "crop_code": "maize",
+    "season_ref": "season"
+  },
+  "variety_no": "maize-demo-variety",
+  "observations": [
+    {
+      "record_ref": "business-maize-record-01",
+      "observed_at": "2025-04-01T09:30:00+08:00",
+      "evidence_refs": [
+        "business-maize-evidence-01"
+      ],
+      "measurements": {
+        "canopy_cover_point": {
+          "value": 0.6,
+          "unit": "fraction"
+        },
+        "lai_point": {
+          "value": 2.4,
+          "unit": "m2_m2"
+        }
+      }
+    }
+  ],
+  "point_ref": "field-a-point"
+}

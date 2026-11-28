@@ -12,6 +12,7 @@ from pydantic import AliasChoices, BeforeValidator, Field, model_validator
 
 from ..model_center.components import Contract
 from ..enterprise.business_scope import BusinessScope
+from .business_context import BusinessContextFields
 
 
 def _clean_version_name(value: object) -> object:
@@ -30,7 +31,7 @@ VersionName = Annotated[
 ]
 
 
-class DesignSave(Contract):
+class DesignSave(BusinessContextFields):
     """新建只传配置，更新必须同时指定方案和预期修订。"""
 
     configuration: dict

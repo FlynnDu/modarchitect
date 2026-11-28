@@ -55,6 +55,8 @@ runs = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     UniqueConstraint("design_id", "request_key", name="uq_research_run_request"),
+    UniqueConstraint("run_id", "study_id", name="uq_run_study_identity"),
+    UniqueConstraint("run_id", "dataset_snapshot_id", name="uq_run_dataset_identity"),
     ForeignKeyConstraint(
         ["design_version_id", "design_id"],
         [
@@ -85,6 +87,7 @@ models = Table(
     Column("model_json", JSON, nullable=False),
     Column("model_sha256", String(64), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("model_id", "run_id", name="uq_model_run_identity"),
 )
 queue = Table(
     "research_dispatch_queue",

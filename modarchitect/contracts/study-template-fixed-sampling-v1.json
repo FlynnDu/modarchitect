@@ -1,0 +1,2368 @@
+{
+  "crop-growth-prediction": {
+    "sha256": "e1d7e93177bc1ccad32f9552b0267c8c99d3ece8996ab1aa388eda5f64bc72b5",
+    "previous_sha256": "debcc0cb601db59523ace691d440aebfba5bfd18428a389873202e1550dbb76f",
+    "crop_codes": [
+      "potato"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "soil-weather-lai": {
+    "sha256": "e725b5aeb48fd3c3d1e79fd2aeea385ac8301691011dacd3bfe84bebda0e75c1",
+    "previous_sha256": "02dfb3836bae08055fbf33c8b8ed24192e3e5562fc70ea067397aabaf67b85fc",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "soil-weather-biomass": {
+    "sha256": "9c03cba862cbabcc60cdcf26b4be04394eca73a7bae730a1b1eebba53f97b339",
+    "previous_sha256": "304dfcca89c1446dbe2f2086ee1f37b0392ff5f9e4c093b50e3428b77a147dcb",
+    "crop_codes": [
+      "alfalfa",
+      "barley",
+      "forage",
+      "maize",
+      "melilotoides",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "sunflower",
+      "sweetpotato",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "soil-weather-canopy": {
+    "sha256": "7491d888b28b515b7ff541f165372e556ab5f38456b9eb5657114d1d2639ddb2",
+    "previous_sha256": "af47c86941e1c1504497ccce72e24694059d3489c8e3ef52e80e5928847c6e5e",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "soil-weather-satellite-lai": {
+    "sha256": "12adb7a6e27119936001ffb995a7f11d65e2385e6a018086c1b208ddb620aaff",
+    "previous_sha256": "204dd4e36fd076d0a88e0b736adf41df274681f0211630cc7985733591225113",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "canopy-weather-tuber-dry-matter": {
+    "sha256": "d5128a371a42d9d58e952bc6a4d3bd8bf8c463460fc3d91af7fd71d0b69382d7",
+    "previous_sha256": "9952c1fcdee33ef2339c9d3b4831007b834f1a9c8de6d501cbd6b5f0a238ace0",
+    "crop_codes": [
+      "potato"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "satellite-biomass-prediction": {
+    "sha256": "fcc44b93e6ec81d62e9ba64033ac36ba86fd2ba9e56453cd075f497487388e7b",
+    "previous_sha256": "92faded357664b7b9575635e21e78ee957d06d5e83334d6f17194a11b08a8f41",
+    "crop_codes": [
+      "alfalfa",
+      "barley",
+      "forage",
+      "maize",
+      "melilotoides",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "sunflower",
+      "sweetpotato",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "phenotype-biomass-prediction": {
+    "sha256": "ad75ddfee01f4f56f28055fb4b9d3768e2924b549d2e2c3649f1e4436701a7d4",
+    "previous_sha256": "411b40e3d6278d7059bd0b119be4600300732eec0be2460c03394acafc8b5c3f",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "shoot-to-tuber-dry-matter": {
+    "sha256": "cd443adcea9e1c71cdbbfa83a2024d7a16bd73328616d9a526aa50d092f86966",
+    "previous_sha256": "25b5756c29af7365937ab80abbb3e5e6c60bd1170cb543be1086125dca7d585a",
+    "crop_codes": [
+      "potato"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "temperature-extremes-canopy": {
+    "sha256": "c0e13f8c698cccdc35aa12ff4d37393614019ff3f03cf446dec19681ca5dbc52",
+    "previous_sha256": "90053ecea1ed58c170611b565f3b5cb1edd87177112fd9fa70e4150e3b9494ec",
+    "crop_codes": [
+      "atractylodes",
+      "cassava",
+      "forage",
+      "groundnut",
+      "maize",
+      "medicinal_herb",
+      "melilotoides",
+      "potato",
+      "seed_onion",
+      "sugarbeet",
+      "sweetpotato",
+      "watermelon"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "radiation-temperature-lai": {
+    "sha256": "5600f0901ce3c1c8f0bd34e389135caaafff471b98564bfef0d19bf68c8c097a",
+    "previous_sha256": "cc51693c5449eb02fe31d04f16087a35d0070827448027ed37688cb4c5ef70e6",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "rainfall-soil-retention-biomass": {
+    "sha256": "a80429367999407bc4381203163bbda7f394013e684de96bcaa58466e56ed92b",
+    "previous_sha256": "74bb7448bbfa003e41fef156af6788b7379af67b68430552d8565a230ea8ab28",
+    "crop_codes": [
+      "alfalfa",
+      "barley",
+      "forage",
+      "maize",
+      "melilotoides",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "sunflower",
+      "sweetpotato",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "wind-vapour-pressure-cover": {
+    "sha256": "571ac28a1950022a30ec6743e0f1cdf1785d521ebbe05ccdc09aa81c97bc8b9c",
+    "previous_sha256": "dc91da441a62b35fb1a6888665cd8ad5c8ffa8995a1ef598ead03347af8f7c53",
+    "crop_codes": [
+      "atractylodes",
+      "cassava",
+      "forage",
+      "groundnut",
+      "maize",
+      "medicinal_herb",
+      "melilotoides",
+      "potato",
+      "seed_onion",
+      "sugarbeet",
+      "sweetpotato",
+      "watermelon"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "soil-chemistry-tuber": {
+    "sha256": "311dd3530ce0d78e0a9e96a7009578a2f2bb12a9f2d7edd43a7e2e3ff16df50b",
+    "previous_sha256": "109039b0d8e680f98670d4777de752c868ed4708826d76e7e17331dfdd14e9ea",
+    "crop_codes": [
+      "potato"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "soil-texture-canopy": {
+    "sha256": "0717cea3a90019d0349675b670fccec9ba169c958780976ac67e8bb550ff7009",
+    "previous_sha256": "7a669573c0d4a11fdd226ee680d343f394c7f680c02cc369c63f6fcf58cb1640",
+    "crop_codes": [
+      "atractylodes",
+      "cassava",
+      "forage",
+      "groundnut",
+      "maize",
+      "medicinal_herb",
+      "melilotoides",
+      "potato",
+      "seed_onion",
+      "sugarbeet",
+      "sweetpotato",
+      "watermelon"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "satellite-canopy-cover": {
+    "sha256": "4da73c22ab6f5a8b4402c61fbfc65c3d9bad422ab6b87eea69b72d6f3ea1757a",
+    "previous_sha256": "82f46b5e139d89368b1484b968316444089ac905b585140c7bf6df933092e8b9",
+    "crop_codes": [
+      "atractylodes",
+      "cassava",
+      "forage",
+      "groundnut",
+      "maize",
+      "medicinal_herb",
+      "melilotoides",
+      "potato",
+      "seed_onion",
+      "sugarbeet",
+      "sweetpotato",
+      "watermelon"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "atmospheric-dryness-canopy": {
+    "sha256": "b406cc093aa324333c5659b60f5aa970bb1e4f61bd4b4de3a6d8e21921d7713b",
+    "previous_sha256": "85c2fef033b24f0c3864ab1f8f29aca2a0ed3988b6e91bbf4a6bc951cadd7724",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "photoperiod-et0-biomass": {
+    "sha256": "0c4a18dd1c10b8b49cfffde6b5668c248d5f6cc4a3d03509db199f3ceb8c19c6",
+    "previous_sha256": "1f593554249f61734f3b3144db0524f304d71292e59fddcb4884ece2e5065ba4",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "shallow-soil-hydrothermal-lai": {
+    "sha256": "94ee960f36c9c746df15f85cb207af6529227ccc3aeac886140c5aa1d2a3390d",
+    "previous_sha256": "cc3522afda7625951248a8ee10d2484b614ad48fbd5b1222e590d9bb7674467d",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "sentinel-red-edge-lai": {
+    "sha256": "3e2d9f089d6501eb4c6df456e7aae57c9462fb5482c48b5f27c1b9e76598fbe3",
+    "previous_sha256": "77b2066578452e145ab42d85879a1a7579601bf407b3a47dd4c004c3b9964d2b",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "sentinel-moisture-biomass": {
+    "sha256": "27b36d63f78cd8ec159398173f842696e8f3a5e33902d6176d0bd5518b561d75",
+    "previous_sha256": "ba75996c115fc8e81c98883a473f300e4fd4d6c42f3900b241b2362e0cfc11dd",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "sentinel-savi-canopy": {
+    "sha256": "c62948ca2c9f7a3f51496d98d08d2d4c8d664e1a838e6c1e253913b0b89f40cc",
+    "previous_sha256": "cad4ee72b331bb670d22bffebbc2aaeaa25368f6a0543a607d02cd32d570527b",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "irrigation-vpd-canopy": {
+    "sha256": "36c9abc95e9fcfecb17b3ed5782c7a9b2058700062473c7fed128a6b5d587469",
+    "previous_sha256": "87188f7c4393ca1aba801c6d99ba92d017a30012d757eaf99ee36a1decba9e60",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  }
+}

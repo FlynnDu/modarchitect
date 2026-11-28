@@ -1,0 +1,1243 @@
+{
+  "design_id": "01a21dbf-7cb5-74ea-8c1f-2bc27da56d35",
+  "design_version_id": "01a21dbf-7cfd-75fe-a060-817510881606",
+  "preview_sha256": "950f75a794844421761b10a05a51740e5a5a0fe5d116438c98a8e9ec47437979",
+  "total": 40,
+  "manual_count": 40,
+  "automatic_count": 0,
+  "offset": 0,
+  "limit": 200,
+  "has_more": false,
+  "items": [
+    {
+      "kind": "manual",
+      "business_date": "2025-04-01",
+      "scheduled_at": "2025-04-01T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "ce0d30b2a06bc019b3f7c420f3a481816da19f756f498c1cf0b21ab177eca60c"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-01",
+      "scheduled_at": "2025-04-01T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "82bf597ade09f099f6bbaac6e3cc7e788940eb4902cbe28ee19e41e2e3e62b04"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-02",
+      "scheduled_at": "2025-04-02T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "24a8ee11508299ad072283493fddda56c2904fa50f33b85c7eafe5721e40470e"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-02",
+      "scheduled_at": "2025-04-02T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "c112ca23f3764a1876fcfa74942b28ac8dc43e9b3a4e1a0fa553e3be46d00f6a"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-03",
+      "scheduled_at": "2025-04-03T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "0dba7be319f57b3dc096f649740c3eba1aa79781ef6091a5b07f63c9b6193786"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-03",
+      "scheduled_at": "2025-04-03T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "781b25ec588bd8012d54d4f85bdd72c02fa229f664113b3252f4f43036aa316b"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-04",
+      "scheduled_at": "2025-04-04T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "9ef13c5d0fc90793cfc3904389f16679588344c9ff16399465f8df5c9166b334"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-04",
+      "scheduled_at": "2025-04-04T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "33aefc09712f2f84a06357c2b1472138e9c78039b98c4f861f2c0857e676a663"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-05",
+      "scheduled_at": "2025-04-05T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "d8775244f3d208e822aa240850069780bf2cfea9397daf558f5a019b71b57609"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-05",
+      "scheduled_at": "2025-04-05T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "56c461b410a77aaa857fea88c4bc2bbdb21f88fb1949359f6b1142a8f4857076"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-06",
+      "scheduled_at": "2025-04-06T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "b975eed334a97e46bd2428477ffef5d6c48363858a34fb5804a072252dcd6dba"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-06",
+      "scheduled_at": "2025-04-06T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "b5795695d79cad43521410ef1249f292a9ea52f8e16f3aa09a4052e5bff7dccd"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-07",
+      "scheduled_at": "2025-04-07T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "dc616b258d54e7639f28f5bf4e8a6d527fa67c03c5c9e2444803ed0f09b94a5c"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-07",
+      "scheduled_at": "2025-04-07T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "099584daaea9baf7120fe0ee3a27b00accf7f88e881f3264cbae4da052771f41"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-08",
+      "scheduled_at": "2025-04-08T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "4fbe9202cf21af37c982507aa981dd4fc8e9d2128e39bee63722fd0fbcb924f0"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-08",
+      "scheduled_at": "2025-04-08T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "9b151270bf0dbe3be30a3220ec74cd8f297004824da5348af3b08734a5110055"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-09",
+      "scheduled_at": "2025-04-09T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "af16c5390981fd2691bc3acd7cdf8ca119ad5e6c13f5673eb3915faba7b45134"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-09",
+      "scheduled_at": "2025-04-09T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "69c7734293cdb81cac93333718d5bfca774add3dbd38662a17c150b24b82f91c"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-10",
+      "scheduled_at": "2025-04-10T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "116ab6bac90a7e155dc6742313de3a2cd3c90f5cabb656f5a6cd5b923d96734a"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-10",
+      "scheduled_at": "2025-04-10T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "ae0fb661c85e71c720366675ffa7878cb701dea27806d575e7822851a6fc4abe"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-11",
+      "scheduled_at": "2025-04-11T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "bd5007e6a2b5375766be3f52da79de34430bbd64e52609d98a2365b4f1f5b886"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-11",
+      "scheduled_at": "2025-04-11T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "32fb274fec4e7a952f6c1d0b53987772a309d5a003c1157ed7f8fd58e864b6a4"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-12",
+      "scheduled_at": "2025-04-12T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "50879f1c3d7c837350515026c5449c327f2db0c3ceb50bc56c21ec29c425763b"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-12",
+      "scheduled_at": "2025-04-12T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "23dec7474fb503cb5a5dbf9e7835b511c04341cb271b2e3d4032c643895c547b"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-13",
+      "scheduled_at": "2025-04-13T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "66d177c1c7e46b46ffea7402c7b5992288f3ac2733228e3b8322028ebcccfc64"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-13",
+      "scheduled_at": "2025-04-13T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "13ac9e242a064677a01a5a9d837de0c9a553f69fa8df577c5b2aad98b6ce9d36"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-14",
+      "scheduled_at": "2025-04-14T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "0b3da887c47bbffd1f3db68f6d4260ce055e8f09ddf203de07af4b8409aa0f32"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-14",
+      "scheduled_at": "2025-04-14T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "ec08b97625937ad520d43fac5970d28d77e6d47b0223f6e2ca0cb73d0975b15f"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-15",
+      "scheduled_at": "2025-04-15T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "0b9c66c5aa3680e836e9f1a5277e24800e1607d74aa6196c4e82dd3ac6524c32"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-15",
+      "scheduled_at": "2025-04-15T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "32f0ac5b25e615dd3522ce08b0fd9fe42d7faa2d2cfdf486d4477894c5d06d01"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-16",
+      "scheduled_at": "2025-04-16T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "b65efd555d16016524b53a88ed25566339427c01aafcd7d021624e36e6f59d07"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-16",
+      "scheduled_at": "2025-04-16T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "f131be63f409099fd8cf7448a1f3783c8a0e33a56ecfdadd8db9392c13c0204c"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-17",
+      "scheduled_at": "2025-04-17T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "53c5d660a28e25be1248064ddefb8691fd9138626e8f3ae9c12aae40e5b99889"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-17",
+      "scheduled_at": "2025-04-17T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "aabbdac0dda9750d897ce3b2a3fd524d9d40861f405606ca56692ddcccc7e84f"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-18",
+      "scheduled_at": "2025-04-18T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "9facf1bd1958fe5e08e701182f006fd3260fbd5fe678b15a002803ec02dc9dff"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-18",
+      "scheduled_at": "2025-04-18T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "a2edc18e61850ec43fd72286cbfe817df57f951fc38dd60806b734f3fd017a98"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-19",
+      "scheduled_at": "2025-04-19T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "b8acb39cb72b1f2a5213e67d58eb65518d7d2644361a08271e59f4ae0dddd5c9"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-19",
+      "scheduled_at": "2025-04-19T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "715678e5924ac25610b932233a4bba960d2d731934f308b92884496381ff8d17"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-20",
+      "scheduled_at": "2025-04-20T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm"
+        },
+        {
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": null,
+      "requires_stage_confirmation": false,
+      "spec_sha256": "dbc02c148b133647455616c87ec2391c55ace362c324ee62008106c15d243080"
+    },
+    {
+      "kind": "manual",
+      "business_date": "2025-04-20",
+      "scheduled_at": "2025-04-20T09:00:00+08:00",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "display_name": "玉米植株与穗粒",
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "point_ref": "P01",
+      "point_name": "采样区域一",
+      "indicators": [
+        {
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha"
+        }
+      ],
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "collector_ref": "business-collector-A",
+      "sample_ref": "Q1",
+      "requires_stage_confirmation": false,
+      "spec_sha256": "ab32d7f7195a9bd8f073c3d170050357b668413648e092ca6067ff0742323ebf"
+    }
+  ],
+  "evidence_kind": "business",
+  "creates_records": false,
+  "model_data_coverage": {
+    "status": "covered",
+    "basis": "planned_daily_pairing",
+    "planned_rows": 20,
+    "complete_rows": 20,
+    "incomplete_rows": 0,
+    "complete_dates": 20,
+    "unscheduled_indicators": [],
+    "indicators": [
+      {
+        "code": "height_cm",
+        "name": "株高",
+        "unit": "cm"
+      },
+      {
+        "code": "canopy_cover",
+        "name": "冠层覆盖度",
+        "unit": "fraction"
+      },
+      {
+        "code": "agb_kg_ha",
+        "name": "地上生物量",
+        "unit": "kg_ha"
+      }
+    ],
+    "days": [
+      {
+        "business_date": "2025-04-01",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-02",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-03",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-04",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-05",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-06",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-07",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-08",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-09",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-10",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-11",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-12",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-13",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-14",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-15",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-16",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-17",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-18",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-19",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      },
+      {
+        "business_date": "2025-04-20",
+        "planned_rows": 1,
+        "complete_rows": 1,
+        "missing": [],
+        "incomplete_rows": 0
+      }
+    ]
+  }
+}

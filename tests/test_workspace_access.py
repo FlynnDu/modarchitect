@@ -7,14 +7,18 @@
 import json
 import os
 from pathlib import Path
+import time
+from types import SimpleNamespace
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import pytest
 
 from modarchitect.api import create_app
+from modarchitect.runtime import workspace
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_local_workspace_reopens_definition_from_new_browser_and_app(monkeypatch):
     """真实隔离库保存定义后，两个浏览器及新应用复用同一本地主体。"""
     database = os.getenv("MODARCHITECT_TEST_DATABASE_URL")
@@ -60,3 +64,37 @@ def test_default_workspace_keeps_browsers_separate(monkeypatch):
     app = create_app()
     with TestClient(app) as first, TestClient(app) as other:
         assert first.get("/api/v1/workspace/session").json()["workspace"] != other.get("/api/v1/workspace/session").json()["workspace"]
+
+
+@pytest.mark.parametrize("invalidated_by", ["different_key", "expired", "invalid_format"])
+def test_session_replaces_invalid_cookie_without_reusing_its_workspace(monkeypatch, invalidated_by):
+    """初始化可覆盖旧凭据，有效会话复用原主体，私有入口继续拒绝失效凭据。"""
+    monkeypatch.delenv("MODARCHITECT_LOCAL_WORKSPACE_SUBJECT", raising=False)
+    monkeypatch.setenv("MODARCHITECT_WORKSPACE_KEY", "local-workspace-test-" * 4)
+    with TestClient(create_app()) as client:
+        url = "/api/v1/workspace/session"
+        original = client.get(url).json()["workspace"]
+        assert client.get(url).json()["workspace"] == original
+        if invalidated_by == "different_key":
+            monkeypatch.setenv("MODARCHITECT_WORKSPACE_KEY", "another-workspace-test-" * 4)
+        elif invalidated_by == "expired":
+            now = time.time() + workspace.MAX_AGE + 1
+            monkeypatch.setattr(workspace, "time", SimpleNamespace(time=lambda: now))
+        else:
+            client.cookies.clear()
+            client.cookies.set(workspace.COOKIE, "invalid-session", domain="testserver.local", path="/")
+        assert client.get("/api/v1/workspace/plans").status_code == 401
+        renewed = client.get(url)
+        assert renewed.status_code == 200
+        assert renewed.headers["Cache-Control"] == "no-store"
+        assert renewed.json()["workspace"] != original
+        assert client.get(url).json()["workspace"] == renewed.json()["workspace"]
+
+
+def test_session_reports_missing_key_even_with_invalid_cookie(monkeypatch):
+    """错误配置仍关闭会话入口，不能被当成旧凭据恢复。"""
+    monkeypatch.delenv("MODARCHITECT_LOCAL_WORKSPACE_SUBJECT", raising=False)
+    monkeypatch.delenv("MODARCHITECT_WORKSPACE_KEY", raising=False)
+    with TestClient(create_app()) as client:
+        client.cookies.set(workspace.COOKIE, "invalid-session")
+        assert client.get("/api/v1/workspace/session").status_code == 503

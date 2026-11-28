@@ -7,35 +7,104 @@ import { dataPeriods, editStudy, modelingSteps, predictionColumns, studySettings
 import { mountModeling } from "../modarchitect/web/designer/modeling-view.js";
 import { describe } from "../modarchitect/web/designer/panels.js";
 import { blankPlan } from "../modarchitect/web/designer/editor.js";
-import { addSystemInput, buildInputModel, mountSystemInputs } from "../modarchitect/web/designer/system-inputs.js";
+import { addSystemInput, buildInputModel, confirmPendingInput, mountSystemInputs, pendingInputPlacement } from "../modarchitect/web/designer/system-inputs.js";
 import { observationTemplate } from "../modarchitect/web/designer/research.js";
-import { renderSummary, runOperation } from "../modarchitect/web/designer/result-views.js";
+import { renderCollectionReport, renderEvaluation, renderSummary, runOperation } from "../modarchitect/web/designer/result-views.js";
 import { parameters } from "../modarchitect/web/designer/schema-fields.js";
 import { changeInputRole, inputUsageRows, mountWizard } from "../modarchitect/web/designer/wizard.js";
 import { acquisitionRange, commonSourceDates, mergeSourceTables, mountSourceData, splitAcquisitionRange } from "../modarchitect/web/designer/source-data.js";
 import { inputProvision } from "../modarchitect/web/designer/input-provision.js";
 import { prepareMethodDraft, methodRestriction } from "../modarchitect/web/designer/methods.js";
 import { mountMethodPicker } from "../modarchitect/web/designer/method-picker.js";
+import { mountObservationWindows, validateWindows } from "../modarchitect/web/designer/observation-windows.js";
 
 const directory = new URL("../modarchitect/web/designer/", import.meta.url);
+test("共享观察周期可跨年、多段、回读，替换旧日期必须显式保存", () => {
+  const dom = new JSDOM('<section id="periods"></section>'), previous = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    let plan = { collection_plan: [{ item_code: "manual", execution_window: { start_date: "2026-10-01", end_date: "2026-12-24" } }] }, dirty = false;
+    const before = structuredClone(plan), host = document.querySelector("section");
+    const controls = mountObservationWindows(host, { getDefinition: () => plan, onEdit: (value) => { plan = value; }, onDirty: (value) => { dirty = value; } });
+    controls.render(plan); assert.deepEqual(plan, before);
+    host.querySelector('[name="start_month_day"]').value = "12-01"; host.querySelector('[name="end_month_day"]').value = "02-28";
+    host.querySelector("input").dispatchEvent(new dom.window.Event("input", { bubbles: true })); assert.equal(dirty, true);
+    [...host.querySelectorAll("button")].find((button) => button.textContent.includes("添加观察周期")).click();
+    const rows = host.querySelectorAll(".observation-window-row"); rows[1].querySelector('[name="start_month_day"]').value = "01-01"; rows[1].querySelector('[name="end_month_day"]').value = "01-31";
+    const submit = () => host.querySelector("form").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+    submit(); assert.deepEqual(plan, before); assert.match(host.querySelector('[role="alert"]').textContent, /重叠/);
+    rows[1].querySelector('[name="start_month_day"]').value = "07-18"; rows[1].querySelector('[name="end_month_day"]').value = "09-28";
+    submit(); assert.equal(dirty, false); assert.equal(plan.collection_plan[0].execution_window, undefined); assert.equal(plan.observation_windows.length, 2);
+    controls.reset(); controls.render(plan); assert.equal(host.querySelector('input').value, "12-01");
+    for (const value of ["2026-03-01", "02-30", "3-1"]) assert.throws(() => validateWindows([{start_month_day:value,end_month_day:"04-01"}]));
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
 const sample = async (name) => JSON.parse(await readFile(new URL(name + "-study.json", directory), "utf8"));
-const [direct, chain, html] = await Promise.all([sample("multivariable"), sample("chain"), readFile(new URL("index.html", directory), "utf8")]);
+const [direct, chain, html] = await Promise.all([sample("multivariable"), sample("chain"), readFile(new URL("create.html", directory), "utf8")]);
 const standard = await sample("system");
+
+test("评价展示区分配对记录、观测对象与未匹配结果，兼容历史报告", () => {
+  const dom = new JSDOM("<main></main>"), previous = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    const host = document.querySelector("main");
+    renderEvaluation(host, { status: "evaluated", target: "mass", unit: "g_plant", rows: 3, expected_rows: 4,
+      coverage: 0.75, observation_units: 2, missing_prediction_rows: 1, unmatched_prediction_rows: 1, rmse: 1.0 }, "茎叶鲜重");
+    assert.match(host.textContent, /3 \/ 4 条配对.*75%/);
+    assert.match(host.textContent, /2 个观测对象/);
+    assert.match(host.textContent, /1 条实测缺少预测/);
+    assert.match(host.textContent, /1 条预测未匹配/);
+    assert.doesNotMatch(host.textContent, /2 个独立/);
+    host.replaceChildren();
+    renderEvaluation(host, { status: "no_paired_observations", target: "mass", rows: 0, expected_rows: 4, coverage: 0 }, "鲜重");
+    assert.match(host.textContent, /没有可配对实测/);
+    assert.doesNotMatch(host.textContent, /RMSE|已计算/);
+    host.replaceChildren();
+    renderEvaluation(host, { status: "reference_unit_mismatch", target: "mass", rows: 0 }, "鲜重");
+    assert.match(host.textContent, /单位不一致/);
+    host.replaceChildren();
+    renderEvaluation(host, { status: "evaluated", target: "mass", unit: "g_plant", rows: 3, coverage: 1, mae: 2 }, "鲜重");
+    assert.match(host.textContent, /MAE.*3 条配对/);
+    assert.doesNotMatch(host.textContent, /undefined|观测对象/);
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
+const dailyAggregationOptions = ["mean", "max", "min", "median", "std"];
 const inputItems = standard.definition.variables.map((variable) => ({
   key: "sampling_indicator:" + variable.code + "@1.0.0", variable, category: "manual", unit_kind: "field_season", selectable: true,
+  daily_aggregation_options: dailyAggregationOptions,
   source: { name: "标准人工记录", binding: standard.definition.collection_requirements.find((r) => r.variable_code === variable.code).catalog_binding, selection_schema: { properties: {} } },
   execution: { available: true },
 }));
 const soilInput = { key: "variable_source:soil_phh2o@1.0.0", variable: { name: "土壤 pH", code: "soil_phh2o", unit: "dimensionless", description: "网格参考估计" }, category: "third_party", unit_kind: "field_season", selectable: true,
   source: { name: "SoilGrids", binding: { value_nature: "estimated" }, selection_schema: { properties: { depth: { enum: ["0-5cm", "5-15cm"] }, statistic: { enum: ["mean"] } } } }, execution: { available: false, reason: "需受权取数接入" } };
 const inputCatalog = { categories: [["manual", "人工采集", 4], ["third_party", "第三方平台", 1], ["platform_analysis", "平台分析记录", 0], ["iot_platform", "物联网平台", 0]].map(([code, name, count]) => ({ code, name, count })), items: [...inputItems, soilInput] };
-const definitions = (await Promise.all(["runtime-components-v1.json", "chain-components-v1.json", "tabular-learning-components-v1.json"].map(async (name) =>
+const definitions = (await Promise.all(["runtime-components-v1.json", "chain-components-v1.json", "tabular-learning-components-v1.json", "sample-learning-components-v2.json"].map(async (name) =>
   JSON.parse(await readFile(new URL("../modarchitect/contracts/" + name, import.meta.url), "utf8"))))).flat();
 const compatibility = Object.assign({}, ...(await Promise.all(["execution-compatibility-v1.json", "native-study-execution-v1.json"].map(async (name) => JSON.parse(await readFile(new URL("../modarchitect/contracts/" + name, import.meta.url), "utf8"))))));
 const records = definitions.map((definition) => ({ definition, available_for_new_design: true,
   research_contract: { capabilities: definition.configuration.research_model?.execution || compatibility[definition.code+"@"+definition.revision]?.capability,
     execution: { status: "available" }, request_schema: definition.configuration.research_model?.request_schema ?? null } }));
 const recordMap = new Map(records.map((value) => [`${value.definition.code}@${value.definition.revision}`, value]));
+
+test("指标库固定采样位置范围，历史来源不提供切换尺度入口", () => {
+  const dom = domEnvironment();
+  try {
+    const plan = structuredClone(standard.definition); plan.crop_code = "potato";
+    const old = { ...structuredClone(inputItems[0]), selectable: false, status: "historical", requires_sampling_points: false };
+    const current = { ...structuredClone(old), key: old.key.replace("@1.0.0", "@1.1.0"),
+      unit_kind: "quadrat", requires_sampling_points: true, selectable: true, status: "enabled" };
+    current.source.binding.definition_version = "1.1.0";
+    current.source.binding.contract_sha256 = "a".repeat(64);
+    mountSystemInputs({ catalog: { ...inputCatalog, items: [old, current] }, getDefinition: () => plan,
+      getRecords: () => recordMap, onEdit() { assert.fail("查看固定范围不能迁移既有方案"); }, notify() {} });
+    const cards = [...document.querySelectorAll(".input-catalog-card")];
+    assert.equal(cards.length, 1);
+    assert.match(cards[0].textContent, /地块内指定采样单元（点或区域）/);
+    assert.match(cards[0].textContent, /测量对象：样方/);
+    assert.match(cards[0].textContent, /历史来源/);
+    assert.equal(document.querySelector("[data-adopt-field-scope]"), null);
+  } finally { dom.window.close(); }
+});
 
 test("更换方法修改实际节点和公开成果，保留来源及原草稿，拒绝不兼容下游", () => {
   const original = structuredClone(direct.definition);
@@ -55,6 +124,123 @@ test("更换方法修改实际节点和公开成果，保留来源及原草稿�
   assert.equal(planned.definition.input_recipes[planned.node.bindings.find((binding) => binding.port === "request").source.port].kind, "deferred");
   const fixed = structuredClone(original); fixed.input_recipes.original = { kind: "artifact" };
   assert.deepEqual(prepareMethodDraft(fixed, recordMap, "multivariate_linear_training@1", "regression").definition.input_recipes.original, fixed.input_recipes.original);
+});
+
+test("逻辑斯蒂方法在实施前明确拒绝双目标并保留现有目标", () => {
+  const plan = structuredClone(standard.definition);
+  const { value } = plan.input_recipes.regression_config;
+  value.targets = ["lai", "agb_kg_ha"];
+  plan.evaluation.target_codes = [...value.targets];
+  const key = "historical_logistic_training@1", execution = recordMap.get(key).research_contract;
+  const configuration = { parameter_schema: execution.request_schema, defaults: {}, runtime_fields: {} };
+  assert.throws(() => prepareMethodDraft(plan, recordMap, key, "regression", "", { configuration }), /只支持一个预测目标/);
+  assert.deepEqual(plan.evaluation.target_codes, ["lai", "agb_kg_ha"]);
+});
+
+test("方法按数组合同拒绝超量输入，不静默丢弃已选变量", () => {
+  const plan = structuredClone(standard.definition), original = structuredClone(plan);
+  const key = "multivariate_linear_training@1", record = structuredClone(recordMap.get(key));
+  record.research_contract.request_schema.properties.features.maxItems = 1;
+  const scoped = new Map(recordMap).set(key, record);
+  const configuration = { parameter_schema: record.research_contract.request_schema, defaults: {}, runtime_fields: {} };
+  assert.throws(() => prepareMethodDraft(plan, scoped, key, "regression", "", { configuration }), /最多支持 1 项/);
+  assert.deepEqual(plan, original);
+});
+
+test("卫星生物量模板直接选择第三方 NDVI，表单和回归均使用同一指标", async () => {
+  const dom = domEnvironment();
+  try {
+    const templates = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-v1.json", import.meta.url), "utf8"));
+    const plan = structuredClone(templates.find((item) => item.id === "satellite-biomass-prediction").definition);
+    const records = recordMap;
+    const bands = ["sentinel2_red_reflectance", "sentinel2_nir_reflectance"];
+    const bandCatalog = { ...inputCatalog, items: bands.map((code) => ({ ...soilInput, key: code, status: "component_input", selectable: false,
+      variable: { code, name: code } })) };
+    mountSystemInputs({ catalog: bandCatalog, getDefinition: () => plan, getRecords: () => records, onEdit() {}, notify() {} });
+    document.querySelector('[data-category="third_party"]').click();
+    assert.equal(document.querySelectorAll(".input-catalog-card").length, 0);
+
+    mountWizard({ getDefinition: () => plan, getRecords: () => records, onEdit() {}, validate() {} });
+    for (const code of bands) {
+      assert.equal(document.querySelector(`[data-variable-code="${code}"]`), null);
+    }
+    assert.equal(document.querySelector('[data-io-group="derived"]'), null);
+    assert.equal(document.querySelector('[data-io-group="preparation"]'), null);
+    assert.match(document.querySelector('[data-io-group="input"] [data-variable-code="sentinel2_ndvi_neighborhood"]').textContent, /归一化植被指数（NDVI）/);
+
+    const method = records.get("multivariate_linear_training@1");
+    const item = { component: { code: method.definition.code, revision: 1 }, name: method.definition.name, relationship: "回归测试",
+      configuration: { parameter_schema: method.research_contract.request_schema, defaults: {}, runtime_fields: {} } };
+    const picker = mountMethodPicker({ getDefinition: () => plan, getRecords: () => records, loadMethods: async () => ({ items: [item] }),
+      onEdit() { assert.fail("查看候选时不应修改计算参数"); }, notify() {} });
+    await picker.open();
+    document.querySelector('[data-method="multivariate_linear_training@1"]').click();
+    for (const code of bands) assert.equal(document.querySelector(`[data-features="${code}"]`), null);
+    assert.equal(document.querySelector('[data-features="sentinel2_ndvi_neighborhood"]').checked, true);
+    assert.equal(document.querySelector('[data-targets="agb_kg_ha"]').checked, true);
+  } finally { dom.window.close(); }
+});
+
+test("方法列表提前禁用双目标逻辑斯蒂，改为单目标后重新开放", async () => {
+  const dom = domEnvironment(), plan = structuredClone(standard.definition);
+  const { value } = plan.input_recipes.regression_config;
+  value.targets = ["lai", "agb_kg_ha"];
+  plan.evaluation.target_codes = [...value.targets];
+  const codes = ["historical_logistic_training", "random_forest_training"];
+  const items = codes.map((code) => ({
+    component: { code, revision: 1 }, name: code, relationship: "计算方式说明", execution: "design_only",
+    configuration: { parameter_schema: recordMap.get(code + "@1").research_contract.request_schema, defaults: {}, runtime_fields: {} },
+  }));
+  const view = mountMethodPicker({ getDefinition: () => plan, getRecords: () => recordMap, loadMethods: async () => ({ items }),
+    onEdit() { assert.fail("浏览方法列表不能修改方案"); }, notify() {}, validate() { assert.fail("未实施方法不能触发保存前检查"); } });
+  const card = (index) => document.querySelector(`[data-method="${codes[index]}@1"]`);
+  try {
+    await view.open();
+    assert.equal(card(0).disabled, true);
+    assert.match(card(0).textContent, /只支持一个预测目标/);
+    assert.equal(card(1).disabled, false);
+    assert.match(card(1).textContent, /运行待启用/);
+    card(0).click();
+    assert.equal(document.getElementById("method-detail").hidden, true);
+    assert.deepEqual(plan.evaluation.target_codes, ["lai", "agb_kg_ha"]);
+
+    document.getElementById("close-method-picker").click();
+    value.targets = ["lai"];
+    plan.evaluation.target_codes = [...value.targets];
+    await view.open();
+    assert.equal(card(0).disabled, false);
+    card(0).click();
+    assert.equal(document.getElementById("method-detail").hidden, false);
+  } finally { dom.window.close(); }
+});
+
+test("方法选择服从模板范围，更换方法后保留准确模板引用", async () => {
+  const dom = domEnvironment(), plan = structuredClone(standard.definition);
+  const reference = { id: "soil-weather-biomass", sha256: "a".repeat(64) };
+  plan.layout.study_template = reference;
+  const code = "random_forest_training";
+  const component = { code, revision: 1 };
+  const current = { code: "multivariate_linear_training", revision: 1 };
+  const item = { component, name: "随机森林回归", relationship: "预测关系", configuration: {
+    parameter_schema: recordMap.get(code + "@1").research_contract.request_schema, defaults: {}, runtime_fields: {},
+  } };
+  let allowed_methods = [current], edited;
+  const picker = mountMethodPicker({ getDefinition: () => plan, getRecords: () => recordMap,
+    async loadMethods(template) { assert.deepEqual(template, reference); return { items: [item], allowed_methods }; },
+    onEdit(next) { edited = next; }, notify() {}, async validate() { return { valid: true }; } });
+  try {
+    await picker.open();
+    assert.ok(document.querySelector(".method-choice").disabled);
+    assert.match(document.querySelector(".method-choice").textContent, /当前模板版本尚未开放/);
+    document.getElementById("close-method-picker").click();
+    allowed_methods = [current, component];
+    await picker.open();
+    assert.equal(document.querySelector(".method-choice").disabled, false);
+    document.querySelector(".method-choice").click();
+    document.getElementById("apply-method").click(); await new Promise(setImmediate);
+    assert.deepEqual(edited.layout.study_template, reference);
+    assert.deepEqual(edited.composition.nodes[0].component, component);
+  } finally { dom.window.close(); }
 });
 
 test("表格回归方法真实切换后可编辑因素和目标，并按实际方法展示非线性关系", () => {
@@ -102,7 +288,7 @@ test("未接通方法可形成准确待接入输入，检查失败不覆盖原�
     delayed = false;
     valid = true; document.getElementById("apply-method").click(); await new Promise(setImmediate);
     assert.equal(edits, 1); assert.equal(plan.composition.nodes[0].component.code, "multivariate_linear_training");
-    assert.match(messages.at(-1), /已应用计算方式/);
+    assert.match(messages.at(-1), /已实施计算方式/);
   } finally { dom.window.close(); }
 });
 
@@ -122,7 +308,7 @@ test("用途表逐项说明人工与第三方取数，示例和历史来源不�
     assert.match(host.querySelector("tr").textContent, /数据提供方式/);
     const row = (name) => [...document.querySelectorAll("#wizard-role-table tr, #wizard-output-table tr")].find((line) => line.querySelector("td")?.textContent === name);
     assert.match(row("叶面积指数").textContent, /人工采集/);
-    assert.match(row("叶面积指数").textContent, /填写或导入/);
+    assert.match(row("叶面积指数").textContent, /人工采集任务.*实测记录/);
     assert.match(row("日最低气温").textContent, /第三方平台 · 气象/);
     assert.match(row("日最低气温").textContent, /Open-Meteo 气象/);
     assert.match(row("日最低气温").textContent, /平台采集/);
@@ -187,7 +373,7 @@ test("土壤来源保留已选属性，历史版本与摘要均须准确匹配",
 
 test("原型的模型选择、配置导航与用途表修改同一份模型，错误校验保持可见", async () => {
   const dom = domEnvironment(); let plan = blankPlan(), checks = 0;
-  const view = mountWizard({ getDefinition: () => structuredClone(plan), getRecords: () => recordMap,
+  const view = mountWizard({ getDefinition: () => structuredClone(plan), getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
     onEdit(value) { plan = value; view.render(); }, onExample() {}, onTechnical() {},
     async validate() { checks++; return { valid: false, issues: [{ message: "配置不合法", path: plan.responsible_user_id === " " ? ["responsible_user_id"] : ["evaluation", "target_codes"] }] }; } });
   try {
@@ -197,12 +383,14 @@ test("原型的模型选择、配置导航与用途表修改同一份模型，�
     assert.equal(document.querySelector('[data-wizard-section="basic"]').hidden, false);
     assert.match(document.getElementById("wizard-error").textContent, /填写/);
     const basic = document.querySelector('[data-wizard-section="basic"]');
-    assert.equal(basic.querySelectorAll('.wizard-fields input, .wizard-fields textarea').length, 4);
+    assert.equal(basic.querySelectorAll('.wizard-fields input, .wizard-fields select, .wizard-fields textarea').length, 5);
+    assert.equal(document.getElementById("wizard-variety"), null);
     const studyVersion = document.getElementById("wizard-study-version");
     assert.equal(studyVersion.readOnly, false);
     assert.equal(studyVersion.value, "");
-    assert.equal(document.getElementById("wizard-purpose"), null);
-    assert.doesNotMatch(basic.textContent, /当前计算对象|研究作物|样本单位|研究方式|主要输出/);
+    assert.equal(document.getElementById("wizard-objective").readOnly, true);
+    assert.equal(document.getElementById("wizard-objective").value, "预测");
+    assert.match(basic.textContent, /作物类型[\s\S]*主要输出/);
     const owner = document.getElementById("wizard-responsible-user-id");
     owner.value = "9007199254740993"; owner.dispatchEvent(new dom.window.Event("change"));
     assert.equal(plan.responsible_user_id, "9007199254740993");
@@ -223,22 +411,27 @@ test("原型的模型选择、配置导航与用途表修改同一份模型，�
     assert.equal(plan.name, "原型交互验收");
     plan = structuredClone(standard.definition); view.loaded();
     assert.equal(document.querySelector('[data-io-group="input"]').closest('[data-wizard-section]').dataset.wizardSection, "inputs");
-    assert.equal(document.querySelector('[data-io-group="output"]').closest('[data-wizard-section]').dataset.wizardSection, "targets");
-    assert.match(document.querySelector('[data-section="inputs"]').textContent, /研究资料与候选因素/);
-    assert.match(document.querySelector('[data-section="targets"]').textContent, /目标指标/);
+    assert.equal(document.querySelector('[data-io-group="output"]').closest('[data-wizard-section]').dataset.wizardSection, "inputs");
+    assert.match(document.querySelector('[data-stage="inputs"]').textContent, /模型输入与观测/);
+    assert.equal(document.querySelector('[data-stage="targets"]'), null);
     assert.match(document.querySelector('[data-io-group="input"]').textContent, /模型输入/);
     assert.match(document.querySelector('[data-io-group="output"]').textContent, /预测输出/);
     assert.equal(document.querySelectorAll('#wizard-role-table select').length, 0);
+    assert.match(document.getElementById("wizard-role-table").textContent, /同日多条观测 · 未设置/);
     assert.doesNotMatch(document.getElementById("wizard-role-table").textContent, /已知因素 X|实测预测目标 Y|标签 Y|因素 X/);
-    const control = document.querySelector('[data-variable-role="canopy_cover"]');
-    control.click();
+    document.querySelector('[data-stage="basic"]').click();
+    const promote = (code) => {
+      const control = document.querySelector("#wizard-primary-outputs select");
+      control.value = code; control.dispatchEvent(new dom.window.Event("change"));
+    };
+    promote("canopy_cover");
     assert.ok(studySettings(plan).parameters.targets.includes("canopy_cover"));
     assert.ok(!studySettings(plan).parameters.features.includes("canopy_cover"));
     assert.ok(document.querySelector('[data-io-group="output"] [data-variable-code="canopy_cover"]'));
     const usage = inputUsageRows(plan).find((row) => row.variable.code === "canopy_cover");
     assert.equal(usage.application, false);
     const beforeFailure = structuredClone(plan);
-    document.querySelector('[data-variable-role="tuber_dm_kg_ha"]').click();
+    promote("tuber_dm_kg_ha");
     assert.deepEqual(plan, beforeFailure);
     assert.match(document.getElementById("wizard-error").textContent, /至少选择/);
     assert.ok(document.querySelector('[data-io-group="input"] [data-variable-code="tuber_dm_kg_ha"]'));
@@ -250,13 +443,13 @@ test("原型的模型选择、配置导航与用途表修改同一份模型，�
     assert.equal(await view.check(), false);
     assert.match(document.getElementById("wizard-check-result").textContent, /负责人用户ID/);
     assert.equal(checks, 2);
-    assert.equal(document.querySelector('[data-template="simulation"]').disabled, true);
-    assert.equal(document.querySelector('[data-template="vision"]').disabled, true);
+    assert.equal(document.querySelector('[data-template="simulation"]'), null);
+    assert.equal(document.querySelector('[data-template="vision"]'), null);
     assert.throws(() => changeInputRole(plan, "tuber_dm_kg_ha", "target"), /至少选择/);
   } finally { dom.window.close(); }
 });
 
-test("未选基础模型时只采用已知因素也能继续配置来源和计算方法", () => {
+test("未选基础模型时采用因素后直接进入实际计算设置", () => {
   const dom = domEnvironment(), plan = blankPlan();
   plan.name = "土壤条件研究"; plan.question = "采用土壤指标后选择研究方法";
   addSystemInput(plan, {
@@ -268,21 +461,160 @@ test("未选基础模型时只采用已知因素也能继续配置来源和计�
   mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
     onEdit() {}, onExample() {}, onTechnical() {}, validate() { throw new Error("导航不应提交完整设计检查"); } });
   try {
-    document.querySelector('[data-section="inputs"]').click();
+    document.querySelector('[data-stage="inputs"]').click();
     assert.match(document.getElementById("wizard-role-table").textContent, /土壤 pH/);
     document.getElementById("wizard-next").click();
-    assert.equal(location.hash, "#configure/targets", document.getElementById("wizard-error").textContent);
+    assert.equal(location.hash, "#calculation", document.getElementById("wizard-error").textContent);
     assert.equal(document.querySelector('[data-wizard-section="inputs"]').hidden, true);
-    assert.equal(document.querySelector('[data-wizard-section="targets"]').hidden, false);
-    document.getElementById("wizard-next").click();
-    assert.equal(location.hash, "#configure/sources");
+    assert.equal(document.querySelector('[data-wizard-section="calculation"]').hidden, false);
     assert.equal(document.getElementById("wizard-error").hidden, true);
     document.getElementById("wizard-next").click();
-    assert.equal(location.hash, "#configure/calculation");
-    document.getElementById("wizard-next").click();
-    assert.equal(location.hash, "#configure/calculation");
+    assert.equal(location.hash, "#calculation");
     assert.match(document.getElementById("wizard-error").textContent, /从模型目录选择/);
     assert.deepEqual(plan, original);
+  } finally { dom.window.close(); }
+});
+
+test("研究配置只选择作物，换作物清除历史品种且不读取品种目录", async () => {
+  const dom = domEnvironment(); let plan = structuredClone(standard.definition), wizard;
+  plan.crop_code = "maize"; plan.crop_variety_no = "legacy-variety";
+  const calls = [];
+  try {
+    wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
+      onEdit(value) { plan = value; wizard.render(); }, onExample() {}, onTechnical() {},
+      async request(path) {
+        calls.push(path);
+        if (path.endsWith("crop-types")) return { items: [{ crop_code: "maize", name: "玉米" }, { crop_code: "potato", name: "马铃薯" }] };
+        return { status: "unavailable", items: [], categories: [], unresolved: [] };
+      },
+    });
+    await new Promise(setImmediate);
+    assert.equal(document.getElementById("wizard-variety"), null);
+    const crop = document.getElementById("wizard-crop"); crop.value = "potato"; crop.dispatchEvent(new dom.window.Event("change"));
+    await new Promise(setImmediate);
+    assert.equal(plan.crop_code, "potato"); assert.equal(plan.crop_variety_no, undefined);
+    assert.ok(calls.every((path) => !path.endsWith("/varieties")));
+  } finally { dom.window.close(); }
+});
+test("检查与采样计划分别导航，按行编辑后在初始化保存", async () => {
+  const dom = domEnvironment(); let plan = structuredClone(standard.definition), wizard, saved;
+  const select = document.getElementById("wizard-crop");
+  const item = { item_code: "manual_obs_maize", item_version: "draft.1", display_name: "玉米植株与穗粒",
+    is_automatic: false, requires_sampling_points: false, indicators: [{ name: "冠层覆盖度" }] };
+  const edit = (value) => { plan = value; wizard.render(); };
+  const library = mountSystemInputs({ catalog: inputCatalog, getDefinition: () => plan, getRecords: () => recordMap,
+    onEdit: edit, notify() {}, configure() { assert.fail("修改已有指标的聚合无需重新采用来源"); } });
+  const targetCard = () => [...document.querySelectorAll(".input-catalog-card")].find((card) => card.querySelector("h3").textContent === "叶面积指数");
+  const setAggregation = (value) => {
+    const select = targetCard().querySelector("[data-daily-aggregation]");
+    select.value = value; select.dispatchEvent(new dom.window.Event("change"));
+    targetCard().querySelector("[data-save-daily-aggregation]").click();
+  };
+  try {
+    wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
+      onEdit: edit, onChooseIndicators: (role) => library.setAdoptionRole(role),
+      onSave: async () => { saved = structuredClone(plan); return { revision: 1 }; },
+      validate: async () => ({ valid: true }), async request(path, body) {
+        if (path.endsWith("crop-types")) return { items: [{ crop_code: "maize", name: "玉米" }] };
+        if (path.endsWith("/maize/growth-stages")) return { crop_code: "maize", status: "approved",
+          template_sha256: "a".repeat(64), note: "作物模板的阶段说明", sources: [{ title: "BBCH 阶段依据", url: "https://example.org/bbch.pdf" }],
+          items: [{ code: "leaf_development", name: "展叶期", description: "观察叶片展开", applicability: "按实测判定" }] };
+        assert.equal(body.crop_code, "maize"); assert.ok(body.indicators.length > 0);
+        return { categories: [{ items: [item] }], unresolved: [] };
+      },
+    });
+    await new Promise(setImmediate);
+    select.value = "maize"; select.dispatchEvent(new dom.window.Event("change"));
+    assert.equal(plan.crop_code, "maize");
+    document.getElementById("open-output-library").click();
+    assert.equal(targetCard().querySelector("[data-daily-aggregation]").value, "");
+    assert.equal(targetCard().querySelector("[data-save-daily-aggregation]").disabled, true);
+    setAggregation("std");
+    document.getElementById("close-indicator-library").click();
+    document.querySelector('[data-stage="inputs"]').click();
+    assert.match(document.querySelector('#wizard-output-table [data-variable-code="lai"]').textContent, /同日多条观测 · 标准差/);
+    assert.equal(document.querySelector('[data-wizard-section="inputs"] [data-daily-aggregation]'), null);
+    assert.equal(document.querySelector('[data-wizard-section="sources"] [data-daily-aggregation]'), null);
+    wizard.openReview();
+    assert.equal(await wizard.check(), true);
+    assert.equal(document.querySelector("#wizard-review #wizard-collection-items"), null);
+    assert.equal(plan.collection_plan, undefined);
+    document.getElementById("wizard-next-sampling").click(); await new Promise(setImmediate);
+    assert.equal(location.hash, "#sampling");
+    assert.equal(document.querySelector('[aria-current="step"][data-stage]').dataset.stage, "sampling");
+    assert.equal(plan.collection_plan[0].item_version, "draft.1");
+    assert.match(document.getElementById("wizard-collection-items").textContent, /玉米植株与穗粒.*冠层覆盖度/);
+    assert.match(document.getElementById("wizard-collection-status").textContent, /共 1 个采集项/);
+    const editor = document.getElementById("wizard-collection-editor");
+    assert.match(editor.textContent, /玉米植株与穗粒/);
+    assert.equal(document.querySelector("[data-collection-edit]").getAttribute("aria-pressed"), "true");
+    const interval = editor.querySelector('input[type="number"]');
+    interval.value = "3";
+    assert.equal(editor.querySelector('input[type="date"]'), null);
+    const windows = document.querySelector('#wizard-observation-windows form');
+    windows.querySelector('[name="start_month_day"]').value = "04-03";
+    windows.querySelector('[name="end_month_day"]').value = "04-07";
+    windows.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
+    // 保存共享窗口会更新当前编辑面板，随后设置本项频率和阶段。
+    editor.querySelector('input[type="number"]').value = "3";
+    const stageMode = [...editor.querySelectorAll("select")].find((select) => select.value === "all");
+    stageMode.value = "selected"; stageMode.dispatchEvent(new window.Event("change", { bubbles: true }));
+    assert.equal(editor.querySelector(".sampling-stage-options").hidden, false);
+    assert.match(editor.textContent, /各阶段参考天数在品种登记时填写/);
+    assert.match(editor.textContent, /作物模板的阶段说明/);
+    assert.equal(editor.querySelector('a[href="https://example.org/bbch.pdf"]').rel, "noopener noreferrer");
+    assert.match(editor.querySelector('.sampling-stage-options label').title, /观察叶片展开.*按实测判定/);
+    editor.querySelector('.sampling-stage-options input[value="leaf_development"]').click();
+    assert.equal(plan.collection_plan[0].interval_days, undefined);
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(editor.querySelector('input[type="number"]').value, "3");
+    assert.match(document.getElementById("wizard-collection-items").textContent, /每 3 天/);
+    document.querySelector('[data-stage="initialize"]').click();
+    document.getElementById("wizard-save-design").click(); await new Promise(setImmediate);
+    assert.equal(saved, undefined);
+    assert.equal(location.hash, "#sampling");
+    document.getElementById("wizard-next-initialize").click(); await new Promise(setImmediate);
+    assert.equal(location.hash, "#review");
+    document.getElementById("wizard-next-sampling").click(); await new Promise(setImmediate);
+    assert.equal(location.hash, "#initialize");
+    assert.equal(saved, undefined);
+    document.getElementById("wizard-save-design").click(); await new Promise(setImmediate);
+    assert.equal(saved.collection_plan[0].interval_days, 3);
+    assert.equal(saved.collection_plan[0].execution_window, undefined);
+    assert.deepEqual(saved.observation_windows, [{ start_month_day: "04-03", end_month_day: "04-07" }]);
+    assert.deepEqual(saved.collection_plan[0].growth_stages, { mode: "selected",
+      template_sha256: "a".repeat(64), stage_codes: ["leaf_development"] });
+    assert.equal(saved.collection_requirements.find((entry) => entry.variable_code === "lai").daily_aggregation, "std");
+    plan = structuredClone(saved); wizard.loaded();
+    document.querySelector('[data-stage="basic"]').click();
+    document.getElementById("open-output-library").click();
+    assert.equal(targetCard().querySelector("[data-daily-aggregation]").value, "std");
+    setAggregation("median");
+    assert.equal(plan.collection_requirements.find((entry) => entry.variable_code === "lai").daily_aggregation, "median");
+    setAggregation("");
+    assert.equal(plan.collection_requirements.find((entry) => entry.variable_code === "lai").daily_aggregation, "median");
+    assert.deepEqual(plan.collection_plan, saved.collection_plan);
+    assert.deepEqual(plan.evaluation.target_codes, saved.evaluation.target_codes);
+  } finally { dom.window.close(); }
+});
+
+test("回读已保存采样计划时，每行先显示保存值，再补充目录详情", async () => {
+  const dom = domEnvironment(), plan = structuredClone(standard.definition);
+  try {
+    plan.crop_code = "maize";
+    plan.collection_plan = [{ item_code: "manual_obs_maize", item_version: "draft.1", enabled: true, interval_days: 7 }];
+    let resolveDirectory;
+    const directory = new Promise((finish) => { resolveDirectory = finish; });
+    history.replaceState(null, "", "#sampling");
+    const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
+      onEdit() { assert.fail("读取保存方案时不能修改采样计划"); }, validate: async () => ({ valid: true }),
+      request: (url) => url.endsWith("crop-types") ? Promise.resolve({ items: [{ crop_code: "maize", name: "玉米" }] }) : directory });
+    const items = document.getElementById("wizard-collection-items");
+    assert.match(items.textContent, /每 7 天/);
+    resolveDirectory({ categories: [{ items: [{ ...plan.collection_plan[0], display_name: "玉米植株与穗粒", indicators: [] }] }], unresolved: [] });
+    await new Promise(setImmediate);
+    wizard.render();
+    assert.match(items.textContent, /玉米植株与穗粒.*每 7 天/);
   } finally { dom.window.close(); }
 });
 
@@ -292,7 +624,7 @@ test("非训练研究发送分析操作，真实成果展示统计值且保留�
     mountWizard({ getDefinition: () => analysis.definition, getRecords: () => recordMap,
       onEdit() {}, onExample() {}, onTechnical() {}, validate() {} });
     const outputGroup = document.getElementById("wizard-output-table");
-    assert.match(outputGroup.textContent, /预期成果可在「检查与确认」中查看/);
+    assert.match(outputGroup.textContent, /预期成果可在「计算与检验设置」中查看/);
     assert.match(document.getElementById("wizard-review-summary").textContent, /目标指标与成果summary/);
     assert.doesNotMatch(outputGroup.textContent, /预测输出|训练和验证时需要/);
     assert.equal(outputGroup.querySelectorAll("button, select").length, 0);
@@ -304,6 +636,38 @@ test("非训练研究发送分析操作，真实成果展示统计值且保留�
     assert.match(host.textContent, /多天观测不等于多个独立试验单位/);
     assert.deepEqual([...host.querySelectorAll("tr")[1].querySelectorAll("td")].map((v) => v.textContent), ["叶面积指数 · m²/m²", "3", "1", "3", "2", "1"]);
     assert.equal(renderSummary(host, { format: "unknown" }), false);
+  } finally { dom.window.close(); }
+});
+
+test("采集汇总区分同点不同样株或样方，并安全显示样本引用", () => {
+  const dom = domEnvironment();
+  try {
+    const host = document.getElementById("run-output");
+    const summaries = ["plant", "quadrat"].flatMap((kind) => ["A", "B"].map((sample) => ({
+      object: { field_ref: "地块", season_ref: "春播" }, point_ref: "点位", variety_no: "品种",
+      unit_kind: kind, sample_ref: `${kind}-<b>${sample}</b>`, variable_code: "mass", unit: "g_plant",
+      period_start: "2025-04-01", period: "week", operation: "mean", value: sample === "A" ? 10 : 20,
+    })));
+    renderCollectionReport(host, { report_summaries: summaries, missing_report_indicators: [] }, []);
+    const objects = [...host.querySelectorAll("tr")].slice(1).map((row) => row.children[1].textContent);
+    assert.equal(new Set(objects).size, 4);
+    for (const item of summaries) assert.ok(objects.some((text) => text.includes(item.sample_ref)));
+    assert.ok(objects.some((text) => text.includes("单株")));
+    assert.ok(objects.some((text) => text.includes("样方")));
+    assert.equal(host.querySelector("b"), null);
+  } finally { dom.window.close(); }
+});
+
+test("运行展示独立采集汇总、观测范围与未完成指标", () => {
+  const dom = domEnvironment();
+  try {
+    const host = document.getElementById("run-output");
+    host.append(document.createTextNode("预测结果"));
+    renderCollectionReport(host, { report_summaries: [{ object: { field_ref: "地块 A", season_ref: "春播" },
+      variable_code: "height_cm", point_ref: "点位 1", variety_no: "品种甲", period_start: "2025-04-01",
+      period: "day", operation: "mean", value: 105, unit: "cm" }], missing_report_indicators: ["lai"] },
+    [{ code: "height_cm", name: "株高" }, { code: "lai", name: "叶面积指数" }]);
+    assert.match(host.textContent, /预测结果.*采集指标汇总.*株高.*地块 A.*点位 1.*品种甲.*每日均值.*105 cm.*待补资料.*叶面积指数/);
   } finally { dom.window.close(); }
 });
 
@@ -439,7 +803,7 @@ test("研究表单的真实勾选事件更新公式，并在无目标时恢复�
   dom.window.close();
 });
 
-test("公开方案目录不等待组件与个人工作区初始化", async () => {
+test("创建页不再加载模板目录，组件初始化独立完成", async () => {
   const dom = domEnvironment(), previous = globalThis.fetch; let release;
   const componentReply = new Promise((resolve) => { release = resolve; });
   const reply = (value) => ({ ok: true, status: 200, json: async () => value });
@@ -453,9 +817,9 @@ test("公开方案目录不等待组件与个人工作区初始化", async () =>
   };
   const loading = import(new URL("studio.js?independent-directory", directory));
   try {
-    for (let attempt = 0; attempt < 80 && !document.querySelector('[data-study-template="available-study"]'); attempt++) await new Promise((resolve) => setTimeout(resolve, 10));
-    assert.ok(document.querySelector('[data-study-template="available-study"]'));
-    assert.equal(document.getElementById("study-library-status").dataset.state, "ready");
+    await new Promise(setImmediate);
+    assert.equal(document.getElementById("study-template-list"), null);
+    assert.equal(document.querySelector('[data-study-template="available-study"]'), null);
     assert.match(document.getElementById("stage-loading").textContent, /正在读取组件目录/);
   } finally {
     release(reply({ total: records.length, page_size: 100, items: records }));
@@ -507,9 +871,11 @@ test("完整页面从引导入口载入、编辑并保存同一方案，组件�
     await import(new URL("studio.js?dom-integration", directory));
     await waitFor(() => document.getElementById("workspace-status").textContent.includes("个人工作区已连接"));
     assert.equal(document.querySelectorAll("#input-categories button").length, 4);
+    assert.equal(document.querySelector("#upload-observations, #observation-file, #download-observations"), null);
     document.getElementById("start-chain").click();
     await waitFor(() => saved.size === 1 && !document.getElementById("cloud-save").disabled);
     assert.equal(document.querySelectorAll("#modeling-flow > li").length, 2);
+    assert.equal(document.querySelector("#observation-table input, #observation-table textarea"), null);
     assert.equal(document.getElementById("technical-workspace").hidden, true);
     assert.equal(document.querySelectorAll("#graph .lane").length, 5);
     assert.equal(document.querySelectorAll("#graph [data-source$='_config']").length, 0);
@@ -584,13 +950,18 @@ test("四类输入真实点击选入固定指标，第三方属性必须逐项�
     assert.equal(document.querySelectorAll("#input-categories button").length, 4);
     const lai = [...document.querySelectorAll(".input-catalog-card")].find((card) => card.querySelector("h3").textContent === "叶面积指数");
     assert.equal(lai.querySelectorAll("input").length, 0);
-    assert.equal(lai.querySelectorAll("select").length, 0);
+    const aggregation = lai.querySelector("[data-daily-aggregation]");
+    assert.deepEqual([...aggregation.options].map((option) => option.value), dailyAggregationOptions);
+    assert.deepEqual([...aggregation.options].map((option) => option.textContent), ["平均数", "最大数", "最小数", "中位数", "标准差"]);
+    assert.equal(aggregation.value, "mean");
     lai.querySelector('[data-input-role="target"]').click();
     await new Promise((resolve) => setImmediate(resolve));
     assert.equal(plan.variables[0].code, "lai"); assert.equal(plan.variables[0].unit, "m2_m2");
     assert.equal(plan.variables[0].role, "target");
-    assert.match(document.getElementById("selected-system-inputs").textContent, /标准人工记录/);
+    assert.equal(plan.collection_requirements[0].daily_aggregation, "mean");
+    assert.match(lai.textContent, /标准人工记录/);
     document.querySelector('[data-category="third_party"]').click();
+    assert.equal(document.querySelector("#input-catalog-list [data-daily-aggregation]"), null);
     const controls = document.querySelectorAll(".input-catalog-card select");
     assert.equal(controls[0].value, ""); assert.equal(controls[1].value, "");
     controls[0].value = "5-15cm"; controls[0].dispatchEvent(new dom.window.Event("change"));
@@ -617,14 +988,14 @@ test("资料和目标各自打开指标库，只采用当前步骤的用途并�
     onEdit(value) { plan = value; wizard.render(); }, onChooseIndicators: (role) => library.setAdoptionRole(role),
     onExample() {}, onTechnical() {}, validate() {} });
   try {
-    document.querySelector('[data-section="inputs"]').click();
+    document.querySelector('[data-stage="inputs"]').click();
     document.getElementById("open-indicator-library").click();
     assert.equal(document.querySelectorAll('.input-catalog-card [data-input-role="target"]').length, 0);
     const card = (name) => [...document.querySelectorAll(".input-catalog-card")].find((item) => item.querySelector("h3").textContent === name);
     card("冠层覆盖度").querySelector('[data-input-role="covariate"]').click(); await new Promise(setImmediate);
     document.getElementById("close-indicator-library").click();
-    document.getElementById("wizard-next").click();
-    assert.equal(location.hash, "#configure/targets");
+    document.querySelector('[data-stage="basic"]').click();
+    assert.equal(location.hash, "#basic");
     document.getElementById("open-output-library").click();
     assert.equal(document.querySelectorAll('.input-catalog-card [data-input-role="covariate"]').length, 0);
     const duplicate = card("冠层覆盖度");
@@ -633,25 +1004,26 @@ test("资料和目标各自打开指标库，只采用当前步骤的用途并�
     const callsBeforeDuplicate = calls.length;
     duplicate.querySelector("button").click(); await new Promise(setImmediate);
     assert.equal(calls.length, callsBeforeDuplicate);
+    card("叶面积指数").querySelector("[data-daily-aggregation]").value = "min";
     card("叶面积指数").querySelector('[data-input-role="target"]').click(); await new Promise(setImmediate);
     assert.deepEqual(calls.map((value) => value.role), ["covariate", "target"]);
+    assert.equal(plan.collection_requirements.find((item) => item.variable_code === "lai").daily_aggregation, "min");
     assert.ok(document.querySelector('#wizard-role-table [data-variable-code="canopy_cover"]'));
     assert.ok(document.querySelector('#wizard-output-table [data-variable-code="lai"]'));
     assert.equal(document.querySelector('#wizard-role-table [data-variable-code="lai"]'), null);
-    assert.match(card("叶面积指数").textContent, /已选为目标指标/);
+    assert.match(card("叶面积指数").textContent, /已选为主要输出/);
     assert.equal(card("叶面积指数").querySelector("button").disabled, true);
     document.getElementById("close-indicator-library").click();
-    document.querySelector('[data-section="inputs"]').click();
+    document.querySelector('[data-stage="inputs"]').click();
     document.getElementById("open-indicator-library").click();
     assert.equal(card("叶面积指数").querySelector("button").disabled, true);
-    assert.match(card("叶面积指数").textContent, /已选为目标指标/);
+    assert.match(card("叶面积指数").textContent, /已选为主要输出/);
     document.getElementById("close-indicator-library").click();
-    document.querySelector('[data-section="targets"]').click();
+    document.querySelector('[data-stage="basic"]').click();
     document.getElementById("open-output-library").click();
     assert.equal(document.getElementById("indicator-dialog").closest('[data-wizard-section]'), null);
     document.querySelector('[data-category="third_party"]').click();
-    assert.equal(card("土壤 pH").querySelector('[data-input-role]'), null);
-    assert.match(card("土壤 pH").textContent, /不是实测/);
+    assert.equal(card("土壤 pH"), undefined);
     assert.match(document.querySelector('[data-category="third_party"]').textContent, /可添加 0/);
   } finally { dom.window.close(); }
 });
@@ -680,6 +1052,101 @@ test("输入目录按二级分类筛选与搜索，预留三维分类不虚构�
   } finally { dom.window.close(); }
 });
 
+test("报告指标库可为当前作物采用第三方气象和带土层的土壤指标", async () => {
+  const dom = domEnvironment(); let plan = structuredClone(standard.definition); const requests = [];
+  const soil = { ...soilInput, variable: { ...soilInput.variable, value_type: "number" } };
+  const weather = { ...soil, key: "variable_source:precipitation_daily@1.0.0",
+    variable: { ...soil.variable, code: "precipitation_daily", name: "日降水量", unit: "mm" },
+    source: { ...soil.source, selection_schema: { properties: {} } } };
+  const originalRecipes = structuredClone(plan.input_recipes);
+  try {
+    const view = mountSystemInputs({ catalog: { ...inputCatalog, items: [soil, weather] }, getDefinition: () => plan,
+      getCropIndicators: () => new Set([soil.key, weather.key]), getRecords: () => recordMap,
+      onEdit(next) { plan = next; }, notify() {}, async configure(body) {
+        requests.push(structuredClone(body));
+        const entry = body.key === soil.key ? soil : weather;
+        return { variable: entry.variable, requirement: { code: entry.variable.code, variable_code: entry.variable.code,
+          source: "third_party", unit_kind: "field_season", catalog_binding: { selectors: body.selectors } } };
+      } });
+    view.setAdoptionRole("report");
+    document.querySelector('[data-category="third_party"]').click();
+    assert.match(document.querySelector('[data-category="third_party"]').textContent, /已登记 2 · 可添加 2/);
+    const [depth, statistic] = document.querySelectorAll(".input-catalog-card select");
+    depth.value = "5-15cm"; depth.dispatchEvent(new window.Event("change"));
+    statistic.value = "mean"; statistic.dispatchEvent(new window.Event("change"));
+    const cards = [...document.querySelectorAll(".input-catalog-card")];
+    for (const card of cards) {
+      const add = card.querySelector('[data-input-role="report"]');
+      assert.equal(add.disabled, false);
+      add.click(); await new Promise(setImmediate);
+    }
+    assert.deepEqual(requests.map(({ selectors }) => selectors), [{ depth: "5-15cm", statistic: "mean" }, {}]);
+    assert.deepEqual(plan.report.summaries.map((item) => item.variable_code), ["soil_phh2o", "precipitation_daily"]);
+    assert.deepEqual(plan.input_recipes, originalRecipes);
+  } finally { dom.window.close(); }
+});
+
+test("卫星指数在指标库选择空间统计并把它保存为准确来源属性", async () => {
+  const dom = domEnvironment();
+  let plan = blankPlan();
+  const variable = { code: "sentinel2_ndre_neighborhood", name: "红边归一化植被指数（NDRE）", unit: "dimensionless", role: "covariate" };
+  const binding = { kind: "variable_source", code: "sentinelhub_s2_l2a_neighborhood_ndre", definition_version: "1.0.0", contract_sha256: "a".repeat(64), value_nature: "estimated" };
+  const satellite = { ...soilInput, key: "variable_source:sentinel2_ndre_neighborhood@1.0.0", variable,
+    source: { name: "Sentinel-2 L2A 单景参考窗口", binding, selection_schema: { properties: { spatial_aggregation: { enum: dailyAggregationOptions } } } },
+    execution: { available: true, channel: "source_snapshot" } };
+  const catalog = { ...inputCatalog, items: [satellite] };
+  try {
+    mountSystemInputs({ catalog, getDefinition: () => plan, getRecords: () => recordMap,
+      onEdit(next) { plan = next; }, notify() {}, async configure({ selectors, key }) {
+        assert.equal(key, satellite.key);
+        return { variable, requirement: { code: variable.code, variable_code: variable.code, source: "third_party",
+          unit_kind: "field_season", catalog_binding: { ...binding, selectors } } };
+      } });
+    document.querySelector('[data-category="third_party"]').click();
+    const card = document.querySelector(".input-catalog-card");
+    assert.match(card.querySelector("label").textContent, /同景有效像元空间聚合/);
+    assert.equal(card.querySelector("[data-daily-aggregation]"), null);
+    const select = card.querySelector("select");
+    assert.deepEqual([...select.options].slice(1).map((option) => option.value), dailyAggregationOptions);
+    select.value = "median"; select.dispatchEvent(new window.Event("change"));
+    card.querySelector('[data-input-role="covariate"]').click(); await new Promise(setImmediate);
+    assert.deepEqual(plan.collection_requirements[0].catalog_binding.selectors, { spatial_aggregation: "median" });
+    const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => catalog,
+      onEdit() {}, validate() {} });
+    wizard.openInputs();
+    const source = document.querySelector(".input-provision details");
+    source.querySelector("summary").click();
+    assert.equal(source.open, true);
+    assert.match(source.textContent, /同景有效像元空间聚合：中位数/);
+  } finally { dom.window.close(); }
+});
+
+test("作物过滤开放指标，平台与物联网目录可浏览但条目不可添加", () => {
+  const dom = domEnvironment(), plan = blankPlan(), catalog = structuredClone(inputCatalog);
+  try {
+    for (const [category, name] of [["platform_analysis", "平台报告指标"], ["iot_platform", "设备记录指标"]]) {
+      catalog.items.push({ ...structuredClone(inputItems[0]), key: category, category, status: "disabled", selectable: false,
+        variable: { ...inputItems[0].variable, name }, execution: { available: false, reason: "尚未接通" } });
+    }
+    const lai = catalog.items.find((item) => item.variable.code === "lai");
+    const library = mountSystemInputs({ catalog, getDefinition: () => plan, getRecords: () => recordMap,
+      getCropIndicators: () => new Set([lai.key]), onEdit() {}, configure() { assert.fail("禁用条目不能提交配置"); }, notify() {} });
+    library.setAdoptionRole("target");
+    assert.deepEqual([...document.querySelectorAll("#input-catalog-list h3")].map((element) => element.textContent), ["叶面积指数"]);
+    for (const [category, name] of [["platform_analysis", "平台报告指标"], ["iot_platform", "设备记录指标"]]) {
+      const tab = document.querySelector(`[data-category="${category}"]`);
+      assert.equal(tab.disabled, false);
+      tab.click();
+      const card = document.querySelector("#input-catalog-list .input-catalog-card");
+      assert.equal(card.querySelector("h3").textContent, name);
+      const button = card.querySelector("button");
+      assert.equal(button.textContent, "已禁用");
+      assert.equal(button.disabled, true);
+      button.click();
+    }
+  } finally { dom.window.close(); }
+});
+
 test("多输入研究新增指标需明确目标数据组，不同时写入全部输入", () => {
   const plan = structuredClone(chain.definition);
   plan.input_recipes.second = { kind: "observations", variable_codes: [] };
@@ -690,6 +1157,87 @@ test("多输入研究新增指标需明确目标数据组，不同时写入全�
   addSystemInput(plan, configuration, "second");
   assert.deepEqual(plan.input_recipes.second.variable_codes, ["lai"]);
   assert.ok(!Object.values(plan.input_recipes).some((recipe) => recipe.kind === "observations" && recipe !== plan.input_recipes.second && recipe.variable_codes.includes("lai")));
+});
+
+test("三路联合模板自动接入兼容指标，待绑定指标可改为报告或选择计算入口", async () => {
+  const dom = domEnvironment();
+  const templateRows = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-archive-v4.json", import.meta.url), "utf8"));
+  const fieldRecords = JSON.parse(await readFile(new URL("../modarchitect/contracts/field-research-components-v1.json", import.meta.url), "utf8"));
+  const ndvi = fieldRecords.find((definition) => definition.code === "sentinel_ndvi_features");
+  const lookup = new Map(recordMap).set("sentinel_ndvi_features@1", { definition: ndvi, research_contract: { execution: { status: "available" } } });
+  let plan = structuredClone(templateRows.find((row) => row.id === "soil-weather-satellite-lai").definition);
+  const originalBands = [...plan.input_recipes.satellite.variable_codes];
+  const entries = [
+    { code: "relative_humidity_mean_daily", name: "日均空气相对湿度", source: "openmeteo_weather" },
+    { code: "soil_phh2o", name: "土壤 pH", source: "soilgrids_reference_normalization" },
+    { code: "agb_kg_ha", name: "地上生物量", source: null },
+    { code: "sentinel2_ndre_neighborhood", name: "红边指数", source: "sentinelhub_s2_l2a_neighborhood" },
+  ].map(({ code, name, source }) => ({ ...soilInput, key: code, variable: { code, name, unit: "dimensionless", value_type: "number" },
+    category: source ? "third_party" : "manual", execution: { available: true },
+    source: { name, binding: { kind: source ? "variable_source" : "sampling_indicator", code, definition_version: "1.0.0", contract_sha256: "a".repeat(64),
+      source_system: source, value_nature: source ? "estimated" : "observed" }, selection_schema: { properties: {} } } }));
+  const catalog = { ...inputCatalog, items: entries };
+  const messages = [];
+  try {
+    const library = mountSystemInputs({ catalog, getDefinition: () => plan, getRecords: () => lookup,
+      onEdit(next) { plan = next; }, notify(message) { messages.push(message); }, async configure({ key, role }) {
+        const entry = entries.find((item) => item.key === key);
+        return { variable: { ...entry.variable, role }, requirement: { code: key, variable_code: key,
+          source: entry.category, unit_kind: "field_season", catalog_binding: entry.source.binding } };
+      } });
+    const card = (title) => [...document.querySelectorAll(".input-catalog-card")].find((item) => item.querySelector("h3").textContent === title);
+    library.setAdoptionRole("covariate");
+    document.querySelector('[data-category="third_party"]').click();
+    assert.doesNotMatch(document.getElementById("input-catalog-list").textContent, /加入哪组数据/);
+    card("红边指数").querySelector("button").click(); await new Promise(setImmediate);
+    assert.deepEqual(plan.pending_input_bindings, ["sentinel2_ndre_neighborhood"]);
+    assert.ok(plan.collection_requirements.some((row) => row.variable_code === "sentinel2_ndre_neighborhood"));
+    assert.match(card("红边指数").textContent, /待绑定计算用途/);
+    card("日均空气相对湿度").querySelector("button").click(); await new Promise(setImmediate);
+    card("土壤 pH").querySelector("button").click(); await new Promise(setImmediate);
+    library.setAdoptionRole("target");
+    document.querySelector('[data-category="manual"]').click();
+    card("地上生物量").querySelector("button").click(); await new Promise(setImmediate);
+
+    assert.deepEqual(plan.input_recipes.observations.variable_codes.slice(-2), ["relative_humidity_mean_daily", "agb_kg_ha"], messages.join(" | "));
+    assert.equal(plan.input_recipes.soil.variable_codes.at(-1), "soil_phh2o");
+    assert.deepEqual(plan.input_recipes.satellite.variable_codes, originalBands);
+    assert.deepEqual(plan.input_recipes.regression_config.value.features.slice(-2), ["relative_humidity_mean_daily", "soil_phh2o"]);
+    assert.deepEqual(plan.input_recipes.regression_config.value.targets, ["lai", "agb_kg_ha"]);
+    assert.deepEqual(plan.evaluation.target_codes, ["lai", "agb_kg_ha"]);
+    const wizard = mountWizard({ getDefinition: () => plan, getRecords: () => lookup, getInputCatalog: () => catalog,
+      onEdit(next) { plan = next; wizard.render(); }, async validate() {
+        return { valid: false, issues: [{ path: ["variables", plan.variables.findIndex((v) => v.code === "sentinel2_ndre_neighborhood")], type: "pending_input_binding" }] };
+      } });
+    wizard.openReview();
+    document.getElementById("wizard-next-sampling").click(); await new Promise(setImmediate);
+    assert.equal(document.getElementById("wizard-sampling").hidden, true);
+    assert.match(document.getElementById("wizard-check-result").textContent, /红边指数.*待绑定计算用途/);
+    document.querySelector("#wizard-check-result button").click();
+    const pending = document.querySelector('[data-io-group="pending"] [data-variable-code="sentinel2_ndre_neighborhood"]');
+    [...pending.querySelectorAll("button")].find((button) => button.textContent === "改为报告汇总").click();
+    assert.equal(plan.pending_input_bindings, undefined);
+    assert.equal(plan.report.summaries[0].variable_code, "sentinel2_ndre_neighborhood");
+    assert.ok(plan.collection_requirements.some((row) => row.variable_code === "sentinel2_ndre_neighborhood"));
+    assert.ok(!plan.input_recipes.regression_config.value.features.includes("sentinel2_ndre_neighborhood"));
+
+    plan.input_recipes.soil.variable_codes.push("temperature_mean_daily");
+    const previous = entries[0];
+    const additionalWeather = { ...previous, key: "daylight_duration_daily", variable: { ...previous.variable, code: "daylight_duration_daily", name: "天文日长" },
+      source: { ...previous.source, binding: { ...previous.source.binding, code: "daylight_duration_daily" } } };
+    entries.push(additionalWeather);
+    library.setAdoptionRole("covariate");
+    document.querySelector('[data-category="third_party"]').click();
+    card("天文日长").querySelector("button").click(); await new Promise(setImmediate);
+    assert.deepEqual(plan.pending_input_bindings, ["daylight_duration_daily"]);
+    const placement = pendingInputPlacement(plan, "daylight_duration_daily", catalog, lookup);
+    assert.deepEqual(placement.choices.map((item) => item.port), ["observations", "soil"]);
+    plan = confirmPendingInput(plan, "daylight_duration_daily", catalog, lookup, { choice: placement.choices[0] });
+    assert.equal(plan.pending_input_bindings, undefined);
+    assert.equal(plan.input_recipes.observations.variable_codes.at(-1), "daylight_duration_daily");
+    assert.ok(!plan.input_recipes.soil.variable_codes.includes("daylight_duration_daily"));
+    assert.equal(plan.input_recipes.regression_config.value.features.at(-1), "daylight_duration_daily");
+  } finally { dom.window.close(); }
 });
 
 test("新增系统因子后模板按当前配方补列，保留已有值并要求填写新值", () => {

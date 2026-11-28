@@ -1,0 +1,36 @@
+{
+  "study_id": "01a218e0-a1a1-7cbe-a476-8784ea95ebbb",
+  "design_version_id": "01a218e0-a145-7baa-abe8-3c7cabd92d18",
+  "observation_start": "2025-04-01",
+  "observation_end": "2025-04-09",
+  "objects": [
+    {
+      "field_ref": "field-a",
+      "crop_code": "maize",
+      "season_ref": "season"
+    },
+    {
+      "field_ref": "field-b",
+      "crop_code": "maize",
+      "season_ref": "season"
+    }
+  ],
+  "sampling_points": [
+    {
+      "point_ref": "field-a-point",
+      "object": {
+        "field_ref": "field-a",
+        "crop_code": "maize",
+        "season_ref": "season"
+      }
+    },
+    {
+      "point_ref": "field-b-point",
+      "object": {
+        "field_ref": "field-b",
+        "crop_code": "maize",
+        "season_ref": "season"
+      }
+    }
+  ]
+}

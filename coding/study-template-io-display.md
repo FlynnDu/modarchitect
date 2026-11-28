@@ -17,7 +17,7 @@
 
 本地 HTTP 和 DOM 验收通过 22 份定义，逐条核对指定资料的 49 条明细和全部 34 项声明成果。覆盖 20 个主题、28 个可选模型、完整配置检查、空白方案拒绝和逻辑斯蒂日期驱动切换。运行 `node --experimental-vm-modules scripts/verify_designer_ui.mjs --base-url http://127.0.0.1:18938 --verify-module-links --inventory-only --output .ops/ui-preview/study-io-inventory.json` 复跑。
 
-`npm test` 通过 119 项。隔离 PostgreSQL 后端全量通过 159 项，其中资料投影覆盖 22 份首选及变体定义和 25 份历史版本。两份自有 Python 文件通过文件头与 Ruff 检查。部署环境版本待发布。本轮验收以方案配置和页面展示为准。
+`npm test` 通过 119 项。隔离 PostgreSQL 后端全量通过 159 项，其中资料投影覆盖 22 份首选及变体定义和 25 份历史版本。两份自有 Python 文件通过文件头与 Ruff 检查。生物所版本待发布。本轮验收以方案配置和页面展示为准。
 
 ## 模型输入表与示例入口
 

@@ -1,0 +1,4611 @@
+{
+  "crop-growth-prediction": {
+    "sha256": "debcc0cb601db59523ace691d440aebfba5bfd18428a389873202e1550dbb76f",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "soil-weather-lai": {
+    "sha256": "02dfb3836bae08055fbf33c8b8ed24192e3e5562fc70ea067397aabaf67b85fc",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "soil-weather-biomass": {
+    "sha256": "304dfcca89c1446dbe2f2086ee1f37b0392ff5f9e4c093b50e3428b77a147dcb",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "soil-weather-canopy": {
+    "sha256": "af47c86941e1c1504497ccce72e24694059d3489c8e3ef52e80e5928847c6e5e",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "soil-weather-satellite-lai": {
+    "sha256": "204dd4e36fd076d0a88e0b736adf41df274681f0211630cc7985733591225113",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "canopy-weather-tuber-dry-matter": {
+    "sha256": "9952c1fcdee33ef2339c9d3b4831007b834f1a9c8de6d501cbd6b5f0a238ace0",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "satellite-biomass-prediction": {
+    "sha256": "92faded357664b7b9575635e21e78ee957d06d5e83334d6f17194a11b08a8f41",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "canopy-lai-proxy": {
+    "sha256": "d0d95a497a7fc71e55128d131f4a0c0557a67383e5535c9299c17d979c2d9964",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gompertz_curve_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "richards_curve_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gompertz_curve_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "richards_curve_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "phenotype-biomass-prediction": {
+    "sha256": "411b40e3d6278d7059bd0b119be4600300732eec0be2460c03394acafc8b5c3f",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "shoot-to-tuber-dry-matter": {
+    "sha256": "25b5756c29af7365937ab80abbb3e5e6c60bd1170cb543be1086125dca7d585a",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "temperature-extremes-canopy": {
+    "sha256": "90053ecea1ed58c170611b565f3b5cb1edd87177112fd9fa70e4150e3b9494ec",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "radiation-temperature-lai": {
+    "sha256": "cc51693c5449eb02fe31d04f16087a35d0070827448027ed37688cb4c5ef70e6",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "rainfall-soil-retention-biomass": {
+    "sha256": "74bb7448bbfa003e41fef156af6788b7379af67b68430552d8565a230ea8ab28",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "wind-vapour-pressure-cover": {
+    "sha256": "dc91da441a62b35fb1a6888665cd8ad5c8ffa8995a1ef598ead03347af8f7c53",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "soil-chemistry-tuber": {
+    "sha256": "109039b0d8e680f98670d4777de752c868ed4708826d76e7e17331dfdd14e9ea",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "soil-texture-canopy": {
+    "sha256": "7a669573c0d4a11fdd226ee680d343f394c7f680c02cc369c63f6fcf58cb1640",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "satellite-canopy-cover": {
+    "sha256": "82f46b5e139d89368b1484b968316444089ac905b585140c7bf6df933092e8b9",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  },
+  "atmospheric-dryness-canopy": {
+    "sha256": "85c2fef033b24f0c3864ab1f8f29aca2a0ed3988b6e91bbf4a6bc951cadd7724",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "photoperiod-et0-biomass": {
+    "sha256": "1f593554249f61734f3b3144db0524f304d71292e59fddcb4884ece2e5065ba4",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "shallow-soil-hydrothermal-lai": {
+    "sha256": "cc3522afda7625951248a8ee10d2484b614ad48fbd5b1222e590d9bb7674467d",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "sentinel-red-edge-lai": {
+    "sha256": "77b2066578452e145ab42d85879a1a7579601bf407b3a47dd4c004c3b9964d2b",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "sentinel-moisture-biomass": {
+    "sha256": "ba75996c115fc8e81c98883a473f300e4fd4d6c42f3900b241b2362e0cfc11dd",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "sentinel-savi-canopy": {
+    "sha256": "cad4ee72b331bb670d22bffebbc2aaeaa25368f6a0543a607d02cd32d570527b",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "irrigation-vpd-canopy": {
+    "sha256": "87188f7c4393ca1aba801c6d99ba92d017a30012d757eaf99ee36a1decba9e60",
+    "previous_methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  },
+  "tomato-morphology-fresh-mass": {
+    "sha256": "d8e48c6523d9c9c92b52123cb4b5f704e4f2984398278ca2a0dc3bfbb34dab7a",
+    "previous_methods": [
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ],
+    "added_methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      }
+    ]
+  }
+}

@@ -1,10 +1,10 @@
 import { formatUnit, predictionColumns } from "./modeling.js?v=continuous1";
 import { applicationPath } from "./http-path.js?v=proxy1";
 import { renderTableCurves } from "./observation-curves.js?v=continuous1";
-import { evaluationValues, renderSummary, renderModelRelationships, runOperation } from "./result-views.js?v=calculation1";
+import { renderEvaluation, renderSummary, renderCollectionReport, renderModelRelationships, runOperation } from "./result-views.js?v=relation-acceptance2";
 import { researchTitle } from "./study-library.js?v=continuous1";
-import { mountSourceData } from "./source-data.js?v=continuous1";
-import { mountContinuousResearch } from "./continuous-research.js?v=continuous1";
+import { mountSourceData } from "./source-data.js?v=model-settings2";
+import { mountContinuousResearch } from "./continuous-research.js?v=model-settings2";
 import { mountDraftLifecycle } from "./draft-lifecycle.js?v=calculation1";
 
 const byId = (id) => document.getElementById(id);
@@ -35,7 +35,7 @@ function node(tag, text = "", className = "") {
   return value;
 }
 
-function tableView(target, table, editable, onEdit = () => {}) {
+function tableView(target, table) {
   target.replaceChildren();
   if (!table) return;
   const view = node("table", "", "research-table");
@@ -49,16 +49,7 @@ function tableView(target, table, editable, onEdit = () => {}) {
     for (const column of table.columns) {
       const cell = node("td");
       const value = row.values[column.code];
-      if (editable && column.value_kind === "observed") {
-        const input = document.createElement("input");
-        input.type = "number"; input.step = "any"; input.value = value;
-        input.setAttribute("aria-label", row.business_date + " " + column.name);
-        input.addEventListener("change", () => {
-          if (input.value !== "" && Number.isFinite(input.valueAsNumber)) { row.values[column.code] = input.valueAsNumber; onEdit(); }
-          else input.value = row.values[column.code];
-        });
-        cell.append(input);
-      } else cell.textContent = typeof value === "number" ? Number(value.toFixed(6)).toString() : "—";
+      cell.textContent = typeof value === "number" ? Number(value.toFixed(6)).toString() : "—";
       line.append(cell);
     }
     view.append(line);
@@ -66,7 +57,7 @@ function tableView(target, table, editable, onEdit = () => {}) {
   target.append(view);
 }
 
-export function mountResearch({ getDefinition, getRecords = () => new Map(), openDefinition, configureTemplate = async (definition) => definition, notify, onDataChange = () => {}, onRunChange = () => {}, onFlowChange = () => {}, onModelChange = () => {}, onTemplateChange = () => {}, onError = () => {}, beforeRun = async () => {} }) {
+export function mountResearch({ getDefinition, getRecords = () => new Map(), openDefinition, configureTemplate = async (definition) => definition, onDataChange = () => {}, onRunChange = () => {}, onFlowChange = () => {}, onModelChange = () => {}, onTemplateChange = () => {}, onError = () => {}, beforeRun = async () => {} }) {
   const state = { saved: null, data: null, dataKind: "user_supplied", sourceSnapshotIds: [], template: null, run: null, model: null, prediction: null, poll: null, busy: false, pending: new Map(), flowRun: null, runData: null, generation: 0, plans: new Map(), templates: new Map(), rules: new Map() };
   const lifecycle = mountDraftLifecycle({ report: feedback, onOpen: () => guard(async () => {
     const opened = await api("/design-versions/" + state.saved.published_version_id + "/drafts", { method: "POST", idempotent: true });
@@ -108,6 +99,8 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
       if (response.status === 401) throw new Error("工作区会话已失效，请刷新页面。");
       if (response.status === 404 && /^\/plans\/[^/]+$/.test(path)) throw new Error("当前工作区中找不到该研究方案。请使用保存时的工作区打开，或由业务系统确认访问权限。");
       if (response.status === 404 && path.startsWith("/study-templates/")) throw new Error("该方案已从新研究目录下架，请选择支持自有数据训练和预测的方案。已有研究可从云端保存记录打开。");
+      if (typeof result.detail === "string" && /Select a crop (?:before saving|from the crop directory)/.test(result.detail)) throw new Error("请为研究方案选择作物类型，再保存草稿。");
+      if (result.detail === "The selected crop is not supported by this study template") throw new Error("请从当前模板的适用作物中选择后再保存。");
       if (result.issues?.length && state.rules.has(result.issues[0].rule)) throw new Error(state.rules.get(result.issues[0].rule).guidance);
       if (typeof result.detail === "string" && /Frozen study scientific definition/.test(result.detail)) throw new Error("研究方法或数据来源已改变，请重新选择研究方案并检查设置。");
       if (typeof result.detail === "string" && /frozen study inputs.*(unavailable|not configured)/i.test(result.detail)) throw new Error("请先补齐本研究所需的数据，再开始分析。");
@@ -133,21 +126,17 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
   function dataView() {
     sourcePanel.render();
     onDataChange(state.data, state.dataKind);
-    tableView(byId("observation-table"), state.data, true, () => {
-      state.flowRun = null; state.generation += 1; clearTimeout(state.poll); flowView();
-    });
+    tableView(byId("observation-table"), state.data);
     const hasObserved = state.data?.columns.some((column) => column.value_kind === "observed");
-    const dataLabel = state.dataKind === "synthetic" ? "合成演示观测" : state.sourceSnapshotIds.length ? hasObserved ? "实测记录与平台资料" : "平台来源资料" : "自有观测（待服务端校验来源）";
-    const editHint = state.dataKind === "synthetic" ? "示例数值可编辑。" : state.sourceSnapshotIds.length && !hasObserved ? "平台资料只读。" : "可修改实测值，平台资料只读。";
+    const dataLabel = state.dataKind === "synthetic" ? "合成演示观测" : state.sourceSnapshotIds.length ? hasObserved ? "实测记录与平台资料" : "平台来源资料" : "已保存的观测记录";
     byId("data-summary").textContent = state.data
-      ? dataLabel + " · " + state.data.rows.length + " 条 · 显示前 12 条；" + editHint
-      : "先从系统目录选择输入，再下载模板填写记录；也可打开明确标注的合成演示。";
+      ? dataLabel + " · " + state.data.rows.length + " 条 · 显示前 12 条"
+      : "实施采样计划后，通过采集任务验收实测记录，并采用相应的来源快照。";
     const required = observationTemplate(getDefinition()).columns;
     const missing = required.filter((c) => !state.data?.columns.some((v) => v.code === c.code));
-    if (state.data && missing.length) byId("data-summary").textContent += " 当前缺少：" + missing.map((c) => c.name).join("、") + "。请下载新模板，填完空值后重新上传。";
+    if (state.data && missing.length) byId("data-summary").textContent += " 当前缺少：" + missing.map((c) => c.name).join("、") + "。请按采样计划补齐对应记录。";
     const native = state.template?.execution_mode === "frozen_case";
     if (native) byId("data-summary").textContent = (state.template.researcher?.data_description || "已选择研究数据") + "。" + (state.template.researcher?.data_usage || "请核对数据是否适用于当前研究对象。");
-    byId("upload-observations").disabled = native; byId("download-observations").disabled = native;
     byId("study-run").disabled = state.busy || (!native && (!state.data || missing.length > 0));
     flowView();
   }
@@ -184,7 +173,13 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
   }
 
   function showStudyVersion(version) {
-    byId("wizard-study-version-current").textContent = version ? "最近保存的可应用版本 · " + version : "保存为可应用版本后显示名称";
+    byId("wizard-study-version-current").textContent = version ? "最近保存的可实施版本 · " + version : "保存为可实施版本后显示名称";
+    const link = byId("open-application");
+    if (link) {
+      link.hidden = !state.saved?.design_id || !(state.saved.published_version_id || state.saved.base_version_id || state.saved.latest_version);
+      link.href = applicationPath("/designer/apply.html?design=" + encodeURIComponent(state.saved?.design_id || ""));
+      link.textContent = state.saved?.draft_state === "published" ? "实施研究" : "实施已发布版本";
+    }
   }
 
   async function save(definitionOnly = false) {
@@ -216,7 +211,7 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
     state.saved = await api("/plans/" + saved.design_id);
     lifecycle.set(state.saved);
     showStudyVersion(version.version_name);
-    feedback("已保存可应用版本 · " + version.version_name);
+    feedback("已保存可实施版本 · " + version.version_name);
     return { ...saved, version_name: version.version_name, design_version_id: version.design_version_id };
   }
 
@@ -228,19 +223,18 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
 
   async function openStudy(id) {
     const saved = await api("/plans/" + id);
-    await openDefinition(saved.configuration.definition);
+    const marker = saved.configuration.definition.layout?.study_template;
+    const referencedTemplate = marker ? await api("/study-templates/" + marker.id + "?sha256=" + encodeURIComponent(marker.sha256)) : null;
+    if (marker && referencedTemplate.sha256 !== marker.sha256) throw new Error("原方案模板版本已变化，请保留当前草稿并重新选择准确版本。");
+    await openDefinition(saved.configuration.definition, referencedTemplate);
     state.saved = saved; state.data = saved.observations; state.dataKind = saved.data_kind;
     lifecycle.set(saved);
     showStudyVersion(saved.latest_version?.version_name);
     byId("wizard-study-version").value = saved.version_name === saved.latest_version?.version_name ? "" : saved.version_name || "";
     state.sourceSnapshotIds = saved.source_snapshot_ids || [];
     state.prediction = null;
-    const marker = saved.configuration.definition.layout?.study_template;
-    if (marker) {
-      state.template = await api("/study-templates/" + marker.id + "?sha256=" + encodeURIComponent(marker.sha256));
-      if (state.template.sha256 !== marker.sha256) throw new Error("原方案模板版本已变化，请保留当前草稿并重新选择准确版本。");
-      onTemplateChange(state.template);
-    }
+    state.template = referencedTemplate;
+    if (state.template) onTemplateChange(state.template);
     dataView(); feedback("已打开云端方案 · 修订 " + saved.revision);
     const url = new URL(location.href); url.searchParams.set("study", id); url.searchParams.delete("research");
     history.replaceState({}, "", url);
@@ -266,11 +260,12 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
     state.sourceSnapshotIds = [];
     await api("/session");
     const result = await api("/study-templates/" + id);
-    await openDefinition(await configureTemplate(result.definition));
+    await openDefinition(await configureTemplate(result.definition), result);
     state.template = result; state.data = result.observations; state.dataKind = result.data_kind === "synthetic" ? "synthetic" : "user_supplied";
     state.prediction = result.prediction_observations;
     onTemplateChange(result, { preview: true }); dataView();
-    if (persist) await save();
+    if (persist && result.crop_policy?.required && !getDefinition().crop_code) feedback("请先选择模板适用的作物，再保存草稿。");
+    else if (persist) await save();
     else feedback("正在预览完整流程；点击保存草稿即可采用到个人工作区。");
   }
 
@@ -289,18 +284,14 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
     const sources = result.input_sources;
     if (sources) byId("run-evidence").append(node("span", state.template?.researcher ? " 数据：" + state.template.researcher.data_description : " 输入来源与单位已检查。"));
     for (const metric of result.metrics) {
-      const item = node("div", "", "research-metric");
-      item.append(node("span", result.pipeline?.plan.variables.find((value) => value.code === metric.target)?.name || metric.target));
-      if (metric.status === "evaluated") {
-        for (const [name, value] of evaluationValues(metric)) item.append(node("strong", name + " " + value));
-        item.append(node("span", metric.rows + " 条配对 · 覆盖 " + (metric.coverage * 100).toFixed(0) + "%"));
-      } else item.append(node("strong", "待实测评价"));
-      byId("run-metrics").append(item);
+      renderEvaluation(byId("run-metrics"), metric,
+        result.pipeline?.plan.variables.find((value) => value.code === metric.target)?.name || metric.target);
     }
     const prediction = Object.values(result.outputs).find((output) => Array.isArray(output.rows) && Array.isArray(output.columns));
     renderTableCurves(byId("run-curves"), prediction);
-    tableView(byId("run-output"), prediction, false);
+    tableView(byId("run-output"), prediction);
     for (const output of Object.values(result.outputs)) renderSummary(byId("run-output"), output);
+    renderCollectionReport(byId("run-output"), run.collection_report, state.flowRun?.definition.variables);
     if (run.kind === "train") byId("trained-model-name").value = result.pipeline.plan.name + " · 模型";
   }
 
@@ -403,24 +394,6 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
     row.values = Object.fromEntries(table.columns.map((column) => [column.code, form.elements.namedItem(column.code).valueAsNumber]));
     await follow(await api("/predictions", { method: "POST", idempotent: true, body: { model_id: state.model.model_id, ...await inputBody(table, state.model.model_json.training_data_kind || "user_supplied") } }));
   }));
-  byId("upload-observations").addEventListener("click", () => byId("observation-file").click());
-  byId("observation-file").addEventListener("change", (event) => guard(async () => {
-    const file = event.target.files[0]; event.target.value = "";
-    if (!file || file.size > 4000000) throw new Error("请选择 4MB 以内的观测 JSON。");
-    const data = JSON.parse(await file.text());
-    if (!Array.isArray(data.columns) || !Array.isArray(data.rows) || !data.rows.length) throw new Error("观测文件需要 columns 和非空 rows，可先下载数据模板。");
-    state.data = data; state.dataKind = state.template?.input_policy?.mode === "synthetic_demo_only" ? "synthetic" : "user_supplied";
-    state.flowRun = null; state.generation += 1;
-    dataView(); feedback(state.dataKind === "synthetic" ? "已载入演示记录，仅用于合成数据研究。" : "已载入自有观测，保存后运行。");
-  }));
-  byId("download-observations").addEventListener("click", () => {
-    const template = observationTemplate(getDefinition(), state.data);
-    if (!template.columns.length) { notify("请先从系统目录选择输入并建立模型。"); return; }
-    const url = URL.createObjectURL(new Blob([JSON.stringify(template, null, 2)], { type: "application/json" }));
-    const link = node("a"); link.href = url; link.download = "研究观测模板.json"; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  });
-
   guard(async () => {
     await api("/session");
     const rules = await api("/api/v1/model-center/research-rules"); state.rules = new Map(rules.rules.map((rule) => [rule.code, rule]));
@@ -428,7 +401,7 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
     await continuous.refresh();
     const url = new URL(location.href), study = url.searchParams.get("study"), sample = url.searchParams.get("research"), template = url.searchParams.get("template");
     if (study) await openStudy(study);
-    else if (template) await openTemplate(template, true);
+    else if (template) await openTemplate(template, false);
     else if (sample === "system") await example(sample);
     else if (sample) feedback("该示例已从新研究入口撤下，请从研究目录选择可训练预测方案。", true);
     else feedback("个人工作区已连接 · 云端方案与模型可重新访问。");

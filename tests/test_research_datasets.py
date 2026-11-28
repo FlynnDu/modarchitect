@@ -44,6 +44,7 @@ def collected_part(plan: dict, field: str, monkeypatch) -> tuple[dict, dict]:
     }
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_multifield_sources_cover_exact_objects_and_reject_duplicate_or_missing_coverage(
     monkeypatch,
 ):

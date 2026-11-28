@@ -17,4 +17,4 @@
 
 - 隔离库通过 `MODARCHITECT_PYTEST_ARGS` 指定 `tests/test_api_design_loop.py`、`tests/test_design_api.py`、`tests/test_research_runtime.py`、`tests/test_study_templates.py`，执行 `.venv/Scripts/python.exe .ops/verify_local_database.py`，40 项通过。独立回填验收从 0011 的真实持久化草稿升到 0012，保留第 7 修订及其摘要，从 `1.0.0` 继续保存为 `1.0.1`。Alembic 对比确认只有预期的新表，迁移后无待应用差异。
 - `npm test` 通过 121 项，覆盖版本号手填请求、保存后的显示和重开。11 个 Python 文件的文件头和 Ruff 检查通过。
-- 部署环境发布时先应用 0012，并给运行角色授予 `research_draft_versions` 的 `SELECT`、`INSERT`。在旧进程停止接受写入与新进程启动之间执行迁移，确保每个当前草稿都完成回填。
+- 生物所发布时先应用 0012，并给运行角色授予 `research_draft_versions` 的 `SELECT`、`INSERT`。在旧进程停止接受写入与新进程启动之间执行迁移，确保每个当前草稿都完成回填。

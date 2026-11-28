@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "audience": "configured_selection_audience",
+  "company": {
+    "source": "integration_example",
+    "company_id": 1
+  },
+  "subject": "business_api",
+  "query": {
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            116.0,
+            39.0
+          ],
+          [
+            117.0,
+            39.0
+          ],
+          [
+            117.0,
+            40.0
+          ],
+          [
+            116.0,
+            39.0
+          ]
+        ]
+      ]
+    },
+    "crop_code": "maize",
+    "season_start": "2025-04-01",
+    "season_end": "2025-08-10"
+  },
+  "query_sha256": "a27a85f2e88d6749bdf7177044c32e99cfaf66cbdf2ee62d6b4b19a68f9a9d0c"
+}

@@ -81,15 +81,6 @@ export function mountContinuousResearch({ api, save, getModel, report, follow })
       const row = node("tr"), actions = node("td"); row.append(node("td", batch.observation_day), node("td", new Date(batch.scheduled_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })), node("td", new Date(batch.updated_at).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })), node("td", STATUS[batch.status]));
       if (batch.error) { const details = node("details"); details.append(node("summary", "查看原因"), node("p", issueText(batch.error))); row.children[3].append(details); }
       if (batch.run_id) { const view = node("button", "查看本次结果", "text-button"); view.addEventListener("click", () => guard(async () => follow(await api("/runs/"+batch.run_id)))); actions.append(view); }
-      if (!batch.dataset_id && !["succeeded", "failed"].includes(batch.status)) {
-        const download = node("button", "下载人工观测模板", "text-button"); download.addEventListener("click", () => guard(async () => {
-          const template = await api("/report-batches/"+batch.batch_id+"/observation-template"), url = URL.createObjectURL(new Blob([JSON.stringify(template, null, 2)], { type: "application/json" }));
-          const link = node("a"); link.href = url; link.download = batch.observation_day+"-人工观测.json"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }));
-        const uploadLabel = node("label", "补充人工观测"), file = node("input"); file.type = "file"; file.accept = ".json,application/json"; uploadLabel.append(file);
-        file.addEventListener("change", () => guard(async () => { const chosen = file.files[0]; if (!chosen || chosen.size > 4000000) throw new Error("请选择4MB以内、已填写的当日人工观测文件。"); await api("/report-batches/"+batch.batch_id+"/observations", { method: "PUT", body: JSON.parse(await chosen.text()) }); await show(); }));
-        actions.append(download, uploadLabel);
-      }
       row.append(actions); table.append(row);
     }
     batches.append(result.items.length ? table : node("p", "尚未到首次触发时刻，等待海豚日计划启动。"));

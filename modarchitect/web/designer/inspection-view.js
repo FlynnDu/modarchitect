@@ -1,7 +1,7 @@
 import { element } from "./visuals.js?v=continuous1";
 import { requestProperties } from "./request-schema.js?v=continuous1";
 import { formatUnit } from "./modeling.js?v=continuous1";
-import { calculationSummary, observationCodes, updateObservationSummary } from "./calculation-summary.js?v=calculation1";
+import { calculationSummary, renderEvaluation } from "./calculation-summary.js?v=model-settings2";
 
 export function parameterPreview(plan, schema, values, runtimeFields = {}) {
   const list = element("dl", "method-facts");
@@ -19,7 +19,7 @@ export function parameterPreview(plan, schema, values, runtimeFields = {}) {
   return list;
 }
 
-export function renderInspection(host, inspection, { getDefinition, observations, dataKind, onEdit }) {
+export function renderInspection(host, inspection, { getDefinition }) {
   const plan = getDefinition();
   host.replaceChildren();
   if (!inspection.nodes.length) {
@@ -28,7 +28,7 @@ export function renderInspection(host, inspection, { getDefinition, observations
   }
   const names = new Map(plan.variables.map((v) => [v.code, v.name]));
   const descriptions = new Map(plan.variables.map((v) => [v.code, `${v.name}（${formatUnit(v.unit)}）`]));
-  const summary = calculationSummary(inspection, names, descriptions, onEdit);
+  const summary = calculationSummary(inspection, names, descriptions);
   if (inspection.operation !== "train") {
     const settings = summary.lastElementChild;
     for (const node of inspection.nodes) {
@@ -39,45 +39,52 @@ export function renderInspection(host, inspection, { getDefinition, observations
       settings.append(details);
     }
   }
-  updateObservationSummary(summary.querySelector("[data-calculation-observations]"), observations, dataKind, observationCodes(inspection));
   host.append(summary);
 }
 
 export function mountInspection({ getDefinition, inspect, onChange, onEdit, delay = 200 }) {
-  const host = document.getElementById("research-inspection"), message = document.getElementById("inspection-status"), retry = document.getElementById("inspection-retry");
-  let generation = 0, timer, current, supported = false, observations, dataKind;
+  const byId = (id) => document.getElementById(id);
+  const host = byId("research-inspection"), evaluation = byId("research-evaluation");
+  const message = byId("inspection-status"), retry = byId("inspection-retry");
+  const training = byId("training-evaluation");
+  let generation = 0, timer, current, supported = false;
+  function status(text, failed = false) {
+    message.textContent = text;
+    retry.hidden = !failed;
+  }
   function schedule() {
     const token = ++generation, definition = structuredClone(getDefinition()), fingerprint = JSON.stringify(definition);
-    host.replaceChildren();
+    host.replaceChildren(); evaluation.replaceChildren(); training.hidden = true;
     clearTimeout(timer); current = supported ? null : undefined; onChange(current);
-    retry.hidden = true;
-    message.textContent = "正在核对当前资料与规则…"; host.setAttribute("aria-busy", "true");
+    status("正在核对当前资料与规则…");
+    for (const target of [host, evaluation]) target.setAttribute("aria-busy", "true");
     timer = setTimeout(async () => {
       try {
         const result = await inspect(definition);
         if (token !== generation || fingerprint !== JSON.stringify(getDefinition())) return;
-        if (!result) { current = undefined; host.replaceChildren(); message.textContent = ""; onChange(current); return; }
+        if (!result) { current = undefined; status(""); onChange(current); return; }
         if (result.schema_version !== "1.0") throw new Error("Unsupported inspection schema");
         supported = true; current = result;
-        renderInspection(host, result, { getDefinition, observations, dataKind, onEdit: onEdit && ((settings) => {
+        renderInspection(host, result, { getDefinition });
+        training.hidden = !result.evaluation;
+        renderEvaluation(evaluation, result.evaluation, onEdit && ((settings) => {
           if (token !== generation || fingerprint !== JSON.stringify(getDefinition())) return;
           const draft = structuredClone(getDefinition());
           Object.assign(draft.evaluation, settings);
           onEdit(draft);
-        }) });
-        message.textContent = "";
+        }), definition.evaluation);
+        status("");
         onChange(current);
       } catch {
         if (token !== generation) return;
-        current = null; host.replaceChildren(); message.textContent = "暂时无法核对当前资料与规则，请重新检查。";
-        retry.hidden = false;
+        current = null; host.replaceChildren(); evaluation.replaceChildren();
+        status("暂时无法核对当前资料与规则，请重新检查。", true);
         onChange(current);
-      } finally { if (token === generation) host.removeAttribute("aria-busy"); }
+      } finally {
+        if (token === generation) for (const target of [host, evaluation]) target.removeAttribute("aria-busy");
+      }
     }, delay);
   }
   retry.addEventListener("click", schedule);
-  return { schedule, get: () => current, setObservations(table, kind) {
-    observations = table; dataKind = kind;
-    if (current) updateObservationSummary(host.querySelector("[data-calculation-observations]"), table, kind, observationCodes(current));
-  } };
+  return { schedule, get: () => current };
 }

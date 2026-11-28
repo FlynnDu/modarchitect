@@ -10,10 +10,13 @@ from importlib.resources import files
 import json
 
 from jsonschema import Draft202012Validator
+from pydantic import ValidationError
 
 from .contracts.identifiers import identity_sha256
+from .contracts.model_center.components import Composition
 from .contracts.research.catalog_bindings import source_selection_schema
-from .contracts.research.plans import CollectionRequirement
+from .contracts.research.plans import CollectionRequirement, sampling_points_required
+from .contracts.research.collection_settings import daily_aggregation_options, require_crop_match
 from .contracts.research.variables import Variable
 from .input_sources.contracts import SourceSnapshot, match_snapshots, source_registration
 from .input_taxonomy import category_names, classified_catalog
@@ -25,6 +28,13 @@ _SOURCE_NAMES = {
     "soilgrids_reference_normalization": "SoilGrids 单位与网格参考适配",
     "growth_trend_analysis": "平台长势分析记录",
     "sentinelhub_s2_l2a_reference": "Sentinel-2 L2A单景反射率参考",
+    "sentinelhub_s2_l2a_neighborhood": "Sentinel-2 L2A单景参考窗口",
+}
+_DISABLED_INPUT_CATEGORIES = {"platform_analysis", "iot_platform"}
+_NDVI_COMPONENT = ("sentinel_ndvi_features", 1)
+_NDVI_BAND_FIELDS = {
+    "variable_source:sentinel2_red_reflectance@1.0.0": "red_code",
+    "variable_source:sentinel2_nir_reflectance@1.0.0": "nir_code",
 }
 
 
@@ -99,13 +109,15 @@ def _entry(raw: dict, kind: str, category: str, unit_kind: str | None,
         reason = "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。"
     elif category == "iot_platform":
         reason = "尚未登记供应商、设备、点位及同步通道。"
-    elif unit_kind != "field_season":
-        reason = "当前数值表仅支持地块种植季；此输入需要明确的点位、单株或样方适配。"
+    elif unit_kind != "field_season" and not (category == "manual" and unit_kind in {"point", "plant", "quadrat"}):
+        reason = "当前标准录入和通用建模按地块种植季运行；此指标须按原观测尺度接入。"
     elif category == "third_party" and source_registration(binding) is None:
         reason = "准确来源尚未登记接入实现。"
     return {
         "key": "%s:%s@%s" % (kind, raw["code"], raw["definition_version"]),
         "variable": variable, "category": category, "unit_kind": unit_kind,
+        "requires_sampling_points": sampling_points_required(unit_kind),
+        "daily_aggregation_options": list(daily_aggregation_options(category, unit_kind, raw["code"])),
         "selectable": True,
         "source": {"code": source_code,
                    "name": _SOURCE_NAMES.get(source_code, "物联网监测（待接入）" if category == "iot_platform" else source_code),
@@ -130,8 +142,8 @@ def _catalog(envelope: dict) -> dict:
                "name": record["name_zh"], "description": record["description_zh"],
                "unit": record["unit_code"],
                "bounds": {"minimum": record["valid_min"], "maximum": record["valid_max"]}}
-        entry = _entry(raw, "sampling_indicator", "manual",
-                       "point" if raw["code"] == "height_cm" else "field_season")
+        historic_scale = "point" if raw["code"] == "height_cm" else "field_season"
+        entry = _entry(raw, "sampling_indicator", "manual", record.get("unit_kind", historic_scale))
         entry["source"]["binding"]["contract_sha256"] = identity_sha256(record)
         items.append(entry)
     for profile in payload["profiles"]:
@@ -163,9 +175,34 @@ def _catalog(envelope: dict) -> dict:
     }
 
 
+def _indicator_name(entry: dict) -> str:
+    """按指标代码查当前专业术语，准确来源仍由原始定义计算。"""
+    variable = entry["variable"]
+    return _snapshot()["payload"]["indicator_names"].get(variable["code"], variable["name"])
+
+
+def indicator_name_matches(entry: dict, name: str) -> bool:
+    """接受准确来源的历史原名，以及当前登记的专业名称。"""
+    return name in (entry["variable"]["name"], _indicator_name(entry))
+
+
 def input_catalog() -> dict:
     """只投影当前采用的目录，历史解析不依赖这个可变选择。"""
-    return classified_catalog(_catalog(_snapshot()))
+    catalog = classified_catalog(_catalog(_snapshot()))
+    for item in catalog["items"]:
+        item["variable"]["name"] = _indicator_name(item)
+        if (item["source"]["binding"]["kind"] == "sampling_indicator"
+                and item["variable"]["code"] in {"canopy_cover", "lai", "agb_kg_ha", "tuber_dm_kg_ha"}
+                and item["source"]["binding"]["definition_version"] == "1.0.0"):
+            item["selectable"] = False
+            item["status"] = "historical"
+        elif item["key"] in _NDVI_BAND_FIELDS:
+            item["selectable"] = False
+            item["status"] = "component_input"
+        else:
+            item["selectable"] = item["category"] not in _DISABLED_INPUT_CATEGORIES
+            item["status"] = "enabled" if item["selectable"] else "disabled"
+    return catalog
 
 
 @lru_cache(maxsize=1)
@@ -196,6 +233,8 @@ def resolve_input(binding: dict, method: dict | None = None) -> dict:
 def configure_input(key: str, selectors: dict, role: str = "covariate", *, required_for: tuple[str, ...] = ("train",)) -> dict:
     """按精确目录生成变量与采集要求，所有来源属性必须显式符合 Schema。"""
     entry = next((i for i in input_catalog()["items"] if i["key"] == key), None)
+    if entry and entry["status"] == "component_input":
+        raise ValueError("This spectral band is supplied through the NDVI calculation component")
     if entry is None or not entry["selectable"]:
         raise ValueError("System input is not available for selection")
     return _configure(entry, selectors, role, required_for=required_for)
@@ -212,7 +251,7 @@ def _configure(entry: dict, selectors: dict, role: str, *, required_for: tuple[s
     requirement = CollectionRequirement(
         code=variable.code, variable_code=variable.code,
         method=entry["source"]["method"], unit_kind=entry["unit_kind"],
-        requires_sampling_points=entry["unit_kind"] == "point",
+        requires_sampling_points=entry["requires_sampling_points"],
         required_for=required_for,
         source="manual" if entry["category"] == "manual" else "business_system" if entry["category"] in {"platform_analysis", "iot_platform"} else "third_party",
         catalog_binding=binding, minimum_observations_per_unit=1,
@@ -262,6 +301,8 @@ def validate_input_bindings(definition: dict, *, require_catalog: bool = False) 
             raise ContractViolation(str(exc), ["collection_requirements", index, "catalog_binding"], "invalid_source") from exc
         expected_variable = expected["variable"]
         actual_variable = variable.model_dump(mode="json")
+        if indicator_name_matches(entry, actual_variable["name"]):
+            expected_variable["name"] = actual_variable["name"]
         if not current_design:
             for field in ("minimum", "maximum"):
                 standard, chosen = expected_variable[field], actual_variable[field]
@@ -290,6 +331,32 @@ def validate_input_bindings(definition: dict, *, require_catalog: bool = False) 
             raise ValueError("Every external observation requires a system input binding")
 
 
+def _ndvi_band_is_bound(definition: dict, key: str, code: str) -> bool:
+    """核对新方案是否由准确 NDVI 步骤的对应参数引用卫星观测列。"""
+    try:
+        composition = Composition.model_validate(definition.get("composition"))
+    except ValidationError:
+        return False
+    recipes = definition.get("input_recipes", {})
+    if not isinstance(recipes, dict):
+        return False
+    for node in composition.nodes:
+        if (node.component.code, node.component.revision) != _NDVI_COMPONENT:
+            continue
+        sources = {binding.port: binding.source.port for binding in node.bindings if binding.source.node is None}
+        observations = recipes.get(sources.get("satellite"), {})
+        request = recipes.get(sources.get("request"), {})
+        if not isinstance(observations, dict) or not isinstance(request, dict):
+            continue
+        values = request.get("value")
+        columns = observations.get("variable_codes")
+        if (observations.get("kind") == "observations" and request.get("kind") == "configuration"
+                and isinstance(values, dict) and isinstance(columns, list)
+                and code in columns and values.get(_NDVI_BAND_FIELDS[key]) == code):
+            return True
+    return False
+
+
 def validate_input_adoption(definition: dict, retained_definition: dict | None = None) -> None:
     """新采用只用当前批准来源；可信既有方案可保留准确原绑定供独立执行门禁检查。"""
     def token(requirement: dict) -> str:
@@ -304,8 +371,11 @@ def validate_input_adoption(definition: dict, retained_definition: dict | None =
         entry = next((e for e in current if e["source"]["binding"] and all(
             e["source"]["binding"][k] == binding.get(k) for k in ("kind", "code", "definition_version", "contract_sha256")
         ) and e["source"]["method"] == requirement["method"]), None)
-        if entry is None:
-            raise ValueError("Source is available for historical interpretation, not new adoption")
+        if entry and (entry["selectable"] or entry["status"] == "component_input" and _ndvi_band_is_bound(
+            definition, entry["key"], requirement["variable_code"],
+        )):
+            continue
+        raise ValueError("Source is available for historical interpretation, not new adoption")
 
 
 def input_readiness(definition: dict) -> list[dict]:
@@ -331,15 +401,19 @@ def seal_input_sources(definition: dict, table: dict, data_kind: str,
                        subject: str, *, allow_legacy: bool = False,
                        source_snapshots: list[dict] = ()) -> dict:
     """在运行边界核验实际数据通道，冻结主体、准确来源与内容摘要。"""
+    require_crop_match(definition.get("crop_code"), (row["object"]["crop_code"] for row in table["rows"]))
     validate_input_bindings(definition, require_catalog=data_kind != "synthetic" and not allow_legacy)
     requirements = {r["variable_code"]: r for r in definition["collection_requirements"]}
     readiness = {r["variable_code"]: r for r in input_readiness(definition)}
     variables = {v["code"]: Variable.model_validate(v) for v in definition["variables"]}
     records = []
+    summary_codes = {row["variable_code"] for row in ((definition.get("report") or {}).get("summaries") or ())}
     if len({s["snapshot_id"] for s in source_snapshots}) != len(source_snapshots):
         raise ValueError("Source snapshot references must be unique")
     for column in table["columns"]:
         code = column["code"]
+        if code in summary_codes:
+            raise ValueError("Report-only observations require the separate collection summary: %s" % code)
         if code not in requirements or code not in variables:
             raise ValueError("Observation column is not a declared external input: %s" % code)
         variable, requirement = variables[code], requirements[code]

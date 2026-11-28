@@ -1,0 +1,1173 @@
+{
+  "evidence_kind": "synthetic_parameter_recovery",
+  "observations": {
+    "columns": [
+      {
+        "code": "canopy_cover",
+        "name": "冠层覆盖度",
+        "unit": "fraction",
+        "value_kind": "observed"
+      },
+      {
+        "code": "lai",
+        "name": "叶面积指数",
+        "unit": "m2_m2",
+        "value_kind": "observed"
+      }
+    ],
+    "rows": [
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-01",
+        "values": {
+          "canopy_cover": 0.0,
+          "lai": 0.004779885950961129
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-01",
+        "values": {
+          "canopy_cover": 0.0,
+          "lai": 0.004779885950961129
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-02",
+        "values": {
+          "canopy_cover": 0.05,
+          "lai": 0.011899051108942208
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-02",
+        "values": {
+          "canopy_cover": 0.05,
+          "lai": 0.011899051108942208
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-03",
+        "values": {
+          "canopy_cover": 0.1,
+          "lai": 0.029359901885816428
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-03",
+        "values": {
+          "canopy_cover": 0.1,
+          "lai": 0.029359901885816428
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-04",
+        "values": {
+          "canopy_cover": 0.15,
+          "lai": 0.07131348400804485
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-04",
+        "values": {
+          "canopy_cover": 0.15,
+          "lai": 0.07131348400804485
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-05",
+        "values": {
+          "canopy_cover": 0.2,
+          "lai": 0.16856197295155895
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-05",
+        "values": {
+          "canopy_cover": 0.2,
+          "lai": 0.16856197295155895
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-06",
+        "values": {
+          "canopy_cover": 0.25,
+          "lai": 0.38071727107636055
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-06",
+        "values": {
+          "canopy_cover": 0.25,
+          "lai": 0.38071727107636055
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-07",
+        "values": {
+          "canopy_cover": 0.3,
+          "lai": 0.8006766985489933
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-07",
+        "values": {
+          "canopy_cover": 0.3,
+          "lai": 0.8006766985489933
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-08",
+        "values": {
+          "canopy_cover": 0.35,
+          "lai": 1.5207400381037328
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-08",
+        "values": {
+          "canopy_cover": 0.35,
+          "lai": 1.5207400381037328
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-09",
+        "values": {
+          "canopy_cover": 0.4,
+          "lai": 2.54216216568699
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-09",
+        "values": {
+          "canopy_cover": 0.4,
+          "lai": 2.54216216568699
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-10",
+        "values": {
+          "canopy_cover": 0.45,
+          "lai": 3.708261293488937
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-10",
+        "values": {
+          "canopy_cover": 0.45,
+          "lai": 3.708261293488937
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-11",
+        "values": {
+          "canopy_cover": 0.5,
+          "lai": 4.78454152174298
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-11",
+        "values": {
+          "canopy_cover": 0.5,
+          "lai": 4.78454152174298
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-12",
+        "values": {
+          "canopy_cover": 0.55,
+          "lai": 5.615585367830459
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-12",
+        "values": {
+          "canopy_cover": 0.55,
+          "lai": 5.615585367830459
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-13",
+        "values": {
+          "canopy_cover": 0.6,
+          "lai": 6.17855938459099
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-13",
+        "values": {
+          "canopy_cover": 0.6,
+          "lai": 6.17855938459099
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-14",
+        "values": {
+          "canopy_cover": 0.65,
+          "lai": 6.528351473871336
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-14",
+        "values": {
+          "canopy_cover": 0.65,
+          "lai": 6.528351473871336
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-15",
+        "values": {
+          "canopy_cover": 0.7,
+          "lai": 6.734452002109147
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-15",
+        "values": {
+          "canopy_cover": 0.7,
+          "lai": 6.734452002109147
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-16",
+        "values": {
+          "canopy_cover": 0.75,
+          "lai": 6.85216941900076
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-16",
+        "values": {
+          "canopy_cover": 0.75,
+          "lai": 6.85216941900076
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-17",
+        "values": {
+          "canopy_cover": 0.8,
+          "lai": 6.918224783589575
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-17",
+        "values": {
+          "canopy_cover": 0.8,
+          "lai": 6.918224783589575
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-18",
+        "values": {
+          "canopy_cover": 0.85,
+          "lai": 6.954924593135804
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-18",
+        "values": {
+          "canopy_cover": 0.85,
+          "lai": 6.954924593135804
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-19",
+        "values": {
+          "canopy_cover": 0.9,
+          "lai": 6.975202620210337
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-19",
+        "values": {
+          "canopy_cover": 0.9,
+          "lai": 6.975202620210337
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-20",
+        "values": {
+          "canopy_cover": 1.0,
+          "lai": 6.992515883856777
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-20",
+        "values": {
+          "canopy_cover": 1.0,
+          "lai": 6.992515883856777
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-21",
+        "values": {
+          "canopy_cover": 0.95,
+          "lai": 6.986372934748787
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-21",
+        "values": {
+          "canopy_cover": 0.95,
+          "lai": 6.986372934748787
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-22",
+        "values": {
+          "canopy_cover": 0.2,
+          "lai": 0.16856197295155895
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-22",
+        "values": {
+          "canopy_cover": 0.2,
+          "lai": 0.16856197295155895
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-23",
+        "values": {
+          "canopy_cover": 0.4,
+          "lai": 2.54216216568699
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-23",
+        "values": {
+          "canopy_cover": 0.4,
+          "lai": 2.54216216568699
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-24",
+        "values": {
+          "canopy_cover": 0.6,
+          "lai": 6.17855938459099
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-24",
+        "values": {
+          "canopy_cover": 0.6,
+          "lai": 6.17855938459099
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-25",
+        "values": {
+          "canopy_cover": 0.8,
+          "lai": 6.918224783589575
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-25",
+        "values": {
+          "canopy_cover": 0.8,
+          "lai": 6.918224783589575
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-26",
+        "values": {
+          "canopy_cover": 0.9,
+          "lai": 6.975202620210337
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-26",
+        "values": {
+          "canopy_cover": 0.9,
+          "lai": 6.975202620210337
+        }
+      }
+    ],
+    "source_sha256": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "parameters": {
+    "features": [
+      "canopy_cover"
+    ],
+    "targets": [
+      "lai"
+    ],
+    "training_end": "2026-05-21",
+    "allow_extrapolation": false
+  },
+  "future": {
+    "columns": [
+      {
+        "code": "canopy_cover",
+        "name": "冠层覆盖度",
+        "unit": "fraction",
+        "value_kind": "observed"
+      }
+    ],
+    "rows": [
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-22",
+        "values": {
+          "canopy_cover": 0.2
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-22",
+        "values": {
+          "canopy_cover": 0.2
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-23",
+        "values": {
+          "canopy_cover": 0.4
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-23",
+        "values": {
+          "canopy_cover": 0.4
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-24",
+        "values": {
+          "canopy_cover": 0.6
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-24",
+        "values": {
+          "canopy_cover": 0.6
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-25",
+        "values": {
+          "canopy_cover": 0.8
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-25",
+        "values": {
+          "canopy_cover": 0.8
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-26",
+        "values": {
+          "canopy_cover": 0.9
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field1",
+          "crop_code": "maize",
+          "season_ref": "season1"
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "p2",
+          "sample_ref": "p2",
+          "variety_no": "m1"
+        },
+        "business_date": "2026-05-26",
+        "values": {
+          "canopy_cover": 0.9
+        }
+      }
+    ],
+    "source_sha256": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "expected_parameters": {
+    "asymptote": 7,
+    "rate": 12,
+    "inflection": 0.43,
+    "shape": 0.65
+  },
+  "expected_values": [
+    0.16856197295155895,
+    0.16856197295155895,
+    2.54216216568699,
+    2.54216216568699,
+    6.17855938459099,
+    6.17855938459099,
+    6.918224783589575,
+    6.918224783589575,
+    6.975202620210337,
+    6.975202620210337
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "bindings": [
+    {
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "field_ref": "field-a",
+      "point_ref": "field-a-point",
+      "variety_no": "simulated-maize-variety",
+      "collector_ref": "simulated-collector"
+    },
+    {
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "field_ref": "field-b",
+      "point_ref": "field-b-point",
+      "variety_no": "simulated-maize-variety",
+      "collector_ref": "simulated-collector"
+    }
+  ]
+}

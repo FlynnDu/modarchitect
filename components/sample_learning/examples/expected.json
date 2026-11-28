@@ -1,0 +1,9 @@
+{
+  "evidence_kind": "explicit_synthetic_component_fixture",
+  "constant_targets": {
+    "height": 7,
+    "leaf": 12
+  },
+  "prediction_rows": 8,
+  "absolute_tolerance": 1e-06
+}

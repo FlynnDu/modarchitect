@@ -5,6 +5,7 @@
 """提供准确数据集创建与读取协议，不返回重复的来源原文。"""
 
 from typing import Annotated, Literal
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -24,6 +25,8 @@ class CreateDataset(Contract):
     source_snapshot_ids: Annotated[tuple[UUID, ...], Field(max_length=1800)] = ()
     observations: ObservationTable | None = None
     data_kind: Literal["synthetic", "user_supplied"] = "user_supplied"
+    use_collection_tasks: bool = False
+    through_date: date | None = None
 
 
 def service(request: Request) -> ResearchDatasets:
@@ -40,6 +43,8 @@ Datasets = Annotated[ResearchDatasets, Depends(service)]
 @router.post("/plans/{design_id}/datasets")
 def create(design_id: UUID, body: CreateDataset, owner: Owner, datasets: Datasets) -> dict:
     """核验后内容寻址保存，重复相同内容返回同一身份。"""
+    if body.use_collection_tasks or body.through_date is not None:
+        raise ValueError("Collection observations must be assembled from an applied study")
     value = datasets.create(owner, design_id, body.source_snapshot_ids, body.observations, body.data_kind)
     return {"dataset_snapshot_id": value["dataset_id"]}
 
@@ -48,4 +53,4 @@ def create(design_id: UUID, body: CreateDataset, owner: Owner, datasets: Dataset
 def read(identity: UUID, owner: Owner, datasets: Datasets) -> dict:
     """读取实际观测及其性质，完整追溯资料沿已有受权证据接口读取。"""
     value = datasets.resolve(owner, identity)
-    return {k: value[k] for k in ("observations", "data_kind")}
+    return {k: value[k] for k in ("observations", "data_kind", "component_data_windows") if k in value}

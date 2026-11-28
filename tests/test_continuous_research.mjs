@@ -66,7 +66,10 @@ test("加载每日研究时锁定选择，暂停始终作用于当前可见研�
       return selected;
     }
     if (path === "/report-tasks") return { items: tasks };
-    if (path.endsWith("/batches?page=1")) return { items: [] };
+    if (path.endsWith("/batches?page=1")) return { items: [{
+      batch_id: "awaiting-observation", observation_day: "2026-01-01", status: "waiting_data",
+      trigger_at: "2026-01-02T02:00:00+08:00", updated_at: "2026-01-02T02:00:00+08:00",
+    }] };
     if (path.endsWith("/series")) return { start: "2026-01-01", end: "2026-01-03", columns: [], rows: [] };
     if (path === "/report-tasks/B" && delayB) {
       delayB = false;
@@ -87,6 +90,8 @@ test("加载每日研究时锁定选择，暂停始终作用于当前可见研�
   assert.equal(chooseAsUser("C"), false, "普通用户不能更改禁用的选择框");
   assert.equal(select.value, "B");
   releaseB(); await new Promise(setImmediate);
+  assert.equal(document.querySelector('#continuous-research input[type="file"]'), null);
+  assert.doesNotMatch(document.getElementById("continuous-research").textContent, /下载人工观测模板|补充人工观测/);
   assert.equal(select.disabled, false);
   const pause = [...document.querySelectorAll("button")].find((button) => button.textContent === "暂停每日研究");
   assert.ok(pause && !pause.disabled); pause.click(); await new Promise(setImmediate);

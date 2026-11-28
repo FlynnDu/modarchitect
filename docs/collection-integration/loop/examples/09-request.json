@@ -1,0 +1,61 @@
+{
+  "name": "模拟业务地块研究",
+  "provider_name": "engineering",
+  "company_id": 1,
+  "site_id": 101,
+  "entity_id": 201,
+  "entity_info_id": 301,
+  "design_id": "01a21d6d-f112-72b0-abdc-2745f66dd2f9",
+  "crop_variety_no": "sim-maize",
+  "sowing_date": "2025-04-01",
+  "harvest_date": "2025-08-10",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          116,
+          39
+        ],
+        [
+          116.01,
+          39
+        ],
+        [
+          116.01,
+          39.01
+        ],
+        [
+          116,
+          39.01
+        ],
+        [
+          116,
+          39
+        ]
+      ]
+    ]
+  },
+  "sampling_points": [
+    {
+      "point_ref": "P01",
+      "name": "采样区域一",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.003,
+          39.003
+        ]
+      }
+    }
+  ],
+  "collection_locations": [
+    {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "point_refs": [
+        "P01"
+      ]
+    }
+  ]
+}

@@ -13,13 +13,37 @@ from pydantic import ValidationError
 from ..contracts.research.input_bindings import ResearchInputBindingError
 from ..contracts.research.evaluation import DEFAULT_TRAINING_PERCENT
 from ..contracts.research.plans import TRAINING_CUTOFF, ResearchPlan
-from ..execution_contracts import compile_execution, external_input_codes
+from ..execution_contracts import compile_execution, external_input_codes, execution_capability
 from ..study_templates import frozen_inputs, matches_template, template, validate_native_inputs, validate_template_parameters
 from ..contracts.violations import ContractViolation
 from ..contracts.research.execution import PURPOSE_OPERATIONS
 from ..system_inputs import seal_input_sources
 from ..validation import compile_plan
 from .contracts import ObservationTable
+from ..catalog import catalog
+from ..sample_datasets import validate_sampling_pairing
+
+
+def validate_sampling_units(definition: dict, table: dict) -> None:
+    """采用真实目标尺度核对整条计算链，旧组件不能隐式忽略样本身份。"""
+    kinds = {row["sample"]["kind"] if row.get("sample") else "field_season" for row in table["rows"]}
+    expected = validate_sampling_pairing(definition)
+    if len(kinds) != 1 or expected not in kinds:
+        raise ValueError("Observation sampling scale differs from the declared target sampling scale")
+    targets = set(definition["evaluation"]["target_codes"])
+    target_kinds = {row["unit_kind"] for row in definition["collection_requirements"] if row["variable_code"] in targets}
+    if target_kinds == {"point", "quadrat"} and any(
+            row["sample"]["sample_ref"] != row["sample"]["point_ref"] for row in table["rows"]):
+        raise ValueError("Mixed point and quadrat targets require the same sampling unit, not a subsample")
+    for node in definition["composition"]["nodes"]:
+        reference = node["component"]
+        entry = catalog()[reference["code"], reference["revision"]]
+        if any(port.data_type.semantic == "research_observation_table" for port in entry.definition.inputs):
+            capability = execution_capability(reference)
+            if capability is None or not kinds <= set(capability.sampling_units):
+                raise ValueError("Component %s@%s does not support the actual sampling scale" % (
+                    reference["code"], reference["revision"],
+                ))
 
 
 RULES = {
@@ -99,6 +123,7 @@ def prepare_observations(definition: dict, operation: str,
     if observations is None:
         raise ExecutionRejected("input_data", "Research observations are required", ["observations"])
     table = observations.sealed()
+    _check("input_bindings", lambda: validate_sampling_units(definition, table), ["observations"])
     sources = _check("input_source", lambda: seal_input_sources(definition, table, data_kind, subject, source_snapshots=source_snapshots), ["observations"])
 
     def check_columns() -> None:
@@ -180,6 +205,7 @@ def prepare_prediction(model: dict, observations: ObservationTable, data_kind: s
     if any(registered.get(code) != spec for code, spec in frozen.items()):
         raise ValueError("The model execution artifacts are no longer available")
     table = observations.sealed()
+    validate_sampling_units(model["model_json"]["plan"], table)
     plan = ResearchPlan.model_validate(model["model_json"]["plan"])
     needed = external_input_codes(plan, "predict")
     columns = {column["code"]: column for column in table["columns"]}

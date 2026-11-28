@@ -19,6 +19,8 @@ from .evaluation import EvaluationMetricCode, NumericEvaluationGate
 from .catalog_bindings import CatalogBinding
 from .field_selection import SelectedResearchFields
 from .report_layout import ReportOptions
+from .collection_settings import AnnualObservationWindow, DailyAggregation, PlannedCollectionItem, daily_aggregation_options, validate_observation_windows
+from .business_context import BusinessContext
 
 STATE_PRODUCT = "wofost_report_state"
 
@@ -26,13 +28,13 @@ Purpose = Literal["explore", "simulate", "fit", "train", "predict", "evaluate"]
 
 
 def sampling_points_required(unit_kind: object, flag: object = None) -> bool:
-    """旧方案从观测单位补读采集开关，新方案按显式布尔值判断。"""
-    point_unit = unit_kind == "point"
-    if flag is None:
-        return point_unit
-    if not isinstance(flag, bool) or (unit_kind is not None and flag != point_unit):
+    """从观测对象确定定位要求，旧单株与样方记录可能带有缺省 false。"""
+    needs_point = unit_kind in ("point", "plant", "quadrat")
+    if flag is not None and (not isinstance(flag, bool) or (
+        unit_kind not in (None, "plant", "quadrat") and flag != needs_point
+    )):
         raise ValueError("Sampling point requirement differs from the observation unit")
-    return flag
+    return flag is True if unit_kind is None else needs_point
 
 
 class CollectionMethod(Contract):
@@ -61,11 +63,14 @@ class CollectionRequirement(Contract):
     interval_days: Annotated[int | None, Field(strict=True, ge=1, le=366)] = None
     minimum_observations_per_unit: Annotated[int, Field(strict=True, ge=1, le=10000)]
     minimum_independent_units: Annotated[int, Field(strict=True, ge=1, le=10000)]
+    daily_aggregation: DailyAggregation | None = None
 
     @model_validator(mode="after")
     def valid_window(self):
         """缺省终点由实例种植季解析；最低数量是明确计划门槛而非自动功效结论。"""
         sampling_points_required(self.unit_kind, self.requires_sampling_points)
+        if self.daily_aggregation is not None and self.daily_aggregation not in daily_aggregation_options(self.source, self.unit_kind, self.variable_code):
+            raise ValueError("Daily aggregation requires supported manual observations")
         if self.end_offset_days is not None:
             if self.end_offset_days < self.start_offset_days:
                 raise ValueError("Collection requirement window is reversed")
@@ -77,6 +82,14 @@ class CollectionRequirement(Contract):
     def needs_sampling_points(self) -> bool:
         """沿用准确观测单位与显式开关推导采集点需求。"""
         return sampling_points_required(self.unit_kind, self.requires_sampling_points)
+
+    @model_serializer(mode="wrap")
+    def serialized_requirement(self, handler) -> dict:
+        """保留未配置聚合的旧采集要求的精确格式。"""
+        result = handler(self)
+        if self.daily_aggregation is None:
+            result.pop("daily_aggregation", None)
+        return result
 
 
 def collection_schedule_schema() -> dict:
@@ -194,7 +207,13 @@ class ResearchPlan(Contract):
     purpose: Purpose
     variables: tuple[Variable, ...]
     collection_requirements: tuple[CollectionRequirement, ...]
+    pending_input_bindings: tuple[Code, ...] = ()
     sampling_selection: SelectedResearchFields | None = None
+    crop_code: Code | None = None
+    crop_variety_no: Annotated[str, Field(strict=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")] | None = None
+    business_context: BusinessContext | None = None
+    collection_plan: Annotated[tuple[PlannedCollectionItem, ...], Field(max_length=100)] | None = None
+    observation_windows: Annotated[tuple[AnnualObservationWindow, ...], Field(min_length=1, max_length=12)] | None = None
     composition: Composition
     input_recipes: dict[Code, InputRecipe]
     evaluation: EvaluationPolicy
@@ -205,8 +224,11 @@ class ResearchPlan(Contract):
     def serialized_definition(self, handler: SerializerFunctionWrapHandler) -> dict:
         """历史方案不补负责人空键，保留原文件和既有科学合同的准确格式。"""
         result = handler(self)
-        if self.responsible_user_id is None:
-            result.pop("responsible_user_id", None)
+        for key in ("responsible_user_id", "crop_code", "crop_variety_no", "collection_plan", "business_context", "observation_windows"):
+            if getattr(self, key) is None:
+                result.pop(key, None)
+        if not self.pending_input_bindings:
+            result.pop("pending_input_bindings", None)
         return result
 
     def requires_source_selection_evidence(
@@ -271,8 +293,10 @@ class ResearchPlan(Contract):
                     "Research targets require observed measurement sources"
                 )
         targets = set(self.evaluation.target_codes)
+        pending = set(self.pending_input_bindings)
         if not targets <= set(variables) or (
             not targets
+            and not any(v.code in pending and v.role == "target" for v in self.variables)
             and (
                 self.schema_version != "1.5"
                 or self.purpose not in {"explore", "simulate"}
@@ -294,12 +318,36 @@ class ResearchPlan(Contract):
                 "WOFOST report state must come from an upstream simulation"
             )
         required_variables = {r.variable_code for r in self.collection_requirements}
+        if self.collection_plan is not None:
+            if self.crop_code is None:
+                raise ValueError("A collection plan requires a study crop")
+            if len({item.item_code for item in self.collection_plan}) != len(self.collection_plan):
+                raise ValueError("Collection plan items must be unique")
+        if self.observation_windows is not None:
+            validate_observation_windows(self.observation_windows)
+            if any(item.execution_window is not None for item in self.collection_plan or ()):
+                raise ValueError("Shared observation windows cannot coexist with item execution dates")
+        summaries = self.report.summaries if self.report else None
+        summary_codes = {summary.variable_code for summary in summaries or ()}
+        bound = {item.variable_code for item in self.collection_requirements if item.catalog_binding is not None}
+        if (len(pending) != len(self.pending_input_bindings) or not pending <= bound or pending & summary_codes
+                or any(variables[code].role not in {"target", "covariate"} for code in pending)):
+            raise ValueError("Pending input bindings require distinct catalog indicators for the model")
+        supported_summary_codes = {item.variable_code for item in self.collection_requirements if (
+            (item.source == "manual" and item.unit_kind in {"point", "field_season"})
+            or (item.source == "third_party" and item.unit_kind == "field_season" and item.catalog_binding is not None)
+        )}
+        if summaries and (len(summaries) != len(summary_codes) or not summary_codes <= supported_summary_codes
+                          or summary_codes & targets or any(variables[code].value_type != "number" for code in summary_codes)):
+            raise ValueError("Report summaries require distinct supported numeric indicators outside the model targets")
         current_variables = {
             r.variable_code
             for r in self.collection_requirements
             if self.purpose in r.required_for
         }
         for recipe in self.input_recipes.values():
+            if summary_codes.intersection(recipe.variable_codes):
+                raise ValueError("Report-only indicators cannot be used as model inputs")
             if not set(recipe.variable_codes) <= set(variables):
                 raise ValueError("Input recipe variable is unresolved")
             if not set(recipe.variable_codes) <= required_variables:

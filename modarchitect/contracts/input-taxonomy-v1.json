@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.3.0",
   "categories": [
     {
       "code": "manual",
@@ -73,6 +73,71 @@
       "code": "iot_water_weighing",
       "parent": "iot_platform",
       "name": "水肥与称重监测"
+    },
+    {
+      "code": "manual_environment",
+      "parent": "manual",
+      "name": "田间环境与管理实测"
+    },
+    {
+      "code": "manual_storage_root",
+      "parent": "manual",
+      "name": "储藏根与块根"
+    },
+    {
+      "code": "manual_stem_tuber",
+      "parent": "manual",
+      "name": "茎块茎"
+    },
+    {
+      "code": "manual_rhizome",
+      "parent": "manual",
+      "name": "药用根茎"
+    },
+    {
+      "code": "manual_bulb",
+      "parent": "manual",
+      "name": "鳞茎"
+    },
+    {
+      "code": "manual_underground_pod",
+      "parent": "manual",
+      "name": "地下荚果与籽仁"
+    },
+    {
+      "code": "manual_grain",
+      "parent": "manual",
+      "name": "谷物穗粒"
+    },
+    {
+      "code": "manual_seed",
+      "parent": "manual",
+      "name": "豆荚、种子与籽实"
+    },
+    {
+      "code": "manual_fruit",
+      "parent": "manual",
+      "name": "果实"
+    },
+    {
+      "code": "manual_leaf_harvest",
+      "parent": "manual",
+      "name": "商品叶"
+    },
+    {
+      "code": "manual_forage",
+      "parent": "manual",
+      "name": "刈割茎叶"
+    },
+    {
+      "code": "manual_cotton",
+      "parent": "manual",
+      "name": "棉铃、籽棉与纤维"
+    },
+    {
+      "code": "manual_medicinal_organ",
+      "parent": "manual",
+      "name": "药用器官"
     }
   ],
   "assignments": {
@@ -140,6 +205,114 @@
     "research_variable:growth_report_osavi_stddev@1.0.0": "analysis_growth",
     "research_variable:growth_report_osavi_min@1.0.0": "analysis_growth",
     "research_variable:growth_report_osavi_max@1.0.0": "analysis_growth",
-    "research_variable:growth_point_ndvi@1.0.0": "analysis_growth"
+    "research_variable:growth_point_ndvi@1.0.0": "analysis_growth",
+    "sampling_indicator:canopy_cover@1.1.0": "manual_leaf_cover",
+    "sampling_indicator:lai@1.1.0": "manual_leaf_cover",
+    "sampling_indicator:agb_kg_ha@1.1.0": "manual_biomass_yield",
+    "sampling_indicator:tuber_dm_kg_ha@1.1.0": "manual_biomass_yield",
+    "variable_source:relative_humidity_mean_daily@1.0.0": "third_party_weather",
+    "variable_source:vpd_maximum_daily@1.0.0": "third_party_weather",
+    "variable_source:daylight_duration_daily@1.0.0": "third_party_weather",
+    "variable_source:reference_et0_daily@1.0.0": "third_party_weather",
+    "variable_source:soil_temperature_0_7cm_daily@1.0.0": "third_party_weather",
+    "variable_source:soil_moisture_7_28cm_daily@1.0.0": "third_party_weather",
+    "variable_source:sentinel2_ndvi_neighborhood@1.0.0": "third_party_satellite",
+    "variable_source:sentinel2_gndvi_neighborhood@1.0.0": "third_party_satellite",
+    "variable_source:sentinel2_savi_neighborhood@1.0.0": "third_party_satellite",
+    "variable_source:sentinel2_evi2_neighborhood@1.0.0": "third_party_satellite",
+    "variable_source:sentinel2_ndre_neighborhood@1.0.0": "third_party_satellite",
+    "variable_source:sentinel2_ndmi_neighborhood@1.0.0": "third_party_satellite",
+    "sampling_indicator:root_zone_temperature_10cm@1.0.0": "manual_environment",
+    "sampling_indicator:canopy_ppfd_observed@1.0.0": "manual_environment",
+    "sampling_indicator:canopy_air_co2_ppm@1.0.0": "manual_environment",
+    "sampling_indicator:substrate_water_content_observed@1.0.0": "manual_environment",
+    "sampling_indicator:irrigation_depth_daily@1.0.0": "manual_environment",
+    "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0": "manual_environment",
+    "sampling_indicator:soil_olsen_p_0_20cm@1.0.0": "manual_environment",
+    "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0": "manual_environment",
+    "sampling_indicator:storage_root_fresh_mass_kg@1.0.0": "manual_storage_root",
+    "sampling_indicator:storage_root_dry_mass_kg@1.0.0": "manual_storage_root",
+    "sampling_indicator:root_sample_fresh_mass_g@1.0.0": "manual_storage_root",
+    "sampling_indicator:root_sample_dry_mass_g@1.0.0": "manual_storage_root",
+    "sampling_indicator:root_sample_dry_matter_fraction@1.0.0": "manual_storage_root",
+    "sampling_indicator:soluble_solids_brix@1.0.0": "manual_storage_root",
+    "sampling_indicator:storage_root_count@1.0.0": "manual_storage_root",
+    "sampling_indicator:cassava_storage_root_dm_fraction@1.0.0": "manual_storage_root",
+    "sampling_indicator:storage_root_yield_kg_ha@1.0.0": "manual_storage_root",
+    "sampling_indicator:marketable_storage_root_count@1.0.0": "manual_storage_root",
+    "sampling_indicator:other_storage_root_count@1.0.0": "manual_storage_root",
+    "sampling_indicator:marketable_storage_root_fresh_mass_kg@1.0.0": "manual_storage_root",
+    "sampling_indicator:other_storage_root_fresh_mass_kg@1.0.0": "manual_storage_root",
+    "sampling_indicator:storage_root_dry_matter_fraction@1.0.0": "manual_storage_root",
+    "sampling_indicator:tuber_count@1.0.0": "manual_stem_tuber",
+    "sampling_indicator:tuber_fresh_mass_kg@1.0.0": "manual_stem_tuber",
+    "sampling_indicator:tuber_dry_mass_kg@1.0.0": "manual_stem_tuber",
+    "sampling_indicator:tuber_sample_fresh_mass_g@1.0.0": "manual_stem_tuber",
+    "sampling_indicator:tuber_sample_dry_mass_g@1.0.0": "manual_stem_tuber",
+    "sampling_indicator:rhizome_fresh_mass_kg@1.0.0": "manual_rhizome",
+    "sampling_indicator:rhizome_dry_mass_kg@1.0.0": "manual_rhizome",
+    "sampling_indicator:bulb_diameter_mm@1.0.0": "manual_bulb",
+    "sampling_indicator:bulb_fresh_mass_kg@1.0.0": "manual_bulb",
+    "sampling_indicator:leaf_count@1.0.0": "manual_leaf_cover",
+    "sampling_indicator:mature_pod_count@1.0.0": "manual_underground_pod",
+    "sampling_indicator:dry_pod_mass_kg@1.0.0": "manual_underground_pod",
+    "sampling_indicator:shelled_kernel_mass_kg@1.0.0": "manual_underground_pod",
+    "sampling_indicator:pod_yield_kg_ha@1.0.0": "manual_underground_pod",
+    "sampling_indicator:shelling_fraction@1.0.0": "manual_underground_pod",
+    "sampling_indicator:fertile_spikes_per_m2@1.0.0": "manual_grain",
+    "sampling_indicator:grains_per_spike@1.0.0": "manual_grain",
+    "sampling_indicator:thousand_grain_mass_g@1.0.0": "manual_grain",
+    "sampling_indicator:grain_moisture_fraction@1.0.0": "manual_grain",
+    "sampling_indicator:ear_count@1.0.0": "manual_grain",
+    "sampling_indicator:ear_height_cm@1.0.0": "manual_grain",
+    "sampling_indicator:threshed_grain_mass_kg@1.0.0": "manual_grain",
+    "sampling_indicator:fertile_panicle_count@1.0.0": "manual_grain",
+    "sampling_indicator:grains_per_panicle@1.0.0": "manual_grain",
+    "sampling_indicator:filled_grain_fraction@1.0.0": "manual_grain",
+    "sampling_indicator:grain_mass_kg@1.0.0": "manual_grain",
+    "sampling_indicator:raceme_order@1.0.0": "manual_seed",
+    "sampling_indicator:capsule_count@1.0.0": "manual_seed",
+    "sampling_indicator:seed_moisture_fraction@1.0.0": "manual_seed",
+    "sampling_indicator:threshed_seed_mass_kg@1.0.0": "manual_seed",
+    "sampling_indicator:marketable_pod_count@1.0.0": "manual_seed",
+    "sampling_indicator:marketable_pod_fresh_mass_kg@1.0.0": "manual_seed",
+    "sampling_indicator:pod_length_cm@1.0.0": "manual_seed",
+    "sampling_indicator:seeds_per_pod@1.0.0": "manual_seed",
+    "sampling_indicator:pods_per_plant@1.0.0": "manual_seed",
+    "sampling_indicator:seed_fresh_mass_kg@1.0.0": "manual_seed",
+    "sampling_indicator:seed_dry_mass_kg@1.0.0": "manual_seed",
+    "sampling_indicator:hundred_seed_mass_g@1.0.0": "manual_seed",
+    "sampling_indicator:mature_pods_per_plant@1.0.0": "manual_seed",
+    "sampling_indicator:silique_count@1.0.0": "manual_seed",
+    "sampling_indicator:seeds_per_silique@1.0.0": "manual_seed",
+    "sampling_indicator:thousand_seed_mass_g@1.0.0": "manual_seed",
+    "sampling_indicator:head_diameter_cm@1.0.0": "manual_seed",
+    "sampling_indicator:filled_achene_fraction@1.0.0": "manual_seed",
+    "sampling_indicator:threshed_achene_mass_kg@1.0.0": "manual_seed",
+    "sampling_indicator:achene_moisture_fraction@1.0.0": "manual_seed",
+    "sampling_indicator:fruiting_branch_count@1.0.0": "manual_cotton",
+    "sampling_indicator:boll_count@1.0.0": "manual_cotton",
+    "sampling_indicator:open_boll_fraction@1.0.0": "manual_cotton",
+    "sampling_indicator:seed_cotton_mass_kg@1.0.0": "manual_cotton",
+    "sampling_indicator:lint_mass_kg@1.0.0": "manual_cotton",
+    "sampling_indicator:main_vine_length_cm@1.0.0": "manual_morphology",
+    "sampling_indicator:node_position@1.0.0": "manual_morphology",
+    "sampling_indicator:fruit_length_cm@1.0.0": "manual_fruit",
+    "sampling_indicator:marketable_fruit_count@1.0.0": "manual_fruit",
+    "sampling_indicator:marketable_fruit_fresh_mass_kg@1.0.0": "manual_fruit",
+    "sampling_indicator:fruit_truss_count@1.0.0": "manual_fruit",
+    "sampling_indicator:fruit_set_count@1.0.0": "manual_fruit",
+    "sampling_indicator:fruit_count_per_plant@1.0.0": "manual_fruit",
+    "sampling_indicator:ripe_fruit_fresh_mass_kg@1.0.0": "manual_fruit",
+    "sampling_indicator:marketable_leafy_crop_fresh_mass_kg@1.0.0": "manual_leaf_harvest",
+    "sampling_indicator:leaf_position@1.0.0": "manual_leaf_harvest",
+    "sampling_indicator:cured_leaf_mass_kg@1.0.0": "manual_leaf_harvest",
+    "sampling_indicator:stubble_height_cm@1.0.0": "manual_forage",
+    "sampling_indicator:cut_fresh_mass_kg@1.0.0": "manual_forage",
+    "sampling_indicator:cut_dry_mass_kg@1.0.0": "manual_forage",
+    "sampling_indicator:forage_dry_matter_fraction@1.0.0": "manual_forage",
+    "sampling_indicator:dry_matter_yield_kg_ha@1.0.0": "manual_forage",
+    "sampling_indicator:organ_fresh_mass_kg@1.0.0": "manual_medicinal_organ",
+    "sampling_indicator:organ_dry_mass_kg@1.0.0": "manual_medicinal_organ"
   }
 }

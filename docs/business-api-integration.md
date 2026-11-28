@@ -1,5 +1,7 @@
 # 业务系统API对接
 
+当前工作区补充（2026-11-26，尚未生产发布）：当前采用 25 套研究模板；23 套已升级为固定现场采样来源，准确旧版本继续回读。以下早期版本说明为历史背景，当前对象约定以本节及“应用到业务地块和采集点”为准。完整审查见 [固定采样范围复核](../coding/fixed-sampling-scope-20261126.md)。
+
 v0.4.0 开发草稿，尚未上线：公共方案目录只提供 5 个具备训练预测闭环的方案。默认详情下架返回 404；已有研究继续传原 `sha256` 回读，不能替换为最新定义。API 身份范围、统一 `inspection`、保存/发布及模型预测合同保持。[目录复盘与兼容规则](growth-research-catalog.md)。
 
 v0.3.0：业务后端需转接新增 26：`POST /api/v1/research/design-versions/{version_id}/drafts`，注入原企业范围、服务 Key 和幂等键，无请求体。13/14 透传 `draft_id/draft_state/base_version_id/published_version_id`；关闭草稿保存返回 409，必须明确开启新草稿。原保存回执三个字段保持不变；应用继续使用准确的正式版本 UUID。[请求、响应与重试](research-version-integration.md#v030发布后再次编辑) · [迁移及改动项](release-notes-v0.3.0.md)。
@@ -12,7 +14,7 @@ v0.3.0：业务后端需转接新增 26：`POST /api/v1/research/design-versions
 
 [查看完整闭环流程图（按 API 编号）](model-designer-api-flow.md)
 
-## v0.2.0 业务后端改动
+## 2026-11-19 生物所上线后的业务后端改动
 
 | 改哪里 | 转接及落库 | API |
 | --- | --- | --- |
@@ -25,7 +27,7 @@ v0.3.0：业务后端需转接新增 26：`POST /api/v1/research/design-versions
 
 ## 2026-11-18 业务后端配置流程修改
 
-本节对应 2026-11-18 设计器版本。旧版的路由、API-Key、企业范围、幂等请求头和成功回执可直接沿用。按下面三项联调。
+本节对应 2026-11-18 生物所已部署版本。旧版的路由、API-Key、企业范围、幂等请求头和成功回执可直接沿用。按下面三项联调。
 
 | 编号 | 改哪里 | 接口 |
 | --- | --- | --- |
@@ -39,21 +41,21 @@ v0.3.0：业务后端需转接新增 26：`POST /api/v1/research/design-versions
 
 | 项目 | 固定约定 |
 | --- | --- |
-| 服务地址 | `https://research.example.com` |
+| 服务地址 | `http://127.0.0.1:18925` |
 | OpenAPI安全方案 | `ModarchitectApiKey`，类型`apiKey` |
 | 传递位置、请求头 | `in: header`，`X-Modarchitect-Api-Key` |
 | 请求头值 | 本项目Key原值，不加`Bearer `前缀 |
-| 服务 Key | 从部署环境的密钥配置读取 `MODARCHITECT_API_KEY` |
+| 已部署Key | [Nomad变量modarchitect-api](http://127.0.0.1:4646/ui/variables/var/nomad/jobs/modarchitect-api@default)中的`api_key` |
 | 业务后端配置 | 环境变量`MODARCHITECT_API_KEY`，复制上述同一个值 |
-| 本系统配置 | 从服务密钥配置注入 `MODARCHITECT_API_KEY` |
+| 本系统配置 | Nomad模板自动将`api_key`注入本系统`MODARCHITECT_API_KEY` |
 
 Key部署时已生成，无需重建；仅在后端配置，不写文档、方案或浏览器代码。本项目不使用`X-MLGrowth-Business-Key`。业务系统负责用户登录、权限和业务库；本系统验证服务Key和企业范围。
 
 ```sh
-API=https://research.example.com
-: "${MODARCHITECT_API_KEY:?请先配置服务 API Key}"
+API=http://127.0.0.1:18925
+: "${MODARCHITECT_API_KEY:?请先配置Nomad中的api_key原值}"
 KEY="$MODARCHITECT_API_KEY"
-PROVIDER=example-provider
+PROVIDER=biology-institute
 COMPANY_ID=1
 SCOPE="provider_name=$PROVIDER&company_id=$COMPANY_ID"
 ```
@@ -101,6 +103,10 @@ curl -fsS -X POST "$API/api/v1/research/design-drafts/$DESIGN_ID/publish?$SCOPE"
 
 `POST /studies` 接收 `design_version_id`、`fields`、`observation_start`、`observation_end` 和可选的 `point_refs`。`fields` 与业务选地合同相同，平台重新核验地块、种植季和点位。返回 `study_id`、准确版本、对象、观察日期及 `sampling_points` 中的点位与对象对应关系。`GET /studies/{study_id}` 回读相同的应用范围。持续日报仍用 `/report-tasks`，任务 ID 也是该次应用的 `study_id`。
 
+业务位置只有“整地块”和“地块内指定采样单元”两类。`point_refs` / `point_ref` 为兼容字段名，可以引用一个点或圈定区域；不能根据字符串字段名推断 GeoJSON 类型。需要单元的指标在应用时必须逐地块选择至少一个已授权单元，客户端不能将其改为整地块。
+
+可信选地服务的每个 `FieldSelectionCandidate` 可以返回 `sampling_geometries`，例如 `{"field-a-area-1":{"type":"Polygon","coordinates":[[[120,30],[120.001,30],[120.001,30.001],[120,30.001],[120,30]]]}}`。键须对应同一候选 `context.units` 中的采样单元引用；几何须有效且完全属于真实地块边界。平台封存选中单元的几何并将其纳入授权证据摘要；后续几何变化要求重新应用。未提供几何的历史业务合同继续按受信引用验证，不补造几何证据。几何由业务服务提供，不接受采集提交自行替换。
+
 ```sh
 curl -fsS -X POST "$API/api/v1/research/studies?$SCOPE" \
   -H "X-Modarchitect-Api-Key: $KEY" -H "Idempotency-Key: $REQUEST_ID" \
@@ -119,7 +125,60 @@ curl -fsS -X POST "$API/api/v1/research/studies?$SCOPE" \
 | `GET /studies/{study_id}/runs/{run_id}` | 路径 ID | 真实状态、结果和准确版本、数据集关联。 |
 | `POST /studies/{study_id}/models` | 已成功训练的 `run_id`、名称 `name` | `model_id`，可按 `study_id`、`design_version_id`、`dataset_snapshot_id` 回查。 |
 
-目前标准观测表执行适配器支持地块种植季尺度。业务应用可以绑定并核验采集点，点尺度计算仍需相应模型与观测适配器支持。
+现行标准观测表适配器支持整地块及准确组件声明支持的采样观测。点位、单株和样方表示测量对象与样本身份；样方本身就是所选采样区域时，`sample_ref` 与 `point_ref` 使用同一引用。单元内另取的植株或子样方使用独立 `sample_ref`。同单元、同日期、同品种的点位指标与该区域样方指标可以配对；不能将区域目标复制到多个子样，或将整地块目标复制为多个单元标签。
+
+### 下达与验收人工采集任务
+
+新版研究方案在 `definition` 保存适用作物 `crop_code`、主要输出 `evaluation.target_codes` 和 `collection_plan`。作物选择读取 `GET /api/v1/model-center/crop-types`，人工与第三方新选指标按 `/crop-types/{crop_code}/collection-indicators` 的 `selectable_keys` 筛选，`keys` 仍包含历史映射。先用 `POST /api/v1/model-center/collection-items/resolve` 核对指标，再以每组准确的 `item_code`、`item_version` 保存启用、日间隔、北京时间和人员分配设置。正式保存与发布复核作物、指标和分组版本，历史方案可沿用原合同。
+
+- `requires_sampling_points` 由本次采用字段的尺度推导。为 true 时，应用入口的 `point_refs` 必须覆盖每块已选地块，各点须经业务授权并唯一归属。点位任务的 `point_ref` 必须在本实例选中的同一地块点位中。样方和单株需进一步保留各自样本身份。
+- `execution_window` 可保存 `start_date` 与 `end_date`，单位为北京时间业务日，含首尾。两项一起提供。人工规则应用时与实例和指标日期取交集，原采样间隔的锚点保留。正式第三方取数请求须处于相应启用采集项的范围内。
+- 田间阶段由 `GET /api/v1/model-center/crop-types/{crop_code}/growth-stages` 从 MLGrowth 投影。`growth_stages` 支持 `{"mode":"all"}` 或含准确 `template_sha256` 和非空 `stage_codes` 的 `selected`。选择阶段的人工作业提交 `growth_stage: {"code":"阶段代码","evidence_ref":"实际物候证据引用"}`。马铃薯样方块茎干物质仅接受已审核且适用的块茎形成阶段。自动取数的阶段范围待实际物候窗口合同接通。 [采集计划合同与验证](../coding/collection-execution-scope-20261125.md)
+
+从精选模板新建方案时，使用模板列表和详情中的 `crop_policy.crops` 渲染作物单选。每项包含 `crop_code` 和 `name`。只有一个候选的模板返回 `default_crop_code`，默认详情带入该作物。多个候选的模板需先完成选择，再把所选 `crop_code` 和准确模板引用一起保存。回读既有方案时使用已保存的作物字段。
+
+支持的人工作物观测可以在 `collection_requirements[].daily_aggregation` 设置 `mean`、`max`、`min`、`median` 或 `std`，以目录返回的准确选项为准。日灌溉总深度不做重复记录的统计替代。仅用于报告的数值指标使用 `report.summaries[]`，填写 `variable_code`、`operation` 和 `period`，模型输入配方中排除这些指标。用 `GET /studies/{study_id}/collection-data` 查询按授权对象及业务日聚合的 `daily`、独立的 `report_summaries` 和 `missing_report_indicators`。地块尺度可以用 `POST /studies/{study_id}/datasets` 传 `use_collection_tasks: true`，从已验收日值生成标准模型数据集。回读数据集可查看验收回执编号及独立的 `collection_report`。点位日值保留点位身份，现有地块模型表仍按地块尺度装配。
+
+同一地块种植季有多个品种时，当前地块级数据集封存返回 422，原观测和报告仍按品种回读。成功运行通过 `GET /studies/{study_id}/runs/{run_id}` 返回数据集已冻结的 `collection_report`。这项响应与原 `result_json` 并列，后续补采不会改变旧运行报告。未封存采集汇总的运行省略该字段。
+
+以下接口位于 `/api/v1/research/studies/{study_id}`，沿用企业身份及实例授权。先完成方案发布和实例应用，再用 `POST /collection-plan` 确认人工采样计划，使用 `GET /collection-plan` 回读 `rules`。每条规则包含 `rule_code`、确切表单版本、窗口、间隔、观测尺度和本次必交指标。已冻结的计划可以重复回读。目录映射需经审核发布。
+
+`POST /collection-tasks` 从计划按规则和实际对象下达采集任务。以下示例为地块尺度，不选择点位。点位规则必须传本研究已授权且属于该地块的 `point_ref`。`variety_no` 由业务端从品种主档核验后提供。
+
+```json
+{
+  "rule_code": "<从计划读取的规则编码>",
+  "field_ref": "field-a",
+  "variety_no": "maize-variety-01",
+  "business_date": "2025-04-01"
+}
+```
+
+按相同规则、对象和业务日重复下单会返回相同 `task_id`。`GET /collection-tasks/{task_id}` 返回 `pending` 或 `completed`。业务端按任务规则接收原始记录，并调用 `POST /collection-tasks/{task_id}/submission` 提交一批待验收值。示例中的证据引用指向业务系统自己的记录。实际业务联调需将原始记录与验收回执关联，并以业务端稳定提交编号作为 `Idempotency-Key`。
+
+本次任务的 `rules.indicators` 决定必填项，每个 `observations[]` 样本都必须具有全部约定字段。不同样本各填一项不能拼成完整记录，错误响应会指出样本引用和缺失字段。单位、数值范围、表单规则、观测日期及证据也逐样本验证。任何一项失败返回 422，整批不产生验收回执，任务保持 `pending`，不进入日值或模型数据集。已验收任务使用相同幂等键及正文重试回读同一回执，其他正文或新键返回 409。
+
+业务端可以将尚未完成的在线表单保存为自己的草稿。业务库原始表按任务、真实样本、规程和版本保存，其他研究的无关字段可空；本次任务的完整性由上述验收入口执行。收到成功回执后才可把对应业务记录标为验收合格，并在业务事务内关联 `task_id`、`submission_id`、稳定 `record_ref` 及准确表单版本。业务事务失败时保留原请求和回执重试登记，不重新造任务或覆盖原回执。当前仓库验证模型中心回执事务和业务建表草案的数据库约束，业务端具体写入服务及联调仍需在权威业务项目验收。
+
+```json
+{
+  "object": {"field_ref": "field-a", "crop_code": "maize", "season_ref": "season-01"},
+  "variety_no": "maize-variety-01",
+  "observations": [
+    {
+      "record_ref": "maize-observation-01",
+      "observed_at": "2025-04-01T09:30:00+08:00",
+      "evidence_refs": ["maize-evidence-01"],
+      "measurements": {
+        "lai": {"value": 2.1, "unit": "m2_m2"},
+        "agb_kg_ha": {"value": 840, "unit": "kg_ha"}
+      }
+    }
+  ]
+}
+```
+
+缺少必交指标、范围或单位不合法、对象或观测业务日不符时返回 422，任务保持 `pending`。重复提交同一键和相同数据会回读原回执，试图覆盖已验收回执返回 409。研究库只封存验收结果与引用，业务系统负责原始作物表单及人员派单。生产接入还需在目标研究库应用迁移 `0017` 并赋予应用角色三张新表的读写权限，同时核验企业业务端的表单提交协议。
 
 ## 研究输入与用途共用一份定义
 
@@ -1325,7 +1384,7 @@ curl -fsS -X POST "$API/api/v1/research/design-saves" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
 }
@@ -1392,7 +1451,7 @@ curl -fsS -X POST "$API/api/v1/research/design-saves" \
     },
     "sha256": "b6cc93ca20884d35a5a8b8a51dabe99badd9b34fc2243bb5d9a512e70f18d517"
   },
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "expected_revision": 1
 }
 ```
@@ -1413,7 +1472,7 @@ curl -fsS -X POST "$API/api/v1/research/design-saves" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
 }
@@ -1456,7 +1515,7 @@ curl -fsS "$API/api/v1/research/design-drafts?$SCOPE" \
 {
   "items": [
     {
-      "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+      "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
       "revision": 1,
       "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525",
       "updated_at": "2026-11-16T21:38:09.945171+08:00",
@@ -1511,10 +1570,10 @@ curl -fsS "$API/api/v1/research/design-drafts/$DESIGN_ID?$SCOPE" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "version_name": null,
-  "latest_version": {"design_version_id": "18d1001a-d86f-5827-8525-0466086c7499", "version_name": "1.0.0"},
+  "latest_version": {"design_version_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec367", "version_name": "1.0.0"},
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525",
   "updated_at": "2026-11-16T21:38:09.945171+08:00",
   "configuration": {
@@ -1570,7 +1629,7 @@ curl -fsS "$API/api/v1/research/design-saves/$REQUEST_ID?$SCOPE" \
 
 ```json
 {
-  "design_id": "d5abe113-2d68-56a9-b08f-a24ca8619fc8",
+  "design_id": "01a1e494-59a9-7dab-a3b0-f29e8f1ec366",
   "revision": 1,
   "configuration_sha256": "f9f66d773dc142c10f812d3c9d08f1a8447c8c26319aea489cb0d4aaef767525"
 }
@@ -1775,4 +1834,4 @@ research_plan_draft核验文件身份；历史research_plan还会走对应完整
 
 错误JSON通常含detail，合同错误附issues；请求解析错误的issues可能用rule而非type，path可能以body/query/path开头。转接不能丢失这些字段。
 
-本版数据库迁移头为 0015。业务库按本页引用字段对接，落库仍由业务项目负责。研究写入请求上限 8,000,000 字节，草稿正文另有 1,000,000 字节预算。
+生物所平台库已迁移至 0015。业务库按本页引用字段对接，落库仍由业务项目负责。研究写入请求上限 8,000,000 字节，草稿正文另有 1,000,000 字节预算。

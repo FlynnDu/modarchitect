@@ -18,7 +18,7 @@ from .contracts.research.input_bindings import (
 from .contracts.research.plan_file import export_plan, import_plan
 from .contracts.research.plans import TRAINING_CUTOFF, ResearchPlan
 from .system_inputs import validate_input_bindings
-from .execution_contracts import input_usages
+from .execution_contracts import execution_capability, input_usages
 from .contracts.violations import ContractViolation
 from .research_methods import method_declarations
 
@@ -145,9 +145,14 @@ def _requests(plan: ResearchPlan, *, for_execution: bool = True) -> dict[str, tu
 
 def compile_plan(plan: ResearchPlan, *, adopted: bool = False, for_execution: bool = True) -> dict:
     """校验首批可执行语义所需的合同，不调用计算环境。"""
+    if plan.pending_input_bindings:
+        index, variable = next((index, variable) for index, variable in enumerate(plan.variables)
+                               if variable.code in plan.pending_input_bindings)
+        raise ContractViolation("Indicator %s is waiting for a model input or target binding" % variable.name,
+                                ["variables", index], "pending_input_binding")
     compiled = compile_graph(plan.composition, adopted=adopted)
     validate_input_bindings(plan.model_dump(mode="json"))
-    if for_execution and plan.report is not None:
+    if for_execution and plan.report is not None and (plan.report.title is not None or plan.report.outputs is not None):
         raise ValueError("Report adapter is outside the current catalog")
     variables = {v.code: v for v in plan.variables}
     for code, recipe in plan.input_recipes.items():
@@ -170,15 +175,15 @@ def compile_plan(plan: ResearchPlan, *, adopted: bool = False, for_execution: bo
                 raise ValueError(
                     "Current observation adapters require numeric variables"
                 )
-            if for_execution and any(
-                r.variable_code in recipe.variable_codes
-                and r.unit_kind != "field_season"
-                for r in plan.collection_requirements
-                if plan.purpose in r.required_for
-            ):
-                raise ValueError(
-                    "Current numeric adapter requires field-season observations"
-                )
+            scales = {r.unit_kind for r in plan.collection_requirements
+                      if r.variable_code in recipe.variable_codes and plan.purpose in r.required_for}
+            if for_execution:
+                for node in plan.composition.nodes:
+                    if any(binding.source.node is None and binding.source.port == code for binding in node.bindings):
+                        capability = execution_capability(node.component.model_dump(mode="json"))
+                        supported = set(capability.sampling_units) if capability else {"field_season"}
+                        if not scales <= supported:
+                            raise ValueError("Current numeric adapter requires field-season observations or an explicitly sample-aware component")
     projections = {
         node.code: catalog()[node.component.code, node.component.revision]
         .definition.configuration.get("research_model", {})
@@ -187,10 +192,13 @@ def compile_plan(plan: ResearchPlan, *, adopted: bool = False, for_execution: bo
     }
     requests = _requests(plan, for_execution=for_execution)
     validate_research_input_bindings(plan, compiled["order"], requests, projections)
-    if plan.schema_version == "1.5":
+    if plan.schema_version == "1.5" or plan.crop_code is not None:
         usages = input_usages(plan.composition, requests)
         labels = {use["variable_code"] for use in usages if use["role"] == "label"}
-        if for_execution and not set(plan.evaluation.target_codes) <= labels:
+        check_labels = for_execution and plan.schema_version == "1.5" or (
+            plan.crop_code is not None and plan.purpose in {"train", "fit"}
+        )
+        if check_labels and not set(plan.evaluation.target_codes) <= labels:
             raise ValueError("Evaluation targets require a declared node label binding")
         compiled["variable_usages"] = usages
     return compiled

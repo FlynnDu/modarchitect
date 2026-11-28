@@ -1,0 +1,282 @@
+{
+  "source": "MLGrowth",
+  "observed_date": "2026-11-24",
+  "items": [
+    {
+      "crop_code": "alfalfa",
+      "name": "苜蓿",
+      "harvest_type_codes": [
+        "forage"
+      ]
+    },
+    {
+      "crop_code": "atractylodes",
+      "name": "苍术",
+      "harvest_type_codes": [
+        "rhizome"
+      ]
+    },
+    {
+      "crop_code": "barley",
+      "name": "大麦",
+      "harvest_type_codes": [
+        "grain"
+      ]
+    },
+    {
+      "crop_code": "cassava",
+      "name": "木薯",
+      "harvest_type_codes": [
+        "storage_root"
+      ]
+    },
+    {
+      "crop_code": "castor",
+      "name": "蓖麻",
+      "harvest_type_codes": [
+        "seed"
+      ]
+    },
+    {
+      "crop_code": "cotton",
+      "name": "棉花",
+      "harvest_type_codes": [
+        "cotton"
+      ]
+    },
+    {
+      "crop_code": "cowpea",
+      "name": "豇豆",
+      "harvest_type_codes": [
+        "seed",
+        "fresh_pod"
+      ]
+    },
+    {
+      "crop_code": "cucumber",
+      "name": "黄瓜",
+      "harvest_type_codes": [
+        "fruit"
+      ]
+    },
+    {
+      "crop_code": "fababean",
+      "name": "蚕豆",
+      "harvest_type_codes": [
+        "seed"
+      ]
+    },
+    {
+      "crop_code": "forage",
+      "name": "牧草",
+      "harvest_type_codes": [
+        "forage"
+      ]
+    },
+    {
+      "crop_code": "groundnut",
+      "name": "花生",
+      "harvest_type_codes": [
+        "underground_pod"
+      ]
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "name": "菊芋",
+      "harvest_type_codes": [
+        "stem_tuber"
+      ]
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "name": "小叶菜",
+      "harvest_type_codes": [
+        "leaf"
+      ]
+    },
+    {
+      "crop_code": "maize",
+      "name": "玉米",
+      "harvest_type_codes": [
+        "grain",
+        "forage"
+      ]
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "name": "中草药",
+      "harvest_type_codes": [
+        "medicinal"
+      ]
+    },
+    {
+      "crop_code": "melilotoides",
+      "name": "扁蓿豆",
+      "harvest_type_codes": [
+        "forage"
+      ]
+    },
+    {
+      "crop_code": "mungbean",
+      "name": "绿豆",
+      "harvest_type_codes": [
+        "seed"
+      ]
+    },
+    {
+      "crop_code": "potato",
+      "name": "马铃薯",
+      "harvest_type_codes": [
+        "stem_tuber"
+      ]
+    },
+    {
+      "crop_code": "rapeseed",
+      "name": "油菜",
+      "harvest_type_codes": [
+        "seed"
+      ]
+    },
+    {
+      "crop_code": "rice",
+      "name": "水稻",
+      "harvest_type_codes": [
+        "grain"
+      ]
+    },
+    {
+      "crop_code": "seed_onion",
+      "name": "洋葱",
+      "harvest_type_codes": [
+        "bulb"
+      ]
+    },
+    {
+      "crop_code": "soybean",
+      "name": "大豆",
+      "harvest_type_codes": [
+        "seed"
+      ]
+    },
+    {
+      "crop_code": "sugarbeet",
+      "name": "甜菜",
+      "harvest_type_codes": [
+        "storage_root"
+      ]
+    },
+    {
+      "crop_code": "sunflower",
+      "name": "向日葵",
+      "harvest_type_codes": [
+        "seed"
+      ]
+    },
+    {
+      "crop_code": "sweetpotato",
+      "name": "甘薯",
+      "harvest_type_codes": [
+        "storage_root"
+      ]
+    },
+    {
+      "crop_code": "tobacco",
+      "name": "烟草",
+      "harvest_type_codes": [
+        "leaf"
+      ]
+    },
+    {
+      "crop_code": "tomato",
+      "name": "番茄",
+      "harvest_type_codes": [
+        "fruit"
+      ]
+    },
+    {
+      "crop_code": "watermelon",
+      "name": "西瓜",
+      "harvest_type_codes": [
+        "fruit"
+      ]
+    },
+    {
+      "crop_code": "wheat",
+      "name": "小麦",
+      "harvest_type_codes": [
+        "grain"
+      ]
+    }
+  ],
+  "harvest_profile": {
+    "definition_date": "2026-11-25",
+    "basis": "登记的收获部位与生产用途",
+    "types": [
+      {
+        "code": "storage_root",
+        "name": "储藏根或块根",
+        "position": "underground"
+      },
+      {
+        "code": "stem_tuber",
+        "name": "茎块茎",
+        "position": "underground"
+      },
+      {
+        "code": "rhizome",
+        "name": "根茎",
+        "position": "underground"
+      },
+      {
+        "code": "bulb",
+        "name": "鳞茎",
+        "position": "underground"
+      },
+      {
+        "code": "underground_pod",
+        "name": "地下荚果与籽仁",
+        "position": "underground"
+      },
+      {
+        "code": "grain",
+        "name": "谷物穗粒",
+        "position": "aboveground"
+      },
+      {
+        "code": "seed",
+        "name": "种子与籽实",
+        "position": "aboveground"
+      },
+      {
+        "code": "fresh_pod",
+        "name": "鲜豆荚",
+        "position": "aboveground"
+      },
+      {
+        "code": "fruit",
+        "name": "商品果实",
+        "position": "aboveground"
+      },
+      {
+        "code": "leaf",
+        "name": "商品叶",
+        "position": "aboveground"
+      },
+      {
+        "code": "forage",
+        "name": "刈割茎叶及地上植株",
+        "position": "aboveground"
+      },
+      {
+        "code": "cotton",
+        "name": "棉铃、籽棉与纤维",
+        "position": "aboveground"
+      },
+      {
+        "code": "medicinal",
+        "name": "按物种登记的药用器官",
+        "position": "organ_dependent"
+      }
+    ]
+  }
+}

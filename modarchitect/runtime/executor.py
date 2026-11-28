@@ -10,8 +10,10 @@ from time import monotonic
 from collections.abc import Callable
 
 from .containers import Artifact, ContainerRunner
+from .contracts import Column, ObservationTable
 from .service import profile_key
 from ..contracts.model_center.components import Composition
+from ..contracts.identifiers import identity_sha256
 from ..contracts.research.evaluation import PREDICTION_METRICS
 from ..execution_contracts import compile_execution
 from ..contracts.research.plans import TRAINING_CUTOFF
@@ -73,14 +75,24 @@ def configuration(recipe: dict, plan: dict, table: dict, context: dict | None = 
 def table_key(row: dict) -> tuple:
     """使用完整对象和业务日匹配预测与标签。"""
     obj = row["object"]
-    return (obj["field_ref"], obj["crop_code"], obj["season_ref"], row["business_date"])
+    return (obj["field_ref"], obj["crop_code"], obj["season_ref"], row["business_date"],
+            identity_sha256(row["sample"]) if row.get("sample") else None)
+
+
+def _reference_digest(actual: dict, keys: set, code: str, unit: str) -> str:
+    """参考身份和数值共同确定可比较集合，排序不改变证据摘要。"""
+    ordered = sorted(keys, key=lambda key: (*key[:4], key[4] or ""))
+    return identity_sha256({"target": code, "unit": unit,
+                            "rows": [{"identity": key, "value": actual[key][code]} for key in ordered]})
 
 
 def evaluate(
     outputs: dict[str, dict], observed: dict, cutoffs: dict[str, str | None],
     metric_codes: list[str] | None = None,
+    *, holdout_end: str | None = None,
 ) -> list[dict]:
     """只评价已产生预测且有同期实测的目标，逐目标保留覆盖和误差。"""
+    observed = ObservationTable.model_validate(observed).model_dump(mode="json")
     actual = {table_key(row): row["values"] for row in observed["rows"]}
     metadata = {column["code"]: column for column in observed["columns"]}
     calculations = {
@@ -89,17 +101,27 @@ def evaluate(
     }
     metrics = []
     for output, table in outputs.items():
-        if not isinstance(table.get("columns"), list) or not isinstance(
-            table.get("rows"), list
-        ):
+        if not isinstance(table, dict) or not isinstance(table.get("columns"), list):
             continue
+        if not any(isinstance(column, dict) and column.get("value_kind") == "predicted" for column in table["columns"]):
+            continue
+        if not isinstance(table.get("rows"), list):
+            raise ValueError("Prediction evaluation requires table rows")
+        if table["rows"]:
+            # 准确组件可附带 fit_through 等成果元数据；此处只校验实际评分的数值表。
+            table = ObservationTable.model_validate({key: table[key] for key in ("columns", "rows")}).model_dump(mode="json")
+        else:
+            columns = [Column.model_validate(column) for column in table["columns"]]
+            if len({column.code for column in columns}) != len(columns):
+                raise ValueError("Evaluation table has duplicate columns")
         for column in table["columns"]:
             if column.get("value_kind") != "predicted":
                 continue
             code = column["code"]
             reference = metadata.get(code)
             cutoff = cutoffs.get(output)
-            eligible = {key for key in actual if cutoff is None or key[3] > cutoff}
+            eligible = {key for key in actual if (cutoff is None or key[3] > cutoff)
+                        and (holdout_end is None or key[3] <= holdout_end)}
             if reference is None or reference["value_kind"] != "observed":
                 metrics.append(
                     {
@@ -121,26 +143,38 @@ def evaluate(
                     }
                 )
                 continue
-            pairs = [
-                (row["values"][code], actual[table_key(row)][code])
-                for row in table["rows"]
-                if table_key(row) in eligible and code in actual[table_key(row)]
-            ]
+            predictions = {table_key(row): row["values"][code] for row in table["rows"]}
+            paired = eligible & predictions.keys()
+            pairs = [(predictions[key], actual[key][code])
+                     for key in sorted(paired, key=lambda key: (*key[:4], key[4] or ""))]
+            evidence = {
+                "output": output, "target": code, "unit": column["unit"],
+                "rows": len(paired), "expected_rows": len(eligible),
+                "coverage": len(paired) / len(eligible) if eligible else 0.0,
+                "missing_prediction_rows": len(eligible - predictions.keys()),
+                "unmatched_prediction_rows": sum(key not in actual for key in predictions
+                                                 if (cutoff is None or key[3] > cutoff)
+                                                 and (holdout_end is None or key[3] <= holdout_end)),
+                "excluded_prediction_rows": sum((cutoff is not None and key[3] <= cutoff)
+                                                or (holdout_end is not None and key[3] > holdout_end)
+                                                for key in predictions),
+                # 观测对象数不等于已证明的独立试验重复，不能命名为 independent_units。
+                "observation_units": len({(*key[:3], key[4]) for key in paired}),
+                "reference_sha256": _reference_digest(actual, eligible, code, column["unit"]),
+                "paired_reference_sha256": _reference_digest(actual, paired, code, column["unit"]),
+            }
             if pairs:
-                observed = [reference for _, reference in pairs]
+                observed_values = [reference for _, reference in pairs]
                 errors = [prediction - reference for prediction, reference in pairs]
                 metrics.append(
                     {
-                        "output": output,
-                        "target": code,
-                        "unit": column["unit"],
-                        "rows": len(errors),
-                        "coverage": len(errors) / len(eligible),
-                        "expected_rows": len(eligible),
+                        **evidence,
                         "status": "evaluated",
-                        **{key: compute(errors, observed) for key, compute in calculations.items()},
+                        **{key: compute(errors, observed_values) for key, compute in calculations.items()},
                     }
                 )
+            else:
+                metrics.append({**evidence, "status": "no_paired_observations"})
     return metrics
 
 
@@ -166,13 +200,15 @@ def execute(
             "format": "research_pipeline_v1",
             "plan": payload["plan"],
             "order": payload["order"],
-            "profiles": payload["profiles"],
+            "profiles": dict(payload["profiles"]),
             "states": {},
             "state_ports": {},
             "cutoffs": {},
             "training_data_kind": payload.get("data_kind", "user_supplied"),
         }
     )
+    if not prediction and payload.get("training_diagnostics"):
+        pipeline["profiles"].pop(profile_key(payload["training_diagnostics"]["component"]))
     if not prediction and payload.get("input_sources") is not None:
         pipeline["input_sources"] = payload["input_sources"]
     plan, table = pipeline["plan"], payload.get("observations")
@@ -188,6 +224,7 @@ def execute(
         pipeline["last_input"] = last
     nodes = {node["code"]: node for node in plan["composition"]["nodes"]}
     products, receipts = {}, []
+    diagnostics = {}
     deadline = monotonic() + 240
     for code in pipeline["order"]:
         if monotonic() >= deadline:
@@ -242,6 +279,14 @@ def execute(
             result[pipeline["state_ports"][code]] = Artifact.encode(
                 pipeline["states"][code]
             )
+        if payload.get("training_diagnostics") and payload["kind"] == "train" and profile.get("state_output"):
+            from .training_diagnostics import diagnose_node
+
+            table_outputs = {name: artifact.value for name, artifact in result.items() if name != profile["state_output"]}
+            evidence, diagnostic_receipt = diagnose_node(payload, runner, node["component"], inputs,
+                                                          result[profile["state_output"]], table_outputs,
+                                                          pipeline["cutoffs"][code], plan["evaluation"].get("metrics"))
+            diagnostics[code] = {**evidence, "receipt": diagnostic_receipt}
         products[code] = result
         receipts.append(
             {
@@ -265,6 +310,7 @@ def execute(
     if payload["kind"] == "train" and not pipeline["states"]:
         raise ValueError("Research graph did not produce a reusable training model")
     return {
+        **({"training_diagnostics": diagnostics} if diagnostics else {}),
         "outputs": outputs,
         "metrics": evaluate(
             outputs,
@@ -274,6 +320,7 @@ def execute(
                 for output in plan["composition"]["outputs"]
             },
             plan["evaluation"].get("metrics"),
+            holdout_end=(plan["evaluation"].get("numeric_gate") or {}).get("holdout_end") if not prediction else None,
         ) if table is not None else [],
         "receipts": receipts,
         "pipeline": pipeline if prediction or pipeline["states"] else None,

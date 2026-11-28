@@ -17,9 +17,14 @@ from sqlalchemy.exc import OperationalError
 
 from .business import BusinessGateway, BusinessSettings, BusinessUnavailable
 from .catalog import CatalogConflict
+from .crop_varieties import VarietyStagesUnavailable
 from .contracts.enterprise.identity import EnterpriseAccessError
 from .designer import assets, router as designer_router
 from .designs import ResearchDesigns
+from .persistence.collection_catalog_store import CollectionCatalogStore, CollectionCatalogUnavailable
+from .persistence.study_template_crop_store import StudyTemplateCropUnavailable
+from .persistence.study_template_method_store import StudyTemplateMethodUnavailable
+from .contracts.violations import ContractViolation
 from .persistence.design_store import DesignConflict, DesignStore, StudyVersionConflict
 from .routes import compatibility, directory, research
 from .runtime.routes import internal, workspace
@@ -33,8 +38,12 @@ from .persistence.source_store import SourceStore
 from .runtime.dataset_routes import router as dataset_router
 from .report_tasks.routes import workspace as report_workspace, business as report_business, internal as report_internal
 from .study_routes import workspace as study_workspace, business as study_business
+from .study_loop_routes import business as collection_business, internal as collection_internal
+from .collection_workspace import router as collection_page
 from .report_tasks.service import ReportTasks
 from .persistence.report_store import ReportStore
+from .persistence.study_loop_store import StudyLoopStore
+from .application_routes import business as application_business, workspace as application_workspace, summaries as application_summaries
 
 
 def _configured_gateway() -> BusinessGateway:
@@ -61,6 +70,14 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
         status, detail = 409, str(exc)
     elif isinstance(exc, LookupError):
         status, detail = 404, "Research resource was not found"
+    elif isinstance(exc, CollectionCatalogUnavailable):
+        status, detail = 503, "Collection catalog is unavailable"
+    elif isinstance(exc, StudyTemplateCropUnavailable):
+        status, detail = 503, "Study template crop directory is unavailable"
+    elif isinstance(exc, StudyTemplateMethodUnavailable):
+        status, detail = 503, "Study template method directory is unavailable"
+    elif isinstance(exc, VarietyStagesUnavailable):
+        status, detail = 503, "无法从 MLGrowth 读取该品种的阶段时长，请先完成品种登记并配置品种 API。"
     elif isinstance(exc, (BusinessUnavailable, OperationalError)):
         status, detail = 503, "Research dependency is unavailable"
     else:
@@ -68,6 +85,8 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
     body = {"detail": detail}
     if isinstance(exc, (ExecutionRejected, DesignValidationError)):
         body["issues"] = exc.issues
+    elif isinstance(exc, ContractViolation):
+        body["issues"] = [exc.issue()]
     elif isinstance(exc, StudyVersionConflict):
         body["issues"] = [{"rule": "study_version_conflict", "path": ["version_name"], "message": str(exc)}]
     elif isinstance(exc, (RequestValidationError, ValidationError)):
@@ -107,6 +126,7 @@ def create_app(
                 store.verify_runtime_role()
                 RuntimeStore(store).verify_role()
                 SourceStore(store).verify_role()
+                StudyLoopStore(store).verify_role()
             yield
         finally:
             if engine is not None:
@@ -137,7 +157,12 @@ def create_app(
     @application.middleware("http")
     async def bound_research_input(request: Request, call_next):
         """流式限制研究上传和内部结果正文，避免先读取无限输入。"""
-        if request.method in {"POST", "PUT"} and request.url.path.startswith(("/api/v1/workspace", "/api/v1/research", "/api/v1/model-center/designs", "/internal/v1/research", "/internal/v1/input-acquisitions", "/internal/v1/report-tasks")):
+        if request.method in {"POST", "PUT"} and request.url.path.startswith((
+            "/api/v1/workspace", "/api/v1/research", "/api/v1/model-center/designs",
+            "/api/v1/model-center/collection-items", "/internal/v1/research",
+            "/internal/v1/input-acquisitions", "/internal/v1/report-tasks",
+            "/api/v1/collection-workspace", "/internal/v1/collection-calendar",
+        )):
             chunks, total = [], 0
             async for chunk in request.stream():
                 total += len(chunk)
@@ -155,6 +180,8 @@ def create_app(
     if mode == "delegation" and not application.state.api_key:
         application.state.api_key = os.getenv("MODARCHITECT_BUSINESS_KEY")
     application.state.gateway = gateway
+    application.state.collection_catalog = CollectionCatalogStore(engine) if engine is not None else None
+    application.state.study_template_crop_engine = engine
     application.state.design_service = (
         ResearchDesigns(store, gateway) if store is not None else None
     )
@@ -176,6 +203,9 @@ def create_app(
         ValueError,
         LookupError,
         BusinessUnavailable,
+        CollectionCatalogUnavailable,
+        StudyTemplateCropUnavailable,
+        StudyTemplateMethodUnavailable,
         OperationalError,
         RequestValidationError,
     ):
@@ -184,6 +214,12 @@ def create_app(
         application.include_router(router)
     application.include_router(study_workspace)
     application.include_router(study_business)
+    application.include_router(collection_business)
+    application.include_router(collection_internal)
+    application.include_router(collection_page)
+    application.include_router(application_business)
+    application.include_router(application_workspace)
+    application.include_router(application_summaries)
     application.mount("/designer", assets, name="designer")
     return application
 

@@ -18,18 +18,22 @@ from rasterio.transform import from_origin
 
 from components.field_research.ndvi import derive_ndvi
 from modarchitect.input_sources.contracts import AcquisitionRequest
+from modarchitect.input_sources.sentinel_indices import pixel_indices
 from modarchitect.input_sources.sentinel_scene import SceneNotUsable, decode_scene, reference_grid
 from modarchitect.input_sources.service import execute_acquisition, prepare_acquisition
 from modarchitect.input_sources.settings import SourceSettings, environment_keys
 from modarchitect.input_sources.transport import SourceUnavailable
 from modarchitect.study_templates import template
+from modarchitect.system_inputs import configure_input
 
 
-def scene_tar(grid: dict, acquired: str, *, scl: int = 4, scenes: int = 1, red: float = .2, nir: float = .6) -> bytes:
-    """独立制作单像元浮点GeoTIFF与实际场景元数据，不调用待测转换器。"""
+def scene_tar(grid: dict, acquired: str, *, scl: int = 4, scenes: int = 1, red: float = .2, nir: float = .6, pixels=None) -> bytes:
+    """独立制作浮点 GeoTIFF 与实际场景元数据，不调用待测转换器。"""
+    data = np.asarray([red, nir, scl, 1], dtype=np.float32).reshape(4, 1, 1) if pixels is None else pixels
+    count, height, width = data.shape
     with MemoryFile() as memory:
-        with memory.open(driver="GTiff", width=1, height=1, count=4, dtype="float32", crs="EPSG:%s" % grid["epsg"], transform=from_origin(grid["bbox"][0], grid["bbox"][3], 10, 10)) as raster:
-            raster.write(np.asarray([red,nir,scl,1], dtype=np.float32).reshape(4,1,1))
+        with memory.open(driver="GTiff", width=width, height=height, count=count, dtype="float32", crs="EPSG:%s" % grid["epsg"], transform=from_origin(grid["bbox"][0], grid["bbox"][3], grid["resolution_m"], grid["resolution_m"])) as raster:
+            raster.write(data)
         image = memory.read()
     metadata = {"scenes": [{"date": acquired, "shId": 123456789, "dataPath": "s3://sentinel-scene/reference"} for _ in range(scenes)], "serviceVersion": "test-service-1"}
     stream = BytesIO()
@@ -41,9 +45,60 @@ def scene_tar(grid: dict, acquired: str, *, scl: int = 4, scenes: int = 1, red: 
     return stream.getvalue()
 
 
+@pytest.mark.parametrize(("operation", "expected"), [
+    ("mean", 0.24), ("median", 0.2), ("min", 0), ("max", 0.6), ("std", np.std([0, 0.1, 0.2, 0.3, 0.6])),
+])
+def test_neighborhood_indices_follow_registered_spatial_aggregation(operation, expected):
+    """逐像元应用质量掩膜和指数公式，以可信接入返回实际有效像元覆盖。"""
+    code = "sentinel2_ndvi_neighborhood"
+    configured = configure_input("variable_source:" + code + "@1.0.0", {"spatial_aggregation": operation})
+    request = AcquisitionRequest(expected_revision=1, object={"field_ref":"A", "crop_code":"maize", "season_ref":"2025"},
+                                 reference_point={"latitude":39.0, "longitude":116.0}, start_date="2025-04-01", end_date="2025-04-02")
+    grid = reference_grid(116, 39, neighborhood=True)
+    times = ["2025-04-01T01:00:00Z", "2025-04-02T01:00:00Z"]
+    data = np.full((8, 3, 3), 0.2, dtype=np.float32)
+    data[-1] = 1
+    ndvi = np.asarray([0, .1, .2, .3, .6, .8, .8, .8, .8])
+    data[3] = (.2 * (1 + ndvi) / (1 - ndvi)).reshape(3, 3)
+    data[-2] = np.array([4, 4, 5, 4, 5, 3, 9, 0, 4]).reshape(3, 3)
+    data[-1, 2, 2] = 0
+    too_cloudy = data.copy()
+    too_cloudy[-2, 0, 0] = 9
+
+    def respond(message):
+        """沿正式 Process 请求检验网格大小及波段，按候选日期返回独立栅格。"""
+        if message.url.path.endswith("/token"):
+            return httpx.Response(200, json={"access_token":"test-token", "expires_in":180})
+        if message.url.path.endswith("/catalog/v1/search"):
+            return httpx.Response(200, json={"features":[{"id":value, "properties":{"datetime":value}} for value in times]})
+        body = json.loads(message.content)
+        assert body["output"]["width"] == body["output"]["height"] == 3
+        assert all('"%s"' % band in body["evalscript"] for band in ("B03", "B05", "B8A", "B11"))
+        index = 0 if body["input"]["data"][0]["dataFilter"]["timeRange"]["from"].startswith("2025-04-01") else 1
+        return httpx.Response(200, content=scene_tar(grid, times[index], pixels=data if index == 0 else too_cloudy))
+
+    proposal = {"variables":[configured["variable"]], "collection_requirements":[configured["requirement"]]}
+    [snapshot] = execute_acquisition(prepare_acquisition(proposal, request), lambda: None,
+                                     transport=httpx.MockTransport(respond), settings=account_settings())
+    [row] = snapshot["observations"]["rows"]
+    assert row["business_date"] == "2025-04-01" and row["values"][code] == pytest.approx(expected)
+    assert snapshot["quality"]["missing_dates"] == ["2025-04-02"]
+    assert snapshot["quality"]["valid_pixel_fraction"] == {"2025-04-01": 5/9}
+    assert snapshot["support"]["spatial_support"] == "reference_neighborhood_3x3"
+
+
 def account_settings() -> SourceSettings:
     """只使用工程账户字符串，任何测试不读取真实秘密。"""
     return SourceSettings.from_mapping({"SH_CLIENT_ID": "test-client", "SH_CLIENT_SECRET": "do-not-persist-this-secret", "SH_BASE_URL": "https://sh.dataspace.copernicus.eu", "SH_TOKEN_URL": "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"})
+
+
+def test_index_formulas_preserve_scientific_band_definitions():
+    """独立核对六种公式，并分别处理有分母与无分母的指数。"""
+    assert pixel_indices(.3, .2, .28, .6, .48, .32) == pytest.approx({
+        "ndvi": .5, "gndvi": 1/3, "savi": .6/1.3, "evi2": 1/2.08,
+        "ndre": .2/.76, "ndmi": .2,
+    })
+    assert pixel_indices(0, 0, 0, 0, 0, 0) == {"savi": 0, "evi2": 0}
 
 
 def test_scene_decoder_requires_exact_grid_single_scene_date_and_pixel_quality():
@@ -66,10 +121,10 @@ def test_scene_decoder_requires_exact_grid_single_scene_date_and_pixel_quality()
 
 def test_sentinel_acquisition_uses_environment_oauth_and_preserves_sparse_shanghai_dates():
     """两个波段复用同一实际清晰场景；OAuth秘密和令牌不进入封存结果。"""
-    plan = template("soil-weather-satellite-lai")["definition"]
+    plan = template("soil-weather-satellite-lai", "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29")["definition"]
     codes = ("sentinel2_red_reflectance", "sentinel2_nir_reflectance")
     request = AcquisitionRequest(expected_revision=1, object={"field_ref": "A", "crop_code": "potato", "season_ref": "2025"}, reference_point={"latitude": 39.0, "longitude": 116.0}, start_date="2025-04-01", end_date="2025-04-03", requirements=codes)
-    payload = prepare_acquisition(plan, request)
+    payload = prepare_acquisition(plan, request, retained_definition=plan)
     calls = []
 
     def respond(message: httpx.Request) -> httpx.Response:
@@ -126,7 +181,7 @@ def test_long_single_source_download_renews_lease_during_provider_io(monkeypatch
 
     clock, renewed = [1000.0], [1000.0]
     monkeypatch.setattr(transport, "monotonic", lambda: clock[0])
-    plan = template("soil-weather-satellite-lai")["definition"]
+    plan = template("soil-weather-satellite-lai", "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29")["definition"]
     request = AcquisitionRequest(expected_revision=1, object={"field_ref": "A", "crop_code": "potato", "season_ref": "2025"}, reference_point={"latitude": 39.0, "longitude": 116.0}, start_date="2025-04-01", end_date="2025-05-01", requirements=("sentinel2_red_reflectance",))
 
     def respond(message):
@@ -147,7 +202,7 @@ def test_long_single_source_download_renews_lease_during_provider_io(monkeypatch
         assert clock[0]-renewed[-1] <= 300
         renewed.append(clock[0])
 
-    result = execute_acquisition(prepare_acquisition(plan, request), heartbeat, transport=httpx.MockTransport(respond), settings=account_settings())
+    result = execute_acquisition(prepare_acquisition(plan, request, retained_definition=plan), heartbeat, transport=httpx.MockTransport(respond), settings=account_settings())
     assert len(result[0]["observations"]["rows"]) == 31
     assert len(renewed) > 3 and max(right-left for left,right in zip(renewed,renewed[1:])) < 45
 
@@ -171,14 +226,14 @@ def test_registered_source_window_is_enforced_before_queueing_and_split_without_
     from datetime import date
     from modarchitect.input_sources.service import acquisition_windows
 
-    plan = template("soil-weather-satellite-lai")["definition"]
+    plan = template("soil-weather-satellite-lai", "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29")["definition"]
     requirements = ("sentinel2_red_reflectance", "sentinel2_nir_reflectance")
     periods = acquisition_windows(plan, requirements, date(2025,1,1), date(2025,3,5))
     assert periods == [(date(2025,1,1), date(2025,1,31)), (date(2025,2,1), date(2025,3,3)), (date(2025,3,4), date(2025,3,5))]
     assert acquisition_windows(plan, ("temperature_mean_daily",), date(2025,1,1), date(2025,3,5)) == [(date(2025,1,1), date(2025,3,5))]
     body = AcquisitionRequest(expected_revision=1, object={"field_ref": "A", "crop_code": "potato", "season_ref": "2025"}, reference_point={"latitude": 39.0, "longitude": 116.0}, start_date="2025-01-01", end_date="2025-02-01", requirements=requirements)
     with pytest.raises(ValueError, match="registered source limit: 31"):
-        prepare_acquisition(plan, body)
+        prepare_acquisition(plan, body, retained_definition=plan)
 
 
 def test_named_scheduler_environment_uses_exact_paged_match_and_private_source_settings(monkeypatch):
@@ -237,7 +292,9 @@ def test_oauth_rejection_and_actual_token_expiry_refresh_without_persisting_secr
             return httpx.Response(200, json={"features": [{"id": "scene", "properties": {"datetime": "2025-04-01T01:00:00Z"}}]})
         return httpx.Response(200, content=scene_tar(reference_grid(116,39), "2025-04-01T01:00:00Z"))
 
-    result = execute_acquisition(prepare_acquisition(template("soil-weather-satellite-lai")["definition"], request), lambda: None, transport=httpx.MockTransport(respond), settings=account_settings())
+    historical = template("soil-weather-satellite-lai", "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29")["definition"]
+    result = execute_acquisition(prepare_acquisition(historical, request, retained_definition=historical), lambda: None,
+                                 transport=httpx.MockTransport(respond), settings=account_settings())
     assert len(authenticated) == 3 and len(catalog_calls) == 2
     assert not any(token in json.dumps(result) for token in authenticated)
 
@@ -246,7 +303,7 @@ def test_concurrent_provider_accounts_are_request_private():
     """两个真实采集流程并发时只使用各自账户，不覆盖进程环境或交叉Bearer。"""
     from concurrent.futures import ThreadPoolExecutor
     from urllib.parse import parse_qs
-    plan = template("soil-weather-satellite-lai")["definition"]
+    plan = template("soil-weather-satellite-lai", "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29")["definition"]
     request = AcquisitionRequest(expected_revision=1, object={"field_ref": "A", "crop_code": "potato", "season_ref": "2025"}, reference_point={"latitude": 39.0, "longitude": 116.0}, start_date="2025-04-01", end_date="2025-04-01", requirements=("sentinel2_red_reflectance",))
 
     def acquire(identity):
@@ -264,7 +321,7 @@ def test_concurrent_provider_accounts_are_request_private():
                 return httpx.Response(200, json={"features": [{"id": "scene", "properties": {"datetime": "2025-04-01T01:00:00Z"}}]})
             return httpx.Response(200, content=scene_tar(reference_grid(116,39), "2025-04-01T01:00:00Z"))
 
-        result = execute_acquisition(prepare_acquisition(plan, request), lambda: None, transport=httpx.MockTransport(respond), settings=settings)
+        result = execute_acquisition(prepare_acquisition(plan, request, retained_definition=plan), lambda: None, transport=httpx.MockTransport(respond), settings=settings)
         assert "token-"+identity not in json.dumps(result) and "secret-"+identity not in json.dumps(result)
         return len(result[0]["observations"]["rows"])
 
@@ -303,7 +360,7 @@ def test_joint_source_graph_and_removing_weather_both_train_and_predict(tmp_path
     from modarchitect.runtime.preparation import prepare_observations, prepare_prediction
     from test_research_runtime import ScientificRunner, profiles_file
 
-    plan = deepcopy(template("soil-weather-satellite-lai")["definition"])
+    plan = deepcopy(template("soil-weather-satellite-lai", "658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29")["definition"])
     settings = plan["input_recipes"]["regression_config"]["value"]
     if not include_weather:
         settings["features"] = ["soil_clay", "soil_soc", "sentinel_ndvi"]

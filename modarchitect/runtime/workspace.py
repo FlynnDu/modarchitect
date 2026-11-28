@@ -10,6 +10,7 @@ import hmac
 import os
 import re
 import time
+from ipaddress import ip_address
 from uuid import uuid4
 
 from fastapi import HTTPException, Request, Response
@@ -18,6 +19,18 @@ from ..contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 
 COOKIE = "modarchitect_workspace"
 MAX_AGE = 365 * 24 * 60 * 60
+
+
+def local_simulation(request: Request) -> bool:
+    """显式本地开关且真实入口和对端均为私有地址，不能从转发头扩权。"""
+    if os.getenv("MODARCHITECT_LOCAL_BUSINESS_SIMULATION") != "1" or request.client is None:
+        return False
+    try:
+        host = ip_address("127.0.0.1" if request.url.hostname == "localhost" else request.url.hostname)
+        peer = ip_address(request.client.host)
+        return (host.is_private or host.is_loopback) and (peer.is_private or peer.is_loopback)
+    except ValueError:
+        return False
 
 
 def signing_key() -> bytes:
@@ -70,16 +83,24 @@ def local_subject(request: Request) -> str | None:
 
 
 def session(request: Request, response: Response) -> dict:
-    """重新访问时复用个人空间，首次访问只创建无企业权限的空间。"""
-    token = request.cookies.get(COOKIE)
+    """复用有效的个人空间，并为缺失或失效的 Cookie 签发独立会话。"""
+    token = request.cookies.get(COOKIE, "")
     fixed_subject = local_subject(request)
-    if fixed_subject or not token:
+    verified = None
+    if token and not fixed_subject:
+        try:
+            verified = principal(token)
+        except HTTPException as exc:
+            if exc.status_code != 401:
+                raise
+    if verified is None:
         message = (fixed_subject or uuid4().hex) + "." + str(int(time.time()))
         signature = hmac.new(
             signing_key(), message.encode("ascii"), hashlib.sha256
         ).hexdigest()
         token = message + "." + signature
-    owner = principal(token)
+        verified = principal(token)
+    response.headers["Cache-Control"] = "no-store"
     response.set_cookie(
         COOKIE,
         token,
@@ -90,7 +111,7 @@ def session(request: Request, response: Response) -> dict:
         path="/",
     )
     return {
-        "workspace": owner.subject,
+        "workspace": verified.subject,
         "data_scope": "user_supplied",
         "persistent": True,
     }

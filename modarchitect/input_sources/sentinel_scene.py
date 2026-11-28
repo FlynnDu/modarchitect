@@ -14,6 +14,8 @@ from pyproj import Transformer
 from rasterio.io import MemoryFile
 from rasterio.errors import RasterioError
 
+from .sentinel_indices import INDEX_BANDS, MIN_VALID_PIXELS, index_pixels
+
 
 class SceneNotUsable(ValueError):
     """真实场景存在但该参考像元没有合格观测，不能补零。"""
@@ -29,19 +31,23 @@ def timestamp(value: str) -> datetime:
     return result.astimezone(timezone.utc)
 
 
-def reference_grid(longitude: float, latitude: float) -> dict:
-    """构造包含参考点的10m UTM对齐请求网格，明确它不等于地块均值。"""
+def reference_grid(longitude: float, latitude: float, *, neighborhood: bool = False) -> dict:
+    """构造 UTM 对齐的参考像元或指数窗口，并保留实际空间支撑。"""
     if not -80 <= latitude <= 84:
         raise ValueError("Sentinel reference point is outside the UTM coverage")
     zone = min(60, int(math.floor((longitude+180)/6))+1)
     epsg = (32600 if latitude >= 0 else 32700)+zone
     x, y = Transformer.from_crs(4326, epsg, always_xy=True).transform(longitude, latitude, errcheck=True)
+    if neighborhood:
+        left, bottom = math.floor(x / 20) * 20 - 20, math.floor(y / 20) * 20 - 20
+        return {"epsg": epsg, "bbox": [left, bottom, left + 60, bottom + 60], "resolution_m": 20,
+                "spatial_support": "reference_neighborhood_3x3", "resampling": "NEAREST", "scl_native_resolution_m": 20}
     left, bottom = math.floor(x/10)*10, math.floor(y/10)*10
     return {"epsg": epsg, "bbox": [left, bottom, left+10, bottom+10], "resolution_m": 10,
             "spatial_support": "resampled_reference_grid", "resampling": "NEAREST", "scl_native_resolution_m": 20}
 
 
-def decode_scene(raw: bytes, grid: dict, acquired_at: datetime) -> dict:
+def decode_scene(raw: bytes, grid: dict, acquired_at: datetime, *, neighborhood: bool = False) -> dict:
     """只读两个有界常规tar成员，核对实际场景、网格及SCL/dataMask。"""
     try:
         with tarfile.open(fileobj=BytesIO(raw), mode="r:*") as archive:
@@ -73,16 +79,28 @@ def decode_scene(raw: bytes, grid: dict, acquired_at: datetime) -> dict:
         with MemoryFile(content[raster_names[0]]) as memory, memory.open() as raster:
             left, bottom, right, top = grid["bbox"]
             transform = raster.transform
-            if (raster.width, raster.height, raster.count) != (1, 1, 4) or raster.crs is None or raster.crs.to_epsg() != grid["epsg"] or raster.dtypes != ("float32",)*4 or tuple(transform)[:6] != (10.0, 0.0, left, 0.0, -10.0, top) or tuple(raster.bounds) != (left, bottom, right, top):
+            size, count = (3, len(INDEX_BANDS) + 2) if neighborhood else (1, 4)
+            resolution = grid["resolution_m"]
+            if ((raster.width, raster.height, raster.count) != (size, size, count) or raster.crs is None
+                    or raster.crs.to_epsg() != grid["epsg"] or raster.dtypes != ("float32",) * count
+                    or tuple(transform)[:6] != (resolution, 0.0, left, 0.0, -resolution, top)
+                    or tuple(raster.bounds) != (left, bottom, right, top)):
                 raise ValueError("Sentinel Process grid, bands or encoding differ")
-            red, nir, scl, mask = [float(value) for value in raster.read()[:,0,0]]
+            data = raster.read()
+        evidence = {"acquired_at": actual_time.isoformat(), "scene": scene, "service_version": metadata["serviceVersion"]}
+        if neighborhood:
+            pixels = index_pixels(data.reshape(count, size * size).T)
+            counts = {code: len(values) for code, values in pixels.items()}
+            if max(counts.values()) < MIN_VALID_PIXELS:
+                raise SceneNotUsable("insufficient_clear_neighborhood_pixels")
+            return {**evidence, "bands": pixels, "total_pixels": size * size, "valid_pixel_counts": counts}
+        red, nir, scl, mask = [float(value) for value in data[:, 0, 0]]
         if not all(math.isfinite(value) for value in (red, nir, scl, mask)):
             raise SceneNotUsable("nonfinite_reference_pixel")
         if mask != 1 or scl not in {4,5}:
             raise SceneNotUsable("cloud_shadow_or_missing_reference_pixel")
         if red < 0 or nir < 0:
             raise SceneNotUsable("negative_harmonized_reflectance")
-        return {"acquired_at": actual_time.isoformat(), "bands": {"B04": red, "B08": nir},
-                "scl": int(scl), "data_mask": 1, "scene": scene, "service_version": metadata["serviceVersion"]}
+        return {**evidence, "bands": {"B04": red, "B08": nir}, "scl": int(scl), "data_mask": 1}
     except (tarfile.TarError, OSError, RasterioError, KeyError, TypeError, UnicodeError) as exc:
         raise ValueError("Sentinel Process response cannot be verified") from exc

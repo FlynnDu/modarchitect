@@ -1,0 +1,16 @@
+{
+  "catalog_weather_conditions@1": {
+    "contract_sha256": "8dd95a471376a0c9fccc495e349a48ba694f235ebbbd4d72dd7d948a292c962e",
+    "windows": [
+      {
+        "kind": "trailing_days",
+        "input_port": "observations",
+        "configuration_port": "request",
+        "variables_field": "variables",
+        "anchor_field": "as_of",
+        "length_field": "window_days",
+        "continuity": "daily"
+      }
+    ]
+  }
+}

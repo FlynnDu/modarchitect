@@ -20,6 +20,7 @@ from .service import profiles
 from ..input_sources.contracts import AcquisitionDispatch
 from ..input_sources.worker import execute_claim as acquire_sources
 from ..contracts.model_center.components import Contract
+from ..contracts.research.collection_settings import CollectionSchedulerInstance
 from ..report_tasks.contracts import DailyTick, SHANGHAI
 from .source_environment import source_settings
 
@@ -59,6 +60,18 @@ class DailyDispatch(Contract):
 
     trigger_date: str
     scheduler_id: str
+
+
+@app.post("/collection-tick")
+def collection_tick(body: CollectionSchedulerInstance, x_collection_trigger_key: str = Header(default="")) -> dict:
+    """独立凭据只允许日历触发；真实逻辑时刻和工作流身份由研究 API 回查。"""
+    expected = os.getenv("MODARCHITECT_COLLECTION_TRIGGER_KEY", "")
+    if len(expected) < 32 or not compare_digest(expected, x_collection_trigger_key):
+        raise HTTPException(401, "Collection trigger authentication is required")
+    with api_client() as client:
+        response = client.post("/internal/v1/collection-calendar/trigger", json=body.model_dump(mode="json"))
+        response.raise_for_status()
+        return response.json()
 
 
 @app.post("/report-tick")

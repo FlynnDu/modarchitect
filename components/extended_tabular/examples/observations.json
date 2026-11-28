@@ -1,0 +1,2028 @@
+{
+  "observations": {
+    "columns": [
+      {
+        "code": "a",
+        "name": "a",
+        "unit": "1",
+        "value_kind": "observed"
+      },
+      {
+        "code": "b",
+        "name": "b",
+        "unit": "1",
+        "value_kind": "observed"
+      },
+      {
+        "code": "y",
+        "name": "y",
+        "unit": "1",
+        "value_kind": "observed"
+      },
+      {
+        "code": "z",
+        "name": "z",
+        "unit": "1",
+        "value_kind": "observed"
+      }
+    ],
+    "rows": [
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-01",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8063593597935845,
+          "b": 0.14396200443323948,
+          "y": 15.439803138101189,
+          "z": 2.2600471141626275
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-01",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.9847918009719897,
+          "b": 0.7046970203838123,
+          "y": 13.450973293453792,
+          "z": 2.6939798478433694
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-02",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.0437718072489346,
+          "b": 0.8292597270154481,
+          "y": 13.818987116596539,
+          "z": 2.8655579239456723
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-02",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.8003925112575528,
+          "b": 0.9265886908212063,
+          "y": 13.259744135730415,
+          "z": 2.7416346491492334
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-03",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.7142458261104885,
+          "b": 1.1768053436736496,
+          "y": 16.527608295230323,
+          "z": 4.017333648537073
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-03",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.9546450503321102,
+          "b": 1.4408812794309853,
+          "y": 17.940074012411003,
+          "z": 4.816411460955974
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-04",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.651141644532461,
+          "b": 1.3584377327631059,
+          "y": 16.79877800739195,
+          "z": 4.242973112069422
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-04",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.1576024122493234,
+          "b": 0.9645273206953721,
+          "y": 14.403120189115763,
+          "z": 3.1165391531173396
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-05",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.0022095101972446,
+          "b": 0.1253569145600152,
+          "y": 13.02234288661974,
+          "z": 2.1256338919410305
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-05",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.0898933928367391,
+          "b": 0.47756799921999527,
+          "y": 13.497751372389207,
+          "z": 2.520498206980134
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-06",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.552520257657369,
+          "b": 1.136484954134297,
+          "y": 15.949158823945742,
+          "z": 3.764415913816302
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-06",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.4179081247545905,
+          "b": 1.3616564644962772,
+          "y": 13.107832701568274,
+          "z": 2.569047299637605
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-07",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.9991876247650501,
+          "b": 1.53431217530516,
+          "y": 15.351676725584802,
+          "z": 3.53306573809126
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-07",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5042344467276046,
+          "b": 0.7567031102621679,
+          "y": 12.085302937263252,
+          "z": 2.381555774140102
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-08",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.0229823042673474,
+          "b": 1.6367613101262115,
+          "y": 15.747934499128114,
+          "z": 3.6743778565685545
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-08",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.513649226953524,
+          "b": 0.963335751426236,
+          "y": 15.468963450836522,
+          "z": 3.4581524154430143
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-09",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.6206197227074748,
+          "b": 0.546116088855633,
+          "y": 15.160101950629398,
+          "z": 2.8850465044873066
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-09",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.22396050273978296,
+          "b": 0.6229720265256857,
+          "y": 11.059975654052868,
+          "z": 2.139521128253514
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-10",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.9425260011616863,
+          "b": 0.5485762124075921,
+          "y": 13.128513864304518,
+          "z": 2.5170473438129517
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-10",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5654469315216105,
+          "b": 1.359709453786609,
+          "y": 13.545150593281509,
+          "z": 2.768843538404563
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-11",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.7647593309963931,
+          "b": 0.8602509152014322,
+          "y": 16.034309630094082,
+          "z": 3.518135829599914
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-11",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.5666066136299546,
+          "b": 1.8692118425693942,
+          "y": 18.193772753291533,
+          "z": 4.928319634844646
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-12",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.3581541057730443,
+          "b": 1.5430562546435627,
+          "y": 13.455484922313753,
+          "z": 2.552651933039368
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-12",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.0605265276492688,
+          "b": 0.7989596274432,
+          "y": 13.819916069231983,
+          "z": 2.84731787942429
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-13",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.075461113776166,
+          "b": 0.1750891521544558,
+          "y": 13.257039552530664,
+          "z": 2.1883015745861556
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-13",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.1288655924041944,
+          "b": 1.2583232751613365,
+          "y": 14.969974242025335,
+          "z": 3.420477849450988
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-14",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8680416054888807,
+          "b": 1.6272073869994996,
+          "y": 18.25192869677238,
+          "z": 5.039691099673911
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-14",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8756001366904842,
+          "b": 0.6194285889645893,
+          "y": 16.010492186898116,
+          "z": 3.1618003461319777
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-15",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.5217693525783431,
+          "b": 1.1473403209585262,
+          "y": 15.881697869832243,
+          "z": 3.745987337412085
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-15",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.827638038237726,
+          "b": 0.3650422602415133,
+          "y": 15.616169966475411,
+          "z": 2.667165120381665
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-16",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.6972560042227485,
+          "b": 1.246013944671565,
+          "y": 16.644318762984238,
+          "z": 4.114804648939085
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-16",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.921827549318864,
+          "b": 1.7560882086061707,
+          "y": 18.84932844436222,
+          "z": 5.37489869833335
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-17",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.3850965056092097,
+          "b": 1.6498033287117277,
+          "y": 16.877140540255926,
+          "z": 4.2851368255410565
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-17",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.5559148285607345,
+          "b": 0.18152246198228522,
+          "y": 14.700694889886313,
+          "z": 2.2824334903150896
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-18",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.7579351805174221,
+          "b": 0.5928651617056744,
+          "y": 12.625294641516563,
+          "z": 2.449353363359881
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-18",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.9819637121924758,
+          "b": 1.50623597366189,
+          "y": 18.214637944930608,
+          "z": 4.985305041796767
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-19",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.23984245133414,
+          "b": 1.1835233416564006,
+          "y": 15.120254854247953,
+          "z": 3.4673824811304446
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-19",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.31378696754507623,
+          "b": 1.0221773459425263,
+          "y": 11.986207429193335,
+          "z": 2.3207459296765798
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-20",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.3657408227140938,
+          "b": 0.48322033400158326,
+          "y": 11.330724359334882,
+          "z": 2.1767334025099183
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-20",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.7723087374491926,
+          "b": 0.11821169516724782,
+          "y": 15.330900217221892,
+          "z": 2.2095076202135937
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-21",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.2390868566851883,
+          "b": 0.5855394271296694,
+          "y": 14.060116990778907,
+          "z": 2.725534208227348
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-21",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.4901653828792658,
+          "b": 1.081714421407294,
+          "y": 15.640602238118316,
+          "z": 3.6119333849424238
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-22",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.0408841576774508,
+          "b": 1.6719912014242102,
+          "y": 15.918207050672327,
+          "z": 3.7403491533385482
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-22",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.8490911759871423,
+          "b": 1.7366231395694254,
+          "y": 15.563133456849394,
+          "z": 3.4745513838234867
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-23",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.9790365894634296,
+          "b": 1.046131703199251,
+          "y": 14.031501308828854,
+          "z": 3.0242012148297635
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-23",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.7530153066099619,
+          "b": 1.3874598523148294,
+          "y": 14.184090761615373,
+          "z": 3.0447785060998633
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-24",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5214665731265566,
+          "b": 1.14944432087786,
+          "y": 12.885621966178036,
+          "z": 2.59939679100796
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-24",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.6274089313991701,
+          "b": 0.9845310958937082,
+          "y": 12.851528272979177,
+          "z": 2.6177036028039256
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-25",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.1666438035124268,
+          "b": 0.9054131379333782,
+          "y": 11.319704360879648,
+          "z": 2.15088148905534
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-25",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.634708536415089,
+          "b": 1.652420187848831,
+          "y": 14.634618086455632,
+          "z": 3.0488051989722775
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-26",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8318738371120733,
+          "b": 0.6622963541753556,
+          "y": 15.934257972090187,
+          "z": 3.2132433636285453
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-26",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.3800478695375105,
+          "b": 1.3609126406825591,
+          "y": 15.992226824182108,
+          "z": 3.878124590400633
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-27",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8123627363717132,
+          "b": 1.3019784327594528,
+          "y": 17.1322360484859,
+          "z": 4.359657195092876
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-27",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.3229355868377315,
+          "b": 0.284302926539833,
+          "y": 14.049634914552309,
+          "z": 2.3761144589616583
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-28",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5119175298733021,
+          "b": 0.26431323356825087,
+          "y": 11.605614075059211,
+          "z": 2.1353065776410842
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-28",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5417371704853627,
+          "b": 0.7611783231434884,
+          "y": 12.204603951079621,
+          "z": 2.4123585910145464
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-29",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.7571318662806787,
+          "b": 0.3957747041622641,
+          "y": 15.428033215296765,
+          "z": 2.6954283445513227
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-29",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5726607322096304,
+          "b": 0.34473578099664787,
+          "y": 11.836824955328261,
+          "z": 2.1974166447643992
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-30",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8183546162265063,
+          "b": 1.9277344992708803,
+          "y": 19.17122414835867,
+          "z": 5.505304925608298
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-04-30",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.5645846765022269,
+          "b": 1.8326795921819306,
+          "y": 15.052468517106806,
+          "z": 3.0347028146842683
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-01",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.5032972908327167,
+          "b": 0.30675535006908683,
+          "y": 14.603990717294158,
+          "z": 2.4611444867073
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-01",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.11228931466063671,
+          "b": 0.44113469731896837,
+          "y": 10.531467765160608,
+          "z": 2.0495347128349746
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-02",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8703903326798068,
+          "b": 0.592803146579882,
+          "y": 15.962586568634428,
+          "z": 3.1087732745451815
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-02",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.10338159498921698,
+          "b": 0.28761339756261584,
+          "y": 10.392866251425163,
+          "z": 2.029733931780291
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-03",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.6440044808561803,
+          "b": 1.42891763158639,
+          "y": 13.973819040427,
+          "z": 2.920229357516036
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-03",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.415943671311882,
+          "b": 0.8029112276544595,
+          "y": 14.892497453429236,
+          "z": 3.1368770714225858
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-04",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.4552867521691746,
+          "b": 1.5893040229369912,
+          "y": 16.89174753383123,
+          "z": 4.312893089749377
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-04",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.29801313235581056,
+          "b": 1.7401677753542917,
+          "y": 13.922223283448936,
+          "z": 2.518592849557975
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-05",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.952728305150926,
+          "b": 1.581639642673962,
+          "y": 18.359768874730598,
+          "z": 5.088512498798242
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-05",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.7439441370109892,
+          "b": 1.6590577628079324,
+          "y": 17.98430507136623,
+          "z": 4.893304058411462
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-06",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.4526173243871057,
+          "b": 1.887229859373851,
+          "y": 17.919488515273564,
+          "z": 4.741422788827097
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-06",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.3704103636836321,
+          "b": 1.960246347546191,
+          "y": 14.953796834119078,
+          "z": 2.726095562504096
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-07",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.2923754925879416,
+          "b": 1.3068066636570776,
+          "y": 15.584870133942367,
+          "z": 3.6888849056610202
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-07",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.3312734883000765,
+          "b": 0.9236303432105902,
+          "y": 14.846913475799543,
+          "z": 3.2296045889057594
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-08",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.614205377034385,
+          "b": 0.7820560305190312,
+          "y": 15.454227765974338,
+          "z": 3.262399049605987
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-08",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.43044552816070036,
+          "b": 1.3867299284396026,
+          "y": 13.214356478912206,
+          "z": 2.596911696463435
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-09",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.325377568322353,
+          "b": 1.101454007497775,
+          "y": 15.189333635599967,
+          "z": 3.459842434076312
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-09",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.6602727450415997,
+          "b": 1.8879006576669257,
+          "y": 15.54498712834401,
+          "z": 3.2465293496035823
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-10",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.265453300690746,
+          "b": 1.670988365462162,
+          "y": 16.588562019582145,
+          "z": 4.114557742489927
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-10",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.6999737640184471,
+          "b": 0.4107816768721818,
+          "y": 15.268662878109263,
+          "z": 2.6983180734222123
+        }
+      }
+    ],
+    "source_sha256": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "parameters": {
+    "features": [
+      "a",
+      "b"
+    ],
+    "targets": [
+      "y",
+      "z"
+    ],
+    "training_end": "2026-04-30",
+    "seed": 17
+  },
+  "future": {
+    "columns": [
+      {
+        "code": "a",
+        "name": "a",
+        "unit": "1",
+        "value_kind": "observed"
+      },
+      {
+        "code": "b",
+        "name": "b",
+        "unit": "1",
+        "value_kind": "observed"
+      }
+    ],
+    "rows": [
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-01",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.5032972908327167,
+          "b": 0.30675535006908683
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-01",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.11228931466063671,
+          "b": 0.44113469731896837
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-02",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.8703903326798068,
+          "b": 0.592803146579882
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-02",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.10338159498921698,
+          "b": 0.28761339756261584
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-03",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.6440044808561803,
+          "b": 1.42891763158639
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-03",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.415943671311882,
+          "b": 0.8029112276544595
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-04",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.4552867521691746,
+          "b": 1.5893040229369912
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-04",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.29801313235581056,
+          "b": 1.7401677753542917
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-05",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.952728305150926,
+          "b": 1.581639642673962
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-05",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.7439441370109892,
+          "b": 1.6590577628079324
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-06",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.4526173243871057,
+          "b": 1.887229859373851
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-06",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.3704103636836321,
+          "b": 1.960246347546191
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-07",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.2923754925879416,
+          "b": 1.3068066636570776
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-07",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.3312734883000765,
+          "b": 0.9236303432105902
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-08",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.614205377034385,
+          "b": 0.7820560305190312
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-08",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.43044552816070036,
+          "b": 1.3867299284396026
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-09",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.325377568322353,
+          "b": 1.101454007497775
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-09",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 0.6602727450415997,
+          "b": 1.8879006576669257
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-10",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p0",
+          "sample_ref": "p0",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.265453300690746,
+          "b": 1.670988365462162
+        }
+      },
+      {
+        "object": {
+          "field_ref": "field",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2026-05-10",
+        "sample": {
+          "kind": "point",
+          "point_ref": "p1",
+          "sample_ref": "p1",
+          "variety_no": "simulated"
+        },
+        "values": {
+          "a": 1.6999737640184471,
+          "b": 0.4107816768721818
+        }
+      }
+    ],
+    "source_sha256": [
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  }
+}

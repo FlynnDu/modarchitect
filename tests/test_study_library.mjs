@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
-import { mountStudyLibrary, showTemplateSummary, showStudyFlow } from "../modarchitect/web/designer/study-library.js";
+import { mountStudyLibrary, showTemplateSummary, showStudyFlow, templateRelationships } from "../modarchitect/web/designer/study-library.js";
 import { mountResearch } from "../modarchitect/web/designer/research.js";
 import { renderSummary, renderModelRelationships } from "../modarchitect/web/designer/result-views.js";
 import { inputUsageRows, flowDataset, studySettings } from "../modarchitect/web/designer/modeling.js";
 import { applicationPath } from "../modarchitect/web/designer/http-path.js";
+import { templateLibraryHost } from "../modarchitect/web/designer/portal.js";
 
-const html = await readFile(new URL("../modarchitect/web/designer/index.html", import.meta.url), "utf8");
+const html = await readFile(new URL("../modarchitect/web/designer/create.html", import.meta.url), "utf8");
 const historicalRows = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-v1.json", import.meta.url), "utf8"));
 const retained = new Set([
   "crop-growth-prediction", "soil-weather-lai", "soil-weather-biomass", "soil-weather-canopy", "soil-weather-satellite-lai",
@@ -34,6 +35,8 @@ test("关系展示读取已保存模型的真实系数和单位，区分合成�
 function environment() {
   const dom = new JSDOM(html, { url: "http://localhost/designer/" });
   for (const key of ["window", "document", "location", "history", "Option"]) globalThis[key] = dom.window[key];
+  // 组件单测装配独立模板容器；实际页面分离由portal页面测试和浏览器检查覆盖。
+  templateLibraryHost(document.body);
   return dom;
 }
 
@@ -67,7 +70,7 @@ test("方案目录失败不保留加载文案，可在当前页面重试恢复",
     assert.doesNotMatch(document.getElementById("study-library-status").textContent, /正在读取/);
     failed = false; retry.click(); await new Promise(setImmediate);
     const cards = [...document.querySelectorAll("[data-study-template]")];
-    assert.equal(cards.length, 20);
+    assert.equal(cards.length, 24);
     for (const card of cards) {
       const icon = card.querySelector(".study-template-icon");
       assert.equal(icon.alt, "");
@@ -81,10 +84,59 @@ test("方案目录失败不保留加载文案，可在当前页面重试恢复",
   } finally { globalThis.fetch = previous; dom.window.close(); }
 });
 
-test("代理路径下导航和研究目录请求保留应用前缀及查询参数", async () => {
+test("日期拟合从旧目录响应隐藏，按历史详情回读时仍显示时间轴", async () => {
+  const dom = environment(), previous = globalThis.fetch;
+  const template = view(rows.find((row) => row.id === "biomass-growth-curve"));
+  const growth = template.definition.composition.nodes.find((node) => node.code === "growth");
+  const inspection = { operation: "train", outputs: [{ source: { node: "growth" }, reusable_model: true }], nodes: [{ ...growth, input_usages: [
+    { port: "observations", variable_code: "platform_calendar_day", role: "driver", phases: ["training", "application"] },
+    { port: "observations", variable_code: "agb_kg_ha", role: "label", phases: ["training"] },
+  ] }] };
+  const getRelationships = async (item) => templateRelationships(item.definition, inspection);
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ items: [template] }) });
+  try {
+    await mountStudyLibrary({ openTemplate() {}, getRelationships });
+    const topics = [...document.querySelectorAll(".study-topic-filters button")].map((button) => button.textContent);
+    assert.ok(!topics.includes("按日期拟合") && !topics.includes("生长趋势"));
+    assert.equal(document.querySelector(".study-template-card"), null);
+    showTemplateSummary(template, { getRelationships });
+    await new Promise(setImmediate);
+    const pair = document.querySelector("#study-template-summary .study-template-relationship");
+    assert.match(pair.textContent, /时间轴.*观测日期.*平台换算为天数.*预测指标 Y.*地上生物量/);
+    assert.doesNotMatch(pair.textContent, /环境输入 X/);
+  } finally { globalThis.fetch = previous; dom.window.close(); }
+});
+
+test("环境筛选依据模型使用和准确来源，区分气象因素、作物指标及遥感衍生值", async () => {
+  const dom = environment(), previous = globalThis.fetch;
+  const actual = view(rows.find((row) => row.id === "soil-weather-satellite-lai"));
+  const unused = structuredClone(actual); unused.id = "weather-for-report-only";
+  const requirement = actual.definition.collection_requirements.find((item) => item.variable_code === "temperature_mean_daily");
+  const catalog = { categories: [], items: [{ category: "third_party", subcategory: "third_party_weather", source: { binding: requirement.catalog_binding, name: "气象数据" }, execution: { available: true } }] };
+  const model = actual.definition.composition.nodes.find((node) => node.code === "regression");
+  const inspection = (temperatureUsed) => ({ operation: "train", outputs: [{ source: { node: "regression" }, reusable_model: true }], nodes: [{ ...model, input_usages: [
+    { port: "observations", variable_code: "sentinel2_ndvi_neighborhood", role: "feature", phases: ["training", "application"] },
+    { port: "observations", variable_code: "lai", role: "label", phases: ["training"] },
+    ...(temperatureUsed ? [{ port: "observations", variable_code: "temperature_mean_daily", role: "feature", phases: ["training", "application"] }] : []),
+  ] }] });
+  const getRelationships = async (item) => templateRelationships(item.definition, inspection(item.id === actual.id), catalog);
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ items: [actual, unused] }) });
+  try {
+    await mountStudyLibrary({ openTemplate() {}, getRelationships });
+    [...document.querySelectorAll(".study-topic-filters button")].find((button) => button.textContent === "环境因素与生长").click();
+    await new Promise(setImmediate);
+    const visible = [...document.querySelectorAll(".study-template-card:not([hidden])")];
+    assert.deepEqual(visible.map((card) => card.dataset.studyTemplate), [actual.id]);
+    assert.match(visible[0].querySelector(".study-template-relationship").textContent, /模型输入 X日平均气温、归一化植被指数.*预测指标 Y叶面积指数/);
+    assert.doesNotMatch(visible[0].querySelector(".study-template-relationship").textContent, /其他模型因子/);
+  } finally { globalThis.fetch = previous; dom.window.close(); }
+});
+
+test("代理路径下导航和研究目录请求保留实施前缀及查询参数", async () => {
   const dom = new JSDOM(html, { url: "http://localhost:17000/modarchitect/designer/?template=example" });
   const previous = globalThis.fetch, calls = [];
   for (const key of ["window", "document", "location", "history", "Option"]) globalThis[key] = dom.window[key];
+  templateLibraryHost(document.body);
   const items = [
     { ...view(rows[1]), icon_name: rows[1].id + ".svg" },
     { ...view(rows[2]), icon_name: undefined },
@@ -94,11 +146,46 @@ test("代理路径下导航和研究目录请求保留应用前缀及查询参�
     await mountStudyLibrary({ openTemplate() {} });
     assert.equal(calls[0], "/modarchitect/api/v1/workspace/study-templates");
     assert.equal(document.querySelector(".sono-brand").pathname, "/modarchitect/designer/");
-    assert.equal(document.querySelector(".top-link").pathname, "/modarchitect/docs");
+    assert.equal(document.querySelector(".top-link").pathname, "/modarchitect/designer/templates.html");
     assert.equal(applicationPath("/api/v1/workspace/plans?page=2"), "/modarchitect/api/v1/workspace/plans?page=2");
     assert.equal(applicationPath("./validate"), "./validate");
     const icons = [...document.querySelectorAll(".study-template-icon")];
     assert.deepEqual(icons.map((icon) => icon.src.split("/").at(-1)), [rows[1].id + ".svg", "crop-growth-prediction.svg"]);
+  } finally { globalThis.fetch = previous; dom.window.close(); }
+});
+
+test("模板匹配任一所选作物，并与主题组合筛选", async () => {
+  const dom = environment(), previous = globalThis.fetch;
+  const beet = { crop_code: "sugarbeet", name: "甜菜" };
+  const rapeseed = { crop_code: "rapeseed", name: "油菜" };
+  const potato = { crop_code: "potato", name: "马铃薯" };
+  const items = [
+    { id: "biomass", title: "地上生物量预测", researcher: { category: "生长与预测" }, crop_policy: { crops: [beet, rapeseed] } },
+    { id: "lai", title: "叶面积预测", researcher: { category: "生长与预测" }, crop_policy: { crops: [beet] } },
+    { id: "biomass-curve", title: "生物量预测", researcher: { category: "生长指标" }, crop_policy: { crops: [rapeseed] } },
+    { id: "tuber", title: "块茎干物质预测", researcher: { category: "块茎生长" }, crop_policy: { crops: [potato] } },
+  ];
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ items }) });
+  try {
+    await mountStudyLibrary({ openTemplate() {} });
+    const filter = document.querySelector(".study-crop-filter"); filter.open = true;
+    const visible = () => [...document.querySelectorAll("[data-study-template]:not([hidden])")].map((card) => card.dataset.studyTemplate);
+    assert.equal(filter.querySelectorAll('input[type="checkbox"]').length, 3);
+    assert.deepEqual(visible(), ["biomass", "lai", "biomass-curve", "tuber"]);
+    filter.querySelector('[value="rapeseed"]').click();
+    assert.deepEqual(visible(), ["biomass", "biomass-curve"]);
+    filter.querySelector('[value="sugarbeet"]').click();
+    assert.deepEqual(visible(), ["biomass", "lai", "biomass-curve"]);
+    const status = document.getElementById("study-library-status");
+    assert.match(status.textContent, /3 \/ 4/);
+    const tuberTopic = [...document.querySelectorAll(".study-topic-filters button")].find((button) => button.textContent === "块茎生长");
+    tuberTopic.click();
+    assert.deepEqual(visible(), []);
+    assert.match(status.textContent, /没有符合/);
+    filter.querySelector("button").click();
+    assert.equal(filter.querySelectorAll("input:checked").length, 0);
+    assert.equal(tuberTopic.getAttribute("aria-pressed"), "true");
+    assert.deepEqual(visible(), ["tuber"]);
   } finally { globalThis.fetch = previous; dom.window.close(); }
 });
 
@@ -107,7 +194,7 @@ test("研究目录按问题拆分，预览与采用分开，流程不暴露验�
   globalThis.fetch = async () => ({ ok: true, json: async () => ({ items: rows.map(view) }) });
   try {
     await mountStudyLibrary({ openTemplate: async (...args) => calls.push(args) });
-    assert.equal(document.querySelectorAll("[data-study-template]").length, rows.length);
+    assert.equal(document.querySelectorAll("[data-study-template]").length, 24);
     const card = document.querySelector('[data-study-template="crop-growth-prediction"]');
     card.querySelectorAll("button")[0].click(); await new Promise((resolve) => setTimeout(resolve, 0));
     card.querySelectorAll("button")[1].click(); await new Promise((resolve) => setTimeout(resolve, 0));
@@ -155,21 +242,21 @@ test("独立研究方案可保存重开，数据说明面向研究者，执行�
     await new Promise((resolve) => setTimeout(resolve, 20));
     await runtime.openTemplate(row.id, true);
     const versionInput = document.getElementById("wizard-study-version"), currentVersion = document.getElementById("wizard-study-version-current");
-    assert.match(currentVersion.textContent, /保存为可应用版本/);
+    assert.match(currentVersion.textContent, /保存为可实施版本/);
     assert.equal("version_name" in requests.find((item) => item.path === "/plans" && item.body).body, false);
     versionInput.value = "春季采样基线";
     await runtime.publishConfiguration();
     assert.equal(document.getElementById("study-run").disabled, false);
     assert.match(document.getElementById("data-summary").textContent, /示例/);
     assert.doesNotMatch(document.getElementById("data-summary").textContent, /冻结|封存|SHA/);
-    assert.equal(document.getElementById("upload-observations").disabled, true);
+    assert.equal(document.getElementById("upload-observations"), null);
     document.getElementById("study-run").click();
     await new Promise((resolve) => setTimeout(resolve, 20));
     const request = requests.find((item) => item.path === "/template-runs");
     assert.equal(request.body.template_sha256, row.sha256);
     assert.equal(request.body.expected_revision, 2);
     assert.equal(requests.find((item) => item.path === "/plans/study" && item.body).body.version_name, "春季采样基线");
-    assert.match(currentVersion.textContent, /最近保存的可应用版本 · 春季采样基线/);
+    assert.match(currentVersion.textContent, /最近保存的可实施版本 · 春季采样基线/);
     assert.equal(versionInput.value, "");
     assert.ok(requests.findIndex((item) => item.path === "/check-execution") < requests.findIndex((item) => item.path === "/template-runs"));
     assert.match(document.querySelector('[data-node-code="node_1"]').textContent, /已完成/);
@@ -178,7 +265,7 @@ test("独立研究方案可保存重开，数据说明面向研究者，执行�
     select.dispatchEvent(new window.Event("change")); await new Promise((resolve) => setTimeout(resolve, 20));
     assert.equal(document.getElementById("study-run").disabled, false);
     assert.equal(document.getElementById("study-template-summary").hidden, false);
-    assert.match(currentVersion.textContent, /最近保存的可应用版本 · 春季采样基线/);
+    assert.match(currentVersion.textContent, /最近保存的可实施版本 · 春季采样基线/);
   } finally { globalThis.fetch = previous; dom.window.close(); }
 });
 

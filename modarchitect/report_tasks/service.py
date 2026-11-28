@@ -14,6 +14,7 @@ from ..business import authorized_fields
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256
 from ..datasets import SourceCoverageMissing
+from ..data_requirements import missing_window_dates, resolved_data_windows
 from ..input_sources.contracts import AcquisitionRequest
 from ..input_sources.service import acquisition_windows, prepare_acquisition
 from ..persistence.design_store import DesignConflict
@@ -24,6 +25,7 @@ from ..runtime.preparation import prepare_prediction
 from ..runtime.service import ResearchRuntime, execution_profiles, profiles
 from ..execution_contracts import external_input_codes
 from ..contracts.research.plans import ResearchPlan
+from ..contracts.research.collection_settings import require_crop_match
 from ..runtime.store import now
 from ..system_inputs import input_readiness, validate_input_bindings
 from .contracts import (
@@ -69,14 +71,8 @@ class ReportTasks:
 
     def input_window(self, task: dict, day) -> tuple:
         """明确批次的数据下界，方法窗口可以包含观察期前的必要背景日。"""
-        windows = [
-            r["value"].get("window_days")
-            for r in task["definition_json"]["input_recipes"].values()
-            if r["kind"] == "configuration"
-        ]
-        window = next(
-            (value for value in windows if type(value) is int and value > 0), None
-        )
+        windows = resolved_data_windows(task["definition_json"], day)
+        window = max((row["window_days"] for row in windows), default=None)
         if window is None and task["settings_json"]["model_id"]:
             window = 1
         if window is None:
@@ -207,6 +203,7 @@ class ReportTasks:
         else:
             objects, selection = body.objects, None
             evidence = None
+        require_crop_match(definition.get("crop_code"), (item.object.crop_code for item in objects))
         self.daily_check(body.observation_start, body.observation_end)
         settings = {
             "objects": [item.model_dump(mode="json") for item in objects],
@@ -454,6 +451,11 @@ class ReportTasks:
                 owner, definition, tuple(source_ids), manual, "user_supplied",
                 study_id=task["task_id"], allow_prior_unbound=True,
             )
+            windows = resolved_data_windows(definition, batch["observation_day"])
+            if missing_window_dates(windows, content["observations"], [row["object"] for row in settings["objects"]]):
+                raise SourceCoverageMissing("Component background data has missing object/date/variable coverage")
+            if windows:
+                content["component_data_windows"] = windows
         except SourceCoverageMissing:
             return self._retry_sources(owner, task, batch)
         operation = {
@@ -555,6 +557,9 @@ class ReportTasks:
                     "requirements": requirements,
                 }
             )
+            background = batch["observation_day"] if resolved_data_windows(definition, batch["observation_day"]) else None
+            self.runtime.designs.check_source_collection_window(definition, body.requirements, lower, upper,
+                                                                output_date=background)
             payload = prepare_acquisition(
                 definition, body, retained_definition=definition
             )

@@ -1,0 +1,70 @@
+[
+  {
+    "component": {
+      "code": "gompertz_curve_training",
+      "revision": 1
+    },
+    "name": "Gompertz 单因素曲线",
+    "relationship": "检验一项输入与一项目标是否具有递增饱和关系；缺乏阶段覆盖或参数不可辨识时拒绝拟合。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "formula",
+        "name": "固定公式",
+        "value": "A exp(-exp(-k(x-x0)))"
+      },
+      {
+        "code": "lower_asymptote",
+        "name": "下渐近线",
+        "value": 0
+      },
+      {
+        "code": "optimizer",
+        "name": "参数拟合",
+        "value": "有界多初值最小二乘"
+      },
+      {
+        "code": "minimum_drivers",
+        "name": "最少不同 X 值",
+        "value": 8
+      }
+    ],
+    "advanced_fields": [
+      "allow_extrapolation"
+    ]
+  },
+  {
+    "component": {
+      "code": "richards_curve_training",
+      "revision": 1
+    },
+    "name": "Richards 单因素曲线",
+    "relationship": "检验一项输入与一项目标是否具有递增饱和关系；缺乏阶段覆盖或参数不可辨识时拒绝拟合。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "formula",
+        "name": "固定公式",
+        "value": "A[1+nu exp(-k(x-x0))]^(-1/nu)"
+      },
+      {
+        "code": "lower_asymptote",
+        "name": "下渐近线",
+        "value": 0
+      },
+      {
+        "code": "optimizer",
+        "name": "参数拟合",
+        "value": "有界多初值最小二乘"
+      },
+      {
+        "code": "minimum_drivers",
+        "name": "最少不同 X 值",
+        "value": 8
+      }
+    ],
+    "advanced_fields": [
+      "allow_extrapolation"
+    ]
+  }
+]

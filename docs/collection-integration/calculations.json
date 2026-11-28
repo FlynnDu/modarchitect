@@ -1,0 +1,80 @@
+{
+  "manual_obs_alfalfa": {
+    "dry_matter_yield_kg_ha": {
+      "factor": 10000,
+      "numerators": [
+        "cut_fresh_mass_kg",
+        "dry_matter_fraction"
+      ],
+      "denominators": [
+        "sampled_area_m2"
+      ]
+    }
+  },
+  "manual_obs_cassava": {
+    "storage_root_yield_kg_ha": {
+      "factor": 10000,
+      "numerators": [
+        "storage_root_fresh_mass_kg"
+      ],
+      "denominators": [
+        "sampled_area_m2"
+      ]
+    }
+  },
+  "manual_obs_groundnut": {
+    "pod_yield_kg_ha": {
+      "factor": 10000,
+      "numerators": [
+        "dry_pod_mass_kg"
+      ],
+      "denominators": [
+        "sampled_area_m2"
+      ]
+    },
+    "shelling_fraction": {
+      "factor": 1,
+      "numerators": [
+        "shelled_kernel_mass_kg"
+      ],
+      "denominators": [
+        "dry_pod_mass_kg"
+      ]
+    }
+  },
+  "manual_obs_potato": {
+    "tuber_dm_kg_ha": {
+      "factor": 10000,
+      "numerators": [
+        "tuber_fresh_mass_kg",
+        "tuber_sample_dry_mass_g"
+      ],
+      "denominators": [
+        "tuber_sample_fresh_mass_g",
+        "sampled_area_m2"
+      ]
+    },
+    "tuber_dm_kg_ha_quadrat": {
+      "factor": 10000,
+      "numerators": [
+        "tuber_fresh_mass_kg",
+        "tuber_sample_dry_mass_g"
+      ],
+      "denominators": [
+        "tuber_sample_fresh_mass_g",
+        "sampled_area_m2"
+      ]
+    }
+  },
+  "manual_obs_sugarbeet": {
+    "root_sample_dry_matter_fraction": {
+      "factor": 1,
+      "numerators": [
+        "root_sample_dry_mass_g"
+      ],
+      "denominators": [
+        "root_sample_fresh_mass_g"
+      ]
+    }
+  }
+}

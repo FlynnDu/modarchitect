@@ -1,0 +1,153 @@
+{
+  "checked_at": "2026-11-26T17:27:31.771332+08:00",
+  "evidence_kind": "synthetic_engineering_acceptance",
+  "status": "passed_synthetic_engineering_acceptance",
+  "mandatory_rule": {
+    "entry": "AGENTS.md",
+    "procedure": "docs/research-relationship-review.md",
+    "inventory": "coding/tomato-paper-inventory-20261126.json"
+  },
+  "scope": {
+    "previous_current_templates": 24,
+    "new_templates": 1,
+    "current_templates": 25,
+    "visible_component_versions": 37,
+    "retained_hidden_component_versions": 3,
+    "new_components": 0
+  },
+  "template": {
+    "id": "tomato-morphology-fresh-mass",
+    "sha256": "d8e48c6523d9c9c92b52123cb4b5f704e4f2984398278ca2a0dc3bfbb34dab7a",
+    "crop_codes": [
+      "tomato"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      }
+    ],
+    "configuration_variant": "same template plus observed point substrate water"
+  },
+  "targeted_tests": {
+    "passed": 16,
+    "skipped": 0,
+    "warnings": [
+      "existing Starlette httpx deprecation"
+    ],
+    "command": ".venv/Scripts/python.exe -X utf8 .ops/scientific-hardening/run_tests.py -q -x tests/test_tomato_paper_templates.py --tb=short"
+  },
+  "frontend_tests": {
+    "passed": 167,
+    "failed": 0,
+    "skipped": 0,
+    "command": "npm test"
+  },
+  "static_checks": {
+    "python_files": 18,
+    "ruff": "passed",
+    "python_headers": "passed",
+    "local_links": "passed",
+    "previous_template_hashes": "24 unchanged",
+    "component_hashes": "40 unchanged",
+    "original_paper_hashes": "2 unchanged",
+    "python_scope": "all owned changed Python files, including earlier stage/scientific hardening"
+  },
+  "quality_evidence": {
+    "unreviewed_plan": "422 without a frozen plan",
+    "required_missing_unit_range_identity_defects": "422; pending task; no receipt or daily rows",
+    "cross_company_task": "404",
+    "legal_retry": "same receipt",
+    "missing_point_water": "dataset rejected; 24 exact plant rows after completion",
+    "parent_pairing_rejections": [
+      "field",
+      "crop",
+      "season",
+      "point",
+      "variety",
+      "business date",
+      "missing record",
+      "duplicate accepted record"
+    ],
+    "real_algorithms": [
+      "multivariate linear",
+      "random forest",
+      "XGBoost",
+      "Gaussian process"
+    ],
+    "holdout_cohort_comparison": "same reference and paired-reference hashes in both configurations",
+    "workspace_preflight_and_execution": "same trusted input-kind and sample qualification; explicit synthetic accepted, actual samples require applied study"
+  },
+  "test_boundaries": {
+    "database": "fresh WSL PostgreSQL 18.4; low privilege application role",
+    "business_gateway": "HTTP fixture",
+    "form_review": "fixture for only four selected tomato relations; actual catalog unchanged",
+    "execution_transport": "fixture; actual regression source and model serialization",
+    "unprovided_field_data": "synthetic"
+  },
+  "actual_execution_qualification": {
+    "fields": "four pending_review mappings",
+    "design": "available",
+    "collection_execution": "blocked until review and actual binding/data readiness"
+  },
+  "not_verified": [
+    "online business form integration",
+    "real field accuracy",
+    "production component images in this round",
+    "real DolphinScheduler in this round",
+    "production release"
+  ],
+  "full_regression": {
+    "command": ".venv/Scripts/python.exe -X utf8 .ops/scientific-hardening/run_tests.py -q -m \"not provider_live\" --tb=short",
+    "passed": 362,
+    "failed": 0,
+    "skipped": 0,
+    "deselected_provider_live": 4,
+    "warnings": 1,
+    "elapsed_seconds": 685.34
+  },
+  "matrix": {
+    "template_method_combinations": 125,
+    "statuses": {
+      "passed_synthetic_execution": 79,
+      "blocked_by_contract": 2,
+      "blocked_by_registry": 44
+    },
+    "crop_count": 29,
+    "crop_indicator_form_mappings": 1249,
+    "evidence": "coding/tomato-paper-catalog-acceptance-20261126.json"
+  },
+  "migration_roundtrip": {
+    "from_revision": "0019",
+    "to_revision": "0024",
+    "status": "passed",
+    "historical_crop_links": 144,
+    "historical_method_links": 100,
+    "current_crop_links": 211,
+    "current_method_links": 184,
+    "withdrawn_date_only_methods": 14,
+    "downgrade_reupgrade": "passed"
+  },
+  "preview": {
+    "url": "http://127.0.0.1:1121/designer/",
+    "schema": "0024",
+    "http": "passed",
+    "template_count": 25,
+    "template_sha256": "d8e48c6523d9c9c92b52123cb4b5f704e4f2984398278ca2a0dc3bfbb34dab7a",
+    "data_counts_preserved": true,
+    "actual_field_status": "four pending_review mappings",
+    "lan": "not revalidated; previous LAN timeout retained separately"
+  }
+}

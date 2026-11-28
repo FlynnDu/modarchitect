@@ -1,0 +1,10 @@
+{
+  "event_id": "01a21dc0-4f13-709d-93c0-831e2d0a6789",
+  "previous_acquisition_id": "01a21dc0-66d6-70c1-8dd8-d735febb4f05",
+  "acquisition": {
+    "acquisition_id": "01a21dc0-79e3-74d0-94dd-67c3ba67802f",
+    "status": "queued",
+    "snapshot_ids": [],
+    "error": null
+  }
+}

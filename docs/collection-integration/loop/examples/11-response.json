@@ -1,0 +1,138 @@
+{
+  "event_id": "01a21dc0-850e-7377-94d0-a922cc88e9e7",
+  "study_id": "01a21dc0-83d3-776d-8821-47b1ec833997",
+  "kind": "manual",
+  "business_date": "2025-04-01",
+  "scheduled_at": "2025-04-01T01:00:00Z",
+  "status": "pending",
+  "stage_json": {
+    "code": "leaf_development",
+    "evidence_ref": "observed-field-day-01"
+  },
+  "calendar_date": "2025-04-01",
+  "rule": {
+    "rule_code": "manual_30120d6395db12cf7ce732f08c0dccd20df8fe42e7b2de55f08167168a2f4ed9",
+    "item_code": "manual_obs_maize",
+    "item_version": "2026-11-24.draft.1",
+    "form_code": "manual_obs_maize",
+    "form_version": "2026-11-25.draft.6",
+    "display_name": "玉米植株与穗粒",
+    "unit_kind": "point",
+    "window_start": "2025-04-01",
+    "window_end": "2025-05-01",
+    "interval_days": 3,
+    "local_time": "09:00",
+    "assignment": "field_manager",
+    "collector_ref": null,
+    "use": "model",
+    "growth_stages": {
+      "mode": "selected",
+      "template_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "stage_codes": [
+        "leaf_development"
+      ]
+    },
+    "indicators": [
+      {
+        "key": "sampling_indicator:lai@1.1.0",
+        "code": "lai",
+        "name": "叶面积指数",
+        "unit": "m2_m2",
+        "unit_kind": "point",
+        "source_binding": {
+          "kind": "sampling_indicator",
+          "code": "lai",
+          "definition_version": "1.1.0",
+          "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+          "value_nature": "observed",
+          "source_system": null,
+          "selectors": {}
+        },
+        "field_code": "lai_point",
+        "proposed_field_code": null,
+        "mapping_kind": "direct",
+        "planning_status": "selectable",
+        "source_channel_available": true,
+        "requirement": {
+          "code": "lai",
+          "variable_code": "lai",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+            "evidence_required": true
+          },
+          "unit_kind": "point",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "lai",
+            "definition_version": "1.1.0",
+            "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": 2,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1,
+          "daily_aggregation": "mean"
+        },
+        "variable": {
+          "code": "lai",
+          "name": "叶面积指数",
+          "definition_version": "1.1.0",
+          "description": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+          "value_type": "number",
+          "unit": "m2_m2",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": 15.0,
+          "categories": []
+        },
+        "validation_schema": {
+          "type": "number",
+          "maximum": 15,
+          "minimum": 0
+        }
+      }
+    ],
+    "form_contract": {
+      "fields": {
+        "lai_point": {
+          "name": "叶面积指数",
+          "unit": "m2_m2",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 15
+          }
+        }
+      },
+      "calculations": {},
+      "validation_rules": [],
+      "sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4"
+    }
+  },
+  "object": {
+    "crop_code": "maize",
+    "field_ref": "field-a",
+    "season_ref": "season"
+  },
+  "collector_ref": "collector-01",
+  "rule_code": "manual_30120d6395db12cf7ce732f08c0dccd20df8fe42e7b2de55f08167168a2f4ed9",
+  "field_ref": "field-a",
+  "point_ref": "field-a-point",
+  "sample_ref": null,
+  "variety_no": "maize-demo",
+  "growth_stage": null,
+  "task_id": "01a21dc0-8706-7c18-8eb8-609497108951",
+  "submission": null
+}

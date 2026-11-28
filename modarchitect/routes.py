@@ -23,11 +23,18 @@ from pydantic import Field
 from fastapi.security import APIKeyHeader
 
 from .catalog import catalog, component
+from .collection_catalog import (
+    POTATO_FIELD_SUMMARIES, CollectionDirectory, CollectionResolution, CollectionResolutionRequest,
+    collection_directory, crop_types, resolve_collection_items,
+)
+from .crop_growth_stages import CropGrowthStages, read_crop_growth_stages
+from .crop_varieties import read_crop_varieties
+from .runtime.workspace import local_simulation
 from .inspection import inspect_configuration, inspect_definition
 from .contracts.research.inspection import ResearchInspection
 from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 from .contracts.enterprise.business_scope import BusinessScope
-from .contracts.model_center.components import Composition, Contract, DesignPublication
+from .contracts.model_center.components import Code, Composition, Contract, DesignPublication
 from .contracts.model_center.composition import compatible
 from .contracts.model_center.component_packages import (
     ComponentPackageManifest,
@@ -43,11 +50,12 @@ from .contracts.research.plan_file import (
 )
 from .contracts.research.plans import ResearchPlan, Purpose
 from .designs import ResearchDesigns
+from .persistence.collection_catalog_store import CollectionCatalogStore, CollectionCatalogUnavailable
 from .package_preflight import registered_port_types, validate_manifest
 from .validation import compile_graph, compile_plan, load_configuration
 from .runtime.service import component_record, profiles
 from .research_methods import ResearchMethodDirectory, method_directory
-from .study_templates import design_template, template_view, templates
+from .study_templates import check_study_methods, featured_template_methods, featured_template_view, featured_template_views
 from .system_inputs import configure_input, input_catalog
 from .contracts.research.variables import VariableRole
 
@@ -88,6 +96,11 @@ async def request_business_scope(
             raise HTTPException(422, "Business request must be valid JSON")
         if isinstance(value, dict):
             body = {name: value.get(name) for name in query}
+            if isinstance(value.get("study"), dict):
+                nested = {name: value["study"].get(name) for name in query}
+                if any(body[name] is not None and nested[name] is not None and body[name] != nested[name] for name in query):
+                    raise HTTPException(422, "Business outer and study scopes differ")
+                body = {name: body[name] if body[name] is not None else nested[name] for name in query}
     if any(query[name] is not None and body.get(name) is not None
            and query[name] != body[name] for name in query):
         raise HTTPException(422, "Business body and query scopes differ")
@@ -163,15 +176,15 @@ research = APIRouter(
 
 
 @research.get("/study-templates", dependencies=[Depends(require_platform_template_access)])
-def business_templates() -> dict:
+def business_templates(request: Request) -> dict:
     """返回平台可采用的默认方案目录。"""
-    return {"items": [template_view(row) for row in templates()]}
+    return {"items": featured_template_views(request.app.state.study_template_crop_engine)}
 
 
 @research.get("/study-templates/{template_id}", dependencies=[Depends(require_platform_template_access)])
-def business_template(template_id: str, sha256: str | None = None) -> dict:
+def business_template(template_id: str, request: Request, sha256: str | None = None) -> dict:
     """复用准确模板投影，不向浏览器发送受限原生资料。"""
-    result = template_view(design_template(template_id, sha256), include_definition=True)
+    result = featured_template_view(template_id, sha256, request.app.state.study_template_crop_engine)
     return {**result, "inspection": inspect_definition(result["definition"]).model_dump(mode="json")}
 
 
@@ -215,19 +228,86 @@ def research_rules() -> dict:
 
 
 @directory.get("/research-methods", response_model=ResearchMethodDirectory)
-def list_research_methods() -> ResearchMethodDirectory:
+def list_research_methods(request: Request, template_id: str | None = None,
+                          template_sha256: str | None = None) -> ResearchMethodDirectory:
     """列出新研究可选的关系训练方法及平台配置规则。"""
     try:
         registered = profiles()
     except (OSError, ValueError):
         registered = {}
-    return method_directory(registered)
+    if template_id is None and template_sha256 is None:
+        return method_directory(registered)
+    if not template_id or not template_sha256:
+        raise ValueError("Both the template ID and exact checksum are required")
+    scope = featured_template_methods((template_id, template_sha256), request.app.state.study_template_crop_engine)
+    return method_directory(registered, allowed_scope=set(scope) if scope is not None else None)
 
 
 @directory.post("/research-inputs/configure")
 def configure_research_input(body: ConfigureInput) -> dict:
     """从权威定义生成方案输入，拒绝任意单位及来源。"""
     return configure_input(body.key, body.selectors, body.role, required_for=body.required_for)
+
+
+def collection_catalog_store(request: Request) -> CollectionCatalogStore:
+    """取得应用的只读采集项目录。"""
+    store = request.app.state.collection_catalog
+    if store is None:
+        raise CollectionCatalogUnavailable("Collection catalog is unavailable")
+    return store
+
+
+CollectionStore = Annotated[CollectionCatalogStore, Depends(collection_catalog_store)]
+_COLLECTION_UNAVAILABLE = {503: {"description": "采集目录尚未初始化或暂不可读"}}
+
+
+@directory.get("/crop-types")
+def list_crop_types() -> dict:
+    """返回经核对的跨系统作物代码和显示名称。"""
+    return crop_types()
+
+
+@directory.get("/crop-types/{crop_code}/collection-indicators", responses=_COLLECTION_UNAVAILABLE)
+def crop_collection_indicators(crop_code: Code, store: CollectionStore) -> dict:
+    """返回当前作物已登记映射的指标，供采用控件筛选。"""
+    if crop_code not in {item["crop_code"] for item in crop_types()["items"]}:
+        raise LookupError("Research crop was not found")
+    entries = input_catalog()["items"]
+    rows = store.read(entry["key"] for entry in entries)
+    keys = {row["catalog_key"] for row in rows if row["crop_code"] in {None, crop_code} and row["catalog_key"]}
+    selectable = keys & {entry["key"] for entry in entries if entry["selectable"]
+                         and entry["category"] in {"manual", "third_party"}}
+    if crop_code == "potato":
+        selectable -= POTATO_FIELD_SUMMARIES
+    return {"crop_code": crop_code, "keys": sorted(keys), "selectable_keys": sorted(selectable)}
+
+
+@directory.get("/crop-types/{crop_code}/growth-stages")
+def crop_growth_stages(crop_code: Code) -> CropGrowthStages:
+    """按第一步选定的作物投影 MLGrowth 审核的田间阶段。"""
+    if crop_code not in {item["crop_code"] for item in crop_types()["items"]}:
+        raise LookupError("Research crop was not found")
+    return read_crop_growth_stages(crop_code)
+
+
+@directory.get("/crop-types/{crop_code}/varieties")
+def crop_varieties(crop_code: Code, request: Request) -> dict:
+    """按当前作物读取MLGrowth品种，模拟目录只在明确本地预览中展示。"""
+    if crop_code not in {item["crop_code"] for item in crop_types()["items"]}:
+        raise LookupError("Research crop was not found")
+    return read_crop_varieties(crop_code, simulation=local_simulation(request))
+
+
+@directory.get("/collection-items", response_model_exclude_none=True, responses=_COLLECTION_UNAVAILABLE)
+def list_collection_items(store: CollectionStore, crop_code: Code | None = None) -> CollectionDirectory:
+    """列出采集项及各项指标的单位、测量标准和填报规则。"""
+    return collection_directory(store.read(), crop_code)
+
+
+@directory.post("/collection-items/resolve", response_model_exclude_none=True, responses=_COLLECTION_UNAVAILABLE)
+def preview_collection_items(body: CollectionResolutionRequest, store: CollectionStore) -> CollectionResolution:
+    """根据所选作物、指标和来源属性预览采样计划归组。"""
+    return resolve_collection_items(store.read(indicator.key for indicator in body.indicators), body)
 
 
 @directory.get("/components")
@@ -321,11 +401,13 @@ def preflight_component(body: ComponentPackageManifest) -> ComponentPackageValid
 
 
 @research.post("/plans/validate")
-def validate_plan(body: ResearchPlan) -> dict:
+def validate_plan(body: ResearchPlan, request: Request) -> dict:
     """检查完整方案，返回科学摘要和采集要求。"""
+    compiled = compile_plan(body, adopted=True)
+    check_study_methods(body.model_dump(mode="json"), request.app.state.study_template_crop_engine)
     return {
         "plan_sha256": plan_sha256(body),
-        "compiled": compile_plan(body, adopted=True),
+        "compiled": compiled,
         "collection_requirements": [
             requirement_payload(item) for item in body.collection_requirements
         ],
@@ -339,9 +421,9 @@ def configuration_draft(body: dict) -> dict:
 
 
 @research.post("/configurations/check")
-def configuration_check(body: dict) -> dict:
+def configuration_check(body: dict, request: Request) -> dict:
     """检查草稿完整性和科学合同，返回可定位问题。"""
-    return inspect_configuration(body)
+    return inspect_configuration(body, request.app.state.study_template_crop_engine)
 
 
 @research.post("/definitions/inspect", response_model=ResearchInspection)
@@ -420,10 +502,10 @@ def update_draft(
 
 @research.post("/design-drafts/{design_id}/check")
 def check_saved_draft(
-    design_id: UUID, owner: Principal, service: DesignService
+    design_id: UUID, request: Request, owner: Principal, service: DesignService
 ) -> dict:
     """使用与配置检查相同的规则检查已保存草稿。"""
-    return inspect_configuration(service.read(owner, design_id)["configuration"])
+    return inspect_configuration(service.read(owner, design_id)["configuration"], request.app.state.study_template_crop_engine)
 
 
 @research.post("/design-drafts/{design_id}/publish")

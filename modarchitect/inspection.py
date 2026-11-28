@@ -5,6 +5,7 @@
 """从准确方案和组件合同投影资料、参数、节点用途及规则结果。"""
 
 from pydantic import ValidationError
+from sqlalchemy.engine import Engine
 
 from .catalog import catalog, research_request_schema
 from .contracts.research.evaluation import DEFAULT_TRAINING_PERCENT, PREDICTION_METRICS
@@ -18,15 +19,27 @@ from .contracts.research.execution import PURPOSE_OPERATIONS
 from .contracts.research.drafts import import_draft
 from .contracts.violations import ContractViolation
 from .execution_contracts import execution_capability, external_input_codes, input_usages, validate_operation
-from .study_templates import matches_template, native_input_requirements, template
+from .study_templates import check_study_methods, matches_template, native_input_requirements, template
 from .system_inputs import input_readiness
 from .research_methods import method_declarations
 from .validation import _requests, check_definition, compile_graph
 
-def inspect_configuration(configuration: dict) -> dict:
+
+def check_adoptable_definition(definition: dict, engine: Engine | None) -> dict:
+    """把当前模板的方法采用范围纳入结构及科学合同检查。"""
+    check = check_definition(definition)
+    if check["valid"]:
+        try:
+            check_study_methods(definition, engine)
+        except ContractViolation as exc:
+            return {"valid": False, "issues": [exc.issue()]}
+    return check
+
+
+def inspect_configuration(configuration: dict, engine: Engine | None) -> dict:
     """草稿检查的旧回执附加统一投影，保证同一次检查解释相同正文。"""
     definition = import_draft(configuration)["definition"]
-    check = check_definition(definition)
+    check = check_adoptable_definition(definition, engine)
     return {**check, "inspection": inspect_definition(definition, check).model_dump(mode="json")}
 
 

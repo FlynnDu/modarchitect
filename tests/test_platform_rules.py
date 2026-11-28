@@ -23,7 +23,7 @@ def test_public_policies_distinguish_records_variables_and_fixed_sources(monkeyp
     with TestClient(create_app()) as client:
         listing = client.get(BASE + "/study-templates").json()["items"]
         policies = {row["id"]: row["input_policy"] for row in listing}
-        assert len(policies) == 20 and all(policy["mode"] == "user_observations" for policy in policies.values())
+        assert len(policies) == 25 and all(policy["mode"] == "user_observations" for policy in policies.values())
         assert "growth-trend-and-environment" not in policies and "growth-water-response" not in policies
         ordinary = policies["crop-growth-prediction"]
         assert ordinary["editable"] == ["records", "inputs", "factors", "targets"]
@@ -63,6 +63,7 @@ def _changed(study: dict, change: str) -> dict:
 
 
 @pytest.mark.parametrize("change", ["missing_factor_data", "delete_targets", "delete_required_input", "wrong_unit", "estimated_label"])
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_preflight_and_start_reject_same_input_rule_without_enqueue(runtime_clients, change):
     """新增缺列、错误删除、错单位与伪标签在预检和实际启动均阻断且不入队。"""
     client, _ = runtime_clients
@@ -87,6 +88,7 @@ def test_preflight_and_start_reject_same_input_rule_without_enqueue(runtime_clie
     assert client.get(BASE + "/runs").json()["items"] == []
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_input_remove_add_then_real_model_and_historical_flow(runtime_clients):
     """合法增删因素后可运行，流程沿准确版本解释，另一工作区不能读取。"""
     client, other = runtime_clients

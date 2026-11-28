@@ -135,36 +135,7 @@ def require_daily_instance(identity: str, scheduled_at: datetime) -> None:
                 if (not isinstance(value, str) or len(value) != 19
                         or datetime.fromisoformat(value).time() != datetime.min.time().replace(hour=2)):
                     raise ValueError("Daily backfill must use explicit 02:00 dates")
-        _reject_reserved_parameters({k: v for k, v in command.items() if k != "backfillTimeList"})
-        _reject_reserved_parameters(row["globalParams"])
-        _reject_reserved_parameters(row.get("varPool") or [])
-        _reject_reserved_parameters(dag["workflowDefinition"].get("globalParams") or [])
-        for task in dag["taskDefinitionList"]:
-            parameters = (
-                json.loads(task["taskParams"])
-                if isinstance(task["taskParams"], str)
-                else task["taskParams"]
-            )
-            _reject_reserved_parameters(parameters.get("localParams") or [])
-            if any(p.get("direct") == "OUT" for p in parameters.get("localParams", [])):
-                raise ValueError("Daily driver cannot export mutable parameters")
-        page = 1
-        while True:
-            response = scheduler.client.get(
-                base + "/project-parameter", params={"pageNo": page, "pageSize": 100}
-            )
-            response.raise_for_status()
-            body = response.json()
-            if body["code"] != 0:
-                raise ValueError("Daily project parameters are unavailable")
-            records = body["data"]["totalList"]
-            for record in records:
-                _reject_reserved_parameters(record.get("paramName", ""), name=True)
-            if page * 100 >= body["data"]["total"]:
-                break
-            if not records:
-                raise ValueError("Daily project parameter pagination differs")
-            page += 1
+        require_driver_parameters(scheduler, row, {k: v for k, v in command.items() if k != "backfillTimeList"})
         if _require_shanghai_account(scheduler) != account:
             raise ValueError("Daily scheduler account changed during verification")
     except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError) as exc:
@@ -174,6 +145,42 @@ def require_daily_instance(identity: str, scheduled_at: datetime) -> None:
     finally:
         if scheduler is not None:
             scheduler.close()
+
+
+def require_driver_parameters(scheduler: DolphinScheduler, row: dict, command: dict) -> None:
+    """日历和持续报告共同核验任务、工作流及项目的保留参数边界。"""
+    dag = row["dagData"]
+    base = "projects/" + scheduler.project
+    _reject_reserved_parameters(command)
+    _reject_reserved_parameters(row["globalParams"])
+    _reject_reserved_parameters(row.get("varPool") or [])
+    _reject_reserved_parameters(dag["workflowDefinition"].get("globalParams") or [])
+    for task in dag["taskDefinitionList"]:
+        parameters = (
+            json.loads(task["taskParams"])
+            if isinstance(task["taskParams"], str)
+            else task["taskParams"]
+        )
+        _reject_reserved_parameters(parameters.get("localParams") or [])
+        if any(p.get("direct") == "OUT" for p in parameters.get("localParams", [])):
+            raise ValueError("Daily driver cannot export mutable parameters")
+    page = 1
+    while True:
+        response = scheduler.client.get(
+            base + "/project-parameter", params={"pageNo": page, "pageSize": 100}
+        )
+        response.raise_for_status()
+        body = response.json()
+        if body["code"] != 0:
+            raise ValueError("Daily project parameters are unavailable")
+        records = body["data"]["totalList"]
+        for record in records:
+            _reject_reserved_parameters(record.get("paramName", ""), name=True)
+        if page * 100 >= body["data"]["total"]:
+            break
+        if not records:
+            raise ValueError("Daily project parameter pagination differs")
+        page += 1
 
 
 def _require_shanghai_account(scheduler: DolphinScheduler) -> str:

@@ -1,0 +1,22 @@
+{
+  "crop-growth-prediction": {"sha256":"debcc0cb601db59523ace691d440aebfba5bfd18428a389873202e1550dbb76f","crop_codes":["potato"]},
+  "soil-weather-lai": {"sha256":"02dfb3836bae08055fbf33c8b8ed24192e3e5562fc70ea067397aabaf67b85fc","crop_codes":["maize","potato","rice","soybean","sugarbeet","wheat"]},
+  "soil-weather-biomass": {"sha256":"304dfcca89c1446dbe2f2086ee1f37b0392ff5f9e4c093b50e3428b77a147dcb","crop_codes":["alfalfa","barley","forage","maize","melilotoides","potato","rapeseed","rice","soybean","sugarbeet","sunflower","sweetpotato","wheat"]},
+  "soil-weather-canopy": {"sha256":"af47c86941e1c1504497ccce72e24694059d3489c8e3ef52e80e5928847c6e5e","crop_codes":["maize","potato","sugarbeet"]},
+  "soil-weather-satellite-lai": {"sha256":"658a96c513432bc23a2aec87b6846e1695b98f3035e0d00c8b8189b20ef9be29","crop_codes":["maize","potato","rice","soybean","sugarbeet","wheat"]},
+  "biomass-growth-curve": {"sha256":"dfc6daeb7c2abc3b79df6080d9e6a4038895832e5b340a737f9b7a715242c4d3","crop_codes":["alfalfa","barley","forage","maize","melilotoides","potato","rapeseed","rice","soybean","sugarbeet","sunflower","sweetpotato","wheat"]},
+  "canopy-weather-tuber-dry-matter": {"sha256":"9952c1fcdee33ef2339c9d3b4831007b834f1a9c8de6d501cbd6b5f0a238ace0","crop_codes":["potato"]},
+  "satellite-biomass-prediction": {"sha256":"2f076d45d8a47d204cb721bb2510efd0407cb3f2491349d4512647777320fe6a","crop_codes":["alfalfa","barley","forage","maize","melilotoides","potato","rapeseed","rice","soybean","sugarbeet","sunflower","sweetpotato","wheat"]},
+  "canopy-expansion-curve": {"sha256":"ca34b1d737dde9fcc217694521ff94912b264241c76b8ae37f5d74317de85148","crop_codes":["atractylodes","cassava","forage","groundnut","maize","medicinal_herb","melilotoides","potato","seed_onion","sugarbeet","sweetpotato","watermelon"]},
+  "tuber-bulking-curve": {"sha256":"6b2f5b588c7d3d382b1a71c7a89e4ed2fdc8867eaa6dcee70b0bc924a8d92e8a","crop_codes":["potato"]},
+  "canopy-lai-proxy": {"sha256":"a4f6f51b471c724d2cb85f979d5d9f22d44b113d654a53f174ae8e9b72859c5b","crop_codes":["maize","potato","sugarbeet"]},
+  "phenotype-biomass-prediction": {"sha256":"411b40e3d6278d7059bd0b119be4600300732eec0be2460c03394acafc8b5c3f","crop_codes":["maize","potato","sugarbeet"]},
+  "shoot-to-tuber-dry-matter": {"sha256":"25b5756c29af7365937ab80abbb3e5e6c60bd1170cb543be1086125dca7d585a","crop_codes":["potato"]},
+  "temperature-extremes-canopy": {"sha256":"90053ecea1ed58c170611b565f3b5cb1edd87177112fd9fa70e4150e3b9494ec","crop_codes":["atractylodes","cassava","forage","groundnut","maize","medicinal_herb","melilotoides","potato","seed_onion","sugarbeet","sweetpotato","watermelon"]},
+  "radiation-temperature-lai": {"sha256":"cc51693c5449eb02fe31d04f16087a35d0070827448027ed37688cb4c5ef70e6","crop_codes":["maize","potato","rice","soybean","sugarbeet","wheat"]},
+  "rainfall-soil-retention-biomass": {"sha256":"74bb7448bbfa003e41fef156af6788b7379af67b68430552d8565a230ea8ab28","crop_codes":["alfalfa","barley","forage","maize","melilotoides","potato","rapeseed","rice","soybean","sugarbeet","sunflower","sweetpotato","wheat"]},
+  "wind-vapour-pressure-cover": {"sha256":"dc91da441a62b35fb1a6888665cd8ad5c8ffa8995a1ef598ead03347af8f7c53","crop_codes":["atractylodes","cassava","forage","groundnut","maize","medicinal_herb","melilotoides","potato","seed_onion","sugarbeet","sweetpotato","watermelon"]},
+  "soil-chemistry-tuber": {"sha256":"109039b0d8e680f98670d4777de752c868ed4708826d76e7e17331dfdd14e9ea","crop_codes":["potato"]},
+  "soil-texture-canopy": {"sha256":"7a669573c0d4a11fdd226ee680d343f394c7f680c02cc369c63f6fcf58cb1640","crop_codes":["atractylodes","cassava","forage","groundnut","maize","medicinal_herb","melilotoides","potato","seed_onion","sugarbeet","sweetpotato","watermelon"]},
+  "satellite-canopy-cover": {"sha256":"d65c9096835582d66398d0dd9c0712c316a2beb7670673b12d76ef2ec9a9d220","crop_codes":["atractylodes","cassava","forage","groundnut","maize","medicinal_herb","melilotoides","potato","seed_onion","sugarbeet","sweetpotato","watermelon"]}
+}

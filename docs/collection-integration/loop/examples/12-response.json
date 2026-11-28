@@ -1,0 +1,459 @@
+{
+  "collection_locations": [
+    {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "point_refs": [
+        "P01"
+      ],
+      "collectors": [
+        {
+          "point_ref": "P01",
+          "collector_ref": "business-collector-A"
+        }
+      ]
+    }
+  ],
+  "crop_variety_no": "sim-maize",
+  "business_binding": {
+    "name": "模拟业务地块研究",
+    "provider_name": "engineering",
+    "company_id": 1,
+    "site_id": 101,
+    "entity_id": 201,
+    "entity_info_id": 301,
+    "design_id": "01a21dbf-7cb5-74ea-8c1f-2bc27da56d35",
+    "design_version_id": "01a21dbf-7cfd-75fe-a060-817510881606",
+    "crop_variety_no": "sim-maize",
+    "sowing_date": "2025-04-01",
+    "harvest_date": "2025-08-10",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            116.0,
+            39.0
+          ],
+          [
+            116.01,
+            39.0
+          ],
+          [
+            116.01,
+            39.01
+          ],
+          [
+            116.0,
+            39.01
+          ],
+          [
+            116.0,
+            39.0
+          ]
+        ]
+      ]
+    },
+    "sampling_points": [
+      {
+        "point_ref": "P01",
+        "name": "采样区域一",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            116.003,
+            39.003
+          ]
+        }
+      }
+    ],
+    "collection_locations": [
+      {
+        "item_code": "manual_obs_maize",
+        "item_version": "2026-11-24.draft.1",
+        "point_refs": [
+          "P01"
+        ],
+        "collectors": [
+          {
+            "point_ref": "P01",
+            "collector_ref": "business-collector-A"
+          }
+        ]
+      }
+    ]
+  },
+  "business_context": {
+    "name": "模拟业务地块研究",
+    "provider_name": "engineering",
+    "company_id": 1,
+    "site_id": 101,
+    "entity_id": 201,
+    "entity_info_id": 301
+  },
+  "field_assignments": null,
+  "manual_rules": [
+    {
+      "rule_code": "manual_9dff3201a8cc32cee0326532b7c7f7cc6d944a036aeaa5e2b0032de33afce23b",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "display_name": "玉米植株与穗粒",
+      "unit_kind": "point",
+      "window_start": "2025-04-01",
+      "window_end": "2025-04-20",
+      "interval_days": 1,
+      "local_time": "09:00",
+      "assignment": "field_manager",
+      "collector_ref": null,
+      "indicators": [
+        {
+          "key": "sampling_indicator:height_cm@1.0.0",
+          "code": "height_cm",
+          "name": "株高",
+          "unit": "cm",
+          "unit_kind": "point",
+          "source_binding": {
+            "kind": "sampling_indicator",
+            "code": "height_cm",
+            "definition_version": "1.0.0",
+            "contract_sha256": "63a3973c5ad23bfe8ea049f45091ad324747c5c4f6c2f467515dc778382eaafa",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "field_code": "height_cm",
+          "proposed_field_code": null,
+          "mapping_kind": "direct",
+          "planning_status": "selectable",
+          "source_channel_available": true,
+          "requirement": {
+            "code": "height_cm",
+            "variable_code": "height_cm",
+            "method": {
+              "protocol_code": "system_manual_record",
+              "protocol_version": "1.0.0",
+              "method_code": "standard_manual_entry",
+              "instructions": "按标准采样方法测得的植株高度，仅使用有效地面实测校准。",
+              "evidence_required": true
+            },
+            "unit_kind": "point",
+            "requires_sampling_points": true,
+            "required_for": [
+              "train"
+            ],
+            "source": "manual",
+            "catalog_binding": {
+              "kind": "sampling_indicator",
+              "code": "height_cm",
+              "definition_version": "1.0.0",
+              "contract_sha256": "63a3973c5ad23bfe8ea049f45091ad324747c5c4f6c2f467515dc778382eaafa",
+              "value_nature": "observed",
+              "source_system": null,
+              "selectors": {}
+            },
+            "start_offset_days": 0,
+            "end_offset_days": null,
+            "interval_days": null,
+            "minimum_observations_per_unit": 1,
+            "minimum_independent_units": 1
+          },
+          "variable": {
+            "code": "height_cm",
+            "name": "株高",
+            "definition_version": "1.0.0",
+            "description": "按标准采样方法测得的植株高度，仅使用有效地面实测校准。",
+            "value_type": "number",
+            "unit": "cm",
+            "role": "covariate",
+            "minimum": 0.0,
+            "maximum": 500.0,
+            "categories": []
+          },
+          "validation_schema": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        {
+          "key": "sampling_indicator:canopy_cover@1.1.0",
+          "code": "canopy_cover",
+          "name": "冠层覆盖度",
+          "unit": "fraction",
+          "unit_kind": "point",
+          "source_binding": {
+            "kind": "sampling_indicator",
+            "code": "canopy_cover",
+            "definition_version": "1.1.0",
+            "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "field_code": "canopy_cover_point",
+          "proposed_field_code": null,
+          "mapping_kind": "direct",
+          "planning_status": "selectable",
+          "source_channel_available": true,
+          "requirement": {
+            "code": "canopy_cover",
+            "variable_code": "canopy_cover",
+            "method": {
+              "protocol_code": "system_manual_record",
+              "protocol_version": "1.0.0",
+              "method_code": "standard_manual_entry",
+              "instructions": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+              "evidence_required": true
+            },
+            "unit_kind": "point",
+            "requires_sampling_points": true,
+            "required_for": [
+              "train"
+            ],
+            "source": "manual",
+            "catalog_binding": {
+              "kind": "sampling_indicator",
+              "code": "canopy_cover",
+              "definition_version": "1.1.0",
+              "contract_sha256": "034c6f45134a156cc77d71fcf6526abfc44ec88b00e35aabacdf95dfb37fd449",
+              "value_nature": "observed",
+              "source_system": null,
+              "selectors": {}
+            },
+            "start_offset_days": 0,
+            "end_offset_days": null,
+            "interval_days": null,
+            "minimum_observations_per_unit": 1,
+            "minimum_independent_units": 1
+          },
+          "variable": {
+            "code": "canopy_cover",
+            "name": "冠层覆盖度",
+            "definition_version": "1.1.0",
+            "description": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+            "value_type": "number",
+            "unit": "fraction",
+            "role": "covariate",
+            "minimum": 0.0,
+            "maximum": 1.0,
+            "categories": []
+          },
+          "validation_schema": {
+            "type": "number",
+            "maximum": 1,
+            "minimum": 0
+          }
+        }
+      ],
+      "form_contract": {
+        "fields": {
+          "canopy_cover_point": {
+            "name": "冠层覆盖度",
+            "unit": "fraction",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "height_cm": {
+            "name": "株高",
+            "unit": "cm",
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "calculations": {},
+        "validation_rules": [],
+        "sha256": "b963b4e6b92757455b874f495e09a04e41ce9ec011a9ed656fb3cb5cc1dcfa60"
+      }
+    },
+    {
+      "rule_code": "manual_10335c261337d4c3a63b3e56c5a272c197f7d26cdb7d5e877d956a5fbc3bb480",
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "form_code": "manual_obs_maize",
+      "form_version": "2026-11-25.draft.6",
+      "display_name": "玉米植株与穗粒",
+      "unit_kind": "quadrat",
+      "window_start": "2025-04-01",
+      "window_end": "2025-04-20",
+      "interval_days": 1,
+      "local_time": "09:00",
+      "assignment": "field_manager",
+      "collector_ref": null,
+      "indicators": [
+        {
+          "key": "sampling_indicator:agb_kg_ha@1.1.0",
+          "code": "agb_kg_ha",
+          "name": "地上生物量",
+          "unit": "kg_ha",
+          "unit_kind": "quadrat",
+          "source_binding": {
+            "kind": "sampling_indicator",
+            "code": "agb_kg_ha",
+            "definition_version": "1.1.0",
+            "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "field_code": "agb_kg_ha_quadrat",
+          "proposed_field_code": null,
+          "mapping_kind": "direct",
+          "planning_status": "selectable",
+          "source_channel_available": true,
+          "requirement": {
+            "code": "agb_kg_ha",
+            "variable_code": "agb_kg_ha",
+            "method": {
+              "protocol_code": "system_manual_record",
+              "protocol_version": "1.0.0",
+              "method_code": "standard_manual_entry",
+              "instructions": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+              "evidence_required": true
+            },
+            "unit_kind": "quadrat",
+            "requires_sampling_points": true,
+            "required_for": [
+              "train"
+            ],
+            "source": "manual",
+            "catalog_binding": {
+              "kind": "sampling_indicator",
+              "code": "agb_kg_ha",
+              "definition_version": "1.1.0",
+              "contract_sha256": "0b90efe2f6510d553ce7741e1b7811c276f1f77c18f3a1baec133f095d3f6c61",
+              "value_nature": "observed",
+              "source_system": null,
+              "selectors": {}
+            },
+            "start_offset_days": 0,
+            "end_offset_days": null,
+            "interval_days": null,
+            "minimum_observations_per_unit": 1,
+            "minimum_independent_units": 1
+          },
+          "variable": {
+            "code": "agb_kg_ha",
+            "name": "地上生物量",
+            "definition_version": "1.1.0",
+            "description": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+            "value_type": "number",
+            "unit": "kg_ha",
+            "role": "target",
+            "minimum": 0.0,
+            "maximum": null,
+            "categories": []
+          },
+          "validation_schema": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      ],
+      "form_contract": {
+        "fields": {
+          "agb_kg_ha_quadrat": {
+            "name": "地上生物量",
+            "unit": "kg_ha",
+            "schema": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "sampled_area_m2": {
+            "name": "有效采样面积",
+            "unit": "m2",
+            "schema": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "calculations": {},
+        "validation_rules": [
+          {
+            "when": {
+              "any_present": [
+                "agb_kg_ha_quadrat"
+              ]
+            },
+            "require": [
+              "sampled_area_m2"
+            ]
+          }
+        ],
+        "sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e"
+      }
+    }
+  ],
+  "automatic_rules": [],
+  "objects": [
+    {
+      "object": {
+        "field_ref": "field_cf793739dffe1b126e2c74da35d97a49",
+        "season_ref": "season_a572b9a44a1254dac92566a4d899a2aa",
+        "crop_code": "maize"
+      },
+      "reference_point": {
+        "latitude": 39.004999999999995,
+        "longitude": 116.005
+      }
+    }
+  ],
+  "sampling_points": [
+    {
+      "point_ref": "P01",
+      "name": "采样区域一",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.003,
+          39.003
+        ]
+      },
+      "object": {
+        "field_ref": "field_cf793739dffe1b126e2c74da35d97a49",
+        "season_ref": "season_a572b9a44a1254dac92566a4d899a2aa",
+        "crop_code": "maize"
+      }
+    }
+  ],
+  "growth_stage_templates": {},
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          116.0,
+          39.0
+        ],
+        [
+          116.01,
+          39.0
+        ],
+        [
+          116.01,
+          39.01
+        ],
+        [
+          116.0,
+          39.01
+        ],
+        [
+          116.0,
+          39.0
+        ]
+      ]
+    ]
+  },
+  "design_id": "01a21dbf-7cb5-74ea-8c1f-2bc27da56d35",
+  "design_version_id": "01a21dbf-7cfd-75fe-a060-817510881606",
+  "observation_start": "2025-04-01",
+  "observation_end": "2025-04-20",
+  "evidence_kind": "business"
+}

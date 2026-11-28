@@ -1,0 +1,79 @@
+[
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies",
+    "status": 201,
+    "name": "study",
+    "request": "study-request.json",
+    "response": "study-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-plan",
+    "status": 200,
+    "name": "plan",
+    "response": "plan-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks",
+    "status": 201,
+    "name": "task",
+    "request": "task-request.json",
+    "response": "task-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+    "status": 422,
+    "name": "missing-field",
+    "request": "missing-field-request.json",
+    "response": "missing-field-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/datasets",
+    "status": 422,
+    "name": "pending-dataset",
+    "request": "pending-dataset-request.json",
+    "response": "pending-dataset-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+    "status": 200,
+    "name": "submission",
+    "request": "submission-request.json",
+    "response": "submission-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-tasks/01a218e0-a23a-7ddd-a2ff-45fcf4e9af33/submission",
+    "status": 409,
+    "name": "conflict",
+    "request": "conflict-request.json",
+    "response": "conflict-response.json"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/collection-data",
+    "status": 200,
+    "name": "daily",
+    "response": "daily-response.json"
+  },
+  {
+    "method": "POST",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/datasets",
+    "status": 200,
+    "name": "dataset",
+    "request": "dataset-request.json",
+    "response": "dataset-response.json"
+  },
+  {
+    "method": "GET",
+    "path": "/api/v1/research/studies/01a218e0-a1a1-7cbe-a476-8784ea95ebbb/datasets/01a218e0-a3b3-77cd-988c-f4815d6bf633",
+    "status": 200,
+    "name": "dataset-detail",
+    "response": "dataset-detail-response.json"
+  }
+]

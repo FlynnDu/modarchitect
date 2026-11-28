@@ -12,16 +12,101 @@ import os
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
+from sqlalchemy.engine import Engine
 
 from .catalog import catalog, research_request_schema
+from .collection_catalog import crop_types
 from .contracts.identifiers import identity_sha256
 from .contracts.research.plans import ResearchPlan
 from .contracts.research.input_bindings import ResearchInputBindingError
+from .contracts.violations import ContractViolation
+from .execution_contracts import execution_capability
+from .persistence.study_template_method_store import bundled_template_methods, study_template_method_scope
+from .persistence.study_template_crop_store import study_template_crop_scopes
+from .research_methods import method_declarations
 from .validation import compile_plan, _requests
 from .system_inputs import input_readiness, validate_input_bindings
 from .study_inputs import native_input_requirements
 
-CURRENT_CATALOGS = ("study-templates-v1.json", "study-templates-growth-v1.json")
+CURRENT_CATALOGS = ("study-templates-v1.json", "study-templates-growth-v1.json", "study-templates-tomato-v1.json")
+ARCHIVED_CATALOGS = tuple("study-templates-archive-v%s.json" % version for version in (6, 5, 4, 3, 2, 1))
+
+
+def featured_template_key(definition: dict) -> tuple[str, str] | None:
+    """只承认安装包中具有准确采用身份的精选模板。"""
+    layout = definition.get("layout")
+    marker = layout.get("study_template") if isinstance(layout, dict) else None
+    if not isinstance(marker, dict):
+        return None
+    key = marker.get("id"), marker.get("sha256")
+    return key if all(isinstance(part, str) for part in key) and key in _featured_template_keys() else None
+
+
+def featured_template_methods(key: tuple[str, str], engine: Engine | None) -> tuple[tuple[str, int], ...] | None:
+    """精选模板采用数据库范围；准确历史模板继续按原合同解释。"""
+    if key in _featured_template_keys():
+        return study_template_method_scope(key, engine)
+    template(*key)
+    return None
+
+
+def check_template_adoption(definition: dict, retained: dict | None = None) -> None:
+    """新方案不得引用已退出采用的模板，已有方案可继续保留原引用。"""
+    key = featured_template_key(definition)
+    if key is not None and key not in _adoptable_template_keys() and (retained is None or featured_template_key(retained) != key):
+        raise ContractViolation("The study template is no longer available for new research",
+                                ["layout", "study_template"], "study_template_withdrawn")
+
+
+def _study_methods(definition: dict) -> dict[tuple[str, int], tuple[int, str | None]]:
+    """识别目录方法及可复用训练节点，与资料处理节点区分。"""
+    composition = definition.get("composition")
+    nodes = composition.get("nodes", ()) if isinstance(composition, dict) else ()
+    methods = {}
+    for index, node in enumerate(nodes or ()):
+        candidate = node.get("component") if isinstance(node, dict) else None
+        if not isinstance(candidate, dict):
+            continue
+        code, revision = candidate.get("code"), candidate.get("revision")
+        if not isinstance(code, str) or type(revision) is not int or (code, revision) not in catalog():
+            continue
+        capability = execution_capability(candidate)
+        if (code, revision) in method_declarations() or (capability and "train" in capability.operations and capability.state_output):
+            methods[code, revision] = index, node.get("code")
+    return methods
+
+
+def check_study_methods(definition: dict, engine: Engine | None, retained: dict | None = None) -> None:
+    """核对新采用的方法，并防止已有模板草稿通过移除引用绕过范围。"""
+    key = featured_template_key(definition)
+    previous = featured_template_key(retained) if retained is not None else None
+    if previous is not None and key != previous:
+        raise ContractViolation("The study template reference cannot change on an existing plan",
+                                ["layout", "study_template"], "study_template_identity_changed")
+    if key is None:
+        return
+    methods = _study_methods(definition)
+    previous_methods = _study_methods(retained) if retained is not None and previous == key else {}
+    choices = set(study_template_method_scope(key, engine))
+    for (code, revision), (index, node) in methods.items():
+        if (code, revision) not in choices and (code, revision) not in previous_methods:
+            raise ContractViolation("The study template does not allow method %s@%s" % (code, revision),
+                                    ["composition", "nodes", index, "component"], "study_template_method_not_allowed", node=node)
+
+
+def check_study_crop(definition: dict, engine: Engine | None = None) -> None:
+    """核验所选作物是否属于模板准确版本或自定义方案的目录范围。"""
+    layout = definition.get("layout", {})
+    key = featured_template_key(definition)
+    if key is None and layout.get("crop_required") is not True:
+        return
+    crop = definition.get("crop_code")
+    if not crop:
+        raise ValueError("Select a crop before saving the study")
+    if crop not in {row["crop_code"] for row in crop_types()["items"]}:
+        raise ValueError("Select a crop from the crop directory")
+    if key is not None and crop not in study_template_crop_scopes(engine).get(key, ()):
+        raise ValueError("The selected crop is not supported by this study template")
 
 
 def _template_rows(filename: str) -> list[dict]:
@@ -42,15 +127,26 @@ def _current_template_rows() -> list[dict]:
 
 def templates() -> list[dict]:
     """新目录只采用具备自有数据训练、验证和模型复用闭环的研究。"""
-    allowed = _new_template_keys()
+    allowed = _adoptable_template_keys()
     return [row for row in _current_template_rows() if (row["id"], row["sha256"]) in allowed]
 
 
 @lru_cache(maxsize=1)
-def _new_template_keys() -> frozenset[tuple[str, str]]:
-    """安装包中的合同固定不变，资格编译一次且不缓存本次取数状态。"""
-    return frozenset((row["id"], row["sha256"]) for row in _current_template_rows()
+def _featured_template_keys() -> frozenset[tuple[str, str]]:
+    """已登记的精选模板保留准确身份及作物和方法规则。"""
+    registered = study_template_crop_scopes().keys() & bundled_template_methods().keys()
+    rows = _current_template_rows() + [row for filename in ARCHIVED_CATALOGS for row in _template_rows(filename)
+                                       if (row["id"], row["sha256"]) in registered]
+    return frozenset((row["id"], row["sha256"]) for row in rows
                      if row.get("listed", True) and not training_template_issues(row))
+
+
+@lru_cache(maxsize=1)
+def _adoptable_template_keys() -> frozenset[tuple[str, str]]:
+    """旧生长趋势分类只有日期曲线，保留定义用于历史回读。"""
+    featured = _featured_template_keys()
+    return frozenset((row["id"], row["sha256"]) for row in _current_template_rows()
+                     if row.get("researcher", {}).get("category") != "生长趋势" and (row["id"], row["sha256"]) in featured)
 
 
 def template(template_id: str, checksum: str | None = None) -> dict:
@@ -58,7 +154,7 @@ def template(template_id: str, checksum: str | None = None) -> dict:
     for row in _current_template_rows():
         if row["id"] == template_id and (checksum is None or row["sha256"] == checksum):
             return row
-    for filename in ("study-templates-archive-v3.json", "study-templates-archive-v2.json", "study-templates-archive-v1.json"):
+    for filename in ARCHIVED_CATALOGS:
         for row in _template_rows(filename):
             if row["id"] == template_id and (checksum is None or row["sha256"] == checksum):
                 return row
@@ -68,7 +164,7 @@ def template(template_id: str, checksum: str | None = None) -> dict:
 def design_template(template_id: str, checksum: str | None = None) -> dict:
     """默认详情与新目录共用资格；准确摘要只用于恢复原研究定义。"""
     row = template(template_id, checksum)
-    if checksum is None and (row["id"], row["sha256"]) not in _new_template_keys():
+    if checksum is None and (row["id"], row["sha256"]) not in _adoptable_template_keys():
         raise LookupError("Study template is no longer available for new research")
     return row
 
@@ -167,7 +263,7 @@ def training_template_issues(row: dict) -> tuple[str, ...]:
     return tuple(issues)
 
 
-def template_view(row: dict, *, include_definition: bool = False) -> dict:
+def template_view(row: dict, *, include_definition: bool = False, for_adoption: bool = False, crop_codes: tuple[str, ...] | None = None) -> dict:
     """目录只提供方案与来源说明，受限原始数据始终由服务器持有。"""
     result = {key: deepcopy(value) for key, value in row.items() if key not in {"definition", "observations", "prediction_observations", "bundles", "bundle_sha256", "expected_outputs", "input_file"}}
     icon_name = row["id"]
@@ -179,6 +275,14 @@ def template_view(row: dict, *, include_definition: bool = False) -> dict:
         result.pop("source_lineage", None)
     result["execution_mode"] = "frozen_case" if "bundle_sha256" in row else "observations"
     result["input_policy"] = input_policy(row)
+    if crop_codes is None:
+        crop_codes = study_template_crop_scopes().get((row["id"], row["sha256"]), ())
+    choices = [item for item in crop_types()["items"] if item["crop_code"] in crop_codes]
+    default = choices[0] if len(choices) == 1 else None
+    if choices:
+        result["crop_policy"] = {"required": True, "locked": default is not None, "crops": choices}
+        if default:
+            result["crop_policy"].update(default_crop_code=default["crop_code"], default_crop_name=default["name"])
     if include_definition:
         if "bundle_sha256" in row:
             result["input_requirements"] = native_input_requirements(row)
@@ -186,9 +290,27 @@ def template_view(row: dict, *, include_definition: bool = False) -> dict:
                 result["researcher"]["data_usage"] = "此版本使用指定示例资料，不能替换底层资料或启用每日任务；开展自有研究需采用指标与来源已明确的新版本。"
         result["definition"] = deepcopy(row["definition"])
         result["definition"]["layout"]["study_template"] = {"id": row["id"], "sha256": row["sha256"]}
+        if for_adoption and default:
+            result["definition"]["crop_code"] = default["crop_code"]
         result["observations"] = deepcopy(row.get("observations"))
         result["prediction_observations"] = deepcopy(row.get("prediction_observations"))
     return result
+
+
+def featured_template_views(engine: Engine | None) -> list[dict]:
+    """列表只提供关系表中仍有适用作物的精选模板。"""
+    scopes = study_template_crop_scopes(engine)
+    return [template_view(row, crop_codes=scopes[row["id"], row["sha256"]])
+            for row in templates() if scopes.get((row["id"], row["sha256"]))]
+
+
+def featured_template_view(template_id: str, checksum: str | None, engine: Engine | None) -> dict:
+    """默认入口受当前关系约束，准确摘要仍可回读历史模板定义。"""
+    row = design_template(template_id, checksum)
+    scope = study_template_crop_scopes(engine).get((row["id"], row["sha256"]), ())
+    if checksum is None and not scope:
+        raise LookupError("Study template has no applicable crops for new research")
+    return template_view(row, include_definition=True, for_adoption=checksum is None, crop_codes=scope)
 
 
 def frozen_inputs(row: dict) -> dict:

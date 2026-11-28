@@ -8,11 +8,12 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from ..contracts.identifiers import identity_sha256
 from ..contracts.model_center.components import Code, Contract, Text
 from ..contracts.research.design_saves import VersionName
+from ..contracts.research.business_context import BusinessContextFields
 from ..contracts.research.variables import Finite
 from ..contracts.research.execution import ResearchOperation
 from ..contracts.research.inspection import ResearchChecks
@@ -35,12 +36,37 @@ class ObjectReference(Contract):
     season_ref: Text
 
 
+class SamplingReference(Contract):
+    """地块内实际观测对象，单株和样方保留父采集点及品种。"""
+
+    kind: Literal["point", "plant", "quadrat"]
+    point_ref: Text
+    sample_ref: Text
+    variety_no: Text
+
+    @model_validator(mode="after")
+    def point_identity(self):
+        """点位自身即观测对象，不另造独立样本编号。"""
+        if self.kind == "point" and self.sample_ref != self.point_ref:
+            raise ValueError("Point sample identity must equal its authorized point reference")
+        return self
+
+
 class Observation(Contract):
     """同一对象业务日的一组有限数值，预测数据允许省略目标列。"""
 
     object: ObjectReference
     business_date: date
     values: dict[Code, Finite]
+    sample: SamplingReference | None = None
+
+    @model_serializer(mode="wrap")
+    def preserve_field_format(self, handler) -> dict:
+        """旧地块观测不增加空字段，保留旧快照和请求摘要。"""
+        result = handler(self)
+        if self.sample is None:
+            result.pop("sample", None)
+        return result
 
 
 class ObservationTable(Contract):
@@ -59,7 +85,8 @@ class ObservationTable(Contract):
         keys = set()
         for row in self.rows:
             obj = row.object
-            key = (obj.field_ref, obj.crop_code, obj.season_ref, row.business_date)
+            key = (obj.field_ref, obj.crop_code, obj.season_ref, row.business_date,
+                   identity_sha256(row.sample.model_dump(mode="json")) if row.sample else None)
             if key in keys or set(row.values) != columns:
                 raise ValueError(
                     "Observation rows have duplicate keys or missing columns"
@@ -91,7 +118,7 @@ class ResearchDataInput(Contract):
         return self
 
 
-class SavePlan(ResearchDataInput):
+class SavePlan(ResearchDataInput, BusinessContextFields):
     """未完成配置与观测共用一个并发修订，完整校验留给发布执行。"""
 
     definition: dict
@@ -174,6 +201,12 @@ class RunView(Contract):
     error: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class RunReportView(RunView):
+    """运行详情可附带数据集中的独立采集汇总。"""
+
+    collection_report: dict | None = None
 
 
 class RunList(Contract):

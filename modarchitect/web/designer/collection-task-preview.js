@@ -1,0 +1,98 @@
+import { button, node } from "./portal.js?v=applications1";
+import { executionDay, monthGrid } from "./calendar-month.js?v=task-calendar2";
+
+export async function mountTaskPreview(host, { data, payload, request, url, onConfirm, onBack }) {
+  const root = node("section", "", "task-preview"), tasks = [...data.items]; host.append(root);
+  root.append(node("p", "正在核对完整采集日历…", "notice")); root.setAttribute("aria-busy", "true");
+  try {
+    let page = data;
+    while (page.has_more) {
+      const offset = tasks.length;
+      page = await request(url + "?offset=" + offset + "&limit=1000", { method: "POST", body: payload });
+      if (page.preview_sha256 !== data.preview_sha256 || page.total !== data.total || page.offset !== offset || !page.items.length) throw Error("预览内容已变化，请重新生成采集日历。");
+      tasks.push(...page.items);
+    }
+    if (tasks.length !== data.total) throw Error("任务预览尚未完整，请重新生成采集日历。");
+  } catch (error) { root.remove(); throw error; }
+  root.removeAttribute("aria-busy");
+  const rows = tasks.map((row) => ({ ...row, calendar_date: executionDay(row.scheduled_at) }));
+  const coverage = data.model_data_coverage, dates = [...rows.map((row) => row.calendar_date), ...(coverage?.days || []).map((row) => row.business_date)].sort();
+  const firstMonth = dates[0]?.slice(0, 7), lastMonth = dates.at(-1)?.slice(0, 7);
+  let month = rows[0]?.calendar_date.slice(0, 7) || firstMonth, view = "tasks"; const kinds = new Set(["manual", "automatic"]);
+  const names = new Map((coverage?.indicators || []).map((row) => [row.code, row.name]));
+  const clock = (value) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
+  const indicators = (row) => (row.indicators || []).map((item) => item.name + " · " + item.unit).join("、");
+  function render() {
+    root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + data.total + " 项：人工 " + data.manual_count + " 项，平台自动 " + data.automatic_count + " 项。预览尚未下达。", "notice"));
+    if (coverage) {
+      const summary = node("section", "", "coverage-summary"); summary.setAttribute("aria-label", "预计模型数据覆盖");
+      summary.append(node("h3", "预计模型数据覆盖"));
+      if (coverage.status === "unsupported") summary.append(node("p", coverage.reason, "notice warning"));
+      else {
+        const metrics = node("dl", "", "coverage-metrics");
+        for (const [title, count, cls] of [["预计观测行", coverage.planned_rows, ""], ["预计可配对", coverage.complete_rows, "complete"], ["缺少所需指标", coverage.incomplete_rows, "incomplete"]]) {
+          const metric = node("div", "", cls); metric.append(node("dt", title), node("dd", String(count) + " 条")); metrics.append(metric);
+        }
+        summary.append(metrics);
+        if (coverage.incomplete_rows) summary.append(node("p", "仍有 " + coverage.incomplete_rows + " 条观测缺少同日输入，当前训练流程会等待补齐。请查看缺口日期，调整相关采集频率或有效窗口。", "notice warning"));
+        if (coverage.status === "no_samples") summary.append(node("p", "当前计划没有可组成模型数据的观测行，请检查目标指标与采集安排。", "notice warning"));
+        if (coverage.unscheduled_indicators?.length) summary.append(node("p", "尚未安排：" + coverage.unscheduled_indicators.map((code) => names.get(code) || code).join("、"), "notice warning"));
+      }
+      summary.append(node("p", "按任务全部完成且录入合格估计；以同一对象、业务日和样本配对，一行包含模型所需的全部指标。实际合格数量以采集验收为准，预计可配对不代表已满足训练数量、独立性或精度要求。", "caption"));
+      root.append(summary);
+      if (coverage.days?.length) {
+        const modes = node("div", "", "preview-calendar-filters"); modes.setAttribute("aria-label", "日历显示方式");
+        for (const [key, label] of [["tasks", "任务执行日历"], ["coverage", "数据覆盖日历"]]) {
+          const toggle = button(label, () => { view = key; if (key === "coverage") month = coverage.days[0].business_date.slice(0, 7); render(); });
+          toggle.setAttribute("aria-pressed", String(view === key)); modes.append(toggle);
+        }
+        root.append(modes);
+      }
+    }
+    if (rows.some((row) => row.requires_stage_confirmation)) root.append(node("p", "含阶段限制的任务在实际执行时仍需确认物候证据。", "notice warning"));
+    if (month) {
+      const nav = node("div", "", "preview-calendar-nav"), picker = node("input"); picker.type = "month"; picker.value = month; picker.min = firstMonth; picker.max = lastMonth; picker.setAttribute("aria-label", "预览采集月份");
+      const move = (offset) => { const [year, number] = month.split("-").map(Number); month = new Date(Date.UTC(year, number - 1 + offset, 1)).toISOString().slice(0, 7); render(); };
+      const previous = button("上个月", () => move(-1)), next = button("下个月", () => move(1)); previous.disabled = month <= firstMonth; next.disabled = month >= lastMonth;
+      picker.addEventListener("change", () => { if (picker.value >= firstMonth && picker.value <= lastMonth) { month = picker.value; render(); } else picker.value = month; });
+      nav.append(previous, picker, next); root.append(nav);
+      const filters = node("div", "", "preview-calendar-filters");
+      for (const [kind, title] of [["manual", "人工采集"], ["automatic", "平台自动"]]) {
+        const label = node("label", " " + title + " · " + rows.filter((row) => row.kind === kind && row.calendar_date.startsWith(month)).length, "inline-check"), check = node("input"); check.type = "checkbox"; check.checked = kinds.has(kind); check.name = "preview_" + kind;
+        check.addEventListener("change", () => { if (check.checked) kinds.add(kind); else kinds.delete(kind); render(); }); label.prepend(check); filters.append(label);
+      }
+      if (view === "tasks") root.append(filters, node("p", "按北京时间的执行日期排列，点击任务查看指标、位置、人员与样本。", "caption"));
+      else root.append(node("p", "按数据所属业务日排列。气象可能次日取回，仍计入原业务日；点击日期查看配对数量与缺失指标。", "caption"));
+      const details = node("section", "", "preview-task-detail"); details.hidden = true; details.setAttribute("aria-label", "预览任务详情"); details.tabIndex = -1;
+      const open = (row) => {
+        details.hidden = false; details.replaceChildren(node("h3", row.display_name), node("p", indicators(row), "muted"));
+        const fields = node("dl");
+        for (const [title, value] of [["执行时刻（北京时间）", row.calendar_date + " " + clock(row.scheduled_at)], ["观测业务日", row.business_date], ["采集点", row.point_ref ? row.point_name + " · " + row.point_ref : "整地块"], ["采集人员", row.collector_ref || "平台自动"], ["实际样本", row.sample_ref || "—"], ["表单版本", row.form_code ? row.form_code + " / " + row.form_version : "—"]]) fields.append(node("dt", title), node("dd", value));
+        details.append(fields); if (row.requires_stage_confirmation) details.append(node("p", "执行时须确认实际生育阶段。", "notice warning"));
+        if (row.expected_stages?.length) details.append(node("p", "品种预计阶段：" + row.expected_stages.map((stage) => stage.name).join("、") + "（按参考天数推算）", "caption"));
+        details.append(button("关闭任务详情", () => { details.hidden = true; })); details.focus({ preventScroll: true }); details.scrollIntoView?.({ block: "nearest" });
+      };
+      if (view === "coverage") {
+        root.append(monthGrid(month, coverage.days, {
+          dateOf: (row) => row.business_date,
+          card: (row) => {
+            const card = button("", () => {
+              details.hidden = false; details.replaceChildren(node("h3", row.business_date + " 数据覆盖"), node("p", "预计 " + row.planned_rows + " 条观测，可配对 " + row.complete_rows + " 条，缺项 " + row.incomplete_rows + " 条。"));
+              for (const missing of row.missing) details.append(node("p", (names.get(missing.variable_code) || missing.variable_code) + "：" + missing.rows + " 条观测缺少对应记录", "notice warning"));
+              if (!row.missing.length) details.append(node("p", "计划中的指标日期已对齐，仍需完成采集与质量验收。", "notice"));
+              details.append(button("关闭数据详情", () => { details.hidden = true; })); details.focus({ preventScroll: true }); details.scrollIntoView?.({ block: "nearest" });
+            }, "calendar-event coverage-event " + (row.incomplete_rows ? "has-gaps" : "covered"));
+            card.setAttribute("aria-label", row.business_date + "：预计可配对 " + row.complete_rows + " 条，缺项 " + row.incomplete_rows + " 条");
+            const count = node("span", "", "event-title"); count.append(node("span", "可配对 ", "coverage-label"), node("span", row.complete_rows + " 条", "coverage-count"));
+            card.append(count, node("span", row.incomplete_rows ? "缺 " + row.incomplete_rows + " 条" : "齐全", "coverage-note")); return card;
+          }
+        }), details);
+      } else root.append(monthGrid(month, rows.filter((row) => kinds.has(row.kind)), {
+        dateOf: (row) => row.calendar_date,
+        card: (row) => { const card = button("", () => open(row), "calendar-event " + row.kind); card.title = row.display_name + "：" + indicators(row); card.setAttribute("aria-label", card.title + "，" + clock(row.scheduled_at) + "，" + (row.point_ref || "整地块") + "，" + (row.collector_ref || "平台自动")); card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", clock(row.scheduled_at) + " · " + (row.point_ref || "整地块"), "event-detail"), node("span", row.collector_ref || "平台自动", "event-detail")); return card; }
+      }), details);
+    } else root.append(node("p", "当前计划没有采集任务。", "empty"));
+    const actions = node("div", "", "actions"); actions.append(button("返回修改采样细节", onBack), button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary")); root.append(actions);
+  }
+  render(); root.tabIndex = -1; root.focus({ preventScroll: true }); root.scrollIntoView?.({ block: "start" }); return root;
+}

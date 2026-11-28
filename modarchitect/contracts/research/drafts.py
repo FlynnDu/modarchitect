@@ -6,12 +6,15 @@
 
 from modarchitect.contracts.identifiers import canonical_json, identity_sha256
 from .plans import ResearchPlan
+from .business_context import BusinessContext
 
 
 def draft_file(definition: dict) -> dict:
     """只接受研究字段和有限JSON，不接收部署凭据，不加载任何导入路径。"""
     if not set(definition) <= set(ResearchPlan.model_fields):
         raise ValueError("Research draft contains unknown top-level fields")
+    if definition.get("business_context") is not None:
+        BusinessContext.model_validate(definition["business_context"])
 
     def check(value):
         """逐层检查配置字段，拒绝把部署凭据存入方案文件。"""

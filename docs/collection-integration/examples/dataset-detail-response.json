@@ -1,0 +1,48 @@
+{
+  "dataset_snapshot_id": "01a218e0-a3b3-77cd-988c-f4815d6bf633",
+  "sha256": "ee3f856634b3c141ef651614330a43c5d3ac0ac82477650f8a95067be052ea2b",
+  "source_snapshot_ids": [],
+  "data_kind": "user_supplied",
+  "observations": {
+    "columns": [
+      {
+        "code": "canopy_cover",
+        "name": "冠层覆盖度",
+        "unit": "fraction",
+        "value_kind": "observed"
+      },
+      {
+        "code": "lai",
+        "name": "叶面积指数",
+        "unit": "m2_m2",
+        "value_kind": "observed"
+      }
+    ],
+    "rows": [
+      {
+        "object": {
+          "field_ref": "field-a",
+          "crop_code": "maize",
+          "season_ref": "season"
+        },
+        "business_date": "2025-04-01",
+        "values": {
+          "canopy_cover": 0.6,
+          "lai": 2.4
+        },
+        "sample": {
+          "kind": "point",
+          "point_ref": "field-a-point",
+          "sample_ref": "field-a-point",
+          "variety_no": "maize-demo-variety"
+        }
+      }
+    ],
+    "source_sha256": [
+      "5de29e40afe3c37f24d627fea81356d8c903bf746ca2f309141ea9afd0c3b616"
+    ]
+  },
+  "collection_submission_ids": [
+    "01a218e0-a301-7037-aabe-62892e757b7b"
+  ]
+}

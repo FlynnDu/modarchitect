@@ -23,6 +23,7 @@ from modarchitect.runtime.workspace import COOKIE, principal
 from modarchitect.input_sources.service import execute_acquisition, prepare_acquisition
 from modarchitect.input_sources.contracts import AcquisitionRequest
 from modarchitect.input_sources.soil import IGH, normalize_soil, read_pixel
+from modarchitect.input_sources.settings import SourceSettings
 from modarchitect.input_sources.weather import convert_weather
 from modarchitect.system_inputs import (
     configure_input,
@@ -76,6 +77,41 @@ def weather_response(start: date, end: date) -> dict:
             "dew_point_2m": [5.0 for _ in days for _ in range(24)],
         },
     }
+
+
+@pytest.mark.parametrize(("code", "field", "unit", "provider_value", "expected", "model"), [
+    ("relative_humidity_mean_daily", "relative_humidity_2m_mean", "%", 67, 67, None),
+    ("vpd_maximum_daily", "vapour_pressure_deficit_max", "kPa", 1.4, 1.4, None),
+    ("daylight_duration_daily", "daylight_duration", "s", 46800, 13, None),
+    ("reference_et0_daily", "et0_fao_evapotranspiration", "mm", 3.1, 3.1, None),
+    ("soil_temperature_0_7cm_daily", "soil_temperature_0_to_7cm_mean", "°C", 18.3, 18.3, "era5_land"),
+    ("soil_moisture_7_28cm_daily", "soil_moisture_7_to_28cm_mean", "m³/m³", 0.26, 0.26, "era5_land"),
+])
+def test_environment_weather_requests_exact_native_daily_field(code, field, unit, provider_value, expected, model):
+    """走正式来源接入，校验请求字段、量纲、缺测和网格来源性质。"""
+    configured = configure_input("variable_source:" + code + "@1.0.0", {})
+    definition = {"variables":[configured["variable"]], "collection_requirements":[configured["requirement"]]}
+    day = date(2025, 5, 1)
+    request = AcquisitionRequest(expected_revision=1, object={"field_ref":"A", "crop_code":"maize", "season_ref":"2025"},
+                                 reference_point={"latitude":39.0, "longitude":116.0}, start_date=day, end_date=day)
+    raw = weather_response(day, day)
+    raw["daily"] = {"time":[day.isoformat()], field:[provider_value]}
+    raw["daily_units"] = {field:unit}
+    payload = prepare_acquisition(definition, request)
+    settings = SourceSettings.from_mapping({"MODARCHITECT_WEATHER_ACCESS":"research"})
+
+    def respond(message):
+        """返回单一日字段，核对有土层的字段明确选用 ERA5-Land。"""
+        assert message.url.params["daily"] == field
+        assert message.url.params.get("models") == model and "hourly" not in message.url.params
+        return httpx.Response(200, json=raw)
+
+    [snapshot] = execute_acquisition(payload, lambda: None, transport=httpx.MockTransport(respond), settings=settings)
+    assert snapshot["observations"]["rows"][0]["values"][code] == expected
+    assert snapshot["observations"]["columns"][0]["value_kind"] == "estimated"
+    raw["daily"][field] = [None]
+    with pytest.raises(ValueError, match="finite numeric"):
+        execute_acquisition(payload, lambda: None, transport=httpx.MockTransport(respond), settings=settings)
 
 
 def source_plan() -> dict:
@@ -361,6 +397,7 @@ def collect_test_snapshot(
     return snapshot_id, table
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_acquired_source_trains_saves_reopens_and_predicts_with_immutable_origin(
     runtime_clients, monkeypatch
 ):
@@ -487,6 +524,7 @@ def test_acquired_source_trains_saves_reopens_and_predicts_with_immutable_origin
         )
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_cancelled_acquisition_rejects_late_results_and_cross_workspace_reads(
     runtime_clients,
 ):
@@ -523,6 +561,7 @@ def test_cancelled_acquisition_rejects_late_results_and_cross_workspace_reads(
     }
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_source_replacement_blocks_new_adoption_but_keeps_creation_replay(
     runtime_clients, monkeypatch
 ):

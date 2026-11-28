@@ -1,0 +1,4624 @@
+{
+  "evidence_kind": "simulated_data_with_real_form_contracts",
+  "results": [
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:cut_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "cut_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cut_fresh_mass_kg",
+        "cut_date"
+      ],
+      "rejected_invalid_cases": 16
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:dry_matter_yield_kg_ha@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "dry_matter_yield_kg_ha",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cut_fresh_mass_kg",
+        "dry_matter_fraction",
+        "sampled_area_m2",
+        "cut_date"
+      ],
+      "rejected_invalid_cases": 37
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:forage_dry_matter_fraction@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "dry_matter_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "dry_matter_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:stubble_height_cm@1.0.0",
+      "form_code": "manual_obs_alfalfa",
+      "field_code": "stubble_height_cm",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "stubble_height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:rhizome_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "rhizome_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "rhizome_dry_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:rhizome_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "rhizome_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "rhizome_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_atractylodes",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:fertile_spikes_per_m2@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "fertile_spikes_per_m2",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fertile_spikes_per_m2"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:grain_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "grain_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grain_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:grains_per_spike@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "grains_per_spike",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grains_per_spike"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:thousand_grain_mass_g@1.0.0",
+      "form_code": "manual_obs_barley",
+      "field_code": "thousand_grain_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "thousand_grain_mass_g"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:cassava_storage_root_dm_fraction@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "dry_matter_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "dry_matter_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:storage_root_count@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "storage_root_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "storage_root_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:storage_root_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "storage_root_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "storage_root_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:storage_root_yield_kg_ha@1.0.0",
+      "form_code": "manual_obs_cassava",
+      "field_code": "storage_root_yield_kg_ha",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "sampled_area_m2",
+        "storage_root_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 22
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:capsule_count@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "capsule_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "capsule_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:raceme_order@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "raceme_order",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "raceme_order"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "seed_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:threshed_seed_mass_kg@1.0.0",
+      "form_code": "manual_obs_castor",
+      "field_code": "threshed_seed_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "threshed_seed_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "plant_height",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_height"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:boll_count@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "boll_count",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "boll_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:fruiting_branch_count@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "fruiting_branch_count",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fruiting_branch_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:lint_mass_kg@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "lint_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lint_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:open_boll_fraction@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "open_boll_fraction",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "open_boll_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:seed_cotton_mass_kg@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "seed_cotton_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_cotton_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_cotton",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "plant_height",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_height"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:marketable_pod_count@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "marketable_pod_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_pod_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:marketable_pod_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "marketable_pod_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_pod_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:pod_length_cm@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "pod_length_cm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "pod_length_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "seeds_per_pod",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seeds_per_pod"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:threshed_seed_mass_kg@1.0.0",
+      "form_code": "manual_obs_cowpea",
+      "field_code": "threshed_seed_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "threshed_seed_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "research_variable:internode_length@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "internode_length",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "internode_length"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "research_variable:marketable_fruit_yield@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "marketable_fruit_yield",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_yield"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "canopy_air_co2_ppm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_air_co2_ppm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:fruit_length_cm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "fruit_length_cm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fruit_length_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:main_vine_length_cm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "main_vine_length_cm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "main_vine_length_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:marketable_fruit_count@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "marketable_fruit_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:marketable_fruit_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "marketable_fruit_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:node_position@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "node_position",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "node_position"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "form_code": "manual_obs_cucumber",
+      "field_code": "substrate_water_content_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "substrate_water_content_observed"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "plant_height",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_height"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:pods_per_plant@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "pods_per_plant",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "pods_per_plant"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:seed_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "seed_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_dry_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:seed_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "seed_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "seeds_per_pod",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seeds_per_pod"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_fababean",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:cut_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "cut_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cut_dry_mass_kg",
+        "botanical_composition",
+        "cut_date"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:cut_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "cut_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cut_fresh_mass_kg",
+        "botanical_composition",
+        "cut_date"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_forage",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:dry_pod_mass_kg@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "dry_pod_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "dry_pod_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:mature_pod_count@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "mature_pod_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "mature_pod_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:pod_yield_kg_ha@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "pod_yield_kg_ha",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "dry_pod_mass_kg",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 22
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:shelled_kernel_mass_kg@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "shelled_kernel_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "shelled_kernel_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:shelling_fraction@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "shelling_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "dry_pod_mass_kg",
+        "shelled_kernel_mass_kg"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_groundnut",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:tuber_count@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "tuber_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:tuber_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "tuber_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_dry_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:tuber_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_jerusalem_artichoke",
+      "field_code": "tuber_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "research_variable:leaf_fresh_mass@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "leaf_fresh_mass",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_fresh_mass"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "research_variable:leaf_length@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "leaf_length",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_length"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "canopy_air_co2_ppm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_air_co2_ppm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:marketable_leafy_crop_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "marketable_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fresh_mass_kg",
+        "marketable_organ",
+        "scientific_name"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "form_code": "manual_obs_leafy_vegetable",
+      "field_code": "substrate_water_content_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "substrate_water_content_observed"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:ear_count@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "ear_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "ear_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:ear_height_cm@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "ear_height_cm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "ear_height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:grain_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "grain_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grain_moisture_fraction",
+        "moisture_basis"
+      ],
+      "rejected_invalid_cases": 17
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "lai",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "lai_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:threshed_grain_mass_kg@1.0.0",
+      "form_code": "manual_obs_maize",
+      "field_code": "threshed_grain_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "threshed_grain_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:organ_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "organ_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "organ_dry_mass_kg",
+        "medicinal_organ",
+        "medicine_name",
+        "scientific_name",
+        "standard_ref"
+      ],
+      "rejected_invalid_cases": 31
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:organ_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "organ_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "organ_fresh_mass_kg",
+        "medicinal_organ",
+        "medicine_name",
+        "scientific_name",
+        "standard_ref"
+      ],
+      "rejected_invalid_cases": 31
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_medicinal_herb",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:cut_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "cut_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cut_dry_mass_kg",
+        "production_use",
+        "scientific_name"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:cut_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "cut_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cut_fresh_mass_kg",
+        "production_use",
+        "scientific_name"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_melilotoides",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "plant_height",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_height"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:hundred_seed_mass_g@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "hundred_seed_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "hundred_seed_mass_g"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:mature_pods_per_plant@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "mature_pods_per_plant",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "mature_pods_per_plant"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "seed_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "seeds_per_pod",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seeds_per_pod"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_mungbean",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "lai",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "lai_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_count@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "tuber_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_dm_kg_ha@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "tuber_dm_kg_ha",
+      "unit_kind": "field_season",
+      "status": "blocked_legacy_field_scale"
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_dm_kg_ha@1.1.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "tuber_dm_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "sampled_area_m2",
+        "tuber_fresh_mass_kg",
+        "tuber_sample_dry_mass_g",
+        "tuber_sample_fresh_mass_g",
+        "tuber_sample_ref"
+      ],
+      "rejected_invalid_cases": 46
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "tuber_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_sample_dry_mass_g@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "tuber_sample_dry_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_sample_dry_mass_g",
+        "tuber_sample_fresh_mass_g",
+        "tuber_sample_ref"
+      ],
+      "rejected_invalid_cases": 26
+    },
+    {
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_sample_fresh_mass_g@1.0.0",
+      "form_code": "manual_obs_potato",
+      "field_code": "tuber_sample_fresh_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "tuber_sample_fresh_mass_g"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "seed_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:seeds_per_silique@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "seeds_per_silique",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seeds_per_silique"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:silique_count@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "silique_count",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "silique_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:thousand_seed_mass_g@1.0.0",
+      "form_code": "manual_obs_rapeseed",
+      "field_code": "thousand_seed_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "thousand_seed_mass_g"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "plant_height",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_height"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:fertile_panicle_count@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "fertile_panicle_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fertile_panicle_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:filled_grain_fraction@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "filled_grain_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "filled_grain_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:grain_mass_kg@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "grain_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grain_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:grains_per_panicle@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "grains_per_panicle",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grains_per_panicle"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "lai",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "lai_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_rice",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:bulb_diameter_mm@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "bulb_diameter_mm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "bulb_diameter_mm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:bulb_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "bulb_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "bulb_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:leaf_count@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "leaf_count",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_seed_onion",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "plant_height",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_height"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:hundred_seed_mass_g@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "hundred_seed_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "hundred_seed_mass_g"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "lai",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "lai_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:pods_per_plant@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "pods_per_plant",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "pods_per_plant"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "seed_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seed_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "seeds_per_pod",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "seeds_per_pod"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_soybean",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "lai",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "lai_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_sample_dry_mass_g@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "root_sample_dry_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_sample_dry_mass_g",
+        "root_sample_fresh_mass_g",
+        "root_sample_ref"
+      ],
+      "rejected_invalid_cases": 26
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_sample_dry_matter_fraction@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "root_sample_dry_matter_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_sample_dry_mass_g",
+        "root_sample_fresh_mass_g",
+        "root_sample_ref"
+      ],
+      "rejected_invalid_cases": 27
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_sample_fresh_mass_g@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "root_sample_fresh_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_sample_fresh_mass_g"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soluble_solids_brix@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "soluble_solids_brix",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soluble_solids_brix",
+        "soluble_solids_method_ref"
+      ],
+      "rejected_invalid_cases": 17
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:storage_root_dry_mass_kg@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "storage_root_dry_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "storage_root_dry_mass_kg",
+        "storage_root_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 20
+    },
+    {
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:storage_root_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_sugarbeet",
+      "field_code": "storage_root_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "storage_root_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:achene_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "achene_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "achene_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:filled_achene_fraction@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "filled_achene_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "filled_achene_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:head_diameter_cm@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "head_diameter_cm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "head_diameter_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:threshed_achene_mass_kg@1.0.0",
+      "form_code": "manual_obs_sunflower",
+      "field_code": "threshed_achene_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "threshed_achene_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:main_vine_length_cm@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "main_vine_length_cm",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "main_vine_length_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:marketable_storage_root_count@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "marketable_storage_root_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_storage_root_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:marketable_storage_root_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "marketable_storage_root_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_storage_root_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:other_storage_root_count@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "other_storage_root_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "other_storage_root_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:other_storage_root_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "other_storage_root_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "other_storage_root_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:storage_root_dry_matter_fraction@1.0.0",
+      "form_code": "manual_obs_sweetpotato",
+      "field_code": "storage_root_dry_matter_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "storage_root_dry_matter_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "research_variable:leaf_fresh_mass@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "leaf_fresh_mass",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_fresh_mass"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "research_variable:leaf_length@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "leaf_length",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_length"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "research_variable:leaf_width@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "leaf_width",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_width"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:cured_leaf_mass_kg@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "cured_leaf_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "cured_leaf_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:leaf_position@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "leaf_position",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "leaf_position"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_tobacco",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:marketable_fruit_yield@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "marketable_fruit_yield",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_yield"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:plant_leaf_area@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "plant_leaf_area",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "plant_leaf_area"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:stem_diameter@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "stem_diameter",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "stem_diameter"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:stem_fresh_mass@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "stem_fresh_mass",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "stem_fresh_mass"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:stem_leaf_fresh_mass@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "stem_leaf_fresh_mass",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "stem_leaf_fresh_mass"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "canopy_air_co2_ppm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_air_co2_ppm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:fruit_set_count@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "fruit_set_count",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fruit_set_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:fruit_truss_count@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "fruit_truss_count",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fruit_truss_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:marketable_fruit_count@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "marketable_fruit_count",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_count"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:marketable_fruit_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "marketable_fruit_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "form_code": "manual_obs_tomato",
+      "field_code": "substrate_water_content_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "substrate_water_content_observed"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "research_variable:marketable_fruit_yield@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "marketable_fruit_yield",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "marketable_fruit_yield"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "canopy_air_co2_ppm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_air_co2_ppm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "canopy_cover",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "canopy_cover_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_cover_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:fruit_count_per_plant@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "fruit_count_per_plant",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fruit_count_per_plant"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:ripe_fruit_fresh_mass_kg@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "ripe_fruit_fresh_mass_kg",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "ripe_fruit_fresh_mass_kg"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "form_code": "manual_obs_watermelon",
+      "field_code": "substrate_water_content_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "substrate_water_content_observed"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "agb_kg_ha",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "agb_kg_ha_quadrat",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "agb_kg_ha_quadrat",
+        "sampled_area_m2"
+      ],
+      "rejected_invalid_cases": 21
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "canopy_ppfd_observed",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "canopy_ppfd_observed"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:fertile_spikes_per_m2@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "fertile_spikes_per_m2",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "fertile_spikes_per_m2"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:grain_moisture_fraction@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "grain_moisture_fraction",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grain_moisture_fraction"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:grains_per_spike@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "grains_per_spike",
+      "unit_kind": "plant",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "grains_per_spike"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "height_cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "height_cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "irrigation_depth_daily",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "irrigation_depth_daily"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "lai",
+      "unit_kind": "field_season",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "lai_point",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "lai_point"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "root_zone_temperature_10cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "root_zone_temperature_10cm"
+      ],
+      "rejected_invalid_cases": 12
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_exchangeable_k_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_nitrate_n_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "soil_olsen_p_0_20cm",
+      "unit_kind": "point",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "soil_olsen_p_0_20cm"
+      ],
+      "rejected_invalid_cases": 11
+    },
+    {
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:thousand_grain_mass_g@1.0.0",
+      "form_code": "manual_obs_wheat",
+      "field_code": "thousand_grain_mass_g",
+      "unit_kind": "quadrat",
+      "status": "passed_simulated_raw_evidence",
+      "required_raw_fields": [
+        "thousand_grain_mass_g"
+      ],
+      "rejected_invalid_cases": 11
+    }
+  ]
+}

@@ -1,19 +1,19 @@
 import {
   addConfiguration, addModel, addObservationInput, blankPlan, connectInput,
   recordKey, removeNode, requestInput, setOutput, sourceKey,
-} from "./editor.js?v=continuous1";
-import { describe, inspect, issueMessage, renderFlowSummary, resources } from "./panels.js?v=continuous1";
+} from "./editor.js?v=pending-inputs1";
+import { describe, inspect, issueMessage, renderFlowSummary, resources } from "./panels.js?v=model-settings2";
 import { defaults } from "./schema-fields.js?v=continuous1";
 import { createGraph, element } from "./visuals.js?v=continuous1";
-import { mountResearch } from "./research.js?v=calculation1";
+import { mountResearch } from "./research.js?v=relation-acceptance2";
 import { applicationPath } from "./http-path.js?v=proxy1";
 import { mountModeling } from "./modeling-view.js?v=continuous1";
-import { mountSystemInputs } from "./system-inputs.js?v=continuous1";
-import { mountWizard } from "./wizard.js?v=method-role1";
-import { mountMethodPicker } from "./method-picker.js?v=method-role1";
-import { mountInspection } from "./inspection-view.js?v=calculation1";
-import { useMethodDefaults } from "./methods.js?v=method-role1";
-import { mountStudyLibrary, showTemplateSummary, showStudyFlow, researchTitle, researchQuestion } from "./study-library.js?v=study-icons1";
+import { mountSystemInputs } from "./system-inputs.js?v=fixed-sampling1";
+import { mountWizard } from "./wizard.js?v=annual1";
+import { mountMethodPicker } from "./method-picker.js?v=input-lineage1";
+import { mountInspection } from "./inspection-view.js?v=model-settings2";
+import { useMethodDefaults } from "./methods.js?v=curve-cardinality1";
+import { mountStudyLibrary, showTemplateSummary, showStudyFlow, researchTitle, researchQuestion, templateRelationships } from "./study-library.js?v=direct-ndvi1";
 
 const byId = (id) => document.getElementById(id);
 const DRAFT_KEY = "modarchitect.designer.draft.v1";
@@ -36,13 +36,49 @@ let wizardWorkspace;
 let methodWorkspace;
 let inspectionWorkspace;
 let methodRequest;
+let cropIndicators = null;
 
-function loadResearchMethods() {
-  methodRequest ??= request("/api/v1/model-center/research-methods").then((directory) => {
+function newStudy() {
+  const plan = blankPlan();
+  plan.layout.crop_required = true;
+  return plan;
+}
+
+async function loadCropIndicators(crop) {
+  cropIndicators = crop ? new Set() : null;
+  inputWorkspace?.render();
+  if (!crop) return;
+  const statusNode = byId("wizard-crop-status");
+  statusNode.textContent = "正在核对适用指标…";
+  try {
+    const result = await request(`/api/v1/model-center/crop-types/${encodeURIComponent(crop)}/collection-indicators`);
+    if (state.definition?.crop_code !== crop) return;
+    cropIndicators = new Set(result.selectable_keys || result.keys);
+    const incompatible = state.definition.collection_requirements.flatMap((requirement) => {
+      const binding = requirement.catalog_binding;
+      if (!binding) return [];
+      const entry = state.inputCatalog.items.find((item) => item.source.binding?.contract_sha256 === binding.contract_sha256 && item.source.binding?.code === binding.code);
+      return entry && !cropIndicators.has(entry.key) ? [entry.variable.name] : [];
+    });
+    statusNode.textContent = incompatible.length ? "请按当前作物核对已选指标及旧观测尺度：" + incompatible.join("、") : "";
+    inputWorkspace?.render();
+  } catch (exc) {
+    if (state.definition?.crop_code === crop) statusNode.textContent = exc.message;
+  }
+}
+
+function loadResearchMethods(template) {
+  const path = "/api/v1/model-center/research-methods";
+  const adoptDirectory = (directory) => {
     if (directory.schema_version !== "1.0") throw new Error("暂时无法读取计算方式，请刷新设计器。");
     state.methods = new Map(directory.items.map((method) => [recordKey(method.component), method]));
     return directory;
-  }).catch((error) => {
+  };
+  if (template?.id && template.sha256) {
+    const scope = new URLSearchParams({ template_id: template.id, template_sha256: template.sha256 });
+    return request(path + "?" + scope).then(adoptDirectory);
+  }
+  methodRequest ??= request(path).then(adoptDirectory).catch((error) => {
     methodRequest = undefined;
     throw error;
   });
@@ -89,6 +125,12 @@ async function request(url, payload) {
     throw new Error("无法读取方案配置，请核对 JSON 格式和组件版本。");
   }
   return value;
+}
+
+let inputCatalogRequest;
+function loadInputCatalog() {
+  inputCatalogRequest ||= request("/api/v1/model-center/research-inputs").catch((error) => { inputCatalogRequest = null; throw error; });
+  return inputCatalogRequest;
 }
 
 function status(text, kind = "") {
@@ -250,7 +292,7 @@ function rebuild(selected, flow = describe(state.definition, state.records)) {
   wizardWorkspace?.render();
 }
 
-function load(definition, isSample = false) {
+function load(definition, isSample = false, adoptedTemplate = null) {
   researchWorkspace?.onLoad();
   const draft = structuredClone(definition);
   const flow = describe(draft, state.records);
@@ -258,6 +300,7 @@ function load(definition, isSample = false) {
     definition: draft, tab: isSample ? "parameters" : "connections",
     issue: null, source: null, generation: state.generation + 1,
   });
+  if (adoptedTemplate) wizardWorkspace?.setTemplate(adoptedTemplate);
   heading();
   byId("stage-loading").hidden = true;
   byId("sample-preview").hidden = !isSample;
@@ -426,11 +469,12 @@ async function boot() {
     state.catalog = [first, ...other].flatMap(({ items }) => items).filter((item) =>
       item.available_for_new_design && item.definition.composable);
     for (const item of state.catalog) state.records.set(recordKey(item.definition), item);
-    load(blankPlan());
-    const inputCatalog = await request("/api/v1/model-center/research-inputs");
+    load(newStudy());
+    const inputCatalog = await loadInputCatalog();
     state.inputCatalog = inputCatalog;
     inputWorkspace = mountSystemInputs({
       catalog: inputCatalog, getDefinition: () => state.definition, getRecords: () => state.records, notify,
+      getCropIndicators: () => cropIndicators,
       configure: (value) => request("/api/v1/model-center/research-inputs/configure", value),
       onEdit(definition) { state.definition = definition; heading(); rebuild("plan"); modified(); },
     });
@@ -508,11 +552,11 @@ byId("zoom-in").addEventListener("click", () => zoom(state.zoom + .1));
 byId("zoom-reset").addEventListener("click", () => zoom(1));
 byId("edit-plan").addEventListener("click", () => {
   wizardWorkspace?.reset();
-  document.querySelector('[data-stage="configure"]').click();
+  document.querySelector('[data-stage="basic"]').click();
   byId("wizard-name").focus();
 });
 byId("new-plan").addEventListener("click", () => {
-  load(blankPlan());
+  load(newStudy());
   wizardWorkspace?.reset();
   byId("plan-state").textContent = "新建方案";
   zoom(1);
@@ -552,6 +596,7 @@ wizardWorkspace = mountWizard({
   getMethod: (component) => state.methods.get(recordKey(component)),
   getInputCatalog: () => state.inputCatalog,
   getInspection: () => inspectionWorkspace?.get(),
+  request, onCropChange: loadCropIndicators,
   onEdit(definition) { state.definition = definition; heading(); rebuild(state.selected); modified(); },
   onExample(kind) {
     if (!researchWorkspace) throw new Error("正在连接工作区，请稍后重试。");
@@ -577,11 +622,29 @@ inspectionWorkspace = mountInspection({
   onChange() { wizardWorkspace?.render(); },
   onEdit(definition) { state.definition = definition; modified(); },
 });
+const templateRelationshipCache = new Map();
+let templatePreviewSession;
+function getTemplateRelationships(template) {
+  const key = template.id + "@" + template.sha256;
+  if (!templateRelationshipCache.has(key)) {
+    const load = async () => {
+      const catalog = await loadInputCatalog();
+      if (template.inspection) return templateRelationships(template.definition, template.inspection, catalog);
+      templatePreviewSession ||= request("/api/v1/workspace/session").catch((error) => { templatePreviewSession = null; throw error; });
+      await templatePreviewSession;
+      const exact = await request("/api/v1/workspace/study-templates/" + encodeURIComponent(template.id) + "?sha256=" + encodeURIComponent(template.sha256));
+      return templateRelationships(exact.definition, exact.inspection, catalog);
+    };
+    templateRelationshipCache.set(key, load().catch((error) => { templateRelationshipCache.delete(key); throw error; }));
+  }
+  return templateRelationshipCache.get(key);
+}
+
 // 公开目录独立读取，个人工作区或本地草稿初始化失败不会阻断目录展示。
-const libraryReady = mountStudyLibrary({ openTemplate: (id, persist) => {
+const libraryReady = document.getElementById("study-template-list") ? mountStudyLibrary({ openTemplate: (id, persist) => {
   if (!researchWorkspace) throw new Error("设计器尚未准备好，请等待初始化完成或重新加载页面。当前方案目录仍可浏览。");
   return researchWorkspace.openTemplate(id, persist);
-} });
+}, getRelationships: getTemplateRelationships }) : Promise.resolve();
 await boot().then(() => {
   researchWorkspace = mountResearch({
     getDefinition: () => structuredClone(state.definition), getRecords: () => state.records, notify,
@@ -597,23 +660,22 @@ await boot().then(() => {
     },
     onDataChange(table, dataKind) {
       modelingWorkspace.setData(table); wizardWorkspace.setData(table, dataKind);
-      inspectionWorkspace.setObservations(table, dataKind);
     },
     onRunChange(run) { modelingWorkspace.setRun(run); wizardWorkspace.setRun(run); },
     onFlowChange(context) { showStudyFlow({ ...context, inputCatalog: state.inputCatalog }, state.records); },
-    onModelChange: () => wizardWorkspace.openReview(),
+    onModelChange: () => wizardWorkspace.openInitialization(),
     onTemplateChange(value, { preview = false } = {}) {
       wizardWorkspace.setTemplate(value);
-      showTemplateSummary(value, { getDefinition: () => structuredClone(state.definition), getRecords: () => state.records,
+      showTemplateSummary(value, { getRelationships: getTemplateRelationships, getDefinition: () => structuredClone(state.definition), getRecords: () => state.records,
         onEdit(definition) { state.definition = definition; heading(); rebuild(state.selected); modified(); } });
       if (value) technical(false);
-      if (value && preview) { wizardWorkspace.openInputs(); byId("study-template-summary").scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (value && preview) wizardWorkspace.openBasic();
     },
     onError: (message) => wizardWorkspace.showError(message),
     beforeRun: () => wizardWorkspace.beforeRun(),
-    openDefinition: async (definition) => {
+    openDefinition: async (definition, adoptedTemplate) => {
       await loadRecords(definition);
-      load(definition);
+      load(definition, false, adoptedTemplate);
       showCheck((await request("./validate", definition)).check);
     },
   });

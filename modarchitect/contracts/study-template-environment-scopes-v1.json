@@ -1,0 +1,114 @@
+{
+  "atmospheric-dryness-canopy": {
+    "sha256": "85c2fef033b24f0c3864ab1f8f29aca2a0ed3988b6e91bbf4a6bc951cadd7724",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  },
+  "photoperiod-et0-biomass": {
+    "sha256": "1f593554249f61734f3b3144db0524f304d71292e59fddcb4884ece2e5065ba4",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  },
+  "shallow-soil-hydrothermal-lai": {
+    "sha256": "cc3522afda7625951248a8ee10d2484b614ad48fbd5b1222e590d9bb7674467d",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  },
+  "sentinel-red-edge-lai": {
+    "sha256": "77b2066578452e145ab42d85879a1a7579601bf407b3a47dd4c004c3b9964d2b",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  },
+  "sentinel-moisture-biomass": {
+    "sha256": "ba75996c115fc8e81c98883a473f300e4fd4d6c42f3900b241b2362e0cfc11dd",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "rapeseed",
+      "rice",
+      "soybean",
+      "sugarbeet",
+      "wheat"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  },
+  "sentinel-savi-canopy": {
+    "sha256": "cad4ee72b331bb670d22bffebbc2aaeaa25368f6a0543a607d02cd32d570527b",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  },
+  "irrigation-vpd-canopy": {
+    "sha256": "87188f7c4393ca1aba801c6d99ba92d017a30012d757eaf99ee36a1decba9e60",
+    "crop_codes": [
+      "maize",
+      "potato",
+      "sugarbeet"
+    ],
+    "methods": [
+      {
+        "code": "multivariate_linear_training",
+        "revision": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+**
+!components/
+!components/logistic_growth/
+!components/logistic_growth/fit.py
+!components/logistic_growth/fit_entrypoint.py
+!components/chain_tables.py
+!components/template/
+!components/template/file_protocol.py
+!modarchitect/
+!modarchitect/__init__.py
+!modarchitect/contracts/
+!modarchitect/contracts/identifiers.py
+!modarchitect/contracts/logistic-growth-contracts-v1.json

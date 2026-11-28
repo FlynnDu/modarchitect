@@ -1,0 +1,10 @@
+ARG APPROVED_BASE
+FROM ${APPROVED_BASE}
+WORKDIR /component
+COPY components/logistic_growth/fit.py components/logistic_growth/fit_entrypoint.py components/logistic_growth/
+COPY components/chain_tables.py components/chain_tables.py
+COPY components/template/file_protocol.py components/template/file_protocol.py
+COPY modarchitect/__init__.py modarchitect/__init__.py
+COPY modarchitect/contracts/identifiers.py modarchitect/contracts/logistic-growth-contracts-v1.json modarchitect/contracts/
+USER 65532:65532
+ENTRYPOINT ["python", "-B", "-m", "components.logistic_growth.fit_entrypoint"]

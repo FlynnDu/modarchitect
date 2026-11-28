@@ -128,6 +128,7 @@ def manual_task(client, monkeypatch, days: int = 1):
     return response.json(), body, table
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_daily_report_records_each_observation_day_and_preserves_scoped_history(
     runtime_clients, monkeypatch
 ):
@@ -339,6 +340,7 @@ def test_chain_prediction_requires_external_features_and_not_upstream_named_labe
     assert "height" in external_input_codes(plan, "train")
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_daily_tick_drains_more_than_one_hundred_ongoing_tasks(
     runtime_clients, monkeypatch
 ):
@@ -387,6 +389,7 @@ def test_daily_tick_drains_more_than_one_hundred_ongoing_tasks(
         )
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_expired_preparation_cannot_enqueue_old_manual_values(
     runtime_clients, monkeypatch
 ):
@@ -473,6 +476,7 @@ def test_expired_preparation_cannot_enqueue_old_manual_values(
     )
 
 
+@pytest.mark.usefixtures("legacy_field_directory")
 def test_old_observations_cannot_masquerade_as_current_batch(
     runtime_clients, monkeypatch
 ):

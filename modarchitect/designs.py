@@ -5,6 +5,7 @@
 """编排私有草稿与方案版本，协调业务核权、合同和短事务。"""
 
 from collections.abc import Mapping
+from datetime import date
 from uuid import UUID
 
 from .business import BusinessGateway, check_sampling
@@ -16,11 +17,19 @@ from .contracts.model_center.components import Composition, DesignPublication
 from .contracts.research.drafts import draft_file, import_draft
 from .contracts.research.design_saves import DesignSave
 from .contracts.research.plan_file import export_plan, plan_payload
+from .collection_catalog import (
+    CollectionResolutionRequest, IndicatorSelection, check_plan_items, plan_selection, resolve_collection_items,
+)
+from .contracts.research.collection_settings import PlannedCollectionItem
+from .persistence.collection_catalog_store import CollectionCatalogStore
 from .contracts.research.plans import ResearchPlan
 from .persistence.design_store import DesignConflict, DesignStore, DesignTransaction
 from .persistence import design_save_store
+from .study_templates import check_study_crop, check_study_methods, check_template_adoption
 from .validation import compile_graph, compile_plan, validate_submission
-from .system_inputs import validate_input_bindings, validate_input_adoption
+from .system_inputs import resolve_input, validate_input_bindings, validate_input_adoption
+from .contracts.research.business_context import bind_business_context
+from .crop_varieties import check_plan_variety
 
 
 def draft_view(row: Mapping) -> dict:
@@ -118,20 +127,93 @@ class ResearchDesigns:
         self.store = store
         self.gateway = gateway
 
-    def prepare_draft(self, principal: VerifiedPrincipal, configuration: dict, *, check_selection: bool = True) -> dict:
+    def prepare_draft(self, principal: VerifiedPrincipal, configuration: dict, *, check_selection: bool = True,
+                      require_collection_plan: bool = False) -> dict:
         """集中核验草稿合同和采集授权，允许调用方在短事务中保存关联数据。"""
         configuration = import_draft(configuration)
+        bind_business_context(configuration["definition"], None, principal)
         validate_input_bindings(configuration["definition"])
+        if require_collection_plan or configuration["definition"].get("collection_plan") is not None:
+            self.check_collection_plan(configuration["definition"])
+        else:
+            check_study_crop(configuration["definition"], self.store.engine)
         if check_selection:
             check_sampling(self.gateway, principal, configuration["definition"])
         return configuration
 
+    def check_collection_plan(self, definition: dict) -> None:
+        """正式保存和发布共享作物及采集项版本核验。"""
+        check_study_crop(definition, self.store.engine)
+        if definition.get("crop_code") is None:
+            if definition.get("collection_plan") is not None:
+                raise ValueError("A collection plan requires a study crop")
+            return
+        selection = plan_selection(definition)
+        rows = CollectionCatalogStore(self.store.engine).read(item.key for item in selection.indicators) if selection else []
+        configured = definition.get("collection_plan")
+        if not isinstance(configured, (list, tuple)):
+            raise ValueError("Confirm the collection plan for the selected study crop")
+        check_plan_items(rows, selection, configured, reference_schedule=definition.get("observation_windows") is not None)
+
+    def check_source_collection_window(self, definition: dict, requirements: tuple[str, ...],
+                                       start: date, end: date, *, context: dict | None = None,
+                                       output_date: date | None = None) -> None:
+        """按确切采集项限制第三方手动、实例与日程取数的业务日。"""
+        # 输出日期只由服务端日批次传入；客户端取数API不能自报扩大历史范围。
+        if output_date is not None:
+            from .data_requirements import background_window_covers
+
+            if not background_window_covers(definition, requirements, start, end, output_date):
+                raise ValueError("Source acquisition exceeds the exact component background-data window")
+            start = end = output_date
+        if definition.get("observation_windows") is not None:
+            from .collection_schedule import annual_windows
+
+            if annual_windows(definition["observation_windows"], start, end) != [(start, end)]:
+                raise ValueError("Source acquisition is outside the shared observation windows")
+        settings = {(rule["item_code"], rule["item_version"]): rule for rule in definition.get("collection_plan") or ()}
+        if definition.get("observation_windows") is None and not any(rule.get("execution_window") or rule.get("enabled") is False for rule in settings.values()):
+            return
+        indicators = tuple(
+            IndicatorSelection(key=resolve_input(row["catalog_binding"], row["method"])["key"],
+                               source_binding=row["catalog_binding"])
+            for row in definition["collection_requirements"]
+            if row["source"] == "third_party" and (not requirements or row["code"] in requirements)
+        )
+        if not indicators:
+            return
+        selection = CollectionResolutionRequest(crop_code=definition["crop_code"], indicators=indicators)
+        rows = CollectionCatalogStore(self.store.engine).read(item.key for item in indicators)
+        result = resolve_collection_items([row for row in rows if (row["item_code"], row["item_version"]) in settings],
+                                          selection)
+        if result.unresolved:
+            raise ValueError("Source collection differs from the frozen collection plan")
+        for category in result.categories:
+            for item in category.items:
+                rule = PlannedCollectionItem.model_validate(settings[item.item_code, item.item_version])
+                window = rule.execution_window
+                if not rule.enabled or (window and not window.start_date <= start <= end <= window.end_date):
+                    raise ValueError("Source acquisition is outside the enabled collection plan window for %s" % item.item_code)
+                if definition.get("observation_windows") is not None:
+                    from .collection_schedule import schedule_windows
+
+                    valid = schedule_windows(definition, context or {}, rule.model_dump(mode="json"), start, end)
+                    if valid["execution_windows"] != [{"start_date": start.isoformat(), "end_date": end.isoformat()}]:
+                        raise ValueError("Source acquisition is outside the variety stage windows")
+
+    def check_adoption(self, definition: dict, retained: dict | None = None, *, owner: VerifiedPrincipal) -> None:
+        """共享模板、方法和输入来源采用的服务端规则。"""
+        check_template_adoption(definition, retained)
+        check_plan_variety(definition, retained, owner)
+        check_study_methods(definition, self.store.engine, retained)
+        validate_input_adoption(definition, retained)
+
     def create(
         self, principal: VerifiedPrincipal, key: str, configuration: dict, *, version_name: str | None = None,
     ) -> tuple[dict, bool]:
-        """核验采集点后幂等创建或重开草稿。"""
+        """核验合同及已有显式对象绑定后幂等创建或重开可复用草稿。"""
         configuration = self.prepare_draft(principal, configuration)
-        validate_input_adoption(configuration["definition"], self.creation_definition(principal, key, configuration))
+        self.check_adoption(configuration["definition"], self.creation_definition(principal, key, configuration), owner=principal)
         with self.store.transaction(principal) as tx:
             row, created = tx.create_draft(key, configuration, version_name=version_name)
             return draft_view(row), created
@@ -153,10 +235,22 @@ class ResearchDesigns:
                 draft["latest_version"] = {key: latest[key] for key in ("design_version_id", "version_name")}
             return draft
 
-    def list_drafts(self, principal: VerifiedPrincipal) -> list[dict]:
+    def implementation_version(self, principal: VerifiedPrincipal, design_id: UUID, version_id: UUID | None = None) -> dict:
+        """实施只从可访问保存方案解析准确发布版本，不能把草稿当成执行内容。"""
+        if version_id is None:
+            draft = self.read(principal, design_id)
+            version_id = draft["published_version_id"] or (draft.get("latest_version") or {}).get("design_version_id")
+            if version_id is None:
+                raise ValueError("Publish the research plan before implementation")
+        version = self.version(principal, version_id=version_id)
+        if version["design_id"] != design_id or "research_plan" not in version["definition"]:
+            raise LookupError("Published research plan was not found")
+        return version
+
+    def list_drafts(self, principal: VerifiedPrincipal, *, limit: int = 100, offset: int = 0) -> list[dict]:
         """列出当前主体的草稿。"""
         with self.store.transaction(principal) as tx:
-            return [draft_view(row) for row in tx.list_drafts()]
+            return [draft_view(row) for row in tx.list_drafts(limit=limit, offset=offset)]
 
     def save(
         self,
@@ -168,10 +262,10 @@ class ResearchDesigns:
         version_name: str | None = None,
         replace_candidate: bool = False,
     ) -> dict:
-        """保存前在线核对采集点，再用短事务更新指定修订。"""
+        """保存前核验已有显式对象绑定，再用短事务更新指定修订。"""
         previous = self.read(principal, design_id)["configuration"]["definition"]
         configuration = self.prepare_draft(principal, configuration)
-        validate_input_adoption(configuration["definition"], previous)
+        self.check_adoption(configuration["definition"], previous, owner=principal)
         with self.store.transaction(principal) as tx:
             return draft_view(tx.save_draft(design_id, revision, configuration, version_name=version_name, replace_candidate=replace_candidate))
 
@@ -185,9 +279,12 @@ class ResearchDesigns:
             previous = design_save_store.read_receipt(tx, request_id, digest)
             if previous is not None:
                 return previous
-        configuration = self.prepare_draft(principal, validate_submission(body.configuration), check_selection=False)
+        submitted = validate_submission(body.configuration)
+        submitted = draft_file(bind_business_context(submitted["definition"], body.supplied_business_context(), principal))
+        configuration = self.prepare_draft(principal, submitted, check_selection=False,
+                                           require_collection_plan=True)
         previous_definition = self.read(principal, body.design_id)["configuration"]["definition"] if body.design_id else None
-        validate_input_adoption(configuration["definition"], previous_definition)
+        self.check_adoption(configuration["definition"], previous_definition, owner=principal)
         with self.store.transaction(principal) as tx:
             design_save_store.lock_request(tx, request_id)
             previous = design_save_store.read_receipt(tx, request_id, digest)
@@ -223,6 +320,8 @@ class ResearchDesigns:
             plan = ResearchPlan.model_validate(snapshot["configuration"]["definition"])
             definition = plan_payload(plan)
         compile_plan(plan, adopted=True, for_execution=False)
+        self.check_collection_plan(definition)
+        check_study_methods(definition, self.store.engine)
         # 通用方案在应用时绑定对象；历史显式绑定的范围仍须重新核权。
         if plan.sampling_selection is not None:
             check_sampling(self.gateway, principal, definition)
@@ -275,6 +374,7 @@ class ResearchDesigns:
             draft_file(publication.research_plan)
             plan = ResearchPlan.model_validate(publication.research_plan)
             compile_plan(plan, adopted=True)
+            self.check_collection_plan(publication.research_plan)
             check_sampling(self.gateway, principal, publication.research_plan)
             retained = None
             if design_id is not None:
@@ -286,7 +386,7 @@ class ResearchDesigns:
                     previous = tx.find_published_creation(key)
                     if previous is not None and previous["contract_sha256"] == identity_sha256(publication.publication_payload()):
                         retained = publication.research_plan
-            validate_input_adoption(publication.research_plan, retained)
+            self.check_adoption(publication.research_plan, retained, owner=principal)
         if design_id is None and publication.revision != 1:
             raise DesignConflict("A new research design must start at revision one")
         with self.store.transaction(principal) as tx:
@@ -295,7 +395,10 @@ class ResearchDesigns:
                     raise ValueError("Design creation requires an idempotency key")
                 design_id, _ = tx.create_design(key)
             tx.lock_design(design_id)
-            return _append(tx, design_id, publication, tx.latest_version(design_id))
+            latest = tx.latest_version(design_id)
+            if publication.research_plan is None and latest is not None:
+                check_study_methods({}, self.store.engine, latest["contract_json"].get("research_plan"))
+            return _append(tx, design_id, publication, latest)
 
     def version(
         self,

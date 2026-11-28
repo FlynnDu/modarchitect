@@ -1,0 +1,78 @@
+{
+  "study_id": "01a21d6d-f21b-756f-8311-745aab05e980",
+  "design_id": "01a21d6d-f112-72b0-abdc-2745f66dd2f9",
+  "design_version_id": "01a21d6d-f187-74a7-8a01-7f37200994dc",
+  "observation_start": "2025-04-01",
+  "observation_end": "2025-04-20",
+  "objects": [
+    {
+      "field_ref": "field_cf793739dffe1b126e2c74da35d97a49",
+      "season_ref": "season_a572b9a44a1254dac92566a4d899a2aa",
+      "crop_code": "maize"
+    }
+  ],
+  "sampling_points": [
+    {
+      "point_ref": "P01",
+      "name": "采样区域一",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          116.003,
+          39.003
+        ]
+      },
+      "object": {
+        "field_ref": "field_cf793739dffe1b126e2c74da35d97a49",
+        "season_ref": "season_a572b9a44a1254dac92566a4d899a2aa",
+        "crop_code": "maize"
+      }
+    }
+  ],
+  "business_context": {
+    "name": "模拟业务地块研究",
+    "provider_name": "engineering",
+    "company_id": 1,
+    "site_id": 101,
+    "entity_id": 201,
+    "entity_info_id": 301
+  },
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          116.0,
+          39.0
+        ],
+        [
+          116.01,
+          39.0
+        ],
+        [
+          116.01,
+          39.01
+        ],
+        [
+          116.0,
+          39.01
+        ],
+        [
+          116.0,
+          39.0
+        ]
+      ]
+    ]
+  },
+  "evidence_kind": "business",
+  "crop_variety_no": "sim-maize",
+  "collection_locations": [
+    {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "point_refs": [
+        "P01"
+      ]
+    }
+  ]
+}

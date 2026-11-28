@@ -1,6 +1,6 @@
 # 模型设计器本期改造与验收
 
-2026-11-18，按飞书图文清单整理。交付终点是保存研究方案并能重新打开看配置与流程图。应用方案时的采样排程、初始化和调度衔接进入[后续设计](research-initialization-phase.md)。
+2026-11-18，按[飞书图文清单](https://tcnu6o7jut1y.feishu.cn/wiki/TBQpwOG1gi2ZVskF367cKHnonQh?from=from_copylink)整理。交付终点是保存研究方案并能重新打开看配置与流程图。应用方案时的采样排程、初始化和调度衔接进入[后续设计](research-initialization-phase.md)。
 
 | 页面 | 约定与处理 |
 | --- | --- |
@@ -34,4 +34,4 @@
 - 116 项前端行为测试通过。执行 `node --max-old-space-size=256 --test --test-concurrency=1 tests/test_modeling.mjs tests/test_study_library.mjs tests/test_continuous_research.mjs tests/test_designer_audit.mjs`。
 - 48 项后端测试通过。使用独立 PostgreSQL 验收库及低权限应用角色，运行 `test_api_design_loop.py`、`test_design_api.py`、`test_study_templates.py`、`test_system_inputs.py`、`test_execution_contracts.py`。检查和正式保存均拒绝缺目录绑定的 1.5 配置，并返回相同的问题路径。验证保存回执、跨企业读取拒绝及重复提交。
 - 隔离浏览器从公开模板进入确认页，点击「保存研究方案」，保存修订 1。重新导航后按 ID 从数据库打开，显示动态流程。该记录的观测为空，未绑定样点，运行与每日报告记录均为 0。常用本地预览 `127.0.0.1:18937` 已重启并核对原方案修订及摘要。
-- 飞书使用追加操作并回读验证。原 5 张图保留，追加 4 张本地截图和本期验收说明。补充章节
+- 飞书使用追加操作并回读验证。原 5 张图保留，追加 4 张本地截图和本期验收说明。[补充章节](https://tcnu6o7jut1y.feishu.cn/wiki/TBQpwOG1gi2ZVskF367cKHnonQh#doxcnDpXzSbHW5Mlyh6IRe1IH9f)

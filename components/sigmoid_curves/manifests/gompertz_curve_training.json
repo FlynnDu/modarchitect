@@ -1,0 +1,191 @@
+{
+  "manifest_version": "1.1",
+  "component": {
+    "code": "gompertz_curve_training",
+    "revision": 1,
+    "name": "Gompertz 单因素曲线拟合",
+    "category": "training"
+  },
+  "contract": {
+    "summary": "按单一实测输入拟合递增饱和关系，保留采样身份、拟合诊断和应用域。",
+    "method": "固定零下渐近线；一项 X 和一项 Y；归一化多初值拟合并检查可辨识性。",
+    "requirements": [
+      "拟合需要单一真实数值 X 和非负实测 Y，至少八个不同 X；日期仅作切分。",
+      "相同作物和采样尺度，配对数据须覆盖低值和饱和段；未知标签不作为预测输入。"
+    ],
+    "limitations": [
+      "仅适用于本次观测支持的单调递增饱和关系；不是过程机理或因果模型。",
+      "默认拒绝拟合域外应用；显式允许后逐记录报告外推，不承诺外推精度。",
+      "总表最多 1000 行；跨地块、季节或品种推广需要独立实测验证。"
+    ],
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "包含已对齐的候选因子和目标。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "data_type": {
+          "semantic": "gompertz_curve_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        },
+        "required": true,
+        "description": "准确公式参数、拟合域、作物与采样尺度、来源及外推政策。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      {
+        "code": "application_report",
+        "name": "应用范围报告",
+        "data_type": {
+          "semantic": "curve_application_report",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        },
+        "required": true,
+        "description": "逐对象、采样点和日期报告外推标识；不代替独立评价。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "request_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "features": {
+          "title": "输入变量",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$"
+          },
+          "x-research-variables": {
+            "table_port": "observations",
+            "roles": [
+              "covariate",
+              "driver"
+            ],
+            "observed": true
+          },
+          "maxItems": 1
+        },
+        "targets": {
+          "title": "预测目标",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$"
+          },
+          "x-research-variables": {
+            "table_port": "observations",
+            "roles": [
+              "target"
+            ],
+            "observed": true,
+            "evaluation_target": true
+          },
+          "maxItems": 1
+        },
+        "training_end": {
+          "title": "训练截止日期",
+          "type": "string",
+          "format": "date",
+          "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+        },
+        "allow_extrapolation": {
+          "title": "允许拟合域外估测",
+          "description": "默认禁止。开启后模型保存此决定，应用报告逐条标识外推。",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "features",
+        "targets",
+        "training_end"
+      ]
+    },
+    "execution": {
+      "operations": [
+        "train"
+      ],
+      "state_output": "trained_model",
+      "inference": {
+        "code": "gompertz_curve_predict",
+        "revision": 1
+      },
+      "input_uses": {
+        "features": {
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ]
+        },
+        "targets": {
+          "role": "label",
+          "phases": [
+            "training",
+            "evaluation"
+          ]
+        }
+      },
+      "sampling_units": [
+        "field_season",
+        "point",
+        "plant",
+        "quadrat"
+      ]
+    }
+  },
+  "artifact": {
+    "kind": "oci_image",
+    "manifest_digest": "sha256:315b27ba59d4a64c04c244691280114ef04ac1b5241cb3a1bd5206a486033659"
+  },
+  "runtime": {
+    "protocol_version": "1.0",
+    "profile_code": "offline_cpu"
+  }
+}

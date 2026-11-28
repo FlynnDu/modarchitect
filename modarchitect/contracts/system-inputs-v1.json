@@ -1,7 +1,7 @@
 {
   "payload": {
     "format": "modarchitect_system_inputs_v1",
-    "version": "1.1.0",
+    "version": "1.4.1",
     "origin": "mlgrowth enterprise-model-services 53d86cb plus audited working tree",
     "evidence": [
       {
@@ -1800,6 +1800,162 @@
           "minimum": 0,
           "maximum": null
         }
+      },
+      {
+        "code": "relative_humidity_mean_daily",
+        "definition_version": "1.0.0",
+        "name": "日均空气相对湿度",
+        "description": "2 m 空气日均相对湿度，采用历史气象网格参考值。",
+        "unit": "percent",
+        "value_type": "number",
+        "group": "weather",
+        "bounds": {
+          "minimum": 0,
+          "maximum": 100
+        }
+      },
+      {
+        "code": "vpd_maximum_daily",
+        "definition_version": "1.0.0",
+        "name": "日最大水汽压亏缺（VPD）",
+        "description": "当日最大水汽压亏缺，表达蒸腾环境。",
+        "unit": "kpa",
+        "value_type": "number",
+        "group": "weather",
+        "bounds": {
+          "minimum": 0,
+          "maximum": null
+        }
+      },
+      {
+        "code": "daylight_duration_daily",
+        "definition_version": "1.0.0",
+        "name": "天文日长",
+        "description": "日出至日落时长，由秒转换成小时，用于光周期背景，与日照时数、PPFD分别定义。",
+        "unit": "hour",
+        "value_type": "number",
+        "group": "weather",
+        "bounds": {
+          "minimum": 0,
+          "maximum": 24
+        }
+      },
+      {
+        "code": "reference_et0_daily",
+        "definition_version": "1.0.0",
+        "name": "日参考蒸散量（ET₀）",
+        "description": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+        "unit": "mm",
+        "value_type": "number",
+        "group": "weather",
+        "bounds": {
+          "minimum": 0,
+          "maximum": null
+        }
+      },
+      {
+        "code": "soil_temperature_0_7cm_daily",
+        "definition_version": "1.0.0",
+        "name": "0–7 cm 表土日均温",
+        "description": "ERA5-Land 0–7 cm 表土日平均温度，作为网格参考。",
+        "unit": "celsius",
+        "value_type": "number",
+        "group": "weather",
+        "bounds": {
+          "minimum": -95,
+          "maximum": 65
+        }
+      },
+      {
+        "code": "soil_moisture_7_28cm_daily",
+        "definition_version": "1.0.0",
+        "name": "7–28 cm 日均土壤体积含水率",
+        "description": "ERA5-Land 7–28 cm 模拟日均体积含水率，作为网格参考。",
+        "unit": "fraction",
+        "value_type": "number",
+        "group": "weather",
+        "bounds": {
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      {
+        "code": "sentinel2_ndvi_neighborhood",
+        "definition_version": "1.0.0",
+        "name": "归一化植被指数（NDVI）",
+        "description": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "unit": "dimensionless",
+        "value_type": "number",
+        "group": "satellite",
+        "bounds": {
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      {
+        "code": "sentinel2_gndvi_neighborhood",
+        "definition_version": "1.0.0",
+        "name": "绿光归一化植被指数（GNDVI）",
+        "description": "Sentinel-2 L2A 同景 B08 与 B03 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "unit": "dimensionless",
+        "value_type": "number",
+        "group": "satellite",
+        "bounds": {
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      {
+        "code": "sentinel2_savi_neighborhood",
+        "definition_version": "1.0.0",
+        "name": "土壤调节植被指数（SAVI）",
+        "description": "Sentinel-2 L2A 同景 B08/B04，土壤调节系数 L=0.5。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "unit": "dimensionless",
+        "value_type": "number",
+        "group": "satellite",
+        "bounds": {
+          "minimum": -1.5,
+          "maximum": 1.5
+        }
+      },
+      {
+        "code": "sentinel2_evi2_neighborhood",
+        "definition_version": "1.0.0",
+        "name": "双波段增强植被指数（EVI2）",
+        "description": "Sentinel-2 L2A 同景 B08/B04，采用 Jiang 等人公式，红波段乘数 2.4。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "unit": "dimensionless",
+        "value_type": "number",
+        "group": "satellite",
+        "bounds": {
+          "minimum": -2.5,
+          "maximum": 2.5
+        }
+      },
+      {
+        "code": "sentinel2_ndre_neighborhood",
+        "definition_version": "1.0.0",
+        "name": "红边归一化植被指数（NDRE）",
+        "description": "Sentinel-2 L2A 同景 B8A 与 B05 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "unit": "dimensionless",
+        "value_type": "number",
+        "group": "satellite",
+        "bounds": {
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      {
+        "code": "sentinel2_ndmi_neighborhood",
+        "definition_version": "1.0.0",
+        "name": "归一化水分指数（NDMI）",
+        "description": "Sentinel-2 L2A 同景 B8A 与 B11 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "unit": "dimensionless",
+        "value_type": "number",
+        "group": "satellite",
+        "bounds": {
+          "minimum": -1,
+          "maximum": 1
+        }
       }
     ],
     "sources": [
@@ -3318,6 +3474,360 @@
           "maximum_days": 31
         },
         "description": "Catalog发现候选，窄窗TILE Process验证实际唯一场景；REFLECTANCE/FLOAT32、harmonizeValues=true、SCL4/5和dataMask1；实际场景与原始QA留证。"
+      },
+      {
+        "code": "openmeteo_weather_relative_humidity_mean_daily",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "relative_humidity_mean_daily",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "openmeteo_weather",
+          "revision": 4
+        },
+        "field_code": "relative_humidity_2m_mean",
+        "value_nature": "estimated",
+        "support": {
+          "description": "2 m 空气日均相对湿度，采用历史气象网格参考值。",
+          "unit_kind": "field_season",
+          "spatial_support": "native_grid_reference",
+          "temporal_support": "daily",
+          "time_basis": "asia_shanghai"
+        },
+        "selectors": {},
+        "description": "2 m 空气日均相对湿度，采用历史气象网格参考值。"
+      },
+      {
+        "code": "openmeteo_weather_vpd_maximum_daily",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "vpd_maximum_daily",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "openmeteo_weather",
+          "revision": 4
+        },
+        "field_code": "vapour_pressure_deficit_max",
+        "value_nature": "estimated",
+        "support": {
+          "description": "当日最大水汽压亏缺，表达蒸腾环境。",
+          "unit_kind": "field_season",
+          "spatial_support": "native_grid_reference",
+          "temporal_support": "daily",
+          "time_basis": "asia_shanghai"
+        },
+        "selectors": {},
+        "description": "当日最大水汽压亏缺，表达蒸腾环境。"
+      },
+      {
+        "code": "openmeteo_weather_daylight_duration_daily",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "daylight_duration_daily",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "openmeteo_weather",
+          "revision": 4
+        },
+        "field_code": "daylight_duration",
+        "value_nature": "estimated",
+        "support": {
+          "description": "日出至日落时长，由秒转换成小时，用于光周期背景，与日照时数、PPFD分别定义。",
+          "unit_kind": "field_season",
+          "spatial_support": "native_grid_reference",
+          "temporal_support": "daily",
+          "time_basis": "asia_shanghai"
+        },
+        "selectors": {},
+        "description": "日出至日落时长，由秒转换成小时，用于光周期背景，与日照时数、PPFD分别定义。"
+      },
+      {
+        "code": "openmeteo_weather_reference_et0_daily",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "reference_et0_daily",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "openmeteo_weather",
+          "revision": 4
+        },
+        "field_code": "et0_fao_evapotranspiration",
+        "value_nature": "estimated",
+        "support": {
+          "description": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+          "unit_kind": "field_season",
+          "spatial_support": "native_grid_reference",
+          "temporal_support": "daily",
+          "time_basis": "asia_shanghai"
+        },
+        "selectors": {},
+        "description": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。"
+      },
+      {
+        "code": "openmeteo_weather_soil_temperature_0_7cm_daily",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "soil_temperature_0_7cm_daily",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "openmeteo_weather",
+          "revision": 4
+        },
+        "field_code": "soil_temperature_0_to_7cm_mean",
+        "value_nature": "estimated",
+        "support": {
+          "description": "ERA5-Land 0–7 cm 表土日平均温度，作为网格参考。",
+          "unit_kind": "field_season",
+          "spatial_support": "native_grid_reference",
+          "temporal_support": "daily",
+          "time_basis": "asia_shanghai"
+        },
+        "selectors": {},
+        "description": "ERA5-Land 0–7 cm 表土日平均温度，作为网格参考。"
+      },
+      {
+        "code": "openmeteo_weather_soil_moisture_7_28cm_daily",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "soil_moisture_7_28cm_daily",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "openmeteo_weather",
+          "revision": 4
+        },
+        "field_code": "soil_moisture_7_to_28cm_mean",
+        "value_nature": "estimated",
+        "support": {
+          "description": "ERA5-Land 7–28 cm 模拟日均体积含水率，作为网格参考。",
+          "unit_kind": "field_season",
+          "spatial_support": "native_grid_reference",
+          "temporal_support": "daily",
+          "time_basis": "asia_shanghai"
+        },
+        "selectors": {},
+        "description": "ERA5-Land 7–28 cm 模拟日均体积含水率，作为网格参考。"
+      },
+      {
+        "code": "sentinelhub_s2_l2a_neighborhood_ndvi",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "sentinel2_ndvi_neighborhood",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "sentinelhub_s2_l2a_neighborhood",
+          "revision": 1
+        },
+        "field_code": "ndvi",
+        "value_nature": "estimated",
+        "support": {
+          "description": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "unit_kind": "field_season",
+          "spatial_support": "reference_neighborhood_3x3",
+          "temporal_support": "scene_observation",
+          "time_basis": "acquisition_timestamp_to_asia_shanghai",
+          "resolution_m": 20,
+          "window_pixels": 9
+        },
+        "selectors": {
+          "spatial_aggregation": [
+            "mean",
+            "max",
+            "min",
+            "median",
+            "std"
+          ]
+        },
+        "description": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "acquisition": {
+          "maximum_days": 31
+        }
+      },
+      {
+        "code": "sentinelhub_s2_l2a_neighborhood_gndvi",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "sentinel2_gndvi_neighborhood",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "sentinelhub_s2_l2a_neighborhood",
+          "revision": 1
+        },
+        "field_code": "gndvi",
+        "value_nature": "estimated",
+        "support": {
+          "description": "Sentinel-2 L2A 同景 B08 与 B03 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "unit_kind": "field_season",
+          "spatial_support": "reference_neighborhood_3x3",
+          "temporal_support": "scene_observation",
+          "time_basis": "acquisition_timestamp_to_asia_shanghai",
+          "resolution_m": 20,
+          "window_pixels": 9
+        },
+        "selectors": {
+          "spatial_aggregation": [
+            "mean",
+            "max",
+            "min",
+            "median",
+            "std"
+          ]
+        },
+        "description": "Sentinel-2 L2A 同景 B08 与 B03 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "acquisition": {
+          "maximum_days": 31
+        }
+      },
+      {
+        "code": "sentinelhub_s2_l2a_neighborhood_savi",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "sentinel2_savi_neighborhood",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "sentinelhub_s2_l2a_neighborhood",
+          "revision": 1
+        },
+        "field_code": "savi",
+        "value_nature": "estimated",
+        "support": {
+          "description": "Sentinel-2 L2A 同景 B08/B04，土壤调节系数 L=0.5。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "unit_kind": "field_season",
+          "spatial_support": "reference_neighborhood_3x3",
+          "temporal_support": "scene_observation",
+          "time_basis": "acquisition_timestamp_to_asia_shanghai",
+          "resolution_m": 20,
+          "window_pixels": 9
+        },
+        "selectors": {
+          "spatial_aggregation": [
+            "mean",
+            "max",
+            "min",
+            "median",
+            "std"
+          ]
+        },
+        "description": "Sentinel-2 L2A 同景 B08/B04，土壤调节系数 L=0.5。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "acquisition": {
+          "maximum_days": 31
+        }
+      },
+      {
+        "code": "sentinelhub_s2_l2a_neighborhood_evi2",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "sentinel2_evi2_neighborhood",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "sentinelhub_s2_l2a_neighborhood",
+          "revision": 1
+        },
+        "field_code": "evi2",
+        "value_nature": "estimated",
+        "support": {
+          "description": "Sentinel-2 L2A 同景 B08/B04，采用 Jiang 等人公式，红波段乘数 2.4。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "unit_kind": "field_season",
+          "spatial_support": "reference_neighborhood_3x3",
+          "temporal_support": "scene_observation",
+          "time_basis": "acquisition_timestamp_to_asia_shanghai",
+          "resolution_m": 20,
+          "window_pixels": 9
+        },
+        "selectors": {
+          "spatial_aggregation": [
+            "mean",
+            "max",
+            "min",
+            "median",
+            "std"
+          ]
+        },
+        "description": "Sentinel-2 L2A 同景 B08/B04，采用 Jiang 等人公式，红波段乘数 2.4。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "acquisition": {
+          "maximum_days": 31
+        }
+      },
+      {
+        "code": "sentinelhub_s2_l2a_neighborhood_ndre",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "sentinel2_ndre_neighborhood",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "sentinelhub_s2_l2a_neighborhood",
+          "revision": 1
+        },
+        "field_code": "ndre",
+        "value_nature": "estimated",
+        "support": {
+          "description": "Sentinel-2 L2A 同景 B8A 与 B05 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "unit_kind": "field_season",
+          "spatial_support": "reference_neighborhood_3x3",
+          "temporal_support": "scene_observation",
+          "time_basis": "acquisition_timestamp_to_asia_shanghai",
+          "resolution_m": 20,
+          "window_pixels": 9
+        },
+        "selectors": {
+          "spatial_aggregation": [
+            "mean",
+            "max",
+            "min",
+            "median",
+            "std"
+          ]
+        },
+        "description": "Sentinel-2 L2A 同景 B8A 与 B05 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "acquisition": {
+          "maximum_days": 31
+        }
+      },
+      {
+        "code": "sentinelhub_s2_l2a_neighborhood_ndmi",
+        "definition_version": "1.0.0",
+        "variable": {
+          "code": "sentinel2_ndmi_neighborhood",
+          "definition_version": "1.0.0"
+        },
+        "component": {
+          "code": "sentinelhub_s2_l2a_neighborhood",
+          "revision": 1
+        },
+        "field_code": "ndmi",
+        "value_nature": "estimated",
+        "support": {
+          "description": "Sentinel-2 L2A 同景 B8A 与 B11 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "unit_kind": "field_season",
+          "spatial_support": "reference_neighborhood_3x3",
+          "temporal_support": "scene_observation",
+          "time_basis": "acquisition_timestamp_to_asia_shanghai",
+          "resolution_m": 20,
+          "window_pixels": 9
+        },
+        "selectors": {
+          "spatial_aggregation": [
+            "mean",
+            "max",
+            "min",
+            "median",
+            "std"
+          ]
+        },
+        "description": "Sentinel-2 L2A 同景 B8A 与 B11 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+        "acquisition": {
+          "maximum_days": 31
+        }
       }
     ],
     "policies": [
@@ -3618,6 +4128,186 @@
           "protocol_version": "1.0.0",
           "method_code": "sentinel2_clear_utm_reference_v1",
           "instructions": "按环境中的CDSE账户取实际单景；当日首个合格场景采用10m UTM请求网格参考，保留SCL原生20m支撑和实际采集时刻；无清晰场景不填补。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "relative_humidity_mean_daily",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "openmeteo_weather_relative_humidity_mean_daily",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "openmeteo_daily_reference_records",
+          "protocol_version": "1.0.0",
+          "method_code": "openmeteo_provider_daily_standard_record",
+          "instructions": "2 m 空气日均相对湿度，采用历史气象网格参考值。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "vpd_maximum_daily",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "openmeteo_weather_vpd_maximum_daily",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "openmeteo_daily_reference_records",
+          "protocol_version": "1.0.0",
+          "method_code": "openmeteo_provider_daily_standard_record",
+          "instructions": "当日最大水汽压亏缺，表达蒸腾环境。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "daylight_duration_daily",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "openmeteo_weather_daylight_duration_daily",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "openmeteo_daily_reference_records",
+          "protocol_version": "1.0.0",
+          "method_code": "openmeteo_provider_daily_standard_record",
+          "instructions": "日出至日落时长，由秒转换成小时，用于光周期背景，与日照时数、PPFD分别定义。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "reference_et0_daily",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "openmeteo_weather_reference_et0_daily",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "openmeteo_daily_reference_records",
+          "protocol_version": "1.0.0",
+          "method_code": "openmeteo_provider_daily_standard_record",
+          "instructions": "FAO-56 参考蒸散量，表示气象蒸散需求，不能作为实际作物耗水。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "soil_temperature_0_7cm_daily",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "openmeteo_weather_soil_temperature_0_7cm_daily",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "openmeteo_daily_reference_records",
+          "protocol_version": "1.0.0",
+          "method_code": "openmeteo_provider_daily_standard_record",
+          "instructions": "ERA5-Land 0–7 cm 表土日平均温度，作为网格参考。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "soil_moisture_7_28cm_daily",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "openmeteo_weather_soil_moisture_7_28cm_daily",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "openmeteo_daily_reference_records",
+          "protocol_version": "1.0.0",
+          "method_code": "openmeteo_provider_daily_standard_record",
+          "instructions": "ERA5-Land 7–28 cm 模拟日均体积含水率，作为网格参考。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "sentinel2_ndvi_neighborhood",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "sentinelhub_s2_l2a_neighborhood_ndvi",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "sentinelhub_neighborhood_records",
+          "protocol_version": "1.0.0",
+          "method_code": "sentinel2_clear_utm_neighborhood_v1",
+          "instructions": "Sentinel-2 L2A 同景 B08 与 B04 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "sentinel2_gndvi_neighborhood",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "sentinelhub_s2_l2a_neighborhood_gndvi",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "sentinelhub_neighborhood_records",
+          "protocol_version": "1.0.0",
+          "method_code": "sentinel2_clear_utm_neighborhood_v1",
+          "instructions": "Sentinel-2 L2A 同景 B08 与 B03 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "sentinel2_savi_neighborhood",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "sentinelhub_s2_l2a_neighborhood_savi",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "sentinelhub_neighborhood_records",
+          "protocol_version": "1.0.0",
+          "method_code": "sentinel2_clear_utm_neighborhood_v1",
+          "instructions": "Sentinel-2 L2A 同景 B08/B04，土壤调节系数 L=0.5。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "sentinel2_evi2_neighborhood",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "sentinelhub_s2_l2a_neighborhood_evi2",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "sentinelhub_neighborhood_records",
+          "protocol_version": "1.0.0",
+          "method_code": "sentinel2_clear_utm_neighborhood_v1",
+          "instructions": "Sentinel-2 L2A 同景 B08/B04，采用 Jiang 等人公式，红波段乘数 2.4。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "sentinel2_ndre_neighborhood",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "sentinelhub_s2_l2a_neighborhood_ndre",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "sentinelhub_neighborhood_records",
+          "protocol_version": "1.0.0",
+          "method_code": "sentinel2_clear_utm_neighborhood_v1",
+          "instructions": "Sentinel-2 L2A 同景 B8A 与 B05 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
+          "evidence_required": true
+        }
+      },
+      {
+        "code": "sentinel2_ndmi_neighborhood",
+        "definition_version": "1.0.0",
+        "source": {
+          "code": "sentinelhub_s2_l2a_neighborhood_ndmi",
+          "definition_version": "1.0.0"
+        },
+        "method": {
+          "protocol_code": "sentinelhub_neighborhood_records",
+          "protocol_version": "1.0.0",
+          "method_code": "sentinel2_clear_utm_neighborhood_v1",
+          "instructions": "Sentinel-2 L2A 同景 B8A 与 B11 的归一化差。参考点周边 3×3 个 20 m 网格逐像元计算，至少 5 个有效像元；缺景或不足不填补。仅代表参考窗口。",
           "evidence_required": true
         }
       }
@@ -5121,6 +5811,58 @@
     "sampling": [
       {
         "kind": "sampling_indicator",
+        "code": "canopy_cover",
+        "definition_version": "1.1.0",
+        "category_code": "biophysical_growth",
+        "name_zh": "冠层覆盖度（采集点）",
+        "description_zh": "按固定采集点和测量范围记录绿色冠层覆盖地面的比例，保留观测范围及方法。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0.0,
+        "valid_max": 1.0,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "lai",
+        "definition_version": "1.1.0",
+        "category_code": "biophysical_growth",
+        "name_zh": "叶面积指数（采集点）",
+        "description_zh": "在固定采集点测定单位地表面积对应的单面绿色叶面积，保留测定方式和地表范围。",
+        "value_type": "continuous",
+        "unit_code": "m2_m2",
+        "valid_min": 0.0,
+        "valid_max": 15.0,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "agb_kg_ha",
+        "definition_version": "1.1.0",
+        "category_code": "biophysical_growth",
+        "name_zh": "地上生物量（样方）",
+        "description_zh": "按有面积记录的独立样方采样、干燥称量并换算为每公顷地上干物质，保留面积和称量证据。",
+        "value_type": "continuous",
+        "unit_code": "kg_ha",
+        "valid_min": 0.0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "tuber_dm_kg_ha",
+        "definition_version": "1.1.0",
+        "category_code": "storage_organ_growth",
+        "name_zh": "块茎干物质（样方）",
+        "description_zh": "按独立样方采收马铃薯块茎，记录实际采收面积、取样及干重，由原始记录换算为每公顷干物质。",
+        "value_type": "continuous",
+        "unit_code": "kg_ha",
+        "valid_min": 0.0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
         "code": "agb_kg_ha",
         "definition_version": "1.0.0",
         "category_code": "biophysical_growth",
@@ -5178,8 +5920,1320 @@
         "unit_code": "kg_ha",
         "valid_min": 0.0,
         "valid_max": null
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "root_zone_temperature_10cm",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "根区温度（10 cm）",
+        "description_zh": "固定 10 cm 深度的实测根区温度，记录介质、点位、时刻和探头核查依据。",
+        "value_type": "continuous",
+        "unit_code": "celsius",
+        "valid_min": -40,
+        "valid_max": 90,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "canopy_ppfd_observed",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "冠层光合光子通量密度（PPFD）",
+        "description_zh": "以量子传感器测量冠层上方瞬时 PPFD（400–700 nm），记录实测时刻、测量高度和仪器依据。",
+        "value_type": "continuous",
+        "unit_code": "umol_m2_s",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "canopy_air_co2_ppm",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "冠层空气 CO₂ 浓度",
+        "description_zh": "以校准的 CO₂ 仪器在冠层高度测量空气浓度，适用温室场景，记录时刻与测量位置。",
+        "value_type": "continuous",
+        "unit_code": "ppm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "substrate_water_content_observed",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "基质体积含水率",
+        "description_zh": "对同一基质和探头布设条件记录体积含水率，保留实测时刻、测量深度和仪器校准依据。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "irrigation_depth_daily",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "地块日灌溉深度",
+        "description_zh": "记录地块完整业务日灌溉总量按实际灌溉面积换算的水深。仅有确认未灌溉时记零，每地块每天保留一个有效日总值。",
+        "value_type": "continuous",
+        "unit_code": "mm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "field_season"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "soil_nitrate_n_0_20cm",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "0–20 cm 土样硝态氮",
+        "description_zh": "0–20 cm 点位土样，2 mol/L KCl 浸提，结果按干土质量计 NO₃⁻-N，保留化验依据。",
+        "value_type": "continuous",
+        "unit_code": "mg_kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "soil_olsen_p_0_20cm",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "0–20 cm 土样 Olsen 有效磷",
+        "description_zh": "适用 Olsen 法的土壤，0–20 cm 取样、0.5 mol/L NaHCO₃ 浸提，按干土质量计 P。不同方法分别取样建档。",
+        "value_type": "continuous",
+        "unit_code": "mg_kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "soil_exchangeable_k_0_20cm",
+        "definition_version": "1.0.0",
+        "category_code": "environment_measurement",
+        "name_zh": "0–20 cm 土样交换性钾",
+        "description_zh": "0–20 cm 样土，以中性乙酸铵浸提交换性钾，结果按干土质量计 K，保留化验依据。",
+        "value_type": "continuous",
+        "unit_code": "mg_kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "point"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "storage_root_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "样方储藏根鲜重",
+        "description_zh": "同一样方采收的储藏根去泥、去除非目标组织后称量全部合格鲜根，以 kg 记录。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "storage_root_dry_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "样方储藏根总干重",
+        "description_zh": "同一样方全部采获的目标储藏根实际烘干至恒重后称量，以 kg 记录。代表样干重不能代填。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "root_sample_fresh_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "甜菜代表样鲜重",
+        "description_zh": "记录代表样编号，称量同一份甜菜储藏根代表样烘干前的鲜重，单位 g；质量须为正。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "root_sample_dry_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "甜菜代表样烘干重",
+        "description_zh": "将同编号甜菜储藏根代表样干燥至恒重后称量，单位 g，干重不大于同批鲜重。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "root_sample_dry_matter_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "甜菜代表样干物质质量分数",
+        "description_zh": "同编号代表样烘干重除以烘干前鲜重。仅在两次称重齐备且鲜重为正时生成，返回 0–1 比例。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "soluble_solids_brix",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "甜菜根汁可溶性固形物",
+        "description_zh": "用校准的折光仪测量同一样方储藏根样品的根汁，保留测量方法与样品证据。单位 °Bx，不替代蔗糖纯度检测。",
+        "value_type": "continuous",
+        "unit_code": "brix",
+        "valid_min": 0,
+        "valid_max": 100,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "storage_root_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "样方储藏根数",
+        "description_zh": "对定义样方内实际挖出的储藏根逐根计数，按固定清选规则记录。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "cassava_storage_root_dm_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "块根干物质质量分数",
+        "description_zh": "同一块根代表样干重与鲜重之比，鲜重为正，保留配对测量证据。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "storage_root_yield_kg_ha",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "样方折算块根鲜产量",
+        "description_zh": "用本样方块根总鲜重 kg 除以有效面积 m²，再乘 10000。需同时有正的实际采样面积，经业务规程出具。",
+        "value_type": "continuous",
+        "unit_code": "kg_ha",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_storage_root_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "商品块根个数",
+        "description_zh": "按明示的商品分级标准对本样方商品块根计数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "other_storage_root_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "非商品块根个数",
+        "description_zh": "按同一分级标准对本样方非商品块根计数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_storage_root_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "商品块根鲜重",
+        "description_zh": "按明示的分级标准将本样方商品块根去泥后称量，以 kg 记录。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "other_storage_root_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "非商品块根鲜重",
+        "description_zh": "按同一分级标准将本样方非商品块根去泥后单独称量。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "storage_root_dry_matter_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_storage_root",
+        "name_zh": "甘薯块根干物质质量分数",
+        "description_zh": "同一甘薯块根代表样烘干重除以鲜重，保留取样与称重证据。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "tuber_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_stem_tuber",
+        "name_zh": "样方茎块茎数",
+        "description_zh": "对完整样方内采收的目标茎块茎逐个计数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "tuber_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_stem_tuber",
+        "name_zh": "样方茎块茎鲜重",
+        "description_zh": "清除外附泥土后称量完整样方实际采收的茎块茎总鲜重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "tuber_dry_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_stem_tuber",
+        "name_zh": "菊芋样方块茎总干重",
+        "description_zh": "将本样方全部采获的块茎烘干至恒重，再称量总干重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "tuber_sample_fresh_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_stem_tuber",
+        "name_zh": "马铃薯代表样鲜重",
+        "description_zh": "固定代表样编号，称量配对样品的烘干前鲜重，以 g 记录。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "tuber_sample_dry_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_stem_tuber",
+        "name_zh": "马铃薯代表样烘干重",
+        "description_zh": "称量同一编号代表样烘干至恒重后的质量，以 g 记录。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "rhizome_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_rhizome",
+        "name_zh": "样方药用根茎鲜重",
+        "description_zh": "按已登记物种和采收规程，清除泥土及非目标组织后称量样方药用根茎鲜重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "rhizome_dry_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_rhizome",
+        "name_zh": "样方药用根茎干重",
+        "description_zh": "根茎按登记的干燥规程称量，记录批次和干燥条件。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "bulb_diameter_mm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_bulb",
+        "name_zh": "单株鳞茎横径",
+        "description_zh": "按单株测量最大横向鳞茎直径，单位 mm。",
+        "value_type": "continuous",
+        "unit_code": "mm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "bulb_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_bulb",
+        "name_zh": "样方鳞茎鲜重",
+        "description_zh": "称量该样方去掉外附泥土和非商品部分的鳞茎鲜重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "leaf_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_leaf_cover",
+        "name_zh": "单株叶片数",
+        "description_zh": "按规定叶龄和计数标准比较单株叶片数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "mature_pod_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_underground_pod",
+        "name_zh": "地下成熟荚果数",
+        "description_zh": "按成熟度规程计数该样方挖出的成熟荚果。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "dry_pod_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_underground_pod",
+        "name_zh": "样方地下荚果干重",
+        "description_zh": "带壳荚果按同一干燥规程称量，记录样方和干燥条件。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "shelled_kernel_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_underground_pod",
+        "name_zh": "样方脱壳籽仁重",
+        "description_zh": "样方荚果脱壳后称量籽仁，记录与荚果配对的批次和干燥条件。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "pod_yield_kg_ha",
+        "definition_version": "1.0.0",
+        "category_code": "manual_underground_pod",
+        "name_zh": "样方折算花生荚果产量",
+        "description_zh": "按测定干燥状态的荚果重量 kg 除以实际样方面积 m²，再乘 10000。使用该批成品的实测干燥状态。",
+        "value_type": "continuous",
+        "unit_code": "kg_ha",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "shelling_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_underground_pod",
+        "name_zh": "花生出仁质量分数",
+        "description_zh": "对同批干燥荚果，脱壳籽仁质量除以带壳荚果质量，分母须为正，保留称重证据。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fertile_spikes_per_m2",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "有效穗密度",
+        "description_zh": "计数实际样方内具有可育小花或籽粒的穗并按有效面积换算每平方米穗数，记录面积和生育阶段。",
+        "value_type": "continuous",
+        "unit_code": "count_m2",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "grains_per_spike",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "单穗籽粒数",
+        "description_zh": "单株选定并登记一支代表穗，计数其籽粒，记录取样规程。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "thousand_grain_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "谷物千粒重",
+        "description_zh": "按标准粒样计数称重并换算千粒重量，以 g 记录，同时保留籽粒水分口径。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "grain_moisture_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "籽粒含水质量分数",
+        "description_zh": "按鲜基记录籽粒水分，保持测定规程及水分口径。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "ear_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "样方穗数",
+        "description_zh": "计数样方目标植株的穗，保留面积、生育阶段及取舍标准。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "ear_height_cm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "单株主要穗位高",
+        "description_zh": "测量地面至主穗着生部位的高度，以 cm 记录。",
+        "value_type": "continuous",
+        "unit_code": "cm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "threshed_grain_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "样方脱粒籽粒重",
+        "description_zh": "样方果穗脱粒后称重，保留水分与面积口径。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fertile_panicle_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "样方有效稻穗数",
+        "description_zh": "按相同结实判据计数样方中的有效稻穗。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "grains_per_panicle",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "单穗稻谷粒数",
+        "description_zh": "单株取指定稻穗，计数已形成的稻粒（充实及瘪粒），未形成稻粒的空颖花另计。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "filled_grain_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "稻谷充实粒比例",
+        "description_zh": "同一样方样品的充实粒数除以总粒数，保持同一充实判定标准。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "grain_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_grain",
+        "name_zh": "样方稻谷重",
+        "description_zh": "脱粒后称量本样方稻谷质量，记录干燥状态及水分口径。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "raceme_order",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "单株果序级次",
+        "description_zh": "按主果序与分枝果序的确定规则记录单株级次。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "capsule_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "样方蒴果数",
+        "description_zh": "按同一成熟和完整判据计数样方蒴果。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "seed_moisture_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "籽实含水质量分数",
+        "description_zh": "按鲜基记录籽实水分，保留同一整粒样本与检定规程。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "threshed_seed_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "样方脱壳或脱粒种子重",
+        "description_zh": "按种子用途称量该样方脱壳或脱粒的籽实，记录干燥状态，完整荚果重量单列。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_pod_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "样方商品鲜荚数",
+        "description_zh": "在本采收批次按约定商品标准计数样方内商品鲜荚。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_pod_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "样方商品鲜荚重",
+        "description_zh": "按约定商品标准称量该样方本批采收鲜荚，包含食用荚壁。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "pod_length_cm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "单株豆荚长度",
+        "description_zh": "测量单株指定成熟度豆荚的长度，按规程注明是否含荚柄。",
+        "value_type": "continuous",
+        "unit_code": "cm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "seeds_per_pod",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "每荚籽粒数",
+        "description_zh": "从指定单株取固定发育阶段的代表荚计数籽粒，保留可比取样方法。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "pods_per_plant",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "单株豆荚数",
+        "description_zh": "按固定成熟度或结实判据计数单株豆荚。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "seed_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "蚕豆样方鲜籽粒重",
+        "description_zh": "称量样方鲜蚕豆剥荚后的籽粒，保留采收阶段。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "seed_dry_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "蚕豆样方干籽粒重",
+        "description_zh": "称量同一样方采收后按规程干燥的蚕豆去荚籽粒。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "hundred_seed_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "豆类百粒重",
+        "description_zh": "按代表粒样的计数称量换算百粒重量，保留样品水分口径。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "mature_pods_per_plant",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "单株成熟豆荚数",
+        "description_zh": "对单株采用同一成熟标准，计数成熟豆荚。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "silique_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "单株油菜角果数",
+        "description_zh": "按固定成熟或结实标准计数单株角果。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "seeds_per_silique",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "油菜每角粒数",
+        "description_zh": "对单株选定的代表角果，记录籽粒计数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "thousand_seed_mass_g",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "油菜千粒重",
+        "description_zh": "按油菜籽代表粒样计数称重，记录反映实测状态的水分口径。",
+        "value_type": "continuous",
+        "unit_code": "g",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "head_diameter_cm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "向日葵单株花盘直径",
+        "description_zh": "测量单株指定成熟期花盘的外径，保留测量方向。",
+        "value_type": "continuous",
+        "unit_code": "cm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "filled_achene_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "向日葵充实瘦果比例",
+        "description_zh": "同一样方样本的充实瘦果数除以瘦果样本总数。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "threshed_achene_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "样方向日葵脱盘瘦果重",
+        "description_zh": "称量样方花盘脱下的带壳瘦果，保留水分状态。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "achene_moisture_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_seed",
+        "name_zh": "向日葵瘦果含水质量分数",
+        "description_zh": "采用同一鲜基口径测量带壳瘦果样本的水分比例。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fruiting_branch_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_cotton",
+        "name_zh": "单株果枝数",
+        "description_zh": "按明确有效果枝判据计数单株果枝。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "boll_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_cotton",
+        "name_zh": "单株棉铃数",
+        "description_zh": "对单株全部目标棉铃计数，记录发育阶段和保留判据。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "open_boll_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_cotton",
+        "name_zh": "单株吐絮棉铃比例",
+        "description_zh": "同一植株的吐絮棉铃数除以纳入统计的棉铃总数。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "seed_cotton_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_cotton",
+        "name_zh": "样方籽棉重",
+        "description_zh": "称量样方本批采收未轧花的籽棉重量。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "lint_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_cotton",
+        "name_zh": "样方皮棉重",
+        "description_zh": "登记与该样方籽棉对应的加工批次并称量轧花后的纤维质量。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "main_vine_length_cm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_morphology",
+        "name_zh": "单株主蔓长度",
+        "description_zh": "沿同一植株的主蔓，从基部量到生长点，注明生育阶段。",
+        "value_type": "continuous",
+        "unit_code": "cm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "node_position",
+        "definition_version": "1.0.0",
+        "category_code": "manual_morphology",
+        "name_zh": "黄瓜单株节位序号",
+        "description_zh": "在单株主蔓按固定起始节位登记目标节位。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fruit_length_cm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "黄瓜单株指定果长度",
+        "description_zh": "测量单株指定果的纵长，注明分级和采收阶段。",
+        "value_type": "continuous",
+        "unit_code": "cm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_fruit_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "样方商品果数",
+        "description_zh": "按明示分级标准对本次采收的样方商品果计数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_fruit_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "样方商品果鲜重",
+        "description_zh": "按本次分级标准称量样方商品果，不合格果分开记录。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fruit_truss_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "番茄单株果穗数",
+        "description_zh": "按固定果穗状态计数单株果穗，保留生育阶段。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fruit_set_count",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "番茄单株坐果数",
+        "description_zh": "按固定坐果判据计数本株已坐果数量，留存观察范围。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "fruit_count_per_plant",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "西瓜单株果数",
+        "description_zh": "按固定坐果或采收判据计数单株果实，记录阶段。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "ripe_fruit_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_fruit",
+        "name_zh": "样方西瓜成熟果鲜重",
+        "description_zh": "按明确成熟判据称量样方该批成熟果总鲜重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "marketable_leafy_crop_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_leaf_harvest",
+        "name_zh": "样方叶菜商品部位鲜重",
+        "description_zh": "登记实际物种与商品器官，称量样方符合标准的商品可食部位鲜重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "leaf_position",
+        "definition_version": "1.0.0",
+        "category_code": "manual_leaf_harvest",
+        "name_zh": "单株叶位序号",
+        "description_zh": "按固定叶位计数基准登记本株目标叶位，不视为叶片数。",
+        "value_type": "continuous",
+        "unit_code": "count",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "plant"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "cured_leaf_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_leaf_harvest",
+        "name_zh": "样方烤后烟叶重",
+        "description_zh": "按样方与烘烤批次回查叶片，称量烤调后的叶重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "stubble_height_cm",
+        "definition_version": "1.0.0",
+        "category_code": "manual_forage",
+        "name_zh": "刈割后留茬高度",
+        "description_zh": "在样方内按明示的多点测量规程记录刈割后的留茬高度。",
+        "value_type": "continuous",
+        "unit_code": "cm",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "cut_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_forage",
+        "name_zh": "样方刈割茎叶鲜重",
+        "description_zh": "计量一次刈割的样方茎叶总鲜重，记录刈割期次和留茬口径。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "cut_dry_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_forage",
+        "name_zh": "样方刈割茎叶干重",
+        "description_zh": "对同一刈割样方的目标茎叶按记录方法干燥后称量总干重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "forage_dry_matter_fraction",
+        "definition_version": "1.0.0",
+        "category_code": "manual_forage",
+        "name_zh": "苜蓿刈割茎叶干物质质量分数",
+        "description_zh": "同一茎叶代表样干重除以鲜重，采用相同干燥规程。",
+        "value_type": "continuous",
+        "unit_code": "fraction",
+        "valid_min": 0,
+        "valid_max": 1,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "dry_matter_yield_kg_ha",
+        "definition_version": "1.0.0",
+        "category_code": "manual_forage",
+        "name_zh": "苜蓿样方折算干物质产量",
+        "description_zh": "样方茎叶鲜重乘配对代表样干物质比例，除以实际样方面积后乘 10000；三项证据完整才可计算。",
+        "value_type": "continuous",
+        "unit_code": "kg_ha",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "organ_fresh_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_medicinal_organ",
+        "name_zh": "样方指定药用器官鲜重",
+        "description_zh": "先确认物种、药用器官和规程；仅称量该样方选定器官的鲜重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
+      },
+      {
+        "kind": "sampling_indicator",
+        "code": "organ_dry_mass_kg",
+        "definition_version": "1.0.0",
+        "category_code": "manual_medicinal_organ",
+        "name_zh": "样方指定药用器官干重",
+        "description_zh": "保留物种、器官、干燥批次及规程，称量该样方同一器官的干重。",
+        "value_type": "continuous",
+        "unit_code": "kg",
+        "valid_min": 0,
+        "valid_max": null,
+        "unit_kind": "quadrat"
       }
-    ]
+    ],
+    "indicator_names": {
+      "achene_moisture_fraction": "瘦果含水质量分数",
+      "agb_kg_ha": "地上生物量",
+      "boll_count": "棉铃数",
+      "bulb_diameter_mm": "鳞茎横径",
+      "bulb_fresh_mass_kg": "鳞茎鲜重",
+      "canopy_cover": "冠层覆盖度",
+      "capsule_count": "蒴果数",
+      "cured_leaf_mass_kg": "烤后叶重",
+      "cut_dry_mass_kg": "刈割茎叶干重",
+      "cut_fresh_mass_kg": "刈割茎叶鲜重",
+      "dry_matter_yield_kg_ha": "干物质产量",
+      "dry_pod_mass_kg": "荚果干重",
+      "ear_count": "穗数",
+      "ear_height_cm": "穗位高",
+      "fertile_panicle_count": "有效穗数",
+      "filled_achene_fraction": "瘦果充实率",
+      "filled_grain_fraction": "籽粒充实率",
+      "forage_dry_matter_fraction": "茎叶干物质质量分数",
+      "fruit_count_per_plant": "果实数",
+      "fruit_length_cm": "果实纵径",
+      "fruit_set_count": "坐果数",
+      "fruit_truss_count": "果穗数",
+      "fruiting_branch_count": "果枝数",
+      "grain_mass_kg": "籽粒重",
+      "grains_per_panicle": "每穗粒数",
+      "grains_per_spike": "每穗粒数",
+      "greenhouse_air_temperature": "空气温度",
+      "greenhouse_ground_heat_flux_daily": "日地表热通量",
+      "greenhouse_net_radiation_daily": "日净辐射",
+      "greenhouse_par": "光合有效辐射",
+      "greenhouse_relative_humidity": "空气相对湿度",
+      "greenhouse_root_zone_water_content": "根区含水率",
+      "growth_point_ndvi": "归一化植被指数（NDVI）",
+      "growth_report_gndvi_max": "GNDVI 最大值",
+      "growth_report_gndvi_mean": "GNDVI 均值",
+      "growth_report_gndvi_min": "GNDVI 最小值",
+      "growth_report_gndvi_stddev": "GNDVI 标准差",
+      "growth_report_lci_max": "LCI 最大值",
+      "growth_report_lci_mean": "LCI 均值",
+      "growth_report_lci_min": "LCI 最小值",
+      "growth_report_lci_stddev": "LCI 标准差",
+      "growth_report_ndre_max": "NDRE 最大值",
+      "growth_report_ndre_mean": "NDRE 均值",
+      "growth_report_ndre_min": "NDRE 最小值",
+      "growth_report_ndre_stddev": "NDRE 标准差",
+      "growth_report_ndvi_max": "NDVI 最大值",
+      "growth_report_ndvi_mean": "NDVI 均值",
+      "growth_report_ndvi_min": "NDVI 最小值",
+      "growth_report_ndvi_stddev": "NDVI 标准差",
+      "growth_report_osavi_max": "OSAVI 最大值",
+      "growth_report_osavi_mean": "OSAVI 均值",
+      "growth_report_osavi_min": "OSAVI 最小值",
+      "growth_report_osavi_stddev": "OSAVI 标准差",
+      "head_diameter_cm": "花盘直径",
+      "hundred_seed_mass_g": "百粒重",
+      "internode_length": "节间长",
+      "irrigation_depth_daily": "日灌溉深度",
+      "lai": "叶面积指数",
+      "leaf_count": "叶片数",
+      "leaf_position": "叶位序号",
+      "lint_mass_kg": "皮棉重",
+      "main_vine_length_cm": "主蔓长度",
+      "marketable_fruit_count": "商品果数",
+      "marketable_fruit_fresh_mass_kg": "商品果鲜重",
+      "marketable_leafy_crop_fresh_mass_kg": "商品部位鲜重",
+      "marketable_pod_count": "商品鲜荚数",
+      "marketable_pod_fresh_mass_kg": "商品鲜荚重",
+      "marketable_storage_root_count": "商品块根数",
+      "mature_pod_count": "成熟荚果数",
+      "mature_pods_per_plant": "成熟荚数",
+      "node_position": "节位序号",
+      "open_boll_fraction": "吐絮率",
+      "organ_dry_mass_kg": "药用器官干重",
+      "organ_fresh_mass_kg": "药用器官鲜重",
+      "other_storage_root_count": "非商品块根数",
+      "plant_height": "株高",
+      "plant_leaf_area": "总叶面积",
+      "pod_length_cm": "荚长",
+      "pod_yield_kg_ha": "荚果产量",
+      "pods_per_plant": "结荚数",
+      "raceme_order": "果序级次",
+      "rhizome_dry_mass_kg": "根茎干重",
+      "rhizome_fresh_mass_kg": "根茎鲜重",
+      "ripe_fruit_fresh_mass_kg": "成熟果实鲜重",
+      "root_sample_dry_mass_g": "块根样品烘干重",
+      "root_sample_dry_matter_fraction": "块根干物质质量分数",
+      "root_sample_fresh_mass_g": "块根样品鲜重",
+      "seed_cotton_mass_kg": "籽棉重",
+      "seed_dry_mass_kg": "籽粒干重",
+      "seed_fresh_mass_kg": "籽粒鲜重",
+      "seeds_per_silique": "每角粒数",
+      "shelled_kernel_mass_kg": "籽仁重",
+      "shelling_fraction": "出仁率",
+      "silique_count": "角果数",
+      "soluble_solids_brix": "可溶性固形物含量",
+      "stem_diameter": "茎粗",
+      "stem_leaf_fresh_mass": "茎叶总鲜重",
+      "storage_root_count": "块根数",
+      "storage_root_dry_mass_kg": "块根干重",
+      "storage_root_dry_matter_fraction": "块根干物质质量分数",
+      "storage_root_fresh_mass_kg": "块根鲜重",
+      "storage_root_yield_kg_ha": "块根鲜产量",
+      "stubble_height_cm": "留茬高度",
+      "thousand_grain_mass_g": "千粒重",
+      "thousand_seed_mass_g": "千粒重",
+      "threshed_achene_mass_kg": "脱盘瘦果重",
+      "threshed_grain_mass_kg": "脱粒籽粒重",
+      "threshed_seed_mass_kg": "脱壳或脱粒种子重",
+      "tuber_count": "块茎数",
+      "tuber_dm_kg_ha": "块茎干物质",
+      "tuber_dry_mass_kg": "块茎干重",
+      "tuber_fresh_mass_kg": "块茎鲜重",
+      "tuber_sample_dry_mass_g": "块茎样品烘干重",
+      "tuber_sample_fresh_mass_g": "块茎样品鲜重"
+    }
   },
-  "sha256": "5d7a15c44c6f1a252293a69687cc373903c36bf814f3ab5a6d7a1794162959a3"
+  "sha256": "dd523c6ecb4fd2c8554e818b6478d9bdd61001bbf6f2acb28d8efc6e8394831f"
 }
