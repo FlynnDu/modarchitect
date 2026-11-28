@@ -1,6 +1,6 @@
 import { button, node } from "./portal.js?v=applications1";
 import { executionDay, monthGrid } from "./calendar-month.js?v=task-calendar2";
-import { groupedCalendarEvents } from "./collection-form-dialog.js?v=group-form1";
+import { groupedCalendarEvents } from "./collection-form-dialog.js?v=result-entry1";
 
 export async function mountTaskPreview(host, { data, payload, request, url, onConfirm, onBack }) {
   const root = node("section", "", "task-preview"), tasks = [...data.items]; host.append(root);

@@ -2,16 +2,46 @@
 # @Time    : 2026/11/25 23:43
 # @Author  : Codex
 # @File    : collection_forms.py
-"""冻结实际表单依赖并核验采样记录，派生量只从同一样本的实测证据计算。"""
+"""统一最终指标录入合同与历史原始测量合同，按准确协议核验并保留来源。"""
 
 from functools import cache
 from importlib.resources import files
 import json
 import math
+from typing import Literal
 
 from jsonschema import Draft202012Validator, FormatChecker
 
 from .contracts.identifiers import identity_sha256
+
+EntryFormat = Literal["indicator_results_v1", "legacy_raw_v1"]
+RESULT_ENTRY = "indicator_results_v1"
+LEGACY_ENTRY = "legacy_raw_v1"
+
+
+def entry_form(rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
+    """从任务冻结指标生成最终值合同；历史原始协议保留原字段及计算规则。"""
+    original = rule.get("form_contract") or {"fields": {
+        item["field_code"]: {"name": item["name"], "unit": item["unit"], "schema": item["validation_schema"]}
+        for item in rule["indicators"]}, "calculations": {}, "validation_rules": []}
+    if entry_format == LEGACY_ENTRY:
+        return original
+    if entry_format != RESULT_ENTRY:
+        raise ValueError("Unsupported collection entry format")
+    fields = {}
+    for item in rule["indicators"]:
+        code = item["field_code"]
+        field = original["fields"][code]
+        guidance = item.get("requirement", {}).get("method", {}).get("instructions", "")
+        recipe = original["calculations"].get(code)
+        if recipe:
+            guidance += " 参考换算：%s = %s × (%s) ÷ (%s)。填写已核算结果，平台不复算原始测量。" % (
+                field["name"], recipe["factor"], " × ".join(original["fields"][key]["name"] for key in recipe["numerators"]),
+                " × ".join(original["fields"][key]["name"] for key in recipe["denominators"]))
+        fields[code] = {**field, "guidance": guidance}
+    rules = [row for row in original["validation_rules"] if row.get("rule") == "lte" and {row["left"], row["right"]} <= fields.keys()]
+    value = {"fields": fields, "calculations": {}, "validation_rules": rules, "entry_format": RESULT_ENTRY}
+    return {**value, "sha256": identity_sha256(value)}
 
 
 @cache
@@ -85,7 +115,7 @@ def freeze_form(form_code: str, form_version: str, unit_kind: str, indicators: l
 
 
 def validate_form_record(form: dict, measurements: dict, context: dict) -> tuple[dict, dict]:
-    """检查一条样本的全部原始值，禁止客户端直接填写派生结果。"""
+    """按调用方指定的准确录入合同检查字段；旧原始协议才执行冻结换算。"""
     expected = set(form["fields"]) - form["calculations"].keys()
     numeric = {key for key in expected if form["fields"][key]["unit"] is not None}
     textual = expected - numeric

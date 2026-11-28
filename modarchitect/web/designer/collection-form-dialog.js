@@ -53,17 +53,9 @@ export async function openCollectionForm({ host, row, api, access, onAccepted })
     if (!detail.can_submit || access !== "manage") {
       body.append(node("p", !detail.event_ids.length ? completed.length ? "本次适用指标已验收。" : "该日期已有实际阶段记录，采集不适用，无需补录。" : access !== "manage" ? "当前为只读访问。" : "本次采集尚未下达，请刷新任务状态；缺少品种时长依据的旧任务须先补齐计划依据。", "status")); return;
     }
-    const contract = detail.form, form = node("form"), targets = node("div", "", "collection-targets"), values = new Map(), derived = new Map();
-    const selected = new Set(contract.indicators.map((item) => item.field_code));
-    const derivedCodes = new Set(Object.keys(contract.calculations));
-    for (const item of contract.indicators) {
-      const card = node("div", "", "collection-target"); card.append(node("strong", item.name), node("span", unit(item.unit), "caption"));
-      if (item.requirement.method.instructions) card.append(node("p", item.requirement.method.instructions, "caption"));
-      if (derivedCodes.has(item.field_code)) { const result = node("output", "待填写原始测量"); card.append(result); derived.set(item.field_code, result); }
-      targets.append(card);
-    }
-    form.append(targets);
-    const inputs = node("div", "", "form-grid"), support = node("div", "", "form-grid");
+    const contract = detail.form, form = node("form"), values = new Map();
+    form.append(node("p", "填写已测定或核算的最终指标值，单位以字段标注为准。", "caption"));
+    const inputs = node("div", "", "collection-targets");
     const control = (parent, code, definition) => {
       const label = node("label", definition.name + (definition.unit ? " · " + unit(definition.unit) : ""), "field"), schema = definition.schema;
       const input = node(schema.enum ? "select" : "input"); input.name = code; input.required = true;
@@ -74,18 +66,25 @@ export async function openCollectionForm({ host, row, api, access, onAccepted })
         if (schema.pattern) input.pattern = schema.pattern; if (schema.maxLength) input.maxLength = schema.maxLength;
       }
       const hint = node("small", fieldLimits(schema), "caption"); hint.id = title.id + "-" + code; input.setAttribute("aria-describedby", hint.id);
-      label.append(input, hint); parent.append(label); values.set(code, { input, definition });
+      label.append(input, hint);
+      const card = node("section", "", "collection-target"); card.append(label);
+      if (definition.guidance) {
+        const help = node("details", "", "collection-method-help");
+        help.append(node("summary", "测量方法与换算参考"), node("p", definition.guidance, "caption")); card.append(help);
+      }
+      parent.append(card); values.set(code, { input, definition });
     };
-    for (const [code, definition] of Object.entries(contract.fields)) if (!derivedCodes.has(code)) control(selected.has(code) ? inputs : support, code, definition);
+    for (const [code, definition] of Object.entries(contract.fields)) control(inputs, code, definition);
     form.append(inputs);
-    if (support.children.length) form.append(node("h3", "指标换算所需的原始测量"), node("p", "按同一实际样本填写；系统依据冻结公式自动换算目标指标。", "caption"), support);
     const rules = node("ul", "", "collection-quality");
     for (const rule of contract.validation_rules) if (rule.rule === "lte") rules.append(node("li", contract.fields[rule.left].name + "不能大于" + contract.fields[rule.right].name));
     if (rules.children.length) form.append(rules);
-    const evidenceLabel = node("label", "测量证据引用（多个用逗号分隔）", "field"), evidence = node("input"); evidence.name = "evidence_refs"; evidence.required = contract.indicators.some((i) => i.requirement.method.evidence_required); evidenceLabel.append(evidence);
+    const extra = node("details", "", "collection-method-help"); extra.append(node("summary", "补充记录（选填）"));
+    const evidenceLabel = node("label", "原始记录编号或链接（多个用逗号分隔）", "field"), evidence = node("input"); evidence.name = "evidence_refs"; evidenceLabel.append(evidence);
+    extra.append(evidenceLabel, node("p", "便于日后查找外部记录；平台仅保存引用，不核验附件内容。", "caption"));
     const timeLabel = node("label", "实际采集时刻（北京时间）", "field"), observedAt = node("input"); observedAt.type = "datetime-local"; observedAt.name = "observed_at"; observedAt.required = true; observedAt.value = row.business_date + "T" + (row.rule.local_time || "09:00"); timeLabel.append(observedAt);
     const submit = node("button", "提交并验收本次采集", "button primary"); submit.type = "submit";
-    form.append(evidenceLabel, timeLabel, node("p", "全部必填字段通过服务端校验后，才保存本次采集并更新任务状态。", "caption"), submit); body.append(form);
+    form.append(timeLabel, extra, node("p", "系统校验指标完整性、单位、范围、日期及任务归属。测定和核算由采集人员负责。", "caption"), submit); body.append(form);
     const validate = () => {
       const current = Object.fromEntries([...values].filter(([, { input, definition }]) => definition.unit && input.value !== "").map(([code, { input }]) => [code, Number(input.value)]));
       for (const { input, definition } of values.values()) {
@@ -94,11 +93,6 @@ export async function openCollectionForm({ host, row, api, access, onAccepted })
         input.setCustomValidity(message);
       }
       for (const rule of contract.validation_rules) if (rule.rule === "lte" && current[rule.left] > current[rule.right]) values.get(rule.left)?.input.setCustomValidity(contract.fields[rule.left].name + "不能大于" + contract.fields[rule.right].name);
-      for (const [code, recipe] of Object.entries(contract.calculations)) {
-        const ready = [...recipe.numerators, ...recipe.denominators].every((key) => Number.isFinite(current[key])) && recipe.denominators.every((key) => current[key] > 0);
-        const result = ready ? recipe.factor * recipe.numerators.reduce((v, key) => v * current[key], 1) / recipe.denominators.reduce((v, key) => v * current[key], 1) : null;
-        if (derived.has(code)) derived.get(code).textContent = Number.isFinite(result) ? Number(result.toPrecision(7)) + " " + unit(contract.fields[code].unit) + "（预计换算）" : "待填写原始测量";
-      }
     };
     form.addEventListener("input", validate);
     const recordRef = crypto.randomUUID(); let saving = false;
@@ -108,7 +102,7 @@ export async function openCollectionForm({ host, row, api, access, onAccepted })
       try {
         const measurements = {}, context = {};
         for (const [code, { input, definition }] of values) if (definition.unit) measurements[code] = { value: Number(input.value), unit: definition.unit }; else context[code] = input.value.trim();
-        const receipt = await api("/collection-calendar/" + row.event_id + "/submission", { method: "POST", idempotent: true, body: { event_ids: detail.event_ids, observations: [{ record_ref: recordRef, observed_at: observedAt.value + (observedAt.value.length === 16 ? ":00+08:00" : "+08:00"), evidence_refs: evidence.value.split(/[,，\n]/).map((v) => v.trim()).filter(Boolean), measurements, context }] } });
+        const receipt = await api("/collection-calendar/" + row.event_id + "/submission", { method: "POST", idempotent: true, body: { event_ids: detail.event_ids, entry_format: detail.entry_format, observations: [{ record_ref: recordRef, observed_at: observedAt.value + (observedAt.value.length === 16 ? ":00+08:00" : "+08:00"), evidence_refs: evidence.value.split(/[,，\n]/).map((v) => v.trim()).filter(Boolean), measurements, context }] } });
         form.replaceChildren(node("p", "本次采集已完整验收。", "notice"), node("p", receipt.receipts.map((r) => r.submission_id).join("、"), "caption"));
         await onAccepted(receipt);
       } catch (exc) { error.textContent = exc.message; error.hidden = false; error.focus(); }

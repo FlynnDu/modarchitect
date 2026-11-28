@@ -8,7 +8,7 @@ export function collectionImport({ api, onAccepted }) {
   const form = node("form");
   const download = node("button", "下载本研究待补模板", "button primary"); download.type = "submit";
   form.append(node("p", "① 下载模板 · 系统自动整理截至今天的待补任务", "import-step"), download); panel.append(form);
-  panel.append(node("p", "② 填写黄色测量格 · 日期、位置、人员与生长阶段已带入", "import-step"));
+  panel.append(node("p", "② 填写指标最终值 · 日期、位置、人员与生长阶段已带入", "import-step"));
   const uploadLabel = node("label", "填写后上传 Excel（.xlsx，最大4 MB）", "field"), file = node("input"); file.type = "file"; file.accept = ".xlsx," + XLSX; uploadLabel.append(file);
   const actions = node("div", "", "toolbar"), preview = node("button", "预检文件", "button"), commit = node("button", "确认入库", "button primary");
   preview.type = commit.type = "button"; preview.disabled = commit.disabled = true;
@@ -26,7 +26,7 @@ export function collectionImport({ api, onAccepted }) {
   form.addEventListener("submit", (event) => { event.preventDefault(); work(async () => {
     const blob = await api("/collection-import/group-template", { responseType: "blob" });
     const url = URL.createObjectURL(blob), link = node("a"); link.href = url; link.download = "研究历史采集补录.xlsx"; panel.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    message.textContent = "模板已下载。黄色列填写真实资料，保留任务身份和单位；填写后先预检。";
+    message.textContent = "模板已下载。黄色列直接填写最终指标值，保留任务身份和单位；填写后先预检。";
   }); });
   preview.addEventListener("click", () => work(async () => {
     validated = null;

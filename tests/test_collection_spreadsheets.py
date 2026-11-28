@@ -84,7 +84,7 @@ def test_preview_commit_and_replay_are_atomic(workbook_case):
     assert client.get(path + "/template", params={"rule_code": rule, "start_date": "2025-04-01", "end_date": "2025-04-03"}).status_code == 422
 
 
-@pytest.mark.parametrize("failure", ["missing", "text_number", "negative", "date", "future", "point", "crop", "variety", "collector", "unknown_task", "numeric_task", "blank_task", "header", "contract", "formula", "record", "evidence", "duplicate"])
+@pytest.mark.parametrize("failure", ["missing", "text_number", "negative", "date", "future", "point", "crop", "variety", "collector", "unknown_task", "numeric_task", "blank_task", "header", "contract", "formula", "record", "duplicate"])
 def test_bad_excel_rejects_whole_batch(workbook_case, failure):
     """一行错误拒绝所有行，包括身份、数据类型、日期和原始证据。"""
     sheet = workbook_case[-1]["采集填报"]

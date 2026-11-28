@@ -16,7 +16,7 @@
 |1219 条当前指标—作物—采集项—字段关系|[indicator-bindings.json](indicator-bindings.json)|
 |采集项目录（含第三方）|[collection-items.json](collection-items.json)|
 |单位、来源属性及选择规则|[research-inputs.json](research-inputs.json)|
-|派生指标原始依赖与计算式|[calculations.json](calculations.json)|
+|测量换算参考及旧原始协议|[calculations.json](calculations.json)|
 |完整接口正反例|[examples/index.json](examples/index.json)、[examples.json](examples.json)|
 |业务端地块/采样单元反向授权合同|[business-field-gateway.md](business-field-gateway.md)|
 |原基线验收摘要|[acceptance.json](acceptance.json)|
@@ -37,3 +37,5 @@ SQL 不包含凭据、不创建或覆盖现有公司/用户/地块/品种表；�
 种子映射的第三方属性采用一个合法枚举组合展示关系；实际研究必须按用户所选深度、统计或空间聚合重新 resolve，不能沿用种子作为取数默认值。
 
 20261127对接包文本统一UTF-8/LF；当前字节摘要见manifest.json。acceptance.json保留原基线验收记录，其中原SQL摘要对应20261126归档包；换行归一不修改其SQL语义。
+
+当前人工录入以任务响应`entry_form`及`indicator_results_v1`为准：填写所选最终指标，方法和计算式仅作指导。目录原始字段/derived/read_only供历史关系解释，不能据此强制新任务填写全部原始依赖。见[最终值与Excel协议](loop/excel-backfill.md)。

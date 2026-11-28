@@ -20,20 +20,20 @@ test("联合录入弹框展示指标、推算阶段和限制，失败保留输�
   try {
     const trigger = document.querySelector("#trigger"); trigger.focus();
     const definition = { name: "冠层覆盖度", unit: "fraction", schema: { type: "number", minimum: 0, maximum: 1 } };
-    const detail = { can_submit: true, event_ids: ["a", "b"], members: [{ status: "pending" }], planned_growth_stage: { sowing_date: "2026-08-27", stages: [{ name: "块茎形成期", start_date: "2026-10-11", end_date: "2026-10-17", duration_days: 7 }] },
-      form: { indicators: [{ name: "冠层覆盖度", field_code: "cover", unit: "fraction", requirement: { method: { evidence_required: true } } }, { name: "块茎干物质", field_code: "dm", unit: "kg_ha", requirement: { method: { evidence_required: true } } }], fields: { cover: definition, dm: { name: "块茎干物质", unit: "kg_ha", schema: { type: "number", minimum: 0 } }, mass: { name: "干重", unit: "kg", schema: { type: "number", minimum: 0 } }, area: { name: "面积", unit: "m2", schema: { type: "number", exclusiveMinimum: 0 } } }, calculations: { dm: { factor: 10000, numerators: ["mass"], denominators: ["area"] } }, validation_rules: [] } };
+    const detail = { entry_format: "indicator_results_v1", can_submit: true, event_ids: ["a", "b"], members: [{ status: "pending" }], planned_growth_stage: { sowing_date: "2026-08-27", stages: [{ name: "块茎形成期", start_date: "2026-10-11", end_date: "2026-10-17", duration_days: 7 }] },
+      form: { indicators: [{ name: "冠层覆盖度", field_code: "cover", unit: "fraction", requirement: { method: { evidence_required: true } } }, { name: "块茎干物质", field_code: "dm", unit: "kg_ha", requirement: { method: { evidence_required: true } } }], fields: { cover: definition, dm: { name: "块茎干物质", unit: "kg_ha", schema: { type: "number", minimum: 0 }, guidance: "参考换算：鲜重 × 干物质比例 ÷ 面积 × 10000" } }, calculations: {}, validation_rules: [] } };
     const calls = [];
     await openCollectionForm({ host: document.querySelector("main"), access: "manage", row: { event_id: "a", business_date: "2026-10-11", field_ref: "地块", point_ref: "P01", collector_ref: "448", rule: { display_name: "马铃薯植株与块茎干物质", local_time: "09:00" } },
       api: async (url, options) => { calls.push([url, options]); if (options) throw Error("范围校验未通过"); return detail; }, onAccepted: () => assert.fail("错误不得验收") });
     const dialog = document.querySelector("dialog"); assert.ok(dialog.open); assert.equal(dialog.querySelectorAll("select").length, 0);
     assert.match(dialog.textContent, /块茎形成期/); assert.match(dialog.textContent, /2026-10-11 至 2026-10-17/); assert.match(dialog.textContent, /2026-08-27/);
-    assert.match(dialog.textContent, /≥ 0，≤ 1/); assert.equal(dialog.querySelector('[name="dm"]'), null);
-    for (const [name, value] of [["cover", ".4"], ["mass", "2"], ["area", "4"], ["evidence_refs", "evidence"]]) dialog.querySelector('[name="'+name+'"]').value = value;
+    assert.match(dialog.textContent, /≥ 0，≤ 1/); assert.ok(dialog.querySelector('[name="dm"]')); assert.equal(dialog.querySelector('[name="evidence_refs"]').required, false); assert.equal(dialog.querySelector('[name="area"]'), null);
+    for (const [name, value] of [["cover", ".4"], ["dm", "5000"]]) dialog.querySelector('[name="'+name+'"]').value = value;
     const form = dialog.querySelector("form"); form.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
-    assert.match(dialog.querySelector("output").textContent, /5000/);
+    assert.match(dialog.querySelector("details").textContent, /参考换算/); assert.equal(dialog.querySelector("output"), null);
     form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })); await new Promise(r => setImmediate(r));
     assert.equal(dialog.querySelector('[name="cover"]').value, ".4"); assert.match(dialog.querySelector('[role="alert"]').textContent, /范围校验/);
-    assert.deepEqual(calls[1][1].body.event_ids, ["a", "b"]); assert.equal(calls[1][1].body.observations[0].measurements.dm, undefined);
+    assert.deepEqual(calls[1][1].body.event_ids, ["a", "b"]); assert.deepEqual(calls[1][1].body.observations[0].measurements.dm, { value: 5000, unit: "kg_ha" }); assert.deepEqual(calls[1][1].body.observations[0].evidence_refs, []); assert.equal(calls[1][1].body.entry_format, "indicator_results_v1");
     dialog.close(); assert.equal(document.activeElement, trigger);
   } finally { globalThis.document = previous; dom.window.close(); }
 });

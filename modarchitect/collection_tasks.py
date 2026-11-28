@@ -14,7 +14,7 @@ from pydantic import AwareDatetime, Field, model_serializer
 
 from .collection_catalog import CollectionIndicator, CollectionResolutionRequest, IndicatorSelection, resolve_collection_items
 from .collection_quality import validate_record_fields
-from .collection_forms import freeze_form, validate_form_record
+from .collection_forms import EntryFormat, LEGACY_ENTRY, RESULT_ENTRY, entry_form, freeze_form, validate_form_record
 from .collection_execution import execution_rows
 from .collection_schedule import date_allowed, schedule_windows, planned_growth_stage
 from .contracts.enterprise.identity import VerifiedPrincipal
@@ -96,6 +96,7 @@ class CollectionSubmission(Contract):
     sample_ref: Text | None = None
     variety_no: Text
     observations: Annotated[tuple[TaskObservation, ...], Field(min_length=1, max_length=200)]
+    entry_format: EntryFormat = LEGACY_ENTRY
 
 
 class TaskIndicator(CollectionIndicator):
@@ -172,6 +173,7 @@ class CollectionTaskView(Contract):
     sample_ref: str | None = None
     variety_no: str
     rule: CollectionPlanRule
+    entry_form: dict
     status: Literal["pending", "completed"]
     submission: SubmissionReference | None
     growth_stage: ObservedGrowthStage | None = None
@@ -414,12 +416,15 @@ def _validate_records(rule: dict, business_date: date, body: CollectionSubmissio
         if row.observed_at > now or row.observed_at.astimezone(BUSINESS_ZONE).date() != business_date:
             raise ValueError("Collection observation is outside its assigned business date")
         record = row.model_dump(mode="json")
-        if rule.get("form_contract"):
-            values, raw = validate_form_record(rule["form_contract"], record["measurements"], row.context)
+        if rule.get("form_contract") or body.entry_format == RESULT_ENTRY:
+            form = entry_form(rule, body.entry_format)
+            values, raw = validate_form_record(form, record["measurements"], row.context)
             record["measurements"] = {field: {"value": values[field], "unit": variables[field].unit} for field in indicators}
             support = {field: value for field, value in raw.items() if field not in indicators}
             if support:
                 record["support_measurements"] = support
+            if body.entry_format == RESULT_ENTRY:
+                record.update(entry_format=RESULT_ENTRY, entry_contract_sha256=form["sha256"])
         else:
             if row.context:
                 raise ValueError("This historical collection rule does not accept form context")
@@ -430,7 +435,7 @@ def _validate_records(rule: dict, business_date: date, body: CollectionSubmissio
             variables[field].validate_value(measurement["value"])
             if not validators[field].is_valid(measurement["value"]):
                 raise ValueError("Collection field %s violates its frozen form validation" % field)
-            if indicators[field]["requirement"]["method"]["evidence_required"] and not row.evidence_refs:
+            if body.entry_format == LEGACY_ENTRY and indicators[field]["requirement"]["method"]["evidence_required"] and not row.evidence_refs:
                 raise ValueError("Collection field %s requires measurement evidence" % field)
         records.append(record)
     return records
@@ -439,7 +444,7 @@ def _validate_records(rule: dict, business_date: date, body: CollectionSubmissio
 def _task_view(task: dict, rule: dict, receipt: dict | None) -> dict:
     """用是否有不可变回执表达任务完成状态。"""
     return {"task_id": task["task_id"], "study_id": task["study_id"], "business_date": task["business_date"],
-            **task["scope"], "rule": rule, "status": "completed" if receipt is not None else "pending",
+            **task["scope"], "rule": rule, "entry_form": entry_form(rule), "status": "completed" if receipt is not None else "pending",
             "submission": receipt}
 
 

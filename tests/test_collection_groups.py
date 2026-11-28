@@ -72,7 +72,7 @@ def grouped(direct, monkeypatch):
 
 
 def form_payload(detail, day="2025-04-24"):
-    """按冻结字段构造明确模拟的完整原始观测，不上传派生值。"""
+    """按冻结字段构造明确模拟的最终指标值，不提交原始测量或证据。"""
     measurements, context = {}, {}
     for code, field in detail["form"]["fields"].items():
         if code in detail["form"]["calculations"]:
@@ -82,7 +82,7 @@ def form_payload(detail, day="2025-04-24"):
         else:
             context[code] = "sample-1"
     return {"event_ids": detail["event_ids"], "observations": [{"record_ref": "simulated-row", "observed_at": day + "T09:00:00+08:00",
-            "evidence_refs": ["simulated-measurement-evidence"], "measurements": measurements, "context": context}]}
+            "evidence_refs": [], "measurements": measurements, "context": context}]}
 
 
 def assert_pending(client, prefix, events):
@@ -115,7 +115,7 @@ def test_reference_stage_group_atomic_submission_and_replay(grouped):
     assert client.get(url + "/form").json()["event_ids"] == []
 
 
-@pytest.mark.parametrize("failure", ["missing", "range", "area", "unit", "dry_fresh", "derived", "member", "foreign", "future", "evidence"])
+@pytest.mark.parametrize("failure", ["missing", "range", "negative", "unit", "extra", "null", "member", "foreign", "future", "format"])
 def test_invalid_group_never_partially_accepts(grouped, failure):
     """各入口真实冻结约束均生效，前端绕过不能形成半张合格表单。"""
     client, prefix, events = grouped
@@ -128,16 +128,14 @@ def test_invalid_group_never_partially_accepts(grouped, failure):
         values.pop("canopy_cover_point")
     elif failure == "range":
         values["canopy_cover_point"]["value"] = 1.5
-    elif failure == "area":
-        values["sampled_area_m2"]["value"] = 0
+    elif failure == "negative":
+        values["tuber_dm_kg_ha_quadrat"]["value"] = -1
     elif failure == "unit":
         values["canopy_cover_point"]["unit"] = "percent"
-    elif failure == "dry_fresh":
-        rule = next(r for r in detail["form"]["validation_rules"] if r.get("rule") == "lte")
-        values[rule["left"]]["value"] = 100
-    elif failure == "derived":
-        code = next(iter(detail["form"]["calculations"]))
-        values[code] = {"value": 1, "unit": detail["form"]["fields"][code]["unit"]}
+    elif failure == "extra":
+        values["sampled_area_m2"] = {"value": 10, "unit": "m2"}
+    elif failure == "null":
+        values["tuber_dm_kg_ha_quadrat"]["value"] = None
     elif failure == "member":
         body["event_ids"].pop()
     elif failure == "foreign":
@@ -145,7 +143,7 @@ def test_invalid_group_never_partially_accepts(grouped, failure):
     elif failure == "future":
         observation["observed_at"] = "2099-04-24T09:00:00+08:00"
     else:
-        observation["evidence_refs"] = []
+        body["entry_format"] = "unverified_override"
     response = client.post(url + "/submission", headers={**HEADERS, "Idempotency-Key": str(uuid4())}, json=body)
     assert response.status_code == 422, response.text
     assert_pending(client, prefix, events)
@@ -167,7 +165,8 @@ def test_group_excel_auto_dates_columns_and_whole_batch_rollback(grouped):
     keys = [cell.value for cell in sheet[1]]
     assert sheet.max_row == 5 and sheet.protection.sheet and sheet.row_dimensions[1].hidden
     assert [sheet.cell(row, keys.index("business_date") + 1).value for row in range(3, 6)] == ["2025-04-24", "2025-04-29", "2025-05-04"]
-    assert "value:canopy_cover_point" in keys and "value:tuber_dm_kg_ha_quadrat" in keys
+    assert {key for key in keys if key.startswith("value:")} == {"value:canopy_cover_point", "value:tuber_dm_kg_ha_quadrat"}
+    assert workbook["_合同"].cell(1, 1).value == "manual-group-excel-v2"
     for number in range(3, 6):
         event_id = sheet.cell(number, 1).value
         detail = client.get(prefix + "/collection-calendar/" + event_id + "/form").json()
@@ -198,10 +197,11 @@ def test_group_excel_auto_dates_columns_and_whole_batch_rollback(grouped):
 def test_partial_legacy_group_only_completes_remaining_members(grouped):
     """旧接口已验收一项时只补剩余项，原回执不被重新提交覆盖。"""
     client, prefix, events = grouped
-    event = events[0]
+    event = next(row for row in events if row["rule"]["indicators"][0]["field_code"] == "canopy_cover_point")
     url = prefix + "/collection-calendar/" + event["event_id"]
     detail = client.get(url + "/form").json()
     original = form_payload(detail)["observations"][0]
+    original["evidence_refs"] = ["legacy-test-reference"]
     task = client.get(prefix + "/collection-tasks/" + event["task_id"]).json()
     raw = task["rule"]["form_contract"]["fields"].keys() - task["rule"]["form_contract"]["calculations"].keys()
     observation = {**original, "measurements": {k: v for k, v in original["measurements"].items() if k in raw},
@@ -215,7 +215,7 @@ def test_partial_legacy_group_only_completes_remaining_members(grouped):
     assert client.get(prefix + "/collection-tasks/" + event["task_id"]).json()["submission"]["submission_id"] == response["submission_id"]
 
 
-@pytest.mark.parametrize("failure", ["date", "identity", "missing", "derived", "formula", "foreign_member", "repeat_group"])
+@pytest.mark.parametrize("failure", ["date", "identity", "missing", "negative", "formula", "foreign_member", "repeat_group"])
 def test_group_excel_rejects_tampered_or_incomplete_rows(grouped, failure):
     """模板身份、表头之外的隐藏成员和质量同样不可信，失败不写任何组。"""
     import json
@@ -237,8 +237,8 @@ def test_group_excel_rejects_tampered_or_incomplete_rows(grouped, failure):
         sheet.cell(3, 4).value = "foreign-point"
     elif failure == "missing":
         sheet.cell(3, keys.index("value:canopy_cover_point") + 1).value = None
-    elif failure == "derived":
-        sheet.cell(3, keys.index("value:tuber_dm_kg_ha_quadrat") + 1).value = 10
+    elif failure == "negative":
+        sheet.cell(3, keys.index("value:tuber_dm_kg_ha_quadrat") + 1).value = -10
     elif failure == "formula":
         sheet.cell(3, keys.index("value:canopy_cover_point") + 1).value = "=1/2"
     else:
