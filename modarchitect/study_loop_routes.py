@@ -214,6 +214,12 @@ def schedule_status() -> dict:
     return require_collection_schedule()
 
 
+@internal.post("/initial-dispatch")
+def initial_dispatch(service: Loop) -> dict:
+    """投递进程消费服务端持久实施请求，不接受客户端指定日期或主体。"""
+    return service.dispatch_initial()
+
+
 @internal.post("/tick")
 def tick(body: CalendarTick, service: Loop) -> dict:
     """真实海豚分钟回调恢复持久进度，重复回调不重复下达或训练。"""

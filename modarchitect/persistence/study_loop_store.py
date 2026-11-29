@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from uuid import UUID
 
-from sqlalchemy import Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, JSON, String, Table, UniqueConstraint, Uuid, func, insert, select, text, update
+from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, JSON, String, Table, UniqueConstraint, Uuid, func, insert, select, text, update
 
 from ..contracts.identifiers import new_uuid7
 from ..runtime.store import internal_principal, now
@@ -70,6 +70,9 @@ execution_index = Table(
     Column("study_id", ForeignKey(applications.c.study_id), primary_key=True),
     Column("owner_json", JSON, nullable=False),
     Column("last_tick", DateTime(timezone=True), nullable=False),
+    Column("initial_collection_until", DateTime(timezone=True)),
+    Column("initial_dispatch_after", DateTime(timezone=True)),
+    CheckConstraint("(initial_collection_until IS NULL) = (initial_dispatch_after IS NULL)", name="ck_collection_initial_dispatch"),
 )
 training_cycles = Table(
     "research_daily_training", metadata,
@@ -148,8 +151,48 @@ class StudyLoopStore:
                                                     for event in occurrences])
             tx.connection.execute(insert(execution_index).values(study_id=study["study_id"],
                 owner_json={"source": owner.company.source, "company_id": owner.company.company_id, "subject": owner.subject},
-                last_tick=now()))
+                last_tick=now(),
+                initial_collection_until=row["created_at"] if any(event["kind"] == "automatic" for event in occurrences) else None,
+                initial_dispatch_after=now() if any(event["kind"] == "automatic" for event in occurrences) else None))
             return dict(row)
+
+    def request_initial_dispatch(self, owner, study_id: UUID) -> None:
+        """准确重放实施可恢复旧未下达任务，截止仍取原实施时间。"""
+        with self.store.transaction(owner) as tx:
+            application = tx.connection.execute(select(applications).where(applications.c.study_id == study_id)).mappings().one()
+            pending = tx.connection.execute(select(events.c.event_id).where(events.c.study_id == study_id,
+                events.c.kind == "automatic", events.c.acquisition_id.is_(None),
+                events.c.scheduled_at <= application["created_at"]).limit(1)).first()
+            if application["status"] == "active" and pending:
+                tx.connection.execute(update(execution_index).where(execution_index.c.study_id == study_id,
+                    execution_index.c.initial_collection_until.is_(None)).values(
+                    initial_collection_until=application["created_at"], initial_dispatch_after=now()))
+
+    def claim_initial_dispatch(self) -> tuple | None:
+        """短事务认领一次初始补投，租期过后可恢复；不同研究不会互相锁住。"""
+        instant = now()
+        with self.store.engine.begin() as connection:
+            row = connection.execute(select(execution_index).where(
+                execution_index.c.initial_dispatch_after <= instant).order_by(
+                execution_index.c.initial_dispatch_after, execution_index.c.study_id).limit(1)
+                .with_for_update(skip_locked=True)).mappings().one_or_none()
+            if row is None:
+                return None
+            lease = instant + timedelta(minutes=2)
+            connection.execute(update(execution_index).where(execution_index.c.study_id == row["study_id"])
+                .values(initial_dispatch_after=lease))
+        return internal_principal(row["owner_json"]), row["study_id"], row["initial_collection_until"], lease
+
+    def finish_initial_dispatch(self, owner, study_id: UUID, lease: datetime, *, done: bool, blocked: bool = False) -> None:
+        """只结束本次租期；中断/迟到响应不能清掉后来认领的补投。"""
+        with self.store.transaction(owner) as tx:
+            # 索引没有 RLS，必须先确认所属研究在恢复的主体下可见。
+            tx.connection.execute(select(applications.c.study_id).where(applications.c.study_id == study_id)).scalar_one()
+            values = {"initial_dispatch_after": None if done else now() + timedelta(seconds=30 if blocked else 0)}
+            if done:
+                values["initial_collection_until"] = None
+            tx.connection.execute(update(execution_index).where(execution_index.c.study_id == study_id,
+                execution_index.c.initial_dispatch_after == lease).values(**values))
 
     def list_events(self, owner, study_id: UUID, start: date, end: date, *, offset=0, limit=100, kind=None) -> list[dict]:
         """稳定分页，明确返回真实窗口内的日历安排。"""
