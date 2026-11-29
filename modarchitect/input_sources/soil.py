@@ -14,7 +14,8 @@ from rasterio.errors import RasterioError
 
 from ..runtime.contracts import ObservationTable
 from .contracts import AcquisitionRequest, SourceSnapshot, instant
-from .transport import ProviderSession
+from .transport import ProviderSession, SourceUnavailable
+from .soil_files import file_pixel
 from .settings import SourceSettings
 
 NATIVE_CRS = "http://www.opengis.net/def/crs/EPSG/0/152160"
@@ -125,7 +126,7 @@ def normalize_soil(name: str, raw: int) -> float:
 
 
 class SoilGridsSource:
-    """只采用 WCS，不实现暂停的 REST 或隐式其他来源回退。"""
+    """读取同一官方产品；WCS不可用时采用准确原生文件，不更换科学来源。"""
 
     def __init__(self, session: ProviderSession, adapter: dict, base_url: str | None = None):
         """注入一次采集共享会话及准确实现身份。"""
@@ -133,6 +134,15 @@ class SoilGridsSource:
         self.base_url = base_url or SourceSettings.from_mapping({}).endpoint("MODARCHITECT_SOIL_WCS_BASE_URL")
 
     def _pixel(
+        self, name: str, depth: str, point
+    ) -> tuple[int, tuple[float, float], tuple[dict, dict]]:
+        """仅网络不可用启用官方文件，科学校验失败不得由其他通道掩盖。"""
+        try:
+            return self._wcs_pixel(name, depth, point)
+        except SourceUnavailable:
+            return file_pixel(self.session, name, depth, point)
+
+    def _wcs_pixel(
         self, name: str, depth: str, point
     ) -> tuple[int, tuple[float, float], tuple[dict, dict]]:
         """解析该图层的准确网格并请求其原生边界，缓存只在同次采集中复用。"""
@@ -226,6 +236,7 @@ class SoilGridsSource:
                 "information_time": "unknown",
                 "usage": "static_grid_reference",
                 "license": "CC BY 4.0; ISRIC SoilGrids",
+                "retrieval_channels": sorted({"official_native_files" if "files.isric.org/" in e["url"] else "wcs" for e in retained}),
             },
             acquired_at=instant(),
             evidence=retained,
