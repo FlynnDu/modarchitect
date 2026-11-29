@@ -1,5 +1,7 @@
 # 本轮部署配置
 
+下文为既有分钟时钟部署基线。2026-11-29本地新增的统一02:00采集、独立维护及分页协议见[统一采样增量合同](collection-timing.md#海豚部署与恢复)。新合同尚未部署，不能直接用新cron替换旧实施的时钟。
+
 迁移至0029，执行更新后的低权限app-grants.sql；API启动检查applications/calendar/retries/daily_training的强制RLS及非所有者访问。先备份，保留0027原数据。
 
 |进程/位置|配置|

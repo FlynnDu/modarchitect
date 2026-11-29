@@ -252,11 +252,23 @@ def test_automatic_calendar_waits_for_verified_tick_and_provider_receipt(maize, 
     retry_path = study + "/collection-calendar/" + event["event_id"] + "/retry"
     assert maize.post(retry_path, headers=AUTH, json={"previous_acquisition_id": str(identity)}).status_code == 409
     sources.complete(identity, UUID(claim["attempt_id"]), None, "Simulated provider interruption")
+    from datetime import timedelta
+    from modarchitect.persistence.study_loop_store import StudyLoopStore
+
+    loop_store = StudyLoopStore(sources.store)
+    owner = sources._owner(identity)
+    study_id = UUID(study.rsplit("/", 1)[-1])
+    instant = datetime.now(timezone.utc)
+    assert loop_store.retry_candidates(owner, study_id, instant) == []
+    next_day = instant + timedelta(days=1)
+    assert loop_store.retry_candidates(owner, study_id, next_day) == [{"event_id": UUID(event["event_id"]), "previous_id": identity}]
+    assert loop_store.retry_candidates(owner, study_id, instant + timedelta(days=16)) == []
     retry_response = maize.post(retry_path, headers=AUTH, json={"previous_acquisition_id": str(identity)}).raise_for_status()
     _record_exchange("POST", retry_path, {"previous_acquisition_id": str(identity)}, retry_response)
     retried = retry_response.json()
     retry_id = retried["acquisition"]["acquisition_id"]
     assert retry_id != str(identity)
+    assert loop_store.retry_candidates(owner, study_id, next_day) == []
     assert maize.post(retry_path, headers=AUTH, json={"previous_acquisition_id": str(identity)}).json()["acquisition"]["acquisition_id"] == retry_id
     assert maize.post(retry_path, headers=AUTH, json={"previous_acquisition_id": str(uuid4())}).status_code == 409
     with sources.store.engine.connect() as connection:
@@ -482,3 +494,44 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
     assert finished["model_id"] and finished["training_json"]["status"] == "succeeded"
     dashboard = client.get(study + "/training", headers=AUTH).raise_for_status().json()
     assert dashboard["results"]["training_diagnostics"] and len(dashboard["observations"]["rows"]) == len(table["rows"])
+
+
+def test_daily_pagination_issues_all_backlog_once_in_postgres(maize, monkeypatch):
+    """新版实际接口跨50项续批；重放不复制来源任务，错误Worker凭据被拒绝。"""
+    from uuid import UUID
+    from modarchitect.persistence.study_loop_store import StudyLoopStore, execution_index
+    from modarchitect.runtime.store import internal_principal
+
+    monkeypatch.setenv('MODARCHITECT_WORKER_KEY', WORKER['X-Research-Worker-Key'])
+    _approved_for_test(monkeypatch)
+    study = _study(maize, ['lai'], ['agb_kg_ha'], revised=True, weather_report=True, end='2025-06-01',
+                   collection_timing={'version': '1.0', 'manual_interval_days': 3})
+    maize.post(study + '/collection-application', headers=AUTH,
+               json={**_application(maize, study), 'auto_train': False}).raise_for_status()
+    sources = maize.app.state.research_runtime.sources
+    identity = UUID(study.rsplit('/', 1)[-1])
+    with sources.store.engine.connect() as connection:
+        owner = internal_principal(connection.execute(select(execution_index.c.owner_json).where(execution_index.c.study_id == identity)).scalar_one())
+    monkeypatch.setattr(StudyLoopStore, 'next_study', lambda self, after: (owner, identity) if after is None else None)
+    logical = datetime.now(timezone.utc).replace(second=0, microsecond=0)
+    monkeypatch.setattr('modarchitect.study_loop_routes.require_collection_instance', lambda *args, **kwargs: logical)
+    endpoint = '/internal/v1/collection-calendar/trigger'
+    body = {'scheduler_instance_id': '123', 'paginated': True}
+    assert maize.post(endpoint, headers={'X-Research-Worker-Key': 'incorrect'}, json=body).status_code == 401
+    calls = 0
+    while True:
+        result = maize.post(endpoint, headers=WORKER, json=body).raise_for_status().json()
+        calls += 1
+        if result['done']:
+            break
+        assert calls < 10
+        body['after_study_id'] = result['next_after_study_id']
+    rows = StudyLoopStore(sources.store).list_events(owner, identity, date(2025, 4, 1), date(2025, 6, 1), limit=20000, kind='automatic')
+    assert len(rows) > 50 and all(row['acquisition_id'] for row in rows)
+    original_ids = {row['acquisition_id'] for row in rows}
+    assert len(original_ids) == len(rows) and calls > 2
+    maize.post(endpoint, headers=WORKER, json={**body, 'after_study_id': None}).raise_for_status()
+    replay = StudyLoopStore(sources.store).list_events(owner, identity, date(2025, 4, 1), date(2025, 6, 1), limit=20000, kind='automatic')
+    assert {row['acquisition_id'] for row in replay} == original_ids
+    for acquisition_id in original_ids:
+        sources.cancel(owner, acquisition_id)

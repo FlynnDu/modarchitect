@@ -8,6 +8,8 @@ from collections import Counter
 
 from .contracts.identifiers import identity_sha256
 from .sample_datasets import sample_identity, sample_input_identity, validate_sampling_pairing
+from .observation_alignment import paired_key, stage_identity, build_pairing_index
+from .collection_schedule import planned_growth_stage
 
 
 def planned_model_coverage(definition: dict, context: dict, occurrences: list[dict]) -> dict:
@@ -25,6 +27,7 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
     targets = set(definition["evaluation"]["target_codes"])
     objects = {row["object"]["field_ref"]: row["object"] for row in context["objects"]}
     indexed, automatic, anchors, field_rows, present = set(), set(), {}, {}, set()
+    stages, anchor_stages = {}, {}
     for event in occurrences:
         spec, day = event["spec"], event["business_date"].isoformat()
         if event["kind"] == "automatic":
@@ -42,30 +45,39 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
         for code in codes:
             identity = sample_identity(row, requirements[code]["unit_kind"])
             indexed.add((*identity, code))
+            phase = stage_identity({"planned_growth_stage": planned_growth_stage(context, {}, event["business_date"])})
+            stages[(*identity, code)] = phase
             # 样本行由目标锚定；整地块构表沿既有人工日值并集，不隐式丢行。
-            if kind == "field_season" or code in targets:
+            if (kind == "field_season" and not definition.get("observation_alignment")) or code in targets:
                 anchors[identity] = obj
+                anchor_stages[identity] = phase
         present.update(codes)
     if kind == "field_season" and not manual:
         anchors = field_rows
     daily = {}
+    past_index = build_pairing_index(indexed, stages)
     for identity in sorted(anchors, key=str):
-        missing = []
+        missing, lagged = [], False
         for code, requirement in requirements.items():
             if code not in manual:
                 covered = (*identity[:2], code) in automatic
             else:
                 try:
                     lookup = sample_input_identity(identity, requirement["unit_kind"], kind, target=code in targets)
-                    covered = (*lookup, code) in indexed
+                    selected = paired_key(indexed, lookup, code, definition, target=code in targets,
+                                          past_index=past_index, anchor_stage=anchor_stages.get(identity, ()))
+                    covered = selected is not None
+                    lagged |= covered and selected[1] != identity[1]
                 except ValueError:
                     covered = False
             if not covered:
                 missing.append(code)
         day = daily.setdefault(identity[1], {"business_date": identity[1], "planned_rows": 0,
-                                             "complete_rows": 0, "missing": Counter()})
+                                             "complete_rows": 0, "same_day_rows": 0, "past_input_rows": 0, "missing": Counter()})
         day["planned_rows"] += 1
         day["complete_rows"] += not missing
+        day["same_day_rows"] += not missing and not lagged
+        day["past_input_rows"] += not missing and lagged
         day["missing"].update(missing)
     days = [{**row, "incomplete_rows": row["planned_rows"] - row["complete_rows"],
              "missing": [{"variable_code": code, "rows": count} for code, count in sorted(row["missing"].items())]}
@@ -75,6 +87,10 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
     return {"status": "no_samples" if not planned else "gaps" if complete < planned else "covered",
             "basis": "planned_daily_pairing", "planned_rows": planned, "complete_rows": complete,
             "incomplete_rows": planned - complete, "complete_dates": sum(row["complete_rows"] > 0 for row in days),
+            "same_day_rows": sum(row["same_day_rows"] for row in days),
+            "past_input_rows": sum(row["past_input_rows"] for row in days),
+            "object_count": len({identity[0] for identity in anchors}),
+            "incomplete_policy": (definition.get("observation_alignment") or {}).get("incomplete_rows", "reject"),
             "unscheduled_indicators": sorted(needed - present),
             "indicators": [{key: row[key] for key in ("code", "name", "unit")} for row in definition["variables"] if row["code"] in needed],
             "days": days}

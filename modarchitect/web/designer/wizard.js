@@ -6,7 +6,7 @@ import { researchTitle, researchQuestion } from "./study-library.js?v=continuous
 import { inputName, inputProvision, observationScopes } from "./input-provision.js?v=fixed-sampling1";
 import { calendarAxes } from "./calendar-axis.js?v=continuous1";
 import { selectableMethodNodes, trainingPreparationNames } from "./methods.js?v=curve-cardinality1";
-import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=annual1";
+import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=timing1";
 import { clearPendingInput, confirmPendingInput, pendingInputPlacement } from "./system-inputs.js?v=fixed-sampling1";
 
 const sectionNames = new Map([
@@ -16,7 +16,7 @@ const sections = [...sectionNames.keys()];
 const researchObjectives = { association: "探索关联", prediction: "预测", treatment_effect: "估计处理效应", mechanistic: "机理与情景" };
 const stages = ["select", "basic", "inputs", "calculation", "sampling", "review", "initialize"];
 const byId = (id) => document.getElementById(id);
-const samplingKey = (plan) => plan?.collection_plan ? JSON.stringify([collectionSignature(plan), plan.collection_plan, plan.observation_windows]) : null;
+const samplingKey = (plan) => plan?.collection_plan ? JSON.stringify([collectionSignature(plan), plan.collection_plan, plan.observation_windows, plan.collection_timing, plan.observation_alignment]) : null;
 
 function reviewSection(issue, plan) {
   const [section, index] = issue.path || [];
@@ -24,7 +24,7 @@ function reviewSection(issue, plan) {
   if (["name", "question", "objective", "responsible_user_id", "crop_code", "crop_variety_no"].includes(section)) return "basic";
   if (section === "variables") return plan.variables[index]?.role === "target" ? "basic" : "inputs";
   if (section === "collection_requirements") return "inputs";
-  if (["collection_plan", "observation_windows"].includes(section)) return "sampling";
+  if (["collection_plan", "observation_windows", "collection_timing", "observation_alignment"].includes(section)) return "sampling";
   if (section === "evaluation" && index === "target_codes") return "basic";
   if (section === "evaluation") return "calculation";
   return "calculation";

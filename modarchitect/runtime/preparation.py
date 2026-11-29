@@ -115,8 +115,11 @@ def prepare_observations(definition: dict, operation: str,
                          observations: ObservationTable | None, data_kind: str,
                          subject: str, select_profiles: Callable,
                          *, strict_purpose: bool = True,
-                         source_snapshots: list[dict] = ()) -> PreparedRun:
+                         source_snapshots: list[dict] = (), alignment_evidence: dict | None = None) -> PreparedRun:
     """准备普通观测执行，真实来源、变量绑定和标签资格使用现有权威规则。"""
+    policy = definition.get("observation_alignment") or {}
+    if policy.get("past_inputs") and (alignment_evidence is None or alignment_evidence.get("policy") != policy):
+        raise ExecutionRejected("input_bindings", "跨日输入必须从本研究已验收任务构表并封存配对证据，不能用上传表替代。", ["observations"])
     if any(recipe.get("kind") == "artifact" for recipe in definition.get("input_recipes", {}).values() if isinstance(recipe, dict)):
         raise ExecutionRejected("template_identity", "Approved artifact inputs require template execution", ["input_recipes"])
     plan, payload = _base(definition, operation, select_profiles, strict_purpose=strict_purpose)
@@ -201,6 +204,8 @@ def prepare_template(definition: dict, template_id: str, checksum: str,
 def prepare_prediction(model: dict, observations: ObservationTable, data_kind: str,
                        subject: str, registered: dict, source_snapshots: list[dict]) -> PreparedRun:
     """准确模型的纯推理准备供私有、持续和发布入口共用，不读取训练标签。"""
+    if (model["model_json"]["plan"].get("observation_alignment") or {}).get("past_inputs"):
+        raise ValueError("采用跨日输入的回顾性模型暂不开放独立预测；预测输入须具备同一配对合同及逐值日期证据。")
     frozen = model["model_json"]["profiles"]
     if any(registered.get(code) != spec for code, spec in frozen.items()):
         raise ValueError("The model execution artifacts are no longer available")

@@ -58,7 +58,7 @@ def _study(client, features, targets, **options):
 
 def _create_study(client, features, targets, *, points=(), start="2025-04-01", revised=False, weather_report=False,
            separate_target_schedule=False, end="2025-04-09", daily_aggregation="mean", indicator_versions=None,
-           collection_overrides=None, component_revision=1, component_code="multivariate_linear_training"):
+           collection_overrides=None, component_revision=1, component_code="multivariate_linear_training", collection_timing=None, observation_alignment=None):
     """通过正式配置、保存和实例接口固定标准指标与授权范围。"""
     template = Path(__file__).resolve().parents[1] / "modarchitect/web/designer/system-study.json"
     plan = json.loads(template.read_bytes())["definition"]
@@ -109,6 +109,11 @@ def _create_study(client, features, targets, *, points=(), start="2025-04-01", r
                                      "interval_days": 3, "local_time": "09:00", "assignment": "field_manager",
                                      **(collection_overrides or {}).get(item["collection_kind"], {})}
                                     for item in items]
+    if collection_timing:
+        plan["collection_timing"] = collection_timing
+        plan["observation_windows"] = [{"start_month_day": start[5:], "end_month_day": end[5:]}]
+    if observation_alignment:
+        plan["observation_alignment"] = observation_alignment
     configuration = client.post(ROOT + "/configurations/draft", headers=AUTH, json=plan).raise_for_status().json()
     if revised:
         invalid = deepcopy(plan)

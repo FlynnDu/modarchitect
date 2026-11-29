@@ -23,7 +23,7 @@ export function validateWindows(rows) {
 export function mountObservationWindows(host, { getDefinition, onEdit, onDirty }) {
   let key, dirty = false, form;
   function render(plan) {
-    const next = JSON.stringify([plan.observation_windows, plan.collection_plan?.map((row) => row.execution_window)]);
+    const next = JSON.stringify([plan.observation_windows, plan.collection_timing, plan.collection_plan?.map((row) => row.execution_window)]);
     if (dirty || next === key) return;
     key = next;
     host.replaceChildren(element("h3", "", "统一观察周期"), element("p", "field-note", "所有采集项共用，可按年重复实施。仅填月日，起日大于止日时跨年，例如 12-01 至次年 02-28。"));
@@ -42,10 +42,13 @@ export function mountObservationWindows(host, { getDefinition, onEdit, onDirty }
       const remove = element("button", "button button-secondary", "移除周期"); remove.type = "button"; remove.addEventListener("click", () => { row.remove(); mark(); }); row.append(remove); list.append(row); return row;
     }
     for (const value of plan.observation_windows || [{ start_month_day: "01-01", end_month_day: "12-31" }]) add(value);
+    const intervalLabel = element("label", "", "人工默认采样间隔（天）"), interval = element("input");
+    interval.type = "number"; interval.name = "manual_interval_days"; interval.min = "1"; interval.max = "366"; interval.step = "1"; interval.required = true;
+    interval.value = plan.collection_timing?.manual_interval_days ?? 3; intervalLabel.append(interval);
     const actions = element("div", "research-actions"), more = element("button", "button button-secondary", "＋ 添加观察周期"), save = element("button", "button button-primary", "保存统一观察周期"); more.type = "button"; save.type = "submit";
     more.addEventListener("click", () => { if (list.children.length >= 12) return; const row = add(); mark(); row.querySelector("input").focus(); });
     const cancel = element("button", "text-button", "撤销未保存修改"); cancel.type = "button"; cancel.addEventListener("click", () => { dirty = false; key = null; onDirty(false); render(getDefinition()); });
-    actions.append(more, cancel, save); form.append(list, element("p", "field-note", "任务日期取观察周期、品种预计阶段与指标允许窗口的交集；每个不连续窗口从首个有效日按频率执行。02-29 仅在存在该日期的年份展开。"), error, actions);
+    actions.append(more, cancel, save); form.append(list, intervalLabel, element("p", "field-note", "人工项共用观察周期起算日，再按生育阶段筛选日期；阶段切换不重新起算。首次采用时各项默认继承本间隔；再次修改会保留已设的频率例外。自动项由平台每天北京时间02:00获取前一日资料；来源尚未发布时等待补采。"), error, actions);
     form.addEventListener("input", mark);
     form.addEventListener("submit", (event) => {
       event.preventDefault(); error.hidden = true;
@@ -53,7 +56,11 @@ export function mountObservationWindows(host, { getDefinition, onEdit, onDirty }
       try {
         const values = validateWindows([...list.children].map((row) => Object.fromEntries([...row.querySelectorAll("input")].map((input) => [input.name, input.value.trim()]))));
         const updated = structuredClone(getDefinition()); updated.observation_windows = values;
-        for (const item of updated.collection_plan || []) delete item.execution_window;
+        const days = Number(interval.value);
+        if (!Number.isInteger(days) || days < 1 || days > 366) throw Error("人工采样间隔必须为1至366的整数。");
+        const migrating = !updated.collection_timing;
+        updated.collection_timing = { version: "1.0", manual_interval_days: days };
+        for (const item of updated.collection_plan || []) { delete item.execution_window; if (migrating) { item.interval_days = null; item.frequency_mode = "inherit"; } }
         dirty = false; key = null; onDirty(false); onEdit(updated); render(updated);
       } catch (exc) { error.hidden = false; error.textContent = exc.message; error.tabIndex = -1; error.focus(); }
     }); host.append(form);

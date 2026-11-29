@@ -16,7 +16,7 @@ from .collection_catalog import CollectionIndicator, CollectionResolutionRequest
 from .collection_quality import validate_record_fields
 from .collection_forms import EntryFormat, LEGACY_ENTRY, RESULT_ENTRY, entry_form, freeze_form, validate_form_record
 from .collection_execution import execution_rows
-from .collection_schedule import date_allowed, schedule_windows, planned_growth_stage
+from .collection_schedule import date_allowed, schedule_windows, planned_growth_stage, manual_interval, collection_dates
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Code, Contract, Text
@@ -298,12 +298,12 @@ def _freeze_rules(catalog: CollectionCatalogStore, study: dict, definition: dict
                 end = min(end, study["observation_end"])
                 if window:
                     start, end = max(start, window.start_date), min(end, window.end_date)
-                interval = settings.get("interval_days") or requirement.interval_days
+                interval = manual_interval(definition, settings, requirement.interval_days)
                 if interval is not None and definition.get("observation_windows") is None:
                     start = aligned_collection_start(study["context_json"], anchor, start, interval, window.start_date if window else None)
                 if start > end:
                     raise ValueError("指标“%s”的采集计划与实际种植周期（%s 至 %s）没有可执行日期，请核对该项计划和真实的播种、收获日期。" % (variable.name, season_start, season_end))
-                windows = schedule_windows(definition, study["context_json"], settings, start, end)
+                windows = schedule_windows(definition, study["context_json"], settings, start, end, align_manual=True)
                 if windows:
                     start = date.fromisoformat(windows["execution_windows"][0]["start_date"])
                     end = date.fromisoformat(windows["execution_windows"][-1]["end_date"])
@@ -318,6 +318,8 @@ def _freeze_rules(catalog: CollectionCatalogStore, study: dict, definition: dict
                 }
                 if form.get("execution_evidence"):
                     schedule["execution_evidence"] = form["execution_evidence"]
+                if interval is not None:
+                    collection_dates(schedule)
                 if report_codes:
                     schedule["use"] = "report" if requirement.variable_code in report_codes else "model"
                 if selected_stages is not None:

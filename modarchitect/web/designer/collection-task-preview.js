@@ -36,11 +36,12 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
           const metric = node("div", "", cls); metric.append(node("dt", title), node("dd", String(count) + " 条")); metrics.append(metric);
         }
         summary.append(metrics);
-        if (coverage.incomplete_rows) summary.append(node("p", "仍有 " + coverage.incomplete_rows + " 条观测缺少同日输入，当前训练流程会等待补齐。请查看缺口日期，调整相关采集频率或有效窗口。", "notice warning"));
+        if (coverage.same_day_rows !== undefined) summary.append(node("p", `同日完整 ${coverage.same_day_rows} 条 · 按明确时效配对 ${coverage.past_input_rows} 条 · ${coverage.object_count} 个地块对象（不等于独立试验重复数）`, "caption"));
+        if (coverage.incomplete_rows) summary.append(node("p", "仍有 " + coverage.incomplete_rows + " 条观测缺少符合配对规则的输入。" + (coverage.incomplete_policy === "exclude" ? "正式构表将记录排除原因，仅采用完整样本；训练门槛仍须另行满足。" : "当前训练流程会等待补齐。请查看缺口日期，调整相关采集频率或有效窗口。"), "notice warning"));
         if (coverage.status === "no_samples") summary.append(node("p", "当前计划没有可组成模型数据的观测行，请检查目标指标与采集安排。", "notice warning"));
         if (coverage.unscheduled_indicators?.length) summary.append(node("p", "尚未安排：" + coverage.unscheduled_indicators.map((code) => names.get(code) || code).join("、"), "notice warning"));
       }
-      summary.append(node("p", "按任务全部完成且录入合格估计；以同一对象、业务日和样本配对，一行包含模型所需的全部指标。实际合格数量以采集验收为准，预计可配对不代表已满足训练数量、独立性或精度要求。", "caption"));
+      summary.append(node("p", "按任务全部完成且录入合格估计；以实测目标日期和原样本身份，按已保存的规则配对。一行包含模型所需的全部指标。实际合格数量以采集验收为准，预计可配对不代表已满足训练数量、独立性或精度要求。", "caption"));
       root.append(summary);
       if (coverage.days?.length) {
         const modes = node("div", "", "preview-calendar-filters"); modes.setAttribute("aria-label", "日历显示方式");

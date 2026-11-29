@@ -13,7 +13,7 @@ from .studies import StudyExecution
 
 
 def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
-    """恢复未结束运行；到时仅检查本日一次，所有数据截至上一业务日。"""
+    """恢复未结束运行；新版等待状态可重评，封存后不变，数据截至上一业务日。"""
     application = loop.store.read(owner, study_id)
     local = instant.astimezone(BUSINESS_ZONE)
     if instant > now():
@@ -40,10 +40,13 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
             or day > study["observation_end"] + timedelta(days=1)):
         return
     if previous and previous["scheduled_date"] >= day:
-        # 同日等待结论也封存；迟到资料由次日周期读取，避免分钟级反复构表。
-        if previous["scheduled_date"] > day or previous["training_json"]["status"] != "preparing":
+        # 旧周期保持原等待语义；新版仅在尚未封存数据集及运行时重评等待结果。
+        waiting = previous["training_json"]["status"] in {"waiting_collection", "waiting_data", "insufficient_data", "collecting_data", "waiting_execution"}
+        recheck = application["settings_json"].get("collection_timing") and waiting and previous["dataset_id"] is None and previous["run_id"] is None
+        if previous["scheduled_date"] > day or (previous["training_json"]["status"] != "preparing" and not recheck):
             return
-    row = loop.store.daily_training(owner, study_id, day, {"status": "preparing"})
+    row = loop.store.daily_training(owner, study_id, day, {"status": "preparing"},
+        **({"recheck_waiting": True} if application["settings_json"].get("collection_timing") else {}))
     if row["training_json"]["status"] != "preparing":
         return
     if row["dataset_id"] is None:
@@ -56,8 +59,9 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
         if evidence["status"] != "ready":
             loop.store.daily_training(owner, study_id, day, evidence)
             return
+        fingerprint = "training_input_sha256" if evidence.get("training_input_sha256") else "dataset_sha256"
         if (previous and previous["training_json"]["status"] in {"succeeded", "no_new_data"}
-                and previous["training_json"].get("dataset_sha256") == evidence["dataset_sha256"]):
+                and previous["training_json"].get(fingerprint) == evidence[fingerprint]):
             loop.store.daily_training(owner, study_id, day, {**evidence, "status": "no_new_data",
                 "message": "资料与上一周期相同，本日不重复训练。"})
             return

@@ -215,7 +215,7 @@ class StudyLoopStore:
                 training_cycles.c.study_id == study_id).order_by(training_cycles.c.scheduled_date.desc())
                 .limit(limit)).mappings()]
 
-    def daily_training(self, owner, study_id: UUID, day: date, evidence: dict, *, dataset_id=None, run_id=None, model_id=None) -> dict:
+    def daily_training(self, owner, study_id: UUID, day: date, evidence: dict, *, dataset_id=None, run_id=None, model_id=None, recheck_waiting=False) -> dict:
         """按研究锁合并同日周期，首个封存身份获胜，拒绝运行覆盖。"""
         with self.store.transaction(owner) as tx:
             tx.connection.execute(select(applications).where(applications.c.study_id == study_id).with_for_update()).mappings().one()
@@ -224,7 +224,9 @@ class StudyLoopStore:
             if old is None:
                 tx.connection.execute(insert(training_cycles).values(study_id=study_id, scheduled_date=day, training_json=evidence))
                 old = tx.connection.execute(query).mappings().one()
-            if evidence["status"] == "preparing" and old["training_json"]["status"] != "preparing":
+            waiting = old["training_json"]["status"] in {"waiting_collection", "waiting_data", "insufficient_data", "collecting_data", "waiting_execution"}
+            if evidence["status"] == "preparing" and old["training_json"]["status"] != "preparing" and not (
+                    recheck_waiting and waiting and old["dataset_id"] is None and old["run_id"] is None):
                 return dict(old)
             if dataset_id is not None and old["dataset_id"] is not None and old["dataset_id"] != dataset_id:
                 return dict(old)
@@ -285,6 +287,21 @@ class StudyLoopStore:
                 source_retries.c.event_id == event_id, source_retries.c.previous_acquisition_id == previous_id)).mappings().one_or_none()
             return dict(row) if row is not None else None
 
+    def retry_candidates(self, owner, study_id: UUID, instant: datetime) -> list[dict]:
+        """只重试确定失败且隔日的近期取数；取消、结果未知及无限重试均排除。"""
+        from .source_store import acquisitions
+
+        current = effective_acquisition()
+        local_day = instant.astimezone(ZoneInfo("Asia/Shanghai")).date()
+        boundary = datetime.combine(local_day, time.min, ZoneInfo("Asia/Shanghai"))
+        attempts = select(func.count()).select_from(source_retries).where(source_retries.c.event_id == events.c.event_id).correlate(events).scalar_subquery()
+        query = select(events.c.event_id, current.label("previous_id")).select_from(events).join(acquisitions, current == acquisitions.c.acquisition_id).where(
+            events.c.study_id == study_id, events.c.kind == "automatic", acquisitions.c.created_at >= boundary - timedelta(days=14),
+            events.c.scheduled_at <= instant, acquisitions.c.status == "failed", acquisitions.c.updated_at < boundary, attempts < 10
+        ).order_by(events.c.business_date, events.c.event_id).limit(50)
+        with self.store.transaction(owner) as tx:
+            return [dict(row) for row in tx.connection.execute(query).mappings()]
+
     def append_retry(self, owner, study_id: UUID, event_id: UUID, previous_id: UUID, acquisition_id: UUID) -> None:
         """锁定日历项并检查尝试链，重复请求不增加尝试、不回退当前身份。"""
         with self.store.transaction(owner) as tx:
@@ -308,6 +325,15 @@ class StudyLoopStore:
             # advance 在恢复受限主体后核验应用状态。
             rows = list(connection.execute(select(execution_index).order_by(execution_index.c.last_tick).limit(20)).mappings())
         return [(internal_principal(row["owner_json"]), row["study_id"]) for row in rows]
+
+    def next_study(self, after: UUID | None) -> tuple | None:
+        """按不可变身份逐研究分页，不受推进时last_tick变化影响。"""
+        query = select(execution_index).order_by(execution_index.c.study_id).limit(1)
+        if after is not None:
+            query = query.where(execution_index.c.study_id > after)
+        with self.store.engine.connect() as connection:
+            row = connection.execute(query).mappings().one_or_none()
+        return (internal_principal(row["owner_json"]), row["study_id"]) if row else None
 
     def ticked(self, owner, study_id: UUID) -> None:
         """完成一次有界推进后更新调度顺序。"""

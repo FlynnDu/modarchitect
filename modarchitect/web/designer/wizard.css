@@ -292,6 +292,18 @@ body { font-size: 14px; }
 }
 
 .observation-windows { margin-bottom: 20px; border-left: 4px solid var(--green); }
+.sampling-alignment summary { cursor: pointer; font-weight: 700; padding-block: 8px; }
+.alignment-form, .alignment-form fieldset { display: grid; gap: 16px; min-width: 0; }
+.alignment-form { margin-top: 20px; }
+.alignment-form fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.alignment-form label { display: grid; gap: 8px; min-width: 0; }
+.alignment-form .alignment-toggle { display: flex; align-items: center; gap: 10px; }
+.alignment-toggle input[type="checkbox"] { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; }
+.alignment-input { display: grid; grid-template-columns: minmax(180px,1fr) minmax(0,2fr); gap: 16px; }
+.alignment-form :is(input:not([type="checkbox"]),select,textarea) { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.alignment-form textarea { min-height: 88px; resize: vertical; }
+.alignment-form fieldset:disabled { opacity: .65; }
+@media (max-width: 600px) { .alignment-input { grid-template-columns: minmax(0,1fr); } }
 .observation-window-rows { display: grid; gap: 12px; margin-block: 20px; }
 .observation-window-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 16px; align-items: end; }
 .observation-window-row label { display: grid; gap: 8px; color: var(--muted); }

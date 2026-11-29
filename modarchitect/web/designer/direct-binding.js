@@ -2,7 +2,7 @@ import { api, applicationsBase, button, cropNames, link, node, openApplied } fro
 import { bindingEditor } from "./collection-bindings.js?v=binding-review1";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 import { mountCollectionLocations } from "./collection-locations.js?v=uniform-defaults1";
-import { mountTaskPreview } from "./collection-task-preview.js?v=result-entry1";
+import { mountTaskPreview } from "./collection-task-preview.js?v=collection-timing1";
 
 const json = (value) => JSON.stringify(value, null, 2);
 
@@ -31,7 +31,10 @@ export async function mountDirectBinding(main, { designId, request = api, source
   summary.append(materials);
   summary.append(node("h3", "采集计划与资料"));
   if (plan.observation_windows) summary.append(node("p", "共享观察周期：" + plan.observation_windows.map((row) => row.start_month_day + " 至 " + (row.start_month_day > row.end_month_day ? "次年 " : "") + row.end_month_day).join("；"), "notice"));
-  for (const item of settings) { const box = node("div", "", "review-row"), resolved = items.find((row) => row.item_code === item.item_code && row.item_version === item.item_version); box.append(node("div", resolved?.display_name || item.item_code), node("p", plan.observation_windows ? "沿用共享观察周期" : item.execution_window ? item.execution_window.start_date + " 至 " + item.execution_window.end_date : "执行范围未设置", "muted"), node("p", (item.interval_days ? "每 " + item.interval_days + " 天" : "按指标或事件规则") + (item.local_time ? " · " + item.local_time : ""), "muted"));
+  for (const item of settings) { const box = node("div", "", "review-row"), resolved = items.find((row) => row.item_code === item.item_code && row.item_version === item.item_version);
+    const days = item.interval_days || plan.collection_timing?.manual_interval_days;
+    const frequency = plan.collection_timing && resolved?.is_automatic ? "平台每日02:00获取前一日资料" : (item.frequency_mode === "event" ? "按明确事件日期" : days ? "每 " + days + " 天" : "按指标或事件规则") + (item.local_time ? " · " + item.local_time : "");
+    box.append(node("div", resolved?.display_name || item.item_code), node("p", plan.observation_windows ? "沿用共享观察周期" : item.execution_window ? item.execution_window.start_date + " 至 " + item.execution_window.end_date : "执行范围未设置", "muted"), node("p", frequency, "muted"));
     if (resolved) box.append(node("p", resolved.indicators.map((row) => row.name + " · " + row.unit).join("、"), "muted"), node("p", resolved.requires_sampling_points ? "逐项指定采样点或区域" : "整地块资料", "muted"));
     if (item.growth_stages) box.append(node("p", item.growth_stages.mode === "all" ? "全生长周期" : "按源计划限定 " + (item.growth_stages.stage_codes || []).length + " 个生育阶段", "muted"));
     summary.append(box); }

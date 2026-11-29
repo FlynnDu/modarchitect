@@ -8,6 +8,17 @@ from calendar import isleap
 from datetime import date, timedelta
 
 from .contracts.research.collection_settings import AnnualObservationWindow, validate_observation_windows
+from .contracts.research.business_context import collection_season
+
+
+def manual_interval(definition: dict, setting: dict, fallback: int | None) -> int | None:
+    """统一间隔只作用于新版计划，显式事件和独立间隔保持原意。"""
+    timing = definition.get("collection_timing")
+    if timing is None:
+        return setting.get("interval_days") or fallback
+    if setting.get("frequency_mode") == "event":
+        return None
+    return setting.get("interval_days") or timing["manual_interval_days"]
 
 
 def planned_growth_stage(context: dict, rule: dict, day: date) -> dict | None:
@@ -58,7 +69,7 @@ def merge_windows(windows: list[tuple[date, date]]) -> list[tuple[date, date]]:
     return result
 
 
-def schedule_windows(definition: dict, context: dict, setting: dict, start: date, end: date) -> dict:
+def schedule_windows(definition: dict, context: dict, setting: dict, start: date, end: date, *, align_manual: bool = False) -> dict:
     """新年度计划求交并封存；旧规则不增字段，保持既有摘要与频率相位。"""
     if definition.get("observation_windows") is None:
         return {}
@@ -76,14 +87,21 @@ def schedule_windows(definition: dict, context: dict, setting: dict, start: date
                                  and max(first, date.fromisoformat(stage["start_date"])) <= min(last, date.fromisoformat(stage["end_date"]))])
     if not windows:
         raise ValueError("观察周期、生育阶段与指标允许窗口没有交集，无法生成采集任务。请核对计划与品种时长。")
-    return {"execution_windows": [{"start_date": first.isoformat(), "end_date": last.isoformat()} for first, last in windows]}
+    result = [{"start_date": first.isoformat(), "end_date": last.isoformat()} for first, last in windows]
+    if align_manual and definition.get("collection_timing"):
+        season_start, season_end = collection_season(context)
+        shared = annual_windows(definition["observation_windows"], season_start, season_end)
+        for row in result:
+            first = date.fromisoformat(row["start_date"])
+            row["sampling_anchor"] = next(a.isoformat() for a, b in shared if a <= first <= b)
+    return {"execution_windows": result}
 
 
 def date_allowed(rule: dict, day: date) -> bool:
     """录入、手动任务与事件日期按同一冻结多段范围检查，禁止穿过窗口间隙。"""
     windows = rule.get("execution_windows") or [{"start_date": rule["window_start"], "end_date": rule["window_end"]}]
     return any(date.fromisoformat(row["start_date"]) <= day <= date.fromisoformat(row["end_date"])
-               and (not rule["interval_days"] or (day - date.fromisoformat(row["start_date"])).days % rule["interval_days"] == 0)
+               and (not rule["interval_days"] or (day - date.fromisoformat(row.get("sampling_anchor", row["start_date"]))).days % rule["interval_days"] == 0)
                for row in windows)
 
 
@@ -97,5 +115,12 @@ def collection_dates(rule: dict, events: tuple[date, ...] = ()) -> list[date]:
     if events:
         raise ValueError("Fixed interval collection does not accept event dates")
     windows = rule.get("execution_windows") or [{"start_date": rule["window_start"], "end_date": rule["window_end"]}]
-    return [date.fromisoformat(row["start_date"]) + timedelta(days=offset) for row in windows
-            for offset in range(0, (date.fromisoformat(row["end_date"]) - date.fromisoformat(row["start_date"])).days + 1, interval)]
+    result = []
+    for row in windows:
+        first, last = date.fromisoformat(row["start_date"]), date.fromisoformat(row["end_date"])
+        anchor = date.fromisoformat(row.get("sampling_anchor", row["start_date"]))
+        offset = (-(first - anchor).days) % interval
+        result.extend(first + timedelta(days=n) for n in range(offset, (last - first).days + 1, interval))
+    if not result:
+        raise ValueError("No collection date matches the shared interval inside the allowed windows")
+    return result

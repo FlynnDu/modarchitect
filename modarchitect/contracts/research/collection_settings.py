@@ -6,6 +6,7 @@
 
 from collections.abc import Iterable
 from datetime import date
+from uuid import UUID
 from typing import Annotated, Literal, get_args
 
 from pydantic import Field, model_serializer, model_validator
@@ -42,12 +43,13 @@ class PlannedCollectionItem(Contract):
     collector_ref: Text | None = None
     execution_window: "CollectionDateWindow | None" = None
     growth_stages: "GrowthStageSelection | None" = None
+    frequency_mode: Literal["inherit", "interval", "event"] | None = None
 
     @model_serializer(mode="wrap")
     def keep_original_format(self, handler) -> dict:
         """未配置新约束的旧采样项保留原字段和摘要。"""
         value = handler(self)
-        for key in ("execution_window", "growth_stages"):
+        for key in ("execution_window", "growth_stages", "frequency_mode"):
             if getattr(self, key) is None:
                 value.pop(key, None)
         return value
@@ -57,7 +59,16 @@ class PlannedCollectionItem(Contract):
         """指定人员时记录业务身份，按地块分配时在实际对象上解析。"""
         if (self.assignment == "specified_collector") != (self.collector_ref is not None):
             raise ValueError("Collection assignment does not match the collector reference")
+        if self.frequency_mode is not None and ((self.frequency_mode == "interval") != (self.interval_days is not None)):
+            raise ValueError("Explicit interval requires interval mode; inherited and event modes must omit interval")
         return self
+
+
+class CollectionTiming(Contract):
+    """统一人工采样网格与平台日取数策略；缺省字段不迁移旧计划。"""
+
+    version: Literal["1.0"] = "1.0"
+    manual_interval_days: Annotated[int, Field(strict=True, ge=1, le=366)]
 
 
 class CollectionDateWindow(Contract):
@@ -137,3 +148,6 @@ class CollectionSchedulerInstance(Contract):
     """海豚内置实例编号；逻辑时刻由 API 回读真实调度实例确定。"""
 
     scheduler_instance_id: Annotated[str, Field(pattern=r"^[1-9][0-9]{0,19}$")]
+    purpose: Literal["collection", "maintenance"] = "collection"
+    after_study_id: UUID | None = None
+    paginated: bool = False

@@ -17,8 +17,41 @@ import { inputProvision } from "../modarchitect/web/designer/input-provision.js"
 import { prepareMethodDraft, methodRestriction } from "../modarchitect/web/designer/methods.js";
 import { mountMethodPicker } from "../modarchitect/web/designer/method-picker.js";
 import { mountObservationWindows, validateWindows } from "../modarchitect/web/designer/observation-windows.js";
+import { mountObservationAlignment } from "../modarchitect/web/designer/observation-alignment.js";
 
 const directory = new URL("../modarchitect/web/designer/", import.meta.url);
+test("统一间隔更新保留显式例外，跨日规则保存依据且不会自动开启", () => {
+  const dom = new JSDOM('<section id="periods"></section><section id="alignment"></section>');
+  const previous = globalThis.document, previousOption = globalThis.Option;
+  globalThis.document = dom.window.document; globalThis.Option = dom.window.Option;
+  try {
+    let plan = { purpose: "train", variables: [{ code: "x", name: "冠层" }], evaluation: { target_codes: ["y"] },
+      input_recipes: { table: { kind: "observations", variable_codes: ["x", "y"] } },
+      collection_requirements: [{ variable_code: "x", source: "manual", unit_kind: "point" }, { variable_code: "y", source: "manual", unit_kind: "quadrat" }],
+      observation_windows: [{ start_month_day: "01-01", end_month_day: "12-31" }], collection_timing: { version: "1.0", manual_interval_days: 3 },
+      collection_plan: [{ item_code: "manual", frequency_mode: "interval", interval_days: 7 }] };
+    const options = { getDefinition: () => plan, onEdit: (next) => { plan = next; }, onDirty() {} };
+    mountObservationWindows(document.querySelector('#periods'), options).render(plan);
+    document.querySelector('[name="manual_interval_days"]').value = "5";
+    document.querySelector('#periods form').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+    assert.equal(plan.collection_timing.manual_interval_days, 5); assert.equal(plan.collection_plan[0].interval_days, 7);
+    const controls = mountObservationAlignment(document.querySelector('#alignment'), options); controls.render(plan);
+    assert.equal(plan.observation_alignment, undefined);
+    const panel = document.querySelector('#alignment'), enabled = panel.querySelector('input[type=checkbox]'); enabled.checked = true;
+    const age = panel.querySelector('input[type=number]'); age.value = "2";
+    age.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.equal(panel.querySelector('textarea').required, true);
+    panel.querySelector('textarea').value = "仅在同阶段内用于回顾性关系研究";
+    panel.querySelector('form').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
+    assert.equal(plan.observation_alignment.past_inputs.length, 1);
+    assert.deepEqual(plan.observation_alignment.past_inputs[0], { variable_code: "x", max_age_days: 2, rationale: "仅在同阶段内用于回顾性关系研究" });
+    assert.equal(plan.observation_alignment.incomplete_rows, "reject");
+    plan.objective = "treatment_effect"; controls.render(plan);
+    assert.equal(panel.querySelector('input[type=number]'), null);
+    plan.purpose = "simulate"; controls.render(plan);
+    assert.equal(panel.children.length, 0);
+  } finally { globalThis.document = previous; globalThis.Option = previousOption; dom.window.close(); }
+});
 test("共享观察周期可跨年、多段、回读，替换旧日期必须显式保存", () => {
   const dom = new JSDOM('<section id="periods"></section>'), previous = globalThis.document;
   globalThis.document = dom.window.document;
@@ -565,9 +598,10 @@ test("检查与采样计划分别导航，按行编辑后在初始化保存", as
     assert.equal(editor.querySelector('a[href="https://example.org/bbch.pdf"]').rel, "noopener noreferrer");
     assert.match(editor.querySelector('.sampling-stage-options label').title, /观察叶片展开.*按实测判定/);
     editor.querySelector('.sampling-stage-options input[value="leaf_development"]').click();
-    assert.equal(plan.collection_plan[0].interval_days, undefined);
+    assert.equal(plan.collection_plan[0].interval_days, null);
+    assert.equal(plan.collection_plan[0].frequency_mode, "inherit");
     editor.querySelector('button[type="submit"]').click();
-    assert.equal(editor.querySelector('input[type="number"]').value, "3");
+    assert.equal(editor.querySelector('input[type="number"]').disabled, true);
     assert.match(document.getElementById("wizard-collection-items").textContent, /每 3 天/);
     document.querySelector('[data-stage="initialize"]').click();
     document.getElementById("wizard-save-design").click(); await new Promise(setImmediate);
@@ -579,7 +613,8 @@ test("检查与采样计划分别导航，按行编辑后在初始化保存", as
     assert.equal(location.hash, "#initialize");
     assert.equal(saved, undefined);
     document.getElementById("wizard-save-design").click(); await new Promise(setImmediate);
-    assert.equal(saved.collection_plan[0].interval_days, 3);
+    assert.equal(saved.collection_plan[0].interval_days, null);
+    assert.deepEqual(saved.collection_timing, { version: "1.0", manual_interval_days: 3 });
     assert.equal(saved.collection_plan[0].execution_window, undefined);
     assert.deepEqual(saved.observation_windows, [{ start_month_day: "04-03", end_month_day: "04-07" }]);
     assert.deepEqual(saved.collection_plan[0].growth_stages, { mode: "selected",
