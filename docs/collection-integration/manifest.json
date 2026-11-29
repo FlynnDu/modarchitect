@@ -76,7 +76,7 @@
     "loop/acceptance.json": "9917dc194e47e056c9d1fba55f2bc43dcd03ff5b59198e3174d36b5cf329d374",
     "loop/API.md": "63528d4128fc87ba5ac1915ecbc853b358d29103b6f61b0da585349e72e75aee",
     "loop/application-portal.md": "cfe32d359bb09d8cb8350c85acafa06d5c9276c63e8651714621a64cf8ba6a87",
-    "loop/deployment.md": "408e65d82e3844e9fdb6915073a69caeab7e7a938e97bf06c212d39f292cffe0",
+    "loop/deployment.md": "f90455a6245ec1cf4f32c40e07f91d21542ca1e81c723eab13cce14b30abd166",
     "loop/direct-design-save.request.json": "0a05684dc8718756ec866cf71110ad36460aa26dd036021e453bc714042aa445",
     "loop/direct-design-save.response.json": "8da3138ff3197c7a3c4e2deb5a8bb84dfefb5399f5a358687c4fcca9f089c40d",
     "loop/direct-study.request.json": "0a26210ddd49ac3a098010935a42b18db2c2fac9f2a0c602638b7cde9e72d25f",
@@ -113,14 +113,14 @@
     "loop/implementation-requirements.response.json": "e5f70846d1f783a36ebfd85496b94327d389189658d52b25300f8a722ce4fac8",
     "loop/implementation.request.json": "e96ce2f0195d619cf1c1d85dabbab1da02705c548447af6ae10ac2cf6d02b5e4",
     "loop/implementation.response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
-    "loop/manifest.json": "284ce51f779204f75d8bf953c356b275c88215cd4e9ba0f89593f9e1fa350a1c",
+    "loop/manifest.json": "8cad62f87917677543d22507b730b4e12c6a9d7434ea70f56a9306a53f9a26a5",
     "loop/mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "loop/mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
-    "loop/openapi.json": "3544f972a8fd0c356ea498d33e474a3290fcd020174d74815a2f8e9bca58a405",
+    "loop/openapi.json": "4beaf251392ce99033262a7a938fea4e43f0af301008f08fb74a2f733ddcbc29",
     "mysql-catalog-seed.sql": "de60818be4c08c7d8a006d8da2f8c55a5bb142980912b00d4778f905214220a1",
     "mysql-dictionary.md": "d199d9d44797785c66d715e52a37439caf2c146e822a77ad05b86474982da40f",
     "mysql-schema.sql": "9bfa1abaac8ce55083f94ffc9f9f629ab1df58cee5632ed31a4f0356cc3cd186",
-    "openapi.json": "2598bf6f5f79f000bf5d9ad502202674930cf0463bd4c128e155462f635fde16",
+    "openapi.json": "f92f284772b794262ad371028a7f118bcc2fa78d119caa9447a67f9dbf9b6471",
     "README.md": "43aab86d6d60a2756beab89aa620ac06ba9b2c1ba49b5c6492099c1acc8832a2",
     "research-inputs.json": "0f7c62313f01587fba82f85c7f5de791056f3658c97dac0d03b30c2a8d061523",
     "third-party-fields.md": "486e8093843efc84ab916623babadddd656d1f55cdca9af6c831842fe57aceb8",
@@ -132,7 +132,7 @@
     "api": "loop/openapi.json",
     "text_encoding": "UTF-8 LF"
   },
-  "contract_version": "0.5.9",
+  "contract_version": "0.5.10",
   "extensions": [
     "loop/collection-timing.md"
   ]

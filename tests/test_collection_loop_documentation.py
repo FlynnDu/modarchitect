@@ -10,10 +10,28 @@ from pathlib import Path
 import re
 import zipfile
 
+from fastapi.testclient import TestClient
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).parents[1]
 DIRECTORY = ROOT / "docs/collection-integration"
+
+
+def test_declared_validation_response_matches_real_request_error():
+    """真实请求校验错误符合线上声明，不沿用框架未实际返回的数组格式。"""
+    from modarchitect.api import create_app
+
+    app = create_app(api_key="schema-test-key", authentication_mode="api_key")
+    schema = app.openapi()["paths"]["/api/v1/model-center/components"]["get"]["responses"]["422"]["content"]["application/json"]["schema"]
+    with TestClient(app) as client:
+        for path, method, payload in [
+            ("/api/v1/model-center/components", "get", {"params": {"page": 0}}),
+            ("/designer/validate", "post", {"json": []}),
+        ]:
+            response = client.request(method, path, headers={"X-Modarchitect-Api-Key": "schema-test-key"}, **payload)
+            assert response.status_code == 422
+            assert isinstance(response.json()["detail"], str)
+            Draft202012Validator({**schema, "components": app.openapi()["components"]}).validate(response.json())
 
 
 def test_loop_documentation_matches_current_requests_and_complete_archive():
