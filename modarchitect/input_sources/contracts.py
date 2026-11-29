@@ -5,7 +5,6 @@
 """定义采集范围、不可变来源快照及与研究数据的准确匹配规则。"""
 
 from datetime import date, datetime, timezone
-import base64
 from hashlib import sha256
 from importlib.resources import files
 from importlib.metadata import version
@@ -205,6 +204,8 @@ def adapter_identity(code: str) -> dict:
     if code == "sentinelhub_s2_l2a":
         for name in ("sentinel_scene.py", "sentinel_indices.py"):
             content[name] = sha256(resources.joinpath(name).read_bytes()).hexdigest()
+    if code == "soilgrids_wcs":
+        content["soil_files.py"] = sha256(resources.joinpath("soil_files.py").read_bytes()).hexdigest()
     content["settings.py"] = sha256(resources.joinpath("settings.py").read_bytes()).hexdigest()
     content["provider_settings"] = sha256(files("modarchitect.contracts").joinpath("source-provider-settings-v1.json").read_bytes()).hexdigest()
     dependencies = {
@@ -216,7 +217,7 @@ def adapter_identity(code: str) -> dict:
     }
     return {
         "code": code,
-        "version": "1.0.0",
+        "version": "1.1.0" if code == "soilgrids_wcs" else "1.0.0",
         "sha256": identity_sha256({"files": content, "runtime": runtime}),
         "runtime": runtime,
     }
@@ -283,8 +284,8 @@ def validate_snapshot(
                     raise ValueError("Sentinel neighborhood requires verified effective pixel coverage")
     for evidence in snapshot.evidence:
         try:
-            raw = base64.b64decode(evidence["body_base64"], validate=True)
-            if len(raw) > 2_000_000 or sha256(raw).hexdigest() != evidence["sha256"]:
-                raise ValueError("Source evidence checksum differs")
+            from .transport import evidence_body
+
+            evidence_body(evidence)
         except (KeyError, TypeError) as exc:
             raise ValueError("Source evidence is incomplete") from exc
