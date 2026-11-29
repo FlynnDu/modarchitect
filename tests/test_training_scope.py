@@ -60,6 +60,45 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     assert len(readiness["training_scope"]["members"]) == 2
     run = maize.post(anchor + "/scope-training", headers=AUTH).raise_for_status().json()
     assert run["run_id"] == maize.post(anchor + "/scope-training", headers=AUTH).json()["run_id"]
+    assert maize.post(anchor + "/initial-training", headers=AUTH).raise_for_status().json()["run_id"] == run["run_id"]
+    manual = maize.post(anchor + "/runs", headers={**AUTH, "Idempotency-Key": str(uuid4())}, json={
+        "dataset_snapshot_id": run["dataset_snapshot_id"], "operation": "train", "include_training_diagnostics": True}).raise_for_status().json()
+    assert manual["run_id"] == run["run_id"]
+    from datetime import datetime
+    from uuid import UUID
+    from zoneinfo import ZoneInfo
+    from sqlalchemy import select
+    from modarchitect.runtime.store import queue, internal_principal
+    from modarchitect.studies import ResearchStudies
+    from modarchitect.study_loop import StudyCollectionLoop
+    from modarchitect import daily_training
+
+    runtime = maize.app.state.research_runtime
+    with runtime.store.store.engine.connect() as connection:
+        owner = internal_principal(connection.execute(select(queue.c.owner_json).where(
+            queue.c.run_id == UUID(run["run_id"]))).scalar_one())
+    previous = runtime.datasets.store.read(owner, UUID(run["dataset_snapshot_id"]))
+    later = deepcopy(previous["content_json"])
+    later["collection_through_date"] = "2025-05-02"
+    frozen = runtime.datasets.store.save(owner, previous["design_id"], later, study_id=UUID(ids[0]))
+    replay = maize.post(anchor + "/runs", headers={**AUTH, "Idempotency-Key": str(uuid4())}, json={
+        "dataset_snapshot_id": str(frozen["dataset_id"]), "operation": "train", "include_training_diagnostics": True}).raise_for_status().json()
+    assert replay["run_id"] == run["run_id"] and replay["dataset_snapshot_id"] == run["dataset_snapshot_id"]
+    loop = StudyCollectionLoop(ResearchStudies(runtime))
+    original_read = loop.store.read
+    instant = datetime(2025, 5, 2, 10, tzinfo=ZoneInfo("Asia/Shanghai"))
+
+    def scheduled_settings(principal, identity):
+        """只提供独立的调度时钟边界，成员、数据集和运行仍走实际数据库。"""
+        value = original_read(principal, identity)
+        return {**value, "created_at": instant.replace(month=4, day=1),
+            "settings_json": {**value["settings_json"], "auto_train": True, "daily_training_time": "09:00"}}
+
+    monkeypatch.setattr(loop.store, "read", scheduled_settings)
+    monkeypatch.setattr(daily_training, "now", lambda: instant)
+    daily_training.advance_daily_training(loop, owner, UUID(ids[0]), instant)
+    cycle = loop.store.daily_cycles(owner, UUID(ids[0]), limit=1)[0]
+    assert str(cycle["run_id"]) == run["run_id"] and str(cycle["dataset_id"]) == run["dataset_snapshot_id"]
     saved = maize.get(anchor + "/datasets/" + run["dataset_snapshot_id"], headers=AUTH).raise_for_status().json()
     assert {row["object"]["field_ref"] for row in saved["observations"]["rows"]} == {"field-a", "field-b"}
     assert saved["training_scope"]["definition"]["composition"]["nodes"][-1]["component"]["revision"] == 3
@@ -78,6 +117,10 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     assert "run" not in refreshed and refreshed["application"]["model_id"] is None
     assert maize.get(anchor + "/datasets/" + run["dataset_snapshot_id"], headers=AUTH).raise_for_status().json()["training_scope"]["scope_id"] == selected["scope_id"]
     assert maize.get(page + "/training-scope").status_code == 200
+    next_run = maize.post(anchor + "/scope-training", headers=AUTH).raise_for_status().json()
+    assert next_run["run_id"] != run["run_id"] and next_run["dataset_snapshot_id"] != run["dataset_snapshot_id"]
+    completed, _ = calculate_next(maize, ScientificRunner())
+    assert completed["status"] == "succeeded"
 
 
 @pytest.mark.parametrize("workspace,allowed", [(None, False), ("other", False), ("A", True)])

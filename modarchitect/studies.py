@@ -338,9 +338,6 @@ class ResearchStudies:
         study, version = self.applied(owner, study_id, for_execution=True)
         digest = identity_sha256({"study_id": str(study_id), **body.model_dump(mode="json")})
         request_key = "study:" + identity_sha256([str(study_id), key])
-        prior = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
-        if prior is not None:
-            return prior
         dataset = self.runtime.datasets.store.read(owner, body.dataset_snapshot_id)
         if dataset["study_id"] != study_id:
             raise DesignConflict("Dataset belongs to a different research study")
@@ -348,6 +345,15 @@ class ResearchStudies:
         from .training_scope import resolve_dataset_sources
 
         sources = resolve_dataset_sources(self, owner, study_id, content)
+        if content.get("training_scope") and body.operation == "train":
+            from .datasets import training_input_digest
+
+            digest = identity_sha256({"study_id": str(study_id), "training_input": training_input_digest(content),
+                "operation": body.operation, "include_training_diagnostics": body.include_training_diagnostics})
+            request_key = "scope-training:" + digest
+        prior = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
+        if prior is not None:
+            return prior
         definition = content["training_scope"]["definition"] if content.get("training_scope") else version["definition"]["research_plan"]
         prepared = prepare_observations(
             definition, body.operation, ObservationTable.model_validate(content["observations"]), content["data_kind"],

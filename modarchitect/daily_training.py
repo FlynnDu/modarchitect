@@ -65,6 +65,14 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
             loop.store.daily_training(owner, study_id, day, {**evidence, "status": "no_new_data",
                 "message": "资料与上一周期相同，本日不重复训练。"})
             return
+        if dataset["content_json"].get("training_scope"):
+            from .training_scope import enqueue_scope_training
+
+            run = enqueue_scope_training(loop, owner, study, evidence, dataset)
+            progress = {**run, "run_id": str(run["run_id"]), "dataset_snapshot_id": str(run["dataset_snapshot_id"])}
+            loop.store.daily_training(owner, study_id, day, progress,
+                dataset_id=run["dataset_snapshot_id"], run_id=run["run_id"])
+            return
         sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
         row = loop.store.daily_training(owner, study_id, day, {**evidence, "status": "preparing"}, dataset_id=sealed["dataset_id"])
     run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",

@@ -465,6 +465,14 @@ class StudyCollectionLoop:
 
             advance_daily_training(self, owner, study_id, now())
             return self.view(owner, study_id)
+        if self.scopes.read(owner, study_id) is not None:
+            from .training_scope import start_scope_training
+
+            result = start_scope_training(self, owner, study_id)
+            if result["status"] == "succeeded":
+                model = self.studies.save_model(owner, study_id, result["run_id"], "研究范围模型")
+                result["model_id"] = model["model_id"]
+            return result
         if row["run_id"]:
             run = self.studies.read_run(owner, study_id, row["run_id"])
             model_id = None

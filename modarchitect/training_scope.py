@@ -157,18 +157,28 @@ def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict
 
 def start_scope_training(loop, owner, study_id: UUID) -> dict:
     """封存当前已采用范围的资料并幂等提交，API只负责授权和协议。"""
-    from .studies import StudyExecution
-
     study, _ = loop.studies.applied(owner, study_id, for_execution=True)
     if loop.scopes.read(owner, study_id) is None:
         raise ValueError("Adopt an explicit training scope before requesting scope training")
     evidence, dataset = loop.readiness(owner, study_id)
     if evidence["status"] != "ready":
         return evidence
+    return enqueue_scope_training(loop, owner, study, evidence, dataset)
+
+
+def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict) -> dict:
+    """页面与定时共用封存路径；运行身份由真实训练输入决定，沿用首次数据集。"""
+    from .studies import StudyExecution
+
+    study_id = study["study_id"]
     sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
     run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=sealed["dataset_id"], operation="train", include_training_diagnostics=True),
         "scope-training:" + identity_sha256([evidence["training_scope"]["scope_id"], evidence["training_input_sha256"]]))
-    return {**evidence, "status": run["status"], "run_id": run["run_id"], "dataset_snapshot_id": sealed["dataset_id"]}
+    if run["dataset_snapshot_id"] != sealed["dataset_id"]:
+        sealed = loop.studies.runtime.datasets.store.read(owner, run["dataset_snapshot_id"])
+    return {**evidence, "dataset_sha256": sealed["content_sha256"],
+            "through_date": sealed["content_json"]["collection_through_date"],
+            "status": run["status"], "run_id": run["run_id"], "dataset_snapshot_id": run["dataset_snapshot_id"]}
 
 
 def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None) -> tuple[dict, dict | None]:
