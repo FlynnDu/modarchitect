@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from test_collection_tasks_api import _approved_for_test, _study, maize as maize
 from test_design_api import AUTH, SELECTION, live_design_api as live_design_api
@@ -19,7 +19,7 @@ from test_study_collection_loop import _application, _submit_model
 from modarchitect.collection_tasks import BUSINESS_ZONE
 from modarchitect.study_calendar import ActivateCollection
 from modarchitect.persistence.study_loop_store import StudyLoopStore, execution_index
-from modarchitect.runtime.store import internal_principal
+from modarchitect.runtime.store import internal_principal, runs
 
 
 def test_daily_time_requires_auto_training():
@@ -47,6 +47,7 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     body = {**_application(maize, study), "daily_training_time": "00:00"}
     maize.post(study + "/collection-application", headers=AUTH, json=body).raise_for_status()
     monkeypatch.setattr("modarchitect.study_loop_routes.require_collection_instance", lambda *args: None)
+    discovered = {}
 
     def current_study(store):
         """只限定调度发现范围，避免共享隔离库其他用例占满20项批次。"""
@@ -54,7 +55,8 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
         with store.store.engine.connect() as connection:
             principal = connection.execute(select(execution_index.c.owner_json).where(
                 execution_index.c.study_id == identity)).scalar_one()
-        return [(internal_principal(principal), identity)]
+        discovered.update(store=store, owner=internal_principal(principal), identity=identity)
+        return [(discovered["owner"], identity)]
 
     monkeypatch.setattr(StudyLoopStore, "due_studies", current_study)
 
@@ -80,7 +82,8 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     monkeypatch.setattr("modarchitect.study_loop.now", lambda: tomorrow)
     monkeypatch.setattr("modarchitect.daily_training.now", lambda: tomorrow)
     with ThreadPoolExecutor(max_workers=3) as executor:
-        list(executor.map(lambda _: tick(tomorrow), range(3)))
+        list(executor.map(lambda i: tick(tomorrow) if i != 1 else maize.post(
+            study + "/initial-training", headers=AUTH).raise_for_status(), range(3)))
     started = maize.get(study + "/collection-application", headers=AUTH).raise_for_status().json()
     assert started["run_id"] and started["dataset_id"]
     tick(tomorrow)
@@ -94,6 +97,12 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     if not new_policy:
         assert finished["daily_training"][1]["training_json"]["status"] == "waiting_collection"
     assert finished["application"]["dataset_id"] == started["dataset_id"]
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        list(executor.map(lambda i: tick(tomorrow) if i == 0 else maize.post(
+            study + "/initial-training", headers=AUTH).raise_for_status(), range(3)))
+    with discovered["store"].store.transaction(discovered["owner"]) as tx:
+        assert tx.connection.execute(select(func.count()).select_from(runs).where(
+            runs.c.study_id == discovered["identity"], runs.c.kind == "train")).scalar_one() == 1
     if new_policy:
         dataset = maize.get(study + "/datasets/" + started["dataset_id"], headers=AUTH).raise_for_status().json()
         assert dataset["observation_alignment"]["values"]
