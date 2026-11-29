@@ -118,6 +118,8 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
             if not item.is_automatic or ((setting.get("growth_stages") or {}).get("mode") == "selected" and definition.get("observation_windows") is None):
                 raise ValueError("Automatic source scheduling does not support observed-stage triggers")
             for indicator in item.indicators:
+                if indicator.planning_status != "selectable" or not indicator.source_channel_available:
+                    raise ValueError("Automatic collection mapping is not approved for execution for %s" % indicator.key)
                 raw = entries[indicator.key]
                 first = anchor + timedelta(days=raw["start_offset_days"])
                 last = (season_end if raw["end_offset_days"] is None

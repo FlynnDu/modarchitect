@@ -113,14 +113,14 @@
     "loop/implementation-requirements.response.json": "e5f70846d1f783a36ebfd85496b94327d389189658d52b25300f8a722ce4fac8",
     "loop/implementation.request.json": "e96ce2f0195d619cf1c1d85dabbab1da02705c548447af6ae10ac2cf6d02b5e4",
     "loop/implementation.response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
-    "loop/manifest.json": "8cad62f87917677543d22507b730b4e12c6a9d7434ea70f56a9306a53f9a26a5",
+    "loop/manifest.json": "565405e35a65f92c035a901766ff5781e7138fcad76b890f293448baff67ca1b",
     "loop/mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "loop/mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
-    "loop/openapi.json": "4beaf251392ce99033262a7a938fea4e43f0af301008f08fb74a2f733ddcbc29",
+    "loop/openapi.json": "d95c078c16f00f0bd4bbd757b3cd6bfd0d54b9904adddd71e89e2292874dbe89",
     "mysql-catalog-seed.sql": "de60818be4c08c7d8a006d8da2f8c55a5bb142980912b00d4778f905214220a1",
     "mysql-dictionary.md": "d199d9d44797785c66d715e52a37439caf2c146e822a77ad05b86474982da40f",
     "mysql-schema.sql": "9bfa1abaac8ce55083f94ffc9f9f629ab1df58cee5632ed31a4f0356cc3cd186",
-    "openapi.json": "f92f284772b794262ad371028a7f118bcc2fa78d119caa9447a67f9dbf9b6471",
+    "openapi.json": "cc1c46dd32c6c8c4cb5c2d9e5cfe12d858a6f286a9c9c382ef7eca87e450064e",
     "README.md": "43aab86d6d60a2756beab89aa620ac06ba9b2c1ba49b5c6492099c1acc8832a2",
     "research-inputs.json": "0f7c62313f01587fba82f85c7f5de791056f3658c97dac0d03b30c2a8d061523",
     "third-party-fields.md": "486e8093843efc84ab916623babadddd656d1f55cdca9af6c831842fe57aceb8",
@@ -132,7 +132,7 @@
     "api": "loop/openapi.json",
     "text_encoding": "UTF-8 LF"
   },
-  "contract_version": "0.5.10",
+  "contract_version": "0.5.11",
   "extensions": [
     "loop/collection-timing.md"
   ]

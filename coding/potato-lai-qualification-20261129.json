@@ -1,0 +1,82 @@
+{
+  "scope": "exact_collection_mapping",
+  "version": "2026-11-29.1",
+  "mappings": [
+    {
+      "row": {
+        "item_code": "manual_obs_potato",
+        "item_version": "2026-11-24.draft.1",
+        "display_name": "马铃薯植株与块茎干物质",
+        "collection_kind": "manual",
+        "crop_code": "potato",
+        "form_code": "manual_obs_potato",
+        "form_version": "2026-11-25.draft.6",
+        "state": "published",
+        "validation_rules": [
+          {
+            "when": {
+              "any_present": [
+                "tuber_sample_dry_mass_g"
+              ]
+            },
+            "require": [
+              "tuber_sample_ref",
+              "tuber_sample_fresh_mass_g"
+            ]
+          },
+          {
+            "left": "tuber_sample_dry_mass_g",
+            "rule": "lte",
+            "right": "tuber_sample_fresh_mass_g",
+            "when_present": true
+          },
+          {
+            "when": {
+              "any_present": [
+                "agb_kg_ha_quadrat"
+              ]
+            },
+            "require": [
+              "sampled_area_m2"
+            ]
+          },
+          {
+            "when": {
+              "any_present": [
+                "tuber_dm_kg_ha_quadrat"
+              ]
+            },
+            "require": [
+              "sampled_area_m2"
+            ]
+          }
+        ],
+        "catalog_key": "sampling_indicator:lai@1.1.0",
+        "source_kind": "sampling_indicator",
+        "source_code": "lai",
+        "source_version": "1.1.0",
+        "source_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+        "unit_kind": "point",
+        "field_code": "lai_point",
+        "proposed_field_code": null,
+        "mapping_kind": "direct",
+        "binding_state": "source_matched",
+        "eligible_for_new_plan": false,
+        "field_label": "叶面积指数",
+        "observation_scales": [
+          "point"
+        ],
+        "read_only": false,
+        "unit_code": "m2_m2",
+        "unit_label": "m²/m²",
+        "validation_schema": {
+          "type": "number",
+          "maximum": 15,
+          "minimum": 0
+        }
+      },
+      "row_sha256": "7699fd78e12c1a23e1f30067fa3e7a1d0edf66139c90cc3390bd7eed903b8def",
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4"
+    }
+  ]
+}

@@ -25,6 +25,7 @@ from modarchitect.observation_products import collection_products, source_report
 from modarchitect.system_inputs import configure_input
 from test_design_api import AUTH, ROOT, SELECTION, live_design_api as live_design_api
 from test_input_acquisition import weather_response
+from qualified_collection_fixtures import published_automatic
 from test_research_runtime import WORKER, ScientificRunner, calculate_next, profiles_file
 
 
@@ -145,7 +146,7 @@ def _approved_for_test(monkeypatch):
     def read(store, keys=None):
         """采用数据库的标准查询结果，模拟玉米关系已通过人工审核。"""
         return [{**row, "state": "published", "eligible_for_new_plan": True}
-                if row["crop_code"] == "maize" and row["catalog_key"] and row["field_code"] else row
+                if row["crop_code"] == "maize" and row["catalog_key"] and row["field_code"] else published_automatic(row)
                 for row in original(store, keys)]
 
     monkeypatch.setattr(CollectionCatalogStore, "read", read)

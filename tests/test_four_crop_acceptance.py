@@ -31,6 +31,7 @@ from test_research_runtime import BASE, WORKER, ScientificRunner, calculate_next
 from test_research_runtime import runtime_clients  # noqa: F401
 from test_sigmoid_curves import observations as curve_observations
 from test_tomato_paper_templates import observations as tomato_observations, variant
+from qualified_collection_fixtures import published_automatic
 
 PROJECT = Path(__file__).parents[1]
 CROPS = ("potato", "sugarbeet", "maize", "tomato")
@@ -116,7 +117,7 @@ def approved_fixture(monkeypatch, crop: str, plan: dict) -> None:
     def read(store, selected=None):
         """保留实际库查询、字段和映射，只替换尚未提供的业务发布审核状态。"""
         return [{**row, "state": "published", "eligible_for_new_plan": True}
-                if row["crop_code"] == crop and row["catalog_key"] in keys and row["field_code"] else row
+                if row["crop_code"] == crop and row["catalog_key"] in keys and row["field_code"] else published_automatic(row)
                 for row in original(store, selected)]
 
     monkeypatch.setattr(CollectionCatalogStore, "read", read)
