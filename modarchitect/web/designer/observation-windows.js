@@ -26,14 +26,16 @@ export function mountObservationWindows(host, { getDefinition, onEdit, onDirty }
     const next = JSON.stringify([plan.observation_windows, plan.collection_timing, plan.collection_plan?.map((row) => row.execution_window)]);
     if (dirty || next === key) return;
     key = next;
-    host.replaceChildren(element("h3", "", "统一观察周期"), element("p", "field-note", "所有采集项共用，可按年重复实施。仅填月日，起日大于止日时跨年，例如 12-01 至次年 02-28。"));
+    host.replaceChildren(element("h3", "", "统一观察与采集规则"), element("p", "field-note", "所有采集项共用观察周期，可按年重复实施。仅填月日，起日大于止日时跨年，例如 12-01 至次年 02-28。"));
+    const status = element("p", "collection-policy-status", plan.collection_timing ? "统一规则已保存到当前草稿" : "统一规则尚未保存，请核对后保存。下方默认值尚未生效。");
+    status.dataset.saved = String(Boolean(plan.collection_timing)); status.setAttribute("role", "status"); host.append(status);
     if (!plan.observation_windows && plan.collection_plan?.some((row) => row.execution_window)) {
       const old = element("details", "legacy-windows"); old.append(element("summary", "", "当前为历史绝对日期计划"));
       for (const row of plan.collection_plan.filter((row) => row.execution_window)) old.append(element("p", "field-note", `${row.item_code}：${row.execution_window.start_date} 至 ${row.execution_window.end_date}`));
       old.append(element("p", "field-note", "保存下方共享周期后，当前草稿才会替换各项旧日期；已发布版本和已实施任务保持原样。")); host.append(old);
     }
     form = element("form", "observation-window-form"); const list = element("div", "observation-window-rows"), error = element("p", "wizard-error"); error.hidden = true; error.setAttribute("role", "alert");
-    const mark = () => { dirty = true; onDirty(true); };
+    const mark = () => { dirty = true; onDirty(true); status.dataset.saved = "false"; status.textContent = "有未保存的规则修改，保存后才会更新采集项。"; };
     function add(value = {}) {
       const row = element("div", "observation-window-row");
       for (const [code, title, hint] of [["start_month_day", "开始月日", "03-01"], ["end_month_day", "结束月日", "05-24"]]) {
@@ -42,13 +44,17 @@ export function mountObservationWindows(host, { getDefinition, onEdit, onDirty }
       const remove = element("button", "button button-secondary", "移除周期"); remove.type = "button"; remove.addEventListener("click", () => { row.remove(); mark(); }); row.append(remove); list.append(row); return row;
     }
     for (const value of plan.observation_windows || [{ start_month_day: "01-01", end_month_day: "12-31" }]) add(value);
-    const intervalLabel = element("label", "", "人工默认采样间隔（天）"), interval = element("input");
+    const cadence = element("div", "collection-cadence"), manual = element("div", "collection-cadence-card"), automatic = element("div", "collection-cadence-card");
+    const intervalLabel = element("label", "", "人工统一采样间隔（天）"), interval = element("input");
     interval.type = "number"; interval.name = "manual_interval_days"; interval.min = "1"; interval.max = "366"; interval.step = "1"; interval.required = true;
     interval.value = plan.collection_timing?.manual_interval_days ?? 3; intervalLabel.append(interval);
-    const actions = element("div", "research-actions"), more = element("button", "button button-secondary", "＋ 添加观察周期"), save = element("button", "button button-primary", "保存统一观察周期"); more.type = "button"; save.type = "submit";
+    manual.append(intervalLabel, element("p", "field-note", "人工项默认沿用此间隔，共用起算日；按生育阶段筛选，阶段切换不重新起算。"));
+    automatic.append(element("strong", "", "平台自动采集"), element("p", "collection-cadence-value", "每天 02:00"), element("p", "field-note", "北京时间，获取前一天的气象、土壤和卫星资料。由系统统一调度；来源尚未发布时等待补采。"));
+    cadence.append(manual, automatic);
+    const actions = element("div", "research-actions"), more = element("button", "button button-secondary", "＋ 添加观察周期"), save = element("button", "button button-primary", "保存统一采集规则"); more.type = "button"; save.type = "submit";
     more.addEventListener("click", () => { if (list.children.length >= 12) return; const row = add(); mark(); row.querySelector("input").focus(); });
     const cancel = element("button", "text-button", "撤销未保存修改"); cancel.type = "button"; cancel.addEventListener("click", () => { dirty = false; key = null; onDirty(false); render(getDefinition()); });
-    actions.append(more, cancel, save); form.append(list, intervalLabel, element("p", "field-note", "人工项共用观察周期起算日，再按生育阶段筛选日期；阶段切换不重新起算。首次采用时各项默认继承本间隔；再次修改会保留已设的频率例外。自动项由平台每天北京时间02:00获取前一日资料；来源尚未发布时等待补采。"), error, actions);
+    actions.append(more, cancel, save); form.append(list, cadence, element("p", "field-note", plan.collection_timing ? "修改统一间隔会更新沿用它的人工项；已明确设置的特殊频率保持不变。" : "首次保存后，当前草稿的人工项统一采用此间隔，自动项采用平台策略；已有正式版本和任务不变。"), error, actions);
     form.addEventListener("input", mark);
     form.addEventListener("submit", (event) => {
       event.preventDefault(); error.hidden = true;

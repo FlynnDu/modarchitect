@@ -9,9 +9,9 @@
   <link rel="stylesheet" href="./research.css?v=continuous1">
   <link rel="stylesheet" href="./modeling.css?v=continuous1">
   <link rel="stylesheet" href="./system-inputs.css?v=continuous1">
-  <link rel="stylesheet" href="./wizard.css?v=collection-timing1">
+  <link rel="stylesheet" href="./wizard.css?v=timing-editor2">
   <link rel="stylesheet" href="./study-library.css?v=template-relationships1">
-  <script type="module" src="./startup.js?v=collection-timing1"></script>
+  <script type="module" src="./startup.js?v=timing-editor2"></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">进入模型设计器</a>
@@ -149,7 +149,7 @@
         <div class="wizard-footer"><button type="button" class="button button-secondary" id="wizard-edit-again">返回采集计划</button><div class="research-actions"><button type="button" id="wizard-check" class="button button-secondary">检查方案</button><button type="button" id="wizard-next-sampling" class="button button-primary">下一步 · 保存方案</button></div></div>
       </section>
       <section id="wizard-sampling" aria-labelledby="wizard-collection-title" hidden>
-        <header class="stage-heading"><h2 id="wizard-collection-title">观察与采集计划</h2><p>先设所有采集项共用的年度观察周期，再确认各项的频率、时刻与生育阶段。</p></header>
+        <header class="stage-heading"><h2 id="wizard-collection-title">观察与采集计划</h2><p>统一设置观察周期与人工间隔。自动采集由平台调度；各项分别核对生育阶段、采样对象与人员。</p></header>
         <div data-draft-fields><section id="wizard-observation-windows" class="wizard-page observation-windows" aria-label="统一观察周期"></section><div class="sampling-layout">
           <section class="wizard-page sampling-list" aria-labelledby="wizard-collection-list-title">
             <div class="section-heading compact"><h3 id="wizard-collection-list-title">采集项与执行频率</h3><button type="button" id="wizard-prepare-collection" class="button button-secondary">重新核对指标</button></div>

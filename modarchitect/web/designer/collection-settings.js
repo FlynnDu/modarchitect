@@ -1,6 +1,6 @@
 import { element } from "./visuals.js?v=continuous1";
 import { inputName } from "./input-provision.js?v=fixed-sampling1";
-import { mountObservationWindows } from "./observation-windows.js?v=timing1";
+import { mountObservationWindows } from "./observation-windows.js?v=timing-editor2";
 import { mountObservationAlignment } from "./observation-alignment.js?v=alignment1";
 
 const reportAggregations = [["mean", "平均值"], ["median", "中位数"]];
@@ -150,26 +150,44 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     interval.type = "number"; interval.min = "1"; interval.max = "366"; interval.value = item.interval_days ?? "";
     time.type = "time"; time.value = item.local_time ?? "";
     who.type = "text"; who.maxLength = 2000; who.value = item.collector_ref ?? "";
-    interval.placeholder = "留空沿用指标配置";
+    interval.placeholder = "填写本项的特殊间隔";
     function field(label, input) {
       const control = element("label", "", label); control.append(input); group.append(control); return control;
     }
-    const timing = getDefinition().collection_timing, platform = Boolean(timing && detail?.is_automatic);
+    const timing = getDefinition().collection_timing, platform = Boolean(detail?.is_automatic);
+    const editable = Boolean(timing && detail), manual = editable && !platform;
+    const cadence = element("div", "collection-cadence-summary");
+    cadence.append(element("strong", "", platform ? "平台自动采集" : "人工采样频率"));
+    cadence.append(element("p", "", platform ? "每天 02:00 · 获取前一天资料" : !timing ? "待保存统一采集规则" :
+      item.frequency_mode === "event" ? "特殊频率：按明确事件日期" : item.frequency_mode === "interval" ? `特殊频率：每 ${item.interval_days} 天` : `沿用统一间隔：每 ${timing.manual_interval_days} 天`));
+    if (platform) cadence.append(element("small", "field-note", "北京时间，由系统调度；频率和时刻不可修改。来源尚未发布时按规则补采。"));
+    if (!timing) {
+      cadence.append(element("small", "field-note", "请先保存上方统一规则，再配置本项。已发布版本和已实施任务保持原样。"));
+      if (item.interval_days || item.local_time) cadence.append(element("small", "field-note", `原草稿规则：${item.interval_days ? `每 ${item.interval_days} 天` : "指标或事件频率"}${item.local_time ? ` · ${item.local_time}` : ""}`));
+      const configure = element("button", "text-button", "设置统一采集规则"); configure.type = "button";
+      configure.addEventListener("click", () => byId("wizard-observation-windows").querySelector('[name="manual_interval_days"]').focus());
+      cadence.append(configure);
+    }
+    if (!detail) cadence.append(element("small", "field-note", "采集项来源核对完成后才能编辑。"));
+    group.append(cadence);
     const mode = element("select");
     for (const [value, title] of [["inherit", "沿用统一间隔"], ["interval", "单独设置间隔"], ["event", "按明确事件日期"]]) mode.add(new Option(title, value));
     mode.value = item.frequency_mode || (item.interval_days ? "interval" : "inherit");
-    if (timing && !platform) field("人工采样频率", mode);
-    const intervalControl = field(timing ? "例外采样间隔（天）" : "采样间隔（天）", interval);
-    const syncFrequency = () => { intervalControl.hidden = platform || Boolean(timing && mode.value !== "interval"); interval.disabled = intervalControl.hidden; interval.required = Boolean(timing && mode.value === "interval" && !platform); };
+    const exceptions = element("details", "collection-frequency-exception");
+    exceptions.open = manual && mode.value !== "inherit";
+    exceptions.append(element("summary", "", "特殊采样频率（可选）"), element("p", "field-note", "仅在该项需要不同间隔或明确事件日期时设置；其他人工项仍沿用统一间隔。"));
+    const modeControl = field("此项频率规则", mode), intervalControl = field("特殊采样间隔（天）", interval);
+    exceptions.append(modeControl, intervalControl); exceptions.hidden = !manual; group.append(exceptions);
+    mode.disabled = !manual;
+    const syncFrequency = () => { intervalControl.hidden = !manual || mode.value !== "interval"; interval.disabled = intervalControl.hidden; interval.required = !intervalControl.hidden; };
     mode.addEventListener("change", syncFrequency); syncFrequency();
-    const timeControl = field("计划时间（北京时间）", time); timeControl.hidden = platform; time.disabled = platform;
-    if (platform) group.append(element("p", "notice", "平台统一：每天北京时间02:00获取前一日资料，按来源发布情况补采。"));
+    const timeControl = field("人工采集时间（北京时间）", time); timeControl.hidden = !manual; time.disabled = !manual;
     const quick = element("div", "sampling-times"); quick.setAttribute("role", "group"); quick.setAttribute("aria-label", "常用计划时间");
     for (const value of ["06:00", "09:00", "18:00"]) {
       const button = element("button", "button button-secondary", value); button.type = "button";
       button.addEventListener("click", () => { time.value = value; markDirty(); }); quick.append(button);
     }
-    quick.hidden = platform; group.append(quick);
+    quick.hidden = !manual; group.append(quick);
     if (detail) {
       const subject = element("input"); subject.readOnly = true; subject.value = samplingSubject(detail);
       field("采样对象", subject);
@@ -228,6 +246,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     }
     field("启用此采集项", enable);
     const save = element("button", "button button-primary", "保存当前采集项"); save.type = "submit";
+    save.disabled = !editable;
     const cancel = element("button", "button button-secondary", "取消"); cancel.type = "button";
     function finish() {
       dirty = false; editorKey = ""; render(getDefinition());
@@ -241,6 +260,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     row.addEventListener("change", markDirty);
     row.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (!editable) return;
       if (!row.reportValidity()) return;
       const changes = { enabled: enable.checked, interval_days: interval.value ? Number(interval.value) : null, local_time: time.value || null };
       if (timing) {
@@ -298,17 +318,19 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       if (detail?.indicators.length) label.append(element("small", "", detail.indicators.map((entry) => entry.name).join("、")));
       if (detail?.indicators.some((entry) => ["field_missing", "pending_review"].includes(entry.planning_status))) label.append(element("small", "sampling-warning", "部分指标待审核或补字段"));
       const mode = element("td", "", detail ? detail.is_automatic ? "自动" : "人工" : "—");
-      const timing = getDefinition().collection_timing, automatic = timing && detail?.is_automatic;
+      const timing = getDefinition().collection_timing, automatic = detail?.is_automatic;
       const days = item.interval_days || timing?.manual_interval_days;
-      const period = element("td", "", automatic ? "平台每日采集前一日" : item.frequency_mode === "event" ? "按明确事件日期" : days ? `每 ${days} 天` : "按指标规则");
+      const period = element("td", "", automatic ? "平台每日采集前一日" : !timing ? "待保存统一规则" : item.frequency_mode === "event" ? "特殊：按明确事件日期" : `每 ${days} 天${item.frequency_mode === "interval" ? " · 特殊频率" : " · 统一间隔"}`);
+      if (!timing && item.interval_days) period.append(element("small", "field-note", `原草稿：每 ${item.interval_days} 天`));
       if (automatic || item.local_time) period.append(element("small", "", automatic ? "02:00（北京时间）" : item.local_time));
+      if (automatic && !timing) period.append(element("small", "sampling-warning", "保存统一规则后生效"));
       if (item.execution_window) period.append(element("small", "", `${item.execution_window.start_date} 至 ${item.execution_window.end_date}`));
       if (item.growth_stages?.mode === "selected") period.append(element("small", "", item.growth_stages.stage_codes.map((code) =>
         stages?.items?.find((stage) => stage.code === code)?.name || code).join("、")));
       const scope = element("td", "", detail ? samplingSubject(detail) : "—");
       if (detail && !detail.is_automatic) scope.append(element("small", "", item.collector_ref ? `采集人 ${item.collector_ref}` : "按地块负责人"));
       const state = element("td"); state.append(element("span", item.enabled ? "sampling-state is-enabled" : "sampling-state", item.enabled ? "启用" : "停用"));
-      const actions = element("td"), button = element("button", "button button-secondary", "编辑"); button.type = "button";
+      const actions = element("td"), button = element("button", "button button-secondary", automatic ? "配置范围" : "编辑"); button.type = "button";
       for (const [cell, label] of [[mode, "方式"], [period, "频率 / 时间"], [scope, "采样对象"], [state, "状态"]]) cell.dataset.label = label;
       button.dataset.collectionEdit = item.item_code;
       button.setAttribute("aria-label", "编辑 " + (detail?.display_name || item.item_code));
@@ -331,7 +353,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
 
   function updateControls(plan, state = audit(plan)) {
     prepare.disabled = pending || !plan.crop_code || dirty;
-    advance.disabled = windowsDirty || alignmentDirty || Boolean(plan.crop_code && !plan.observation_windows && !plan.collection_plan?.some((row) => row.execution_window)) || Boolean(plan.pending_input_bindings?.length) || (plan.crop_code
+    advance.disabled = windowsDirty || alignmentDirty || Boolean(plan.crop_code && (!plan.observation_windows || !plan.collection_timing)) || Boolean(plan.pending_input_bindings?.length) || (plan.crop_code
       ? pending || dirty || !plan.collection_plan || Boolean(error || state.stale || state.issues.length) : requiresCrop(plan));
     const policy = cropPolicy();
     if (policy && !policy.crops.some((item) => item.crop_code === plan.crop_code)) advance.disabled = true;
