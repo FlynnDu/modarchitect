@@ -5,6 +5,7 @@
 """业务后端签发单研究短期页面凭证，不将业务 API 密钥交给浏览器。"""
 
 import base64
+from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -21,6 +22,14 @@ from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 from .contracts.model_center.components import Contract
 
 router = APIRouter(prefix="/api/v1/collection-workspace", tags=["单研究采集页面会话"])
+
+
+@dataclass(frozen=True, slots=True)
+class CollectionPrincipal(VerifiedPrincipal):
+    """保留单研究边界；联合训练另需可验证的同工作区身份。"""
+
+    collection_study_id: UUID
+    workspace_subject: str | None
 
 
 class ViewerPermission(Contract):
@@ -107,9 +116,18 @@ def viewer_owner(request: Request) -> VerifiedPrincipal:
     if request.method != "GET" and (value["access"] != "manage" or request.headers.get("X-Collection-Request") != "1"):
         raise HTTPException(403, "Collection management permission is required")
     instant = datetime.now(timezone.utc)
-    return VerifiedPrincipal(CompanyIdentity(value["source"], value["company_id"]), value["subject"],
+    from .runtime.workspace import COOKIE, principal
+
+    workspace_subject = None
+    if token := request.cookies.get(COOKIE):
+        try:
+            workspace_subject = principal(token).subject
+        except HTTPException as exc:
+            if exc.status_code != 401:
+                raise
+    return CollectionPrincipal(CompanyIdentity(value["source"], value["company_id"]), value["subject"],
                              "modarchitect_collection_ui", "scoped_collection_session_v1", instant,
-                             datetime.fromtimestamp(value["expires_at"], timezone.utc))
+                             datetime.fromtimestamp(value["expires_at"], timezone.utc), study_id, workspace_subject)
 
 
 @router.get("/studies/{study_id}/session")

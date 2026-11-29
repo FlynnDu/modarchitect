@@ -78,9 +78,14 @@ class TrainingScopeStore:
 
         query = select(studies).join(applications, applications.c.study_id == studies.c.study_id).where(
             studies.c.design_id == anchor["design_id"], studies.c.design_version_id == anchor["design_version_id"])
+        origin = anchor["context_json"].get("application_origin", {}).get("workspace")
+        if hasattr(owner, "collection_study_id"):
+            if owner.collection_study_id != anchor["study_id"]:
+                raise LookupError("Training scope is outside this collection session")
+            if not origin or owner.workspace_subject != origin:
+                query = query.where(studies.c.study_id == anchor["study_id"])
         with self.store.transaction(owner) as tx:
             rows = tx.connection.execute(query.order_by(studies.c.created_at.desc()).limit(101)).mappings().all()
-        origin = anchor["context_json"].get("application_origin", {}).get("workspace")
         return [{"study_id": row["study_id"], "name": row["context_json"].get("business_context", {}).get("name", str(row["study_id"])),
                  "observation_start": row["observation_start"], "observation_end": row["observation_end"],
                  "fields": [item["object"]["field_ref"] for item in row["context_json"]["objects"]]}

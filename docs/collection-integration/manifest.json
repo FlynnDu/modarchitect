@@ -113,7 +113,7 @@
     "loop/implementation-requirements.response.json": "e5f70846d1f783a36ebfd85496b94327d389189658d52b25300f8a722ce4fac8",
     "loop/implementation.request.json": "e96ce2f0195d619cf1c1d85dabbab1da02705c548447af6ae10ac2cf6d02b5e4",
     "loop/implementation.response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
-    "loop/manifest.json": "0e5c84ab7bb627a0c53bc76ead3284037ccfdae00469cdce897db46caff44392",
+    "loop/manifest.json": "f135c37a27dd12cce02488ac9f3b6b3679dc4d9117ef808d62e8674364e2bcf9",
     "loop/mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "loop/mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
     "loop/openapi.json": "4d8907ea3306bc8d7aa5fa219c1337a749d181e2417c11cc12622a7f7da22031",
@@ -125,7 +125,7 @@
     "research-inputs.json": "0f7c62313f01587fba82f85c7f5de791056f3658c97dac0d03b30c2a8d061523",
     "third-party-fields.md": "486e8093843efc84ab916623babadddd656d1f55cdca9af6c831842fe57aceb8",
     "loop/collection-timing.md": "642dfeddfe803aaf5064f0f836f485157caf7642a9d0fe91dbdac215a9fc0fec",
-    "loop/static-training.md": "65014bc2f6411e20b6c020f08a4a4710c56a035feda7aa700a43ababee5643fc",
+    "loop/static-training.md": "57c55324fcf6b7afa6d4e0a36fca20b9b51e99f36058ad793026dea2992993cf",
     "loop/static-training.sql": "2f146651e823321dbaf4b13f267c5f3be426214f7b5fe8e55e3597931f8dcf69"
   },
   "accepted_at": "2026-11-27T01:25:04.742977+08:00",

@@ -22,6 +22,9 @@ from modarchitect.execution_contracts import execution_capability, reference_key
 def draft_and_data(client) -> tuple[dict, dict, dict]:
     """创建有真实目录关系的番茄草稿，测试资料明确为模拟，保留完整样株身份。"""
     definition = variant()
+    for node in definition["composition"]["nodes"]:
+        if node["component"]["code"] == "multivariate_linear_training":
+            node["component"]["revision"] = 3
     confirm_template_collection(client, definition)
     saved = client.post(BASE + "/plans", headers={**WRITE, "Idempotency-Key": str(uuid4())},
                         json={"definition": definition, "data_kind": "synthetic"})

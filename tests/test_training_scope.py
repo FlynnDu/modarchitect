@@ -37,8 +37,18 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     anchor = paths[0]
     ids = [path.rsplit("/", 1)[1] for path in paths]
     assert maize.get(anchor + "/training-scope", headers=AUTH).json()["scope"] is None
+    monkeypatch.setenv("MODARCHITECT_COLLECTION_SESSION_KEY", "scope-test-session-key-1234567890123456789")
+    ticket = maize.post(anchor + "/viewer-sessions", headers=AUTH, json={"access": "manage"}).raise_for_status().json()
+    maize.post("/api/v1/collection-workspace/sessions", headers={"X-Collection-Request": "1"}, json={"ticket": ticket["ticket"]}).raise_for_status()
+    page = "/api/v1/collection-workspace/studies/" + ids[0]
+    page_headers = {"X-Collection-Request": "1"}
+    candidates = maize.get(page + "/training-scope").raise_for_status().json()["candidates"]
+    assert [item["study_id"] for item in candidates] == ids[:1]
     body = {"study_ids": ids, "method": {"code": "multivariate_linear_training", "revision": 3}}
     selected = maize.post(anchor + "/training-scope", headers=AUTH, json=body).raise_for_status().json()
+    assert maize.get(page + "/training-scope").status_code == 404
+    assert maize.post(page + "/training-scope", headers=page_headers, json=body).status_code == 404
+    assert maize.post(page + "/scope-training", headers=page_headers).status_code == 404
     outsider = {**AUTH, "X-Enterprise-Delegation": "other-company"}
     assert maize.get(anchor + "/training-scope", headers=outsider).status_code == 404
     assert maize.post(anchor + "/scope-training", headers=outsider).status_code == 404
@@ -67,6 +77,24 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     refreshed = maize.get(anchor + "/training", headers=AUTH).raise_for_status().json()
     assert "run" not in refreshed and refreshed["application"]["model_id"] is None
     assert maize.get(anchor + "/datasets/" + run["dataset_snapshot_id"], headers=AUTH).raise_for_status().json()["training_scope"]["scope_id"] == selected["scope_id"]
+    assert maize.get(page + "/training-scope").status_code == 200
+
+
+@pytest.mark.parametrize("workspace,allowed", [(None, False), ("other", False), ("A", True)])
+def test_collection_session_joint_scope_requires_verified_workspace(workspace, allowed):
+    """单研究凭证不授予跨实施权；已签名同工作区身份才允许联合成员。"""
+    from types import SimpleNamespace
+    from modarchitect.training_scope import validate_members
+
+    anchor_id, member_id = uuid4(), uuid4()
+    anchor = {"design_id": uuid4(), "design_version_id": uuid4(), "context_json": {"application_origin": {"workspace": "A"}}}
+    service = SimpleNamespace(applied=lambda owner, identity, **kw: (anchor, {}))
+    owner = SimpleNamespace(collection_study_id=anchor_id, workspace_subject=workspace)
+    if allowed:
+        assert len(validate_members(service, owner, anchor_id, (anchor_id, member_id))[2]) == 2
+    else:
+        with pytest.raises(LookupError):
+            validate_members(service, owner, anchor_id, (anchor_id, member_id))
 
 
 @pytest.mark.parametrize("failure", ["duplicate_object", "duplicate_source", "different_unit", "synthetic"])

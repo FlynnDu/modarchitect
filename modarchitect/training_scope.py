@@ -38,6 +38,10 @@ def validate_members(studies, owner, anchor_id: UUID, member_ids: tuple[UUID, ..
         raise ValueError("Training scope must include its owning study")
     members = []
     origin = anchor["context_json"].get("application_origin", {}).get("workspace")
+    if hasattr(owner, "collection_study_id"):
+        if owner.collection_study_id != anchor_id or (len(member_ids) > 1 and
+                (not origin or owner.workspace_subject != origin)):
+            raise LookupError("Training scope is outside this collection session")
     for identity in sorted(member_ids, key=str):
         member, _ = studies.applied(owner, identity, for_execution=True)
         if (member["design_id"] != anchor["design_id"] or member["design_version_id"] != anchor["design_version_id"]

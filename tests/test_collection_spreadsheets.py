@@ -34,7 +34,8 @@ def workbook_case(direct):
     client, saved, _, body = direct
     _, payload = preview_and_bind(client, saved, body)
     _, prefix, rows = open_calendar(client, saved, payload)
-    rule = rows[0]["rule"]["rule_code"]
+    # 同日不同任务的UUID顺序不代表表单类型；缺一项测试需要至少两项必填数值。
+    rule = next(row["rule"]["rule_code"] for row in rows if len(row["rule"]["indicators"]) >= 2)
     path = prefix + "/collection-import"
     response = client.get(path + "/template", params={"rule_code": rule, "start_date": "2025-04-01", "end_date": "2025-04-03"}).raise_for_status()
     assert response.headers["content-type"].startswith(MEDIA_TYPE)
