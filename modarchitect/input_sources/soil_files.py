@@ -9,6 +9,7 @@ import re
 import xml.etree.ElementTree as ET
 
 from pyproj import CRS, Transformer
+from pyproj.exceptions import CRSError
 from rasterio.errors import RasterioError
 from rasterio.io import MemoryFile
 from rasterio.windows import Window
@@ -119,6 +120,9 @@ def file_pixel(session: ProviderSession, name: str, depth: str, point) -> tuple:
     coverage = "%s_%s_mean" % (name, depth)
     index_url = SOIL_FILE_BASE + "/" + name + "/" + coverage + ".vrt"
     index, metadata = session.get(index_url, [])
-    tile = locate_tile(index, coverage, point.longitude, point.latitude)
+    try:
+        tile = locate_tile(index, coverage, point.longitude, point.latitude)
+    except (ET.ParseError, CRSError, AttributeError, OverflowError) as exc:
+        raise ValueError("Soil official index metadata is invalid") from exc
     body, evidence = session.get(SOIL_FILE_BASE + "/" + name + "/" + tile["path"], [])
     return tile_pixel(body, tile), tile["window"], (metadata, evidence)

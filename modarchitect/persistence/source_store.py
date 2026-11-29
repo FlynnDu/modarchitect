@@ -301,9 +301,12 @@ class SourceStore:
     def next_dispatch(self) -> dict | None:
         """内部队列只存投递凭据，原始资料始终受 RLS 保护。"""
         from .dispatch_context import workflow_scope
+        from ..runtime.dispatch_capacity import worker_slot_available
 
         self.expire_inactive()
         with self.store.engine.begin() as connection:
+            if not worker_slot_available(connection):
+                return None
             row = (
                 connection.execute(
                     select(dispatch)

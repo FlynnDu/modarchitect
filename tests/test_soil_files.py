@@ -18,7 +18,7 @@ import pytest
 from pyproj import Transformer
 
 from modarchitect.input_sources.soil import SoilGridsSource
-from modarchitect.input_sources.soil_files import locate_tile, tile_pixel
+from modarchitect.input_sources.soil_files import file_pixel, locate_tile, tile_pixel
 from modarchitect.input_sources.transport import ProviderSession, SOIL_FILE_BASE, SourceUnavailable, evidence_body
 
 ROOT = Path(__file__).parent / "fixtures/soilgrids"
@@ -254,3 +254,21 @@ def test_tile_never_executes_an_embedded_vrt():
     """像元响应冒充VRT时，在交给GDAL之前拒绝任意外部文件读取。"""
     with pytest.raises(ValueError, match="TIFF"):
         tile_pixel(b'<VRTDataset><SourceFilename>/etc/passwd</SourceFilename></VRTDataset>', {})
+
+
+@pytest.mark.parametrize("bad", ["xml", "crs", "missing_rect"])
+def test_broken_index_reports_a_terminal_worker_validation_error(bad):
+    """损坏的上游元数据须进入现有失败回传，不能留待Worker租约过期。"""
+    root = index_root()
+    if bad == "crs":
+        root.find("SRS").text = "invalid WKT"
+    elif bad == "missing_rect":
+        source = root.find("VRTRasterBand/ComplexSource")
+        source.remove(source.find("DstRect"))
+    raw = b"<broken" if bad == "xml" else ET.tostring(root)
+    session = ProviderSession(httpx.MockTransport(lambda r: httpx.Response(200, content=raw)))
+    try:
+        with pytest.raises(ValueError, match="metadata is invalid"):
+            file_pixel(session, "clay", "0-5cm", POINT)
+    finally:
+        session.close()
