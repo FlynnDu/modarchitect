@@ -104,6 +104,7 @@ class StudyCollectionLoop:
         if previous is not None:
             if previous["request_sha256"] != digest:
                 raise DesignConflict("Applied collection settings are immutable")
+            self.store.request_initial_dispatch(owner, study_id)
             self.materialize(owner, study_id, limit=500)
             return self.view(owner, study_id)
         if body.auto_train and version["definition"]["research_plan"]["purpose"] != "train":
@@ -266,6 +267,41 @@ class StudyCollectionLoop:
                                  requirements=tuple(event["spec"]["rule"]["requirements"]))
         return self.studies.acquire(owner, study_id, body, key)
 
+    def enqueue_due(self, owner, study: dict, through) -> bool:
+        """首次补投和定时采集共用到期选择、原来源队列与幂等身份。"""
+        study_id = study["study_id"]
+        instant = min(through, now())
+        rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
+        pending = [event for event in rows if event["scheduled_at"] <= instant and event["acquisition_id"] is None]
+        for event in pending[:50]:
+            acquisition = self.acquire_event(owner, study_id, event, "calendar:" + str(event["event_id"]))
+            self.store.link(owner, study_id, event["event_id"], acquisition_id=UUID(acquisition["acquisition_id"]), status="queued")
+        return len(pending) > 50
+
+    def dispatch_initial(self) -> dict:
+        """消费持久实施请求，只下达原截止时刻前的自动项，不触发训练或失败重试。"""
+        from .business import BusinessUnavailable
+        from .persistence.collection_catalog_store import CollectionCatalogUnavailable
+
+        entry = self.store.claim_initial_dispatch()
+        if entry is None:
+            return {"advanced": False}
+        owner, study_id, cutoff, lease = entry
+        try:
+            row = self.store.read(owner, study_id)
+            more = False
+            if row["status"] == "active":
+                study, version = self.studies.applied(owner, study_id, for_execution=True)
+                issue = self.binding_issue(study, version)
+                if issue:
+                    raise ValueError(issue["reason"])
+                more = self.enqueue_due(owner, study, cutoff)
+        except (ValueError, LookupError, BusinessUnavailable, CollectionCatalogUnavailable):
+            self.store.finish_initial_dispatch(owner, study_id, lease, done=False, blocked=True)
+            return {"advanced": False, "study_id": str(study_id), "status": "blocked"}
+        self.store.finish_initial_dispatch(owner, study_id, lease, done=not more)
+        return {"advanced": True, "study_id": str(study_id), "has_pending_work": more}
+
     def retry_source(self, owner, study_id: UUID, event_id: UUID, previous_id: UUID) -> dict:
         """只重试已明确失败或取消的尝试；结果未知必须先对账，历史不覆盖。"""
         self.studies.applied(owner, study_id)
@@ -299,12 +335,8 @@ class StudyCollectionLoop:
             return self.view(owner, study_id)
         issued = self.materialize(owner, study_id)
         instant = min(through or now(), now())
-        rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
         can_collect = collect or (recover and bool(row["settings_json"].get("collection_timing")))
-        pending = [event for event in rows if scheduled and can_collect and event["scheduled_at"] <= instant and event["acquisition_id"] is None]
-        for event in pending[:50]:
-            acquisition = self.acquire_event(owner, study_id, event, "calendar:" + str(event["event_id"]))
-            self.store.link(owner, study_id, event["event_id"], acquisition_id=UUID(acquisition["acquisition_id"]), status="queued")
+        more = self.enqueue_due(owner, study, instant) if scheduled and can_collect else False
         retries = []
         if scheduled and collect and row["settings_json"].get("collection_timing"):
             retries = self.store.retry_candidates(owner, study_id, instant)
@@ -319,7 +351,7 @@ class StudyCollectionLoop:
             else:
                 self.start_training(owner, study_id)
         self.store.ticked(owner, study_id)
-        return {**self.view(owner, study_id), "has_pending_work": len(pending) > 50 or len(retries) == 50 or issued == 500}
+        return {**self.view(owner, study_id), "has_pending_work": more or len(retries) == 50 or issued == 500}
 
     def readiness(self, owner, study_id: UUID, *, through_date: date | None = None) -> tuple[dict, dict | None]:
         """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""

@@ -282,7 +282,8 @@ def test_maintenance_recovers_only_unissued_elapsed_new_events(monkeypatch, poli
     service = SimpleNamespace(store=Mock(), studies=Mock(), binding_issue=lambda *_: None, materialize=Mock(return_value=1),
                               acquire_event=Mock(return_value={'acquisition_id': str(UUID(int=9))}), view=Mock(return_value={}))
     service.store.read.return_value = {'status': 'active', 'settings_json': {'auto_train': False, **({'collection_timing': {'version': '1.0'}} if policy else {})}}
-    service.studies.applied.return_value = ({'observation_start': date(2026, 11, 1), 'observation_end': date(2026, 12, 1)}, {})
+    service.enqueue_due = lambda *args: StudyCollectionLoop.enqueue_due(service, *args)
+    service.studies.applied.return_value = ({'study_id': UUID(int=5), 'observation_start': date(2026, 11, 1), 'observation_end': date(2026, 12, 1)}, {})
     service.store.list_events.return_value = [event, {**event, 'event_id': UUID(int=2), 'acquisition_id': UUID(int=10)},
                                             {**event, 'event_id': UUID(int=3), 'scheduled_at': instant + timedelta(days=1)}]
     StudyCollectionLoop.advance(service, None, UUID(int=5), collect=False, recover=True, scheduled=scheduled)

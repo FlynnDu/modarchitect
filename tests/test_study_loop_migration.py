@@ -33,5 +33,21 @@ def test_empty_collection_loop_upgrade_downgrade_and_reupgrade():
             connection.commit()
             command.upgrade(config, "0028")
             assert connection.execute(text("SELECT count(*) FROM pg_class WHERE relname IN ('research_collection_applications','research_collection_calendar','research_collection_source_retries') AND relrowsecurity AND relforcerowsecurity")).scalar_one() == 3
+            connection.commit()
+            command.upgrade(config, "0029")
+            # 验证已有列级维护角色随升级取得新列权限，而不是管理员掩盖漏授权。
+            connection.execute(text("CREATE ROLE initial_dispatch_migration_check NOLOGIN"))
+            connection.execute(text("GRANT SELECT, UPDATE (last_tick) ON research_collection_execution_index TO initial_dispatch_migration_check"))
+            connection.commit()
+            command.upgrade(config, "0030")
+            assert connection.execute(text("SELECT has_column_privilege('initial_dispatch_migration_check','research_collection_execution_index','initial_dispatch_after','UPDATE')")).scalar_one()
+            assert not connection.execute(text("SELECT has_column_privilege('initial_dispatch_migration_check','research_collection_execution_index','owner_json','UPDATE')")).scalar_one()
+            connection.commit()
+            command.downgrade(config, "0029")
+            command.upgrade(config, "0030")
+            assert connection.execute(text("SELECT count(*) FROM information_schema.columns WHERE table_name='research_collection_execution_index' AND column_name IN ('initial_collection_until','initial_dispatch_after')")).scalar_one() == 2
+            connection.execute(text("DROP OWNED BY initial_dispatch_migration_check"))
+            connection.execute(text("DROP ROLE initial_dispatch_migration_check"))
+            connection.commit()
     finally:
         engine.dispose()

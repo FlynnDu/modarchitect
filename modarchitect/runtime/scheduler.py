@@ -114,6 +114,12 @@ def main() -> None:
                             logger.warning("Source dispatch is waiting for its configured environment")
                         else:
                             queues.append(("/internal/v1/input-acquisitions", "acquisition_id", scheduler.submit_acquisition, "/"))
+                            try:
+                                initial = client.post("/internal/v1/collection-calendar/initial-dispatch")
+                                initial.raise_for_status()
+                            except httpx.HTTPError:
+                                # 初始补投有持久租期，依赖暂不可用不能阻塞已入队的正式作业。
+                                logger.warning("Initial collection dispatch is waiting for a dependency")
                     dispatched = False
                     for base, identity, submit, segment in queues:
                         response = client.post(base + "/dispatch/next")
