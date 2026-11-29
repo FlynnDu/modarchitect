@@ -350,6 +350,35 @@ test("任务月历读全分页、按实际执行日跨月排列，可筛选并�
   } finally { env.close(); }
 });
 
+test("每日自动预览跨页跨月保留全部任务，相同配置摘要不吞并后续日期", async () => {
+  const env = environment();
+  try {
+    const tasks = [];
+    for (let index = 0; index < 123; index++) {
+      const day = new Date(Date.UTC(2026, 7, 27 + index)).toISOString().slice(0, 10);
+      const next = new Date(Date.UTC(2026, 7, 28 + index)).toISOString().slice(0, 10);
+      for (const item of ["土壤", "气象"]) tasks.push({ kind: "automatic", display_name: item, spec_sha256: item + "-same-config", business_date: day, scheduled_at: next + "T02:00:00+08:00", indicators: [{ code: item, name: item, unit: "test" }] });
+      if (index >= 45 && (index - 45) % 3 === 0) tasks.push({ kind: "manual", collection_group_id: "manual-" + day, business_date: day, scheduled_at: day + "T09:00:00+08:00", indicators: [] });
+    }
+    const data = { preview_sha256: "unchanged-preview", total: tasks.length, manual_count: 26, automatic_count: 246, offset: 0, has_more: true, items: tasks.slice(0, 200) };
+    const calls = [], confirmed = [];
+    await mountTaskPreview(env.host, { data, payload: {}, url: "/preview", request: async (url) => { calls.push(url); return { ...data, offset: 200, has_more: false, items: tasks.slice(200) }; }, onBack() {}, onConfirm: (checksum) => confirmed.push(checksum) });
+    assert.deepEqual(calls, ["/preview?offset=200&limit=1000"]);
+    assert.match(env.host.textContent, /共 272 次采集：人工 26 次，平台自动 246 次/);
+    for (const [month, count] of [["2026-08", 8], ["2026-09", 60], ["2026-10", 62], ["2026-11", 60], ["2026-12", 56]]) {
+      const picker = env.host.querySelector("input[type=month]"); picker.value = month; picker.dispatchEvent(new env.dom.window.Event("change"));
+      assert.equal(env.host.querySelectorAll(".calendar-day:not(.outside) .calendar-event.automatic").length, count);
+      assert.match(env.host.querySelector("[name=preview_automatic]").parentElement.textContent, new RegExp("平台自动 · " + count));
+    }
+    env.host.querySelector('[data-date="2026-12-28"] .calendar-event.automatic').click();
+    assert.match(env.host.querySelector(".preview-task-detail").textContent, /执行时刻（北京时间）2026-12-28 02:00观测业务日2026-12-27/);
+    const filter = env.host.querySelector("[name=preview_automatic]"); filter.checked = false; filter.dispatchEvent(new env.dom.window.Event("change"));
+    assert.equal(env.host.querySelectorAll(".calendar-event.automatic").length, 0);
+    assert.ok(env.host.querySelector(".calendar-event.manual"));
+    assert.deepEqual(confirmed, []); click(env.host, "确认下达采集任务"); assert.deepEqual(confirmed, ["unchanged-preview"]);
+  } finally { env.close(); }
+});
+
 test("任务预览后页摘要变化或任务不完整时不开放下达", async () => {
   const env = environment();
   try {

@@ -13,6 +13,21 @@ test("日历按服务端采集组归并，全部测量成员完成才显示完�
   assert.match(fieldLimits({ type: "number", exclusiveMinimum: 0 }), /> 0/);
 });
 
+test("配置摘要相同不代表同一次采集，跨日、时刻和对象的预览成员分别保留", () => {
+  const common = { kind: "automatic", spec_sha256: "same-rule-and-object", indicators: [] };
+  const rows = [
+    { ...common, business_date: "2026-08-27", scheduled_at: "2026-08-28T02:00:00+08:00" },
+    { ...common, business_date: "2026-08-28", scheduled_at: "2026-08-29T02:00:00+08:00" },
+    { ...common, business_date: "2026-08-28", scheduled_at: "2026-08-29T03:00:00+08:00" },
+    { ...common, business_date: "2026-08-28", scheduled_at: "2026-08-29T03:00:00+08:00", field_ref: "another-field" },
+  ];
+  const grouped = groupedCalendarEvents(rows);
+  assert.equal(grouped.length, rows.length);
+  assert.deepEqual(grouped.map((row) => row.members), rows.map((row) => [row]));
+  const events = rows.slice(0, 2).map((row, index) => ({ ...row, event_id: "event-" + index }));
+  assert.equal(groupedCalendarEvents(events).length, 2);
+});
+
 test("联合录入弹框展示指标、推算阶段和限制，失败保留输入且不再选择周期", async () => {
   const dom = new JSDOM('<button id="trigger">采集任务</button><main></main>'), previous = globalThis.document; globalThis.document = dom.window.document;
   dom.window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };

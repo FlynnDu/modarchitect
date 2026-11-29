@@ -1,4 +1,4 @@
-import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=result-entry1";
+import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=calendar-identity1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
 import { collectionImport } from "./collection-import.js?v=result-entry1";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
