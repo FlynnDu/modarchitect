@@ -27,4 +27,8 @@
 
 ## 结果
 
+生产批量重试暴露第二个运行边界：Worker只有2个并发槽，大文件冷加载期间，已送入海豚的部分请求在等待槽位时HTTP503退出，来源记录尚未领取而仍为submitted。修复扩展为共享持久投递限额：来源与计算队列共用同一短事务锁和Worker并发预算，容量满时保留queued，不先把全部任务压入Worker；不确定执行继续占位，须对账或取消后释放。原子领取、终态释放、来源与训练混合以及并发调度需单独验收。已确认DS失败且未领取的本轮尝试通过原取消入口撤销，再用原重试链按2条一批恢复，保留每次尝试证据。
+
 本地低权限 PostgreSQL 18.4 隔离库：`run_tests.py -q tests/test_soil_files.py tests/test_input_acquisition.py tests/test_sentinel_inputs.py tests/test_study_collection_loop.py -m 'not provider_live'`，最终115通过，1条已有Starlette弃用警告，含43项土壤专项。Ruff、自有15个Python文件头及diff检查通过。真实地块取数和生产重试仍待完成，不能据此宣称已恢复生产。
+
+后续补丁验证：土壤、来源、卫星、研究闭环、研究运行共130项通过；另外2项真实PG并发与采集/训练混合投递测试通过，合计132项（其中土壤46项）。损坏XML、错误CRS及缺少矩形元数据统一进入既有Worker失败回传。v0.5.14已验证官方真实取数及原生/WCS同像元容重107一致；v0.5.15补齐上述失败回传和共享投递预算，不改变土壤科学合同或已落库来源快照。

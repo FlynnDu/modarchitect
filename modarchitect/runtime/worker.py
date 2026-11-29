@@ -14,6 +14,7 @@ import httpx
 
 from ..contracts.identifiers import identity_sha256
 from .containers import ContainerRunner
+from .dispatch_capacity import WORKER_CAPACITY
 from .contracts import DispatchRequest
 from .executor import execute
 from .service import profiles
@@ -25,7 +26,7 @@ from ..report_tasks.contracts import DailyTick, SHANGHAI
 from .source_environment import source_settings
 
 app = FastAPI(title="modarchitect research worker")
-capacity = BoundedSemaphore(2)
+capacity = BoundedSemaphore(WORKER_CAPACITY)
 
 
 def api_client() -> httpx.Client:

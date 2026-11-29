@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "modarchitect",
-    "version": "0.5.14"
+    "version": "0.5.15"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {

@@ -472,9 +472,12 @@ class RuntimeStore:
     def next_dispatch(self) -> dict | None:
         """内部消费者在短事务内认领一个尚未发送的调度记录。"""
         from ..persistence.dispatch_context import workflow_scope
+        from .dispatch_capacity import worker_slot_available
 
         self.expire_inactive()
         with self.store.engine.begin() as connection:
+            if not worker_slot_available(connection):
+                return None
             row = (
                 connection.execute(
                     select(queue)
