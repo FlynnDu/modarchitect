@@ -83,6 +83,7 @@ def test_current_satellite_templates_adopt_the_existing_ndvi_source_and_keep_his
         set(study_template_method_scope(historical_key, None)) - {("historical_logistic_training", 1)}
         | {(code, 2) for code in ("multivariate_linear_training", "random_forest_training", "xgboost_training", "gaussian_process_training")}
         | {(code + "_training", 1) for code in EXTENDED_METHODS}
+        | {("multivariate_linear_training", 3)}
     )
     assert not {(code + "_training", 1) for code in EXTENDED_METHODS}.intersection(study_template_method_scope(historical_key, None))
     assert any(node["component"]["code"] == "sentinel_ndvi_features" for node in historical["definition"]["composition"]["nodes"])

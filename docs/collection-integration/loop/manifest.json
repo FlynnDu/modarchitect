@@ -46,7 +46,7 @@
     "mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
     "openapi.json": "4d8907ea3306bc8d7aa5fa219c1337a749d181e2417c11cc12622a7f7da22031",
     "collection-timing.md": "642dfeddfe803aaf5064f0f836f485157caf7642a9d0fe91dbdac215a9fc0fec",
-    "static-training.md": "65014bc2f6411e20b6c020f08a4a4710c56a035feda7aa700a43ababee5643fc",
+    "static-training.md": "57c55324fcf6b7afa6d4e0a36fca20b9b51e99f36058ad793026dea2992993cf",
     "static-training.sql": "2f146651e823321dbaf4b13f267c5f3be426214f7b5fe8e55e3597931f8dcf69"
   },
   "contract_version": "0.5.16",

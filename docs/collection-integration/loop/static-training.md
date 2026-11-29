@@ -16,7 +16,7 @@
 
 ## 训练范围 API
 
-业务入口：`/api/v1/research/studies/{study_id}`。沿用主文档认证头。单研究页面会话入口：`/api/v1/collection-workspace/studies/{study_id}`，读写仍逐成员验证授权，不凭 UUID 获权。
+业务入口：`/api/v1/research/studies/{study_id}`。沿用主文档认证头，读写逐成员验证授权。单研究页面会话入口：`/api/v1/collection-workspace/studies/{study_id}`；单研究凭证只能采用当前实施。跨实施候选、采用、训练和读取联合成果另需有效的同工作区签名 Cookie，不能凭 UUID 扩权。
 
 ```bash
 curl "$BASE/api/v1/research/studies/$STUDY/training-scope" \
@@ -38,14 +38,14 @@ curl -X POST "$BASE/api/v1/research/studies/$STUDY/training-scope" \
 | `method` | 可省略沿用原方法。仅允许准确模板关系认可的兼容方法；示例为显式采用新版线性回归。 |
 | `expected_scope_id` | 首次 null；修改传当前 scope_id。过期修改返回409；相同内容重放不新增范围。 |
 
-响应 `200`：`scope_id`、`scope_sha256`、`scope_json`（成员、准确计算定义、`validation_basis`）、`created_at` 等封存记录。保存范围不启动训练。
+响应 `201`：`scope_id`、`scope_sha256`、`scope_json`（成员、准确计算定义、`validation_basis`）、`created_at` 等封存记录。保存范围不启动训练。
 
 ```bash
 curl -X POST "$BASE/api/v1/research/studies/$STUDY/scope-training" \
   -H "X-Modarchitect-Api-Key: $API_KEY" -H "X-Enterprise-Delegation: $DELEGATION"
 ```
 
-响应 `200`：就绪时返回 `run_id`、`dataset_snapshot_id`、`training_input_sha256`、`training_scope` 和实际运行 `status`；未就绪时返回 `waiting_collection` / `waiting_data` / `insufficient_data` 及原因，不返回虚假成功。所有已选择成员都参与校验，不会静默丢掉缺数据成员。相同范围及训练输入重放返回同一 run。
+响应 `202`：就绪时返回 `run_id`、`dataset_snapshot_id`、`training_input_sha256`、`training_scope` 和实际运行 `status`；未就绪时返回 `waiting_collection` / `waiting_data` / `insufficient_data` 及原因，不返回虚假成功。所有已选择成员都参与校验，不会静默丢掉缺数据成员。相同范围及训练输入重放返回同一 run。
 
 ```bash
 curl "$BASE/api/v1/research/studies/$STUDY/training" \
@@ -54,7 +54,7 @@ curl -X POST "$BASE/api/v1/research/studies/$STUDY/scope-training/$RUN/model" \
   -H "X-Modarchitect-Api-Key: $API_KEY" -H "X-Enterprise-Delegation: $DELEGATION"
 ```
 
-训练成功后才能保存模型，响应含 `model_id`。数据集封存成员、原始列、来源快照/人工回执、对象与上下文摘要、计算定义；模型封存特征选择。更换范围后的页面不会沿用旧范围的成功状态。
+训练成功后才能保存模型，响应 `201` 含 `model_id`。数据集封存成员、原始列、来源快照/人工回执、对象与上下文摘要、计算定义；模型封存特征选择。更换范围后的页面不会沿用旧范围的成功状态。
 
 通用失败：未授权401/403；不可见对象404；范围并发冲突409；不兼容来源/作物/方法、重复对象样本、单位冲突或无变化输入按接口校验返回明确原因。精确请求 schema 见同目录 `openapi.json`。
 

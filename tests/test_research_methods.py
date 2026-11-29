@@ -59,7 +59,7 @@ def test_reviewed_method_publishes_without_dates_and_reuses_the_trained_model(ru
     """无观测也能固定方案版本，运行才确定截止日且独立预测不拟合。"""
     client, _ = runtime_clients
     code = method + "_training"
-    selection = {"code": code, "revision": 1 if method == "historical_logistic" else 2}
+    selection = {"code": code, "revision": 1 if method == "historical_logistic" else 3 if method == "multivariate_linear" else 2}
     capability = execution_capability(selection)
     profile_path = Path(os.environ["MODARCHITECT_RUNTIME_PROFILES"])
     profiles = json.loads(profile_path.read_text(encoding="utf-8"))

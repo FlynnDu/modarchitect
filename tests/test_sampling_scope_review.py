@@ -79,7 +79,7 @@ def test_replaced_templates_keep_all_exact_crop_and_method_relations():
         old, new = template(*oldkey), template(*newkey)
         assert new["revision"] == old["revision"] + 1
         assert crops[oldkey] == crops[newkey]
-        assert set(methods[oldkey]) == set(methods[newkey])
+        assert set(methods[oldkey]) | {("multivariate_linear_training", 3)} == set(methods[newkey])
         assert any(req["unit_kind"] == "field_season" and req["variable_code"] in FIXED
                    for req in old["definition"]["collection_requirements"])
 
