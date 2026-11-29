@@ -116,11 +116,14 @@ def test_missing_variety_duration_blocks_before_writes(direct, monkeypatch):
 
 
 @pytest.mark.parametrize("selected", [False, True])
-def test_automatic_and_manual_windows_share_dates_and_enforce_source_scope(direct, monkeypatch, selected):
+@pytest.mark.parametrize("platform", [False, True])
+def test_automatic_and_manual_windows_share_dates_and_enforce_source_scope(direct, monkeypatch, selected, platform):
     """自动项与人工项使用同一交集；历史日值次日获取，间隙取数不能绕过计划。"""
     client, original, _, body = direct
     original = deepcopy(original)
     definition = original["configuration"]["definition"]
+    if platform:
+        definition["collection_timing"] = {"version": "1.0", "manual_interval_days": 5}
     weather = configure_input("variable_source:precipitation_daily@1.0.0", {})
     definition["variables"].append(weather["variable"])
     definition["collection_requirements"].append(weather["requirement"])
@@ -142,14 +145,16 @@ def test_automatic_and_manual_windows_share_dates_and_enforce_source_scope(direc
     required, payload = preview_and_bind(client, saved, body)
     path = BASE + "/plans/" + saved["design_id"]
     preview = client.post(path + "/collection-preview", headers=WRITE, json=payload).raise_for_status().json()
-    assert (preview["manual_count"], preview["automatic_count"]) == (8, 4)
+    assert (preview["manual_count"], preview["automatic_count"]) == (8, 12 if platform else 4)
     dates = {"2025-04-24", "2025-04-29", "2025-05-04", "2025-05-09"}
+    if platform:
+        dates = {date(2025, 4, day).isoformat() for day in range(24, 30)} | {date(2025, 5, day).isoformat() for day in range(4, 10)}
     assert {row["business_date"] for row in preview["items"] if row["kind"] == "automatic"} == dates
-    assert all(row["scheduled_at"].endswith("T06:00:00+08:00") and date.fromisoformat(row["scheduled_at"][:10]).toordinal() == date.fromisoformat(row["business_date"]).toordinal() + 1
+    assert all(row["scheduled_at"].endswith("T02:00:00+08:00" if platform else "T06:00:00+08:00") and date.fromisoformat(row["scheduled_at"][:10]).toordinal() == date.fromisoformat(row["business_date"]).toordinal() + 1
                for row in preview["items"] if row["kind"] == "automatic")
     payload["preview_sha256"] = preview["preview_sha256"]
     result = client.post(path + "/activate", headers={**WRITE, "Idempotency-Key": str(uuid4())}, json=payload).raise_for_status().json()
-    assert result["application"]["settings_json"]["occurrence_count"] == 12
+    assert result["application"]["settings_json"]["occurrence_count"] == (20 if platform else 12)
     check = client.app.state.design_service.check_source_collection_window
     plan = saved["configuration"]["definition"]
     context = {"variety_stage_schedule": required.get("variety_stage_schedule")}

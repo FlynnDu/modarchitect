@@ -224,8 +224,29 @@ def tick(body: CalendarTick, service: Loop) -> dict:
 @internal.post("/trigger")
 def trigger(body: CollectionSchedulerInstance, service: Loop) -> dict:
     """真实海豚回调只传内置实例号，服务端取得并核对准确逻辑时刻。"""
-    logical = require_collection_instance(body.scheduler_instance_id)
+    logical = require_collection_instance(body.scheduler_instance_id, purpose=body.purpose)
+    if body.paginated or body.purpose == "maintenance":
+        return advance_scheduled_page(service, logical, body)
     return advance_scheduled_studies(service, logical)
+
+
+def advance_scheduled_page(service: StudyCollectionLoop, logical, body: CollectionSchedulerInstance) -> dict:
+    """每次短请求推进一个研究的一批；重复游标复用原任务幂等身份。"""
+    entry = service.store.next_study(body.after_study_id)
+    if entry is None:
+        return {"done": True, "next_after_study_id": None, "items": []}
+    owner, study_id = entry
+    try:
+        result = service.advance(owner, study_id, through=logical, scheduled=True,
+                                 collect=body.purpose == "collection", recover=body.purpose == "maintenance")
+        more = result.get("has_pending_work", False)
+        status = "advanced"
+    except (ValueError, LookupError, BusinessUnavailable, CollectionCatalogUnavailable):
+        service.store.ticked(owner, study_id)
+        more, status = False, "blocked"
+    cursor = body.after_study_id if more else study_id
+    return {"done": False, "next_after_study_id": str(cursor) if cursor else None,
+            "items": [{"study_id": str(study_id), "status": status}]}
 
 
 def advance_scheduled_studies(service: StudyCollectionLoop, logical) -> dict:

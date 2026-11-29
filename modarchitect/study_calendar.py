@@ -128,6 +128,9 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
                 source = resolve_input(raw["catalog_binding"], raw["method"])
                 temporal = source["source"]["definition"]["support"]["temporal_support"]
                 interval = setting.get("interval_days") or raw["interval_days"] or (1 if temporal == "daily" else None)
+                platform_daily = definition.get("collection_timing") is not None
+                if platform_daily:
+                    interval = 1
                 if interval is None:
                     raise ValueError("Automatic collection requires a fixed interval")
                 if definition.get("observation_windows") is None:
@@ -143,7 +146,7 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
                         "form_code": item.form_code, "form_version": item.form_version,
                         "display_name": item.display_name, "unit_kind": "field_season",
                         "window_start": start.isoformat(), "window_end": end.isoformat(),
-                        "interval_days": interval, "local_time": setting.get("local_time"),
+                        "interval_days": interval, "local_time": "02:00" if platform_daily else setting.get("local_time"),
                         **windows,
                         "use": "report" if raw["variable_code"] in report_codes else "model"}
                 key = "automatic_" + identity_sha256(rule)

@@ -8,6 +8,7 @@ from datetime import date
 
 from .contracts.identifiers import identity_sha256
 from .runtime.contracts import ObservationTable
+from .observation_alignment import paired_key, excludes_incomplete, stage_identity, build_pairing_index
 
 
 def validate_sample_scope(study: dict, table: dict) -> None:
@@ -82,11 +83,11 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
     requirements = {row["variable_code"]: row for row in definition["collection_requirements"]}
     manual = {code for code in needed if requirements[code]["source"] == "manual"}
     targets = set(definition["evaluation"]["target_codes"])
-    if kind not in {"point", "plant", "quadrat"}:
+    if kind not in {"field_season", "point", "plant", "quadrat"}:
         raise ValueError("The sampling dataset requires a point, plant or quadrat target")
     if any(row["variable_code"] in manual for row in products["issues"]):
         raise ValueError("Set a daily aggregation for repeated observations of each actual sample")
-    indexed, anchors, target_keys = {}, {}, set()
+    indexed, anchors, target_keys, varieties = {}, {}, set(), {}
     for row in products["daily"]:
         code = row["variable_code"]
         if code not in manual:
@@ -95,36 +96,56 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
         if row.get("unit_kind", scale) != scale:
             raise ValueError("Accepted observation differs from its fixed measurement contract")
         identity = sample_identity(row, scale)
+        if kind == "field_season" and (row.get("point_ref") is not None or varieties.setdefault(identity[0], identity[2]) != identity[2]):
+            raise ValueError("Field-season observations must use one variety and no sampling point")
         key = (*identity, code)
         if key in indexed:
             raise ValueError("More than one accepted value exists for the same sample, date and indicator")
         indexed[key] = row
         if code in targets:
             target_keys.add(key)
-            if identity[4] is None or row["point_ref"] is None:
+            if kind != "field_season" and (identity[4] is None or row["point_ref"] is None):
                 raise ValueError("Accepted target is missing its exact sampling identity")
             if scale == kind:
                 anchors[identity] = row
     records, refs, used_targets = [], set(), set()
+    provenance, excluded = [], []
+    past_index = build_pairing_index(indexed, {key: stage_identity(row) for key, row in indexed.items()})
     for identity, anchor in sorted(anchors.items()):
-        values = {}
+        values, selected = {}, []
         for code in sorted(manual):
             scale = requirements[code]["unit_kind"]
             lookup = sample_input_identity(identity, scale, kind, target=code in targets)
-            source = indexed.get((*lookup, code))
+            resolved = paired_key(indexed, lookup, code, definition, target=code in targets, past_index=past_index, anchor_stage=stage_identity(anchor))
+            source = indexed.get(resolved)
             if source is None:
+                if excludes_incomplete(definition):
+                    excluded.append({"identity": list(identity), "missing_indicator": code})
+                    break
                 raise ValueError("Accepted collection data does not cover sample %s indicator %s" % (identity[4], code))
             values[code] = source["value"]
+            selected.append((code, resolved, source))
+        if len(values) != len(manual):
+            continue
+        for code, resolved, source in selected:
             refs.update(source["submission_ids"])
             if code in targets:
-                used_targets.add((*lookup, code))
-        records.append({"object": anchor["object"], "business_date": anchor["business_date"],
-                        "sample": {"kind": kind, "point_ref": anchor["point_ref"], "sample_ref": identity[4],
-                                   "variety_no": anchor["variety_no"]}, "values": values})
-    if target_keys != used_targets:
+                used_targets.add(resolved)
+            provenance.append({"target_identity": list(identity), "variable_code": code,
+                               "source_date": source["business_date"], "submission_ids": source["submission_ids"],
+                               "age_days": (date.fromisoformat(identity[1]) - date.fromisoformat(source["business_date"])).days})
+        record = {"object": anchor["object"], "business_date": anchor["business_date"], "values": values}
+        if kind != "field_season":
+            record["sample"] = {"kind": kind, "point_ref": anchor["point_ref"], "sample_ref": identity[4], "variety_no": anchor["variety_no"]}
+        records.append(record)
+    if target_keys != used_targets and not excludes_incomplete(definition):
         raise ValueError("Accepted targets do not pair one-to-one at the same sampling unit and date")
     if not records:
         raise ValueError("Accepted collection data has no complete target sampling records")
+    if definition.get("observation_alignment"):
+        products["alignment_evidence"] = {"policy": definition["observation_alignment"], "values": provenance, "excluded_rows": excluded,
+            "unused_targets": [{"identity": list(key[:-1]), "variable_code": key[-1], "submission_ids": indexed[key]["submission_ids"]}
+                               for key in sorted(target_keys - used_targets, key=str)]}
     columns = [{key: variable[key] for key in ("code", "name", "unit")}
                for variable in definition["variables"] if variable["code"] in manual]
     return ObservationTable.model_validate({"columns": columns, "rows": records}), sorted(refs)

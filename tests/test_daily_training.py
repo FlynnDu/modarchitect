@@ -29,7 +29,8 @@ def test_daily_time_requires_auto_training():
             ActivateCollection.model_validate(body)
 
 
-def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch, tmp_path):
+@pytest.mark.parametrize("new_policy", [False, True])
+def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch, tmp_path, new_policy):
     """首日缺资料无运行，补录次日训练，并发只生成一个快照/运行及可复用模型。"""
     monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "profiles.json")))
     monkeypatch.setenv("MODARCHITECT_WORKER_KEY", WORKER["X-Research-Worker-Key"])
@@ -39,7 +40,10 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     start = today - timedelta(days=20)
     monkeypatch.setitem(SELECTION, "season_start", start.isoformat())
     monkeypatch.setitem(SELECTION, "season_end", today.isoformat())
-    study = _study(maize, ["lai"], ["agb_kg_ha"], revised=True, start=start.isoformat(), end=today.isoformat(), component_revision=2)
+    study = _study(maize, ["lai"], ["agb_kg_ha"], revised=True, start=start.isoformat(), end=today.isoformat(), component_revision=2,
+                   collection_timing={"version": "1.0", "manual_interval_days": 2} if new_policy else None,
+                   observation_alignment={"version": "1.0", "purpose": "retrospective", "incomplete_rows": "reject",
+                       "past_inputs": [{"variable_code": "lai", "max_age_days": 2, "rationale": "模拟回顾性配对合同验收"}]} if new_policy else None)
     body = {**_application(maize, study), "daily_training_time": "00:00"}
     maize.post(study + "/collection-application", headers=AUTH, json=body).raise_for_status()
     monkeypatch.setattr("modarchitect.study_loop_routes.require_collection_instance", lambda *args: None)
@@ -69,9 +73,10 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     for row in rows:
         if row["rule"]["use"] == "model":
             _submit_model(maize, study, row).raise_for_status()
-    tick(instant)
-    assert maize.get(study + "/collection-application", headers=AUTH).json()["run_id"] is None
-    tomorrow = instant + timedelta(days=1)
+    if not new_policy:
+        tick(instant)
+        assert maize.get(study + "/collection-application", headers=AUTH).json()["run_id"] is None
+    tomorrow = instant if new_policy else instant + timedelta(days=1)
     monkeypatch.setattr("modarchitect.study_loop.now", lambda: tomorrow)
     monkeypatch.setattr("modarchitect.daily_training.now", lambda: tomorrow)
     with ThreadPoolExecutor(max_workers=3) as executor:
@@ -83,11 +88,17 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     calculate_next(maize, ScientificRunner())
     tick(tomorrow)
     finished = maize.get(study + "/training", headers=AUTH).raise_for_status().json()
-    assert len(finished["daily_training"]) == 2
+    assert len(finished["daily_training"]) == (1 if new_policy else 2)
     assert finished["application"]["model_id"]
     assert finished["training"]["status"] == "succeeded"
-    assert finished["daily_training"][1]["training_json"]["status"] == "waiting_collection"
+    if not new_policy:
+        assert finished["daily_training"][1]["training_json"]["status"] == "waiting_collection"
     assert finished["application"]["dataset_id"] == started["dataset_id"]
+    if new_policy:
+        dataset = maize.get(study + "/datasets/" + started["dataset_id"], headers=AUTH).raise_for_status().json()
+        assert dataset["observation_alignment"]["values"]
+        assert all(row["age_days"] == 0 for row in dataset["observation_alignment"]["values"])
+        assert finished["training"]["training_input_sha256"]
     assert maize.get(study + "/collection-application", headers={**AUTH, "X-Enterprise-Delegation": "other-company"}).status_code in {403, 404}
 
 

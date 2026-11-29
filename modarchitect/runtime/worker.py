@@ -69,9 +69,16 @@ def collection_tick(body: CollectionSchedulerInstance, x_collection_trigger_key:
     if len(expected) < 32 or not compare_digest(expected, x_collection_trigger_key):
         raise HTTPException(401, "Collection trigger authentication is required")
     with api_client() as client:
-        response = client.post("/internal/v1/collection-calendar/trigger", json=body.model_dump(mode="json"))
-        response.raise_for_status()
-        return response.json()
+        cursor, count = None, 0
+        while True:
+            response = client.post("/internal/v1/collection-calendar/trigger", json={
+                **body.model_dump(mode="json"), "paginated": True, "after_study_id": cursor})
+            response.raise_for_status()
+            page = response.json()
+            count += len(page["items"])
+            if page["done"]:
+                return {"status": "completed", "batches": count}
+            cursor = page["next_after_study_id"]
 
 
 @app.post("/report-tick")

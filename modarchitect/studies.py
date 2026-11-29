@@ -25,6 +25,7 @@ from .persistence.design_store import DesignConflict
 from .persistence.study_store import StudyStore
 from .persistence.collection_task_store import CollectionTaskStore
 from .observation_products import collection_products, daily_model_table, source_report_bindings, source_report_rows
+from .observation_alignment import excludes_incomplete
 from .report_tasks.contracts import ReportObject, StudyPeriod
 from .runtime.contracts import ObservationTable, PredictionRequest
 from .runtime.preparation import prepare_observations, prepare_prediction
@@ -285,7 +286,7 @@ class ResearchStudies:
         if use_collection_tasks:
             if observations is not None or data_kind != "user_supplied":
                 raise ValueError("Task-based datasets cannot substitute uploaded or synthetic observations")
-            products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=True)
+            products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=not excludes_incomplete(definition))
             observations, refs = daily_model_table(definition, products)
             if summary_codes:
                 report = {key: products[key] for key in ("report_summaries", "missing_report_indicators")}
@@ -298,6 +299,10 @@ class ResearchStudies:
             content["sampling_points"] = study["context_json"]["sampling_points"]
         if through_date is not None:
             content["collection_through_date"] = through_date.isoformat()
+        if use_collection_tasks and products.get("alignment_evidence"):
+            from .observation_alignment import finalize_evidence
+
+            content["observation_alignment"], refs = finalize_evidence(products["alignment_evidence"], content["observations"])
         if refs:
             content["collection_submission_ids"] = refs
         if report:
@@ -317,7 +322,7 @@ class ResearchStudies:
             raise LookupError("Research study dataset was not found")
         content = row["content_json"]
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points")
+                **{key: content[key] for key in ("source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date")
                    if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str) -> dict:
@@ -337,6 +342,7 @@ class ResearchStudies:
         prepared = prepare_observations(
             definition, body.operation, ObservationTable.model_validate(content["observations"]), content["data_kind"],
             owner.subject, execution_profiles, source_snapshots=self.runtime.sources.resolve(owner, source_ids, study_id=study_id),
+            alignment_evidence=content.get("observation_alignment"),
         )
         payload = {**prepared.payload, "version_id": str(study["design_version_id"]),
                    "dataset_snapshot_id": str(body.dataset_snapshot_id), "request_sha256": digest}

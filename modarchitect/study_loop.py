@@ -119,6 +119,7 @@ class StudyCollectionLoop:
         if required["manual_rules"]:
             self.manual.store.save_plan(owner, study, required["manual_rules"])
         self.store.activate(owner, study, digest, {**body.model_dump(mode="json"),
+                                                 **({"collection_timing": version["definition"]["research_plan"]["collection_timing"]} if version["definition"]["research_plan"].get("collection_timing") else {}),
                                                  "occurrence_count": len(occurrences),
                                                  "automatic_rules": required["automatic_rules"],
                                                  "growth_stage_templates": required["growth_stage_templates"]}, occurrences)
@@ -285,7 +286,7 @@ class StudyCollectionLoop:
         self.store.append_retry(owner, study_id, event_id, previous_id, UUID(acquisition["acquisition_id"]))
         return {"event_id": event_id, "previous_acquisition_id": previous_id, "acquisition": acquisition}
 
-    def advance(self, owner, study_id: UUID, *, through=None, train=True, scheduled=False) -> dict:
+    def advance(self, owner, study_id: UUID, *, through=None, train=True, scheduled=False, collect=True, recover=False) -> dict:
         """按真实调度时刻推进到期自动项，并恢复已完成首轮运行的模型保存。"""
         row = self.store.read(owner, study_id)
         if row["status"] != "active":
@@ -296,13 +297,19 @@ class StudyCollectionLoop:
             self.store.training(owner, study_id, issue)
             self.store.ticked(owner, study_id)
             return self.view(owner, study_id)
-        self.materialize(owner, study_id)
+        issued = self.materialize(owner, study_id)
         instant = min(through or now(), now())
         rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
-        pending = [event for event in rows if scheduled and event["scheduled_at"] <= instant and event["acquisition_id"] is None]
+        can_collect = collect or (recover and bool(row["settings_json"].get("collection_timing")))
+        pending = [event for event in rows if scheduled and can_collect and event["scheduled_at"] <= instant and event["acquisition_id"] is None]
         for event in pending[:50]:
             acquisition = self.acquire_event(owner, study_id, event, "calendar:" + str(event["event_id"]))
             self.store.link(owner, study_id, event["event_id"], acquisition_id=UUID(acquisition["acquisition_id"]), status="queued")
+        retries = []
+        if scheduled and collect and row["settings_json"].get("collection_timing"):
+            retries = self.store.retry_candidates(owner, study_id, instant)
+            for retry in retries:
+                self.retry_source(owner, study_id, retry["event_id"], retry["previous_id"])
         if train and row["settings_json"]["auto_train"]:
             if row["settings_json"].get("daily_training_time"):
                 if scheduled:
@@ -312,7 +319,7 @@ class StudyCollectionLoop:
             else:
                 self.start_training(owner, study_id)
         self.store.ticked(owner, study_id)
-        return self.view(owner, study_id)
+        return {**self.view(owner, study_id), "has_pending_work": len(pending) > 50 or len(retries) == 50 or issued == 500}
 
     def readiness(self, owner, study_id: UUID, *, through_date: date | None = None) -> tuple[dict, dict | None]:
         """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""
@@ -338,16 +345,19 @@ class StudyCollectionLoop:
                 blocked.append({"event_id": str(event["event_id"]), "status": state, "business_date": event["business_date"].isoformat()})
             if event["source_status"] == "succeeded":
                 sources.extend(event["snapshot_ids"])
-        if blocked:
+        definition = version["definition"]["research_plan"]
+        from .observation_alignment import excludes_incomplete
+
+        if blocked and not excludes_incomplete(definition):
             return {"status": "waiting_collection", "through_date": end.isoformat(), "blocked_count": len(blocked),
                     "blocked": blocked[:50], "message": "当前截止日前仍有必需采集待完成，尚未开始训练。"}, None
-        definition = version["definition"]["research_plan"]
         try:
             _, content = self.studies.dataset_content(owner, study_id, tuple(UUID(value) for value in dict.fromkeys(sources)),
                                           None, "user_supplied", use_collection_tasks=any(event["kind"] == "manual" for event in rows),
                                           through_date=end if any(event["kind"] == "manual" for event in rows) else None)
             prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
                                              "user_supplied", owner.subject, execution_profiles,
+                                             alignment_evidence=content.get("observation_alignment"),
                                              source_snapshots=self.studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in content["source_snapshot_ids"]), study_id=study_id))
             from .runtime.training_diagnostics import enable_training_diagnostics
 
@@ -358,6 +368,12 @@ class StudyCollectionLoop:
                         "message": "当前训练或拟合诊断制品尚未就绪，尚未开始训练。"}, None
             evidence = {**training_readiness(prepared.payload), "through_date": end.isoformat(),
                         "dataset_sha256": identity_sha256(content)}
+            if definition.get("collection_timing"):
+                from .datasets import training_input_digest
+
+                evidence["training_input_sha256"] = training_input_digest(content)
+            if blocked:
+                evidence["pending_collection_count"] = len(blocked)
             return evidence, {"content_json": content}
         except ExecutionRejected as exc:
             return {"status": "insufficient_data", "through_date": end.isoformat(), "issues": exc.issues,

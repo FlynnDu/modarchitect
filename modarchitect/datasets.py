@@ -14,6 +14,7 @@ from .persistence.source_store import SourceStore
 from .runtime.contracts import ObservationTable
 from .system_inputs import seal_input_sources
 from .observation_products import source_report_bindings
+from .observation_alignment import excludes_incomplete
 
 
 class SourceCoverageMissing(ValueError):
@@ -26,7 +27,7 @@ def record_key(row: dict) -> tuple:
             identity_sha256(row["sample"]) if row.get("sample") else None)
 
 
-def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
+def assemble_tables(tables: list[dict], *, base: dict | None = None, exclusions: list | None = None) -> dict:
     """来源列按键连接，基础观测限定日期；无基础时要求所有列完整覆盖并集。"""
     columns, values, objects, samples = {}, {}, {}, {}
     for table in tables:
@@ -73,6 +74,10 @@ def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
             elif key in samples and parent in values:
                 resolved[code] = values[parent]
         if set(resolved) != columns.keys():
+            if exclusions is not None and base is not None:
+                exclusions.append({"object": objects[key], "business_date": key[1], "sample": samples.get(key),
+                                   "missing_indicators": sorted(columns.keys() - resolved.keys())})
+                continue
             raise SourceCoverageMissing(
                 "Dataset sources do not cover every object, date and column"
             )
@@ -87,6 +92,17 @@ def assemble_tables(tables: list[dict], *, base: dict | None = None) -> dict:
     return ObservationTable.model_validate(
         {"columns": list(columns.values()), "rows": rows}
     ).sealed()
+
+
+def training_input_digest(content: dict) -> str:
+    """比较真正参与训练的值和来源；截止日或未纳入资料变化不触发重复训练。"""
+    selected = {"observations": content["observations"]}
+    for key in ("source_snapshot_ids", "collection_submission_ids"):
+        if key in content:
+            selected[key] = sorted(content[key])
+    if content.get("observation_alignment"):
+        selected["observation_alignment"] = {key: content["observation_alignment"][key] for key in ("policy", "values")}
+    return identity_sha256(selected)
 
 
 class ResearchDatasets:
@@ -157,9 +173,13 @@ class ResearchDatasets:
         if not sources and observations is None:
             raise ValueError("Dataset requires acquired sources or observations")
         tables = [s["snapshot"]["observations"] for s in sources]
+        exclusions = [] if excludes_incomplete(definition) and select_observation_sources else None
         table = assemble_tables(
-            tables, base=observations.sealed() if observations else None
+            tables, base=observations.sealed() if observations else None, exclusions=exclusions
         )
+        if exclusions:
+            dates = {record_key(row)[:2] for row in table["rows"]}
+            sources = [source for source in sources if any(record_key(row)[:2] in dates for row in source["snapshot"]["observations"]["rows"])]
         manifest = seal_input_sources(
             definition, table, data_kind, owner.subject, source_snapshots=sources
         )
@@ -170,6 +190,8 @@ class ResearchDatasets:
             "source_snapshot_ids": [str(item["snapshot_id"]) for item in sources],
             "input_sources": manifest,
         }
+        if exclusions is not None:
+            content["excluded_source_rows"] = exclusions
         return content
 
     def resolve(self, owner: VerifiedPrincipal, identity: UUID) -> dict:

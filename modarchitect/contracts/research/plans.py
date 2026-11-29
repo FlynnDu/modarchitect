@@ -19,8 +19,9 @@ from .evaluation import EvaluationMetricCode, NumericEvaluationGate
 from .catalog_bindings import CatalogBinding
 from .field_selection import SelectedResearchFields
 from .report_layout import ReportOptions
-from .collection_settings import AnnualObservationWindow, DailyAggregation, PlannedCollectionItem, daily_aggregation_options, validate_observation_windows
+from .collection_settings import AnnualObservationWindow, CollectionTiming, DailyAggregation, PlannedCollectionItem, daily_aggregation_options, validate_observation_windows
 from .business_context import BusinessContext
+from .observation_alignment import ObservationAlignment
 
 STATE_PRODUCT = "wofost_report_state"
 
@@ -214,6 +215,8 @@ class ResearchPlan(Contract):
     business_context: BusinessContext | None = None
     collection_plan: Annotated[tuple[PlannedCollectionItem, ...], Field(max_length=100)] | None = None
     observation_windows: Annotated[tuple[AnnualObservationWindow, ...], Field(min_length=1, max_length=12)] | None = None
+    collection_timing: CollectionTiming | None = None
+    observation_alignment: ObservationAlignment | None = None
     composition: Composition
     input_recipes: dict[Code, InputRecipe]
     evaluation: EvaluationPolicy
@@ -224,7 +227,7 @@ class ResearchPlan(Contract):
     def serialized_definition(self, handler: SerializerFunctionWrapHandler) -> dict:
         """历史方案不补负责人空键，保留原文件和既有科学合同的准确格式。"""
         result = handler(self)
-        for key in ("responsible_user_id", "crop_code", "crop_variety_no", "collection_plan", "business_context", "observation_windows"):
+        for key in ("responsible_user_id", "crop_code", "crop_variety_no", "collection_plan", "business_context", "observation_windows", "collection_timing", "observation_alignment"):
             if getattr(self, key) is None:
                 result.pop(key, None)
         if not self.pending_input_bindings:
@@ -293,6 +296,13 @@ class ResearchPlan(Contract):
                     "Research targets require observed measurement sources"
                 )
         targets = set(self.evaluation.target_codes)
+        if self.observation_alignment is not None:
+            from ...observation_alignment import validate_alignment
+
+            validate_alignment({"observation_alignment": self.observation_alignment.model_dump(mode="json"),
+                "purpose": self.purpose, "input_recipes": {key: value.model_dump(mode="json") for key, value in self.input_recipes.items()},
+                "collection_requirements": [value.model_dump(mode="json") for value in self.collection_requirements],
+                "evaluation": self.evaluation.model_dump(mode="json")})
         pending = set(self.pending_input_bindings)
         if not targets <= set(variables) or (
             not targets
@@ -327,6 +337,10 @@ class ResearchPlan(Contract):
             validate_observation_windows(self.observation_windows)
             if any(item.execution_window is not None for item in self.collection_plan or ()):
                 raise ValueError("Shared observation windows cannot coexist with item execution dates")
+        if self.collection_timing is not None and self.observation_windows is None:
+            raise ValueError("Shared collection timing requires annual observation windows")
+        if self.collection_timing is None and any(item.frequency_mode is not None for item in self.collection_plan or ()):
+            raise ValueError("Collection frequency mode requires shared collection timing")
         summaries = self.report.summaries if self.report else None
         summary_codes = {summary.variable_code for summary in summaries or ()}
         bound = {item.variable_code for item in self.collection_requirements if item.catalog_binding is not None}

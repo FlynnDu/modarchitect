@@ -1,6 +1,7 @@
 import { element } from "./visuals.js?v=continuous1";
 import { inputName } from "./input-provision.js?v=fixed-sampling1";
-import { mountObservationWindows } from "./observation-windows.js?v=annual1";
+import { mountObservationWindows } from "./observation-windows.js?v=timing1";
+import { mountObservationAlignment } from "./observation-alignment.js?v=alignment1";
 
 const reportAggregations = [["mean", "平均值"], ["median", "中位数"]];
 const dailyAggregationNames = { mean: "平均数", max: "最大数", min: "最小数", median: "中位数", std: "标准差" };
@@ -53,10 +54,14 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
   let selectedItem = null, editorKey = "", tableKey = "", issuesKey = "", cropOptionsKey = "", dirty = false, unresolved = [], generation = 0;
   let stages = null, stageRequest = 0;
   const pendingRules = new Map();
-  let windowsDirty = false;
+  let windowsDirty = false, alignmentDirty = false;
   const windows = mountObservationWindows(byId("wizard-observation-windows"), { getDefinition,
-    onEdit(plan) { for (const rule of pendingRules.values()) delete rule.execution_window; onEdit(plan); },
+    onEdit(plan) { pendingRules.clear(); onEdit(plan); },
     onDirty(value) { windowsDirty = value; updateControls(getDefinition()); } });
+  const alignmentHost = element("section", "sampling-panel");
+  byId("wizard-observation-windows").after(alignmentHost);
+  const alignment = mountObservationAlignment(alignmentHost, { getDefinition, onEdit,
+    onDirty(value) { alignmentDirty = value; updateControls(getDefinition()); } });
 
   function edit(update) {
     const plan = structuredClone(getDefinition());
@@ -149,14 +154,22 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     function field(label, input) {
       const control = element("label", "", label); control.append(input); group.append(control); return control;
     }
-    field("采样间隔（天）", interval);
-    field("计划时间（北京时间）", time);
+    const timing = getDefinition().collection_timing, platform = Boolean(timing && detail?.is_automatic);
+    const mode = element("select");
+    for (const [value, title] of [["inherit", "沿用统一间隔"], ["interval", "单独设置间隔"], ["event", "按明确事件日期"]]) mode.add(new Option(title, value));
+    mode.value = item.frequency_mode || (item.interval_days ? "interval" : "inherit");
+    if (timing && !platform) field("人工采样频率", mode);
+    const intervalControl = field(timing ? "例外采样间隔（天）" : "采样间隔（天）", interval);
+    const syncFrequency = () => { intervalControl.hidden = platform || Boolean(timing && mode.value !== "interval"); interval.disabled = intervalControl.hidden; interval.required = Boolean(timing && mode.value === "interval" && !platform); };
+    mode.addEventListener("change", syncFrequency); syncFrequency();
+    const timeControl = field("计划时间（北京时间）", time); timeControl.hidden = platform; time.disabled = platform;
+    if (platform) group.append(element("p", "notice", "平台统一：每天北京时间02:00获取前一日资料，按来源发布情况补采。"));
     const quick = element("div", "sampling-times"); quick.setAttribute("role", "group"); quick.setAttribute("aria-label", "常用计划时间");
     for (const value of ["06:00", "09:00", "18:00"]) {
       const button = element("button", "button button-secondary", value); button.type = "button";
       button.addEventListener("click", () => { time.value = value; markDirty(); }); quick.append(button);
     }
-    group.append(quick);
+    quick.hidden = platform; group.append(quick);
     if (detail) {
       const subject = element("input"); subject.readOnly = true; subject.value = samplingSubject(detail);
       field("采样对象", subject);
@@ -230,6 +243,11 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       event.preventDefault();
       if (!row.reportValidity()) return;
       const changes = { enabled: enable.checked, interval_days: interval.value ? Number(interval.value) : null, local_time: time.value || null };
+      if (timing) {
+        changes.frequency_mode = platform ? "inherit" : mode.value;
+        if (changes.frequency_mode !== "interval") changes.interval_days = null;
+        if (platform) changes.local_time = null;
+      }
       if (!detail?.is_automatic) {
         if (who.required && !who.value.trim()) { who.value = ""; who.reportValidity(); return; }
         changes.assignment = assignment.value;
@@ -280,8 +298,10 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       if (detail?.indicators.length) label.append(element("small", "", detail.indicators.map((entry) => entry.name).join("、")));
       if (detail?.indicators.some((entry) => ["field_missing", "pending_review"].includes(entry.planning_status))) label.append(element("small", "sampling-warning", "部分指标待审核或补字段"));
       const mode = element("td", "", detail ? detail.is_automatic ? "自动" : "人工" : "—");
-      const period = element("td", "", item.interval_days ? `每 ${item.interval_days} 天` : "按指标规则");
-      if (item.local_time) period.append(element("small", "", item.local_time));
+      const timing = getDefinition().collection_timing, automatic = timing && detail?.is_automatic;
+      const days = item.interval_days || timing?.manual_interval_days;
+      const period = element("td", "", automatic ? "平台每日采集前一日" : item.frequency_mode === "event" ? "按明确事件日期" : days ? `每 ${days} 天` : "按指标规则");
+      if (automatic || item.local_time) period.append(element("small", "", automatic ? "02:00（北京时间）" : item.local_time));
       if (item.execution_window) period.append(element("small", "", `${item.execution_window.start_date} 至 ${item.execution_window.end_date}`));
       if (item.growth_stages?.mode === "selected") period.append(element("small", "", item.growth_stages.stage_codes.map((code) =>
         stages?.items?.find((stage) => stage.code === code)?.name || code).join("、")));
@@ -311,7 +331,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
 
   function updateControls(plan, state = audit(plan)) {
     prepare.disabled = pending || !plan.crop_code || dirty;
-    advance.disabled = windowsDirty || Boolean(plan.crop_code && !plan.observation_windows && !plan.collection_plan?.some((row) => row.execution_window)) || Boolean(plan.pending_input_bindings?.length) || (plan.crop_code
+    advance.disabled = windowsDirty || alignmentDirty || Boolean(plan.crop_code && !plan.observation_windows && !plan.collection_plan?.some((row) => row.execution_window)) || Boolean(plan.pending_input_bindings?.length) || (plan.crop_code
       ? pending || dirty || !plan.collection_plan || Boolean(error || state.stale || state.issues.length) : requiresCrop(plan));
     const policy = cropPolicy();
     if (policy && !policy.crops.some((item) => item.crop_code === plan.crop_code)) advance.disabled = true;
@@ -363,6 +383,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
   function render(plan) {
     if (!plan) return;
     windows.render(plan);
+    alignment.render(plan);
     const outsideScope = renderCrop(plan);
     if (loadedCrop !== plan.crop_code) {
       loadedCrop = plan.crop_code;
@@ -414,14 +435,14 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     const pickCrop = byId("wizard-select-crop");
     pickCrop.hidden = Boolean(plan.crop_code) && !outsideScope;
     pickCrop.textContent = cropPolicy()?.locked ? "前往研究目标恢复模板作物" : "前往研究目标选择作物";
-    const nextTable = JSON.stringify([items, matched ? resolvedItems : null, selectedItem, partial, stages]);
+    const nextTable = JSON.stringify([items, matched ? resolvedItems : null, selectedItem, partial, stages, plan.collection_timing]);
     if (nextTable !== tableKey) {
       tableKey = nextTable;
       itemsHost.replaceChildren(...(items.length ? [collectionTable(items, matched)] : []));
     }
     const item = items.find((rule) => itemKey(rule) === selectedItem);
     const detail = item && matched ? resolvedItems.find((entry) => itemKey(entry) === itemKey(item)) : undefined;
-    const nextEditor = JSON.stringify([item, detail, partial, Boolean(plan.crop_code), pending, stages, plan.observation_windows]);
+    const nextEditor = JSON.stringify([item, detail, partial, Boolean(plan.crop_code), pending, stages, plan.observation_windows, plan.collection_timing]);
     if (!dirty && nextEditor !== editorKey) {
       editorKey = nextEditor;
       editor.replaceChildren(...(item ? [ruleEditor(item, detail, partial)] : [element("h3", "", "采样规则"), element("p", "field-note", plan.crop_code ? "采集项归组后，可在这里设置频率、时间和负责人。" : "选择作物后显示可填写的采样规则。") ]));
@@ -440,6 +461,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     blocked: () => advance.disabled,
     reset() {
       windows.reset();
+      alignment.reset();
       generation++; stageRequest++; stages = null;
       pendingRules.clear(); pending = false; dirty = false; selectedItem = null; selectedSignature = null; unresolved = []; resolvedItems = []; error = ""; editorKey = "";
     },

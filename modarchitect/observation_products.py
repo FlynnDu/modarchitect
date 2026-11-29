@@ -127,7 +127,7 @@ def daily_model_table(definition: dict, products: dict) -> tuple[ObservationTabl
     """按实际目标尺度配对模型所用日值，保留准确回执。"""
     from .sample_datasets import sample_model_table, target_sampling_kind
 
-    if target_sampling_kind(definition) != "field_season":
+    if target_sampling_kind(definition) != "field_season" or definition.get("observation_alignment"):
         return sample_model_table(definition, products)
     needed = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
               for code in recipe.get("variable_codes", ())}
