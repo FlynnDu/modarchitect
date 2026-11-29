@@ -44,10 +44,10 @@
     "implementation.response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
     "mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
-    "openapi.json": "4beaf251392ce99033262a7a938fea4e43f0af301008f08fb74a2f733ddcbc29",
+    "openapi.json": "d95c078c16f00f0bd4bbd757b3cd6bfd0d54b9904adddd71e89e2292874dbe89",
     "collection-timing.md": "48851a61da0fbba3402e60907600622b7af0b57598db62af659673dc6dd081eb"
   },
-  "contract_version": "0.5.10",
+  "contract_version": "0.5.11",
   "extensions": [
     "collection-timing.md"
   ]

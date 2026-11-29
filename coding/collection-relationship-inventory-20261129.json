@@ -1,0 +1,4473 @@
+{
+  "mapping_count": 413,
+  "input_count": 173,
+  "mappings": [
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:cut_fresh_mass_kg@1.0.0",
+      "field_code": "cut_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "791e9f7ad882acc290665e2b447e1dc4d74468f9904570dedc67f56b7777979d",
+      "entry_sha256": "6758a68754c8869c1027a07d3c3e27ed5345e3a8f84ab9c5463bba03ecfdc302"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:dry_matter_yield_kg_ha@1.0.0",
+      "field_code": "dry_matter_yield_kg_ha",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "bd7b2171be06f01b748f551566896e1fa0e800b03641b2ac35c714fa76ccb7f1",
+      "entry_sha256": "4fddcd37ba31b43e0843bf203903e4be4d0075c09a6b2923b98255702253c44c"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:forage_dry_matter_fraction@1.0.0",
+      "field_code": "dry_matter_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "09342d7e141a22b91de13d408e3894e53bf6adb8a92a5ec561966d4acb11c0c8",
+      "entry_sha256": "0478cbc1bfc26754d63bf816d595bfbcb47796b7c0e8060b055de2442bd60428"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e21c86e57419efc12f165617a62c444a92da40002204155bae2514c94079fc7e",
+      "entry_sha256": "64c8055d30211475861b0fef7c8d9aea334e25a6870a3bde69a955f22d40e78c"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_alfalfa",
+      "crop_code": "alfalfa",
+      "catalog_key": "sampling_indicator:stubble_height_cm@1.0.0",
+      "field_code": "stubble_height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c7017ea39f5721f978aac6f9a0e60681e1081f4983f9971f888393e6a0cf10d7",
+      "entry_sha256": "1f1d934980e99c12ac4651f98c54f467c9c0120045c34c4d37ee0eca84a6cbc6"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:rhizome_dry_mass_kg@1.0.0",
+      "field_code": "rhizome_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e3e13a4c45696e3b998842ba98d4ba924c0aa80874387d025cb7e7dd518e0d44",
+      "entry_sha256": "aa0a59c92eb596f132b6bddf9596adc6a10872006463449786206ae3c6985a0d"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:rhizome_fresh_mass_kg@1.0.0",
+      "field_code": "rhizome_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a704befc20e287a1a031277c4cb9988c0ea930abf8d4508f46bdcbc5133bf30e",
+      "entry_sha256": "8caec4dbe8e49cffcb1f110e6ca540abc82b48279717198fd49e782e32de1f17"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_atractylodes",
+      "crop_code": "atractylodes",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:fertile_spikes_per_m2@1.0.0",
+      "field_code": "fertile_spikes_per_m2",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "b621a919704068e5b9bb9212e37d7e2be13f592d34ca3e38aa6b1c229ed70790",
+      "entry_sha256": "4ded2f8322aee3e1123114be140c063e3edd27eba8a265fb25abd32aca856219"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:grain_moisture_fraction@1.0.0",
+      "field_code": "grain_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "57b90da6cba2ff33af70234846dfe763774773162cd16af53435fec214e8353f",
+      "entry_sha256": "1fb80d2e487a319fe13211d0916f95af36f562f3537a105f75ca6bf96865f74e"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:grains_per_spike@1.0.0",
+      "field_code": "grains_per_spike",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "51966b26d885869b7676c915fa44cd749b2aa48b4f7ac74a54cde64465a77637",
+      "entry_sha256": "3727c5b700256de064baa22d44d63f09d830a7fa7ae8bf8f1655ed1d90c0d570"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_barley",
+      "crop_code": "barley",
+      "catalog_key": "sampling_indicator:thousand_grain_mass_g@1.0.0",
+      "field_code": "thousand_grain_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "9773614e8a48bce84ca9434599204c351606f328a3f07292780934f08213aec4",
+      "entry_sha256": "18f86d1c4a3a1d6cd44bc93507411008730f4777ebdc11ab705acabc48581e76"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:cassava_storage_root_dm_fraction@1.0.0",
+      "field_code": "dry_matter_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6e54cfe5a0d378bed0b396e120f9245783f08aaf2a1d5566d5f682a5285a303c",
+      "entry_sha256": "a238e3c2cdac016ab3148c23eb6a715aee659e1be9bf118559a2d6c0f73d2a1c"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:storage_root_count@1.0.0",
+      "field_code": "storage_root_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "68e8d766163241cfef36d77047e438f15ec2543bf13a914136fcfc204b8960cf",
+      "entry_sha256": "a5396ff0319960545af1f6a2ab98a49ddc8a449d1807d3211ba212268f825bc7"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:storage_root_fresh_mass_kg@1.0.0",
+      "field_code": "storage_root_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "01e29814c48cd1851c2612203c15b850a6f798df07ad1b49ccadbeeab388abc3",
+      "entry_sha256": "ae76d8db4e42a8addfc3a6c5849ddb3cfed2f342ac5bb5b50a708d249adb66f1"
+    },
+    {
+      "item_code": "manual_obs_cassava",
+      "crop_code": "cassava",
+      "catalog_key": "sampling_indicator:storage_root_yield_kg_ha@1.0.0",
+      "field_code": "storage_root_yield_kg_ha",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "90de3386977d1d7e34665501492c54cfcf22c0ebf792026994a75ec6c2b3ab42",
+      "entry_sha256": "b2b0f24492ebea554830b1d36503cfe5944e511bcccf9ab2addd477ea8e2a6d6"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:capsule_count@1.0.0",
+      "field_code": "capsule_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "2a94b6d76c91f0567d74fa5d958c78bb64000b45b3ddd6c8c00f57cd3052f18e",
+      "entry_sha256": "c0b648a7463b160fec88f052a3f4a84b25620d0e1921699259508f916d774baa"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:raceme_order@1.0.0",
+      "field_code": "raceme_order",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c5f602b5d88a961d6a4c40c0b5979f33e63f14ee0b5a369a5e0147d0dd21ce5a",
+      "entry_sha256": "065926a51a6e415cc31b2f6399b3ce163a95cc754b1ec245cb0164bddcf2e145"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "field_code": "seed_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6f3e48a2b891102e37753a7bfd4b0f8d5e2f4c20450ff77a99af8fd0010983a9",
+      "entry_sha256": "1611eefa1aa2461941ae17d4b31519725a56b96abe8f21a42dbd13271a0d0154"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_castor",
+      "crop_code": "castor",
+      "catalog_key": "sampling_indicator:threshed_seed_mass_kg@1.0.0",
+      "field_code": "threshed_seed_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "330b2f33239554b6659ce2678543faec4f2f6fb1216133a27377505382bc1aaa",
+      "entry_sha256": "1b46e1e54836e5eac09ab7ec39720f6261f05ed69a74da04391098dcbf7caaf6"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "field_code": "plant_height",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "96437c1deda2a389f4b554a7db71c97c169ca6c38b3b181c8b10abb167351f93",
+      "entry_sha256": "58c07450b3ef9e155fc54d58beb422140083328fd628a64a200a639bca2b439e"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:boll_count@1.0.0",
+      "field_code": "boll_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8bf1e39267e7f70266bb84a855b06079f8330fd1f7d99cb6c6e7a77c499b6306",
+      "entry_sha256": "c5afbf27476ab65941ef9b91b1445848276c8c9631c26ff7f58e3c61f6bb0180"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:fruiting_branch_count@1.0.0",
+      "field_code": "fruiting_branch_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "fb74592b181ff5c3f0381c31a9705e3e3f3e3dbd9bc50377ea86f20c4ce053a8",
+      "entry_sha256": "b4ebd2b86068c21c4b9d05e3d8734954a78e2db6eb2fe288f8775e09fa111609"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:lint_mass_kg@1.0.0",
+      "field_code": "lint_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "d0600a7b3880643f8199877b6811309bc5802cf8fe62348554902ba176c295c7",
+      "entry_sha256": "b4a1cb954b426174d21f2463110c66854f067c37aa071bc955dd5b006e4da0b1"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:open_boll_fraction@1.0.0",
+      "field_code": "open_boll_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "f2001e63eab2f64b11908a3f0fbc767757e8aab6dd08842496258f5b732892f8",
+      "entry_sha256": "1d162a27541cdf962059aabc303e10daeaffa009cb1c8170fae34464fb1c7296"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:seed_cotton_mass_kg@1.0.0",
+      "field_code": "seed_cotton_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "1f6cf45c0e1eb5f56c4846216db51d92fdd0fbeaa2db4b6ba55b5fa5795c753a",
+      "entry_sha256": "ed7cc0325d5cc7d7ec7650c293cde0eab497c963011dcd1b5d47ae2c3abeb867"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_cotton",
+      "crop_code": "cotton",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "field_code": "plant_height",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "96437c1deda2a389f4b554a7db71c97c169ca6c38b3b181c8b10abb167351f93",
+      "entry_sha256": "58c07450b3ef9e155fc54d58beb422140083328fd628a64a200a639bca2b439e"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:marketable_pod_count@1.0.0",
+      "field_code": "marketable_pod_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "4887c22cd3c445c3b975cc5200c42015659dd4b945337c46212ea136b9e3d340",
+      "entry_sha256": "3642944a39bc8c260d23ff387bd0165cc5becec77361d270cf256405a948ed6f"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:marketable_pod_fresh_mass_kg@1.0.0",
+      "field_code": "marketable_pod_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "4097c45eff5120a3170c52602a6c6f57180f3fcabe143995e73a8f25351e6c19",
+      "entry_sha256": "10e9f49edcf32af91e7bbba103eb2cd70b5494c44a7cf70bd3d59a5d6b9b9d4e"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:pod_length_cm@1.0.0",
+      "field_code": "pod_length_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "127c06d8209ab14ecbc7c03d38d43cce1a5c33db3dbf9abd1d6322c5a53e9b64",
+      "entry_sha256": "2fb6c27047bfd4a85c42ad5e8744b1e575492e1aec52f1d435c779e4f13abb90"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "field_code": "seeds_per_pod",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "951860868bab140bfdcc0b36731781d115c461301067daf55f395d8de4f662b3",
+      "entry_sha256": "5f660484087facdcad1295fe139b2df50d123d6d2f9380fb0496f416ea0b7b4b"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_cowpea",
+      "crop_code": "cowpea",
+      "catalog_key": "sampling_indicator:threshed_seed_mass_kg@1.0.0",
+      "field_code": "threshed_seed_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "330b2f33239554b6659ce2678543faec4f2f6fb1216133a27377505382bc1aaa",
+      "entry_sha256": "1b46e1e54836e5eac09ab7ec39720f6261f05ed69a74da04391098dcbf7caaf6"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "research_variable:internode_length@1.0.0",
+      "field_code": "internode_length",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "729f46ad2c4068bcaad899664d5606c6a4daefcd8ab4712dde1d2580fb845f71",
+      "entry_sha256": "d1dce309591f22a0f3fd07cf031514cac85ccc45eed95427c3a1e5319585d8b4"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "research_variable:marketable_fruit_yield@1.0.0",
+      "field_code": "marketable_fruit_yield",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8657043424217e29e7d3afa9b3d7e3769c3795e96711ff98106bd3f4987a962d",
+      "entry_sha256": "2d01be6d2b3bd906908ff72c4370ed74dd9945fbc64803342abe128d41fe4db7"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "field_code": "canopy_air_co2_ppm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "37c58d9d8b998f7c1d01d6631353eb9ba7021e8d96ebaa64f3325f5cb97af2e0",
+      "entry_sha256": "58bb05d2cf6694fa2121a453069aba432a538358ecf11e97e65b6249e143dbe5"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:fruit_length_cm@1.0.0",
+      "field_code": "fruit_length_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "b881f3fd867bbfe32196d85e244e1128953c7189ad0584191e05746e304249b1",
+      "entry_sha256": "d97e7a3dc37cb261be938338491d81c5e1391f8145627c83ba8df4d5de2e8156"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:main_vine_length_cm@1.0.0",
+      "field_code": "main_vine_length_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "829019b6574517c286c4e8568ba06f4fe83129c1e2a361cad9a915b33fa0d704",
+      "entry_sha256": "60f4b567a8a636cfa331458414220851acd480ac2a380b65d5c5bb369e40401e"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:marketable_fruit_count@1.0.0",
+      "field_code": "marketable_fruit_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "493a8c8cbea95818a51deeee0a9fd0aa5f0e842b419463091ac8d16059df3ef4",
+      "entry_sha256": "78ae1efaf31709976c443e5d9491c701f4f4bc74b66e4d3626d9c74f6d7b3dd0"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:marketable_fruit_fresh_mass_kg@1.0.0",
+      "field_code": "marketable_fruit_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "12254a866b5c805ea80b6f633552bd32a902241463b4b45f703a0ea9e75e8d9b",
+      "entry_sha256": "c387e95831631f26e8304763a7d7e04c4341c1f5c20b4aa2e56cfbb84c6dac40"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:node_position@1.0.0",
+      "field_code": "node_position",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "62b66d8cb6dc6ad7f88cdd7cf571a34bfcba78b74847df8e567c9e4c79525e3f",
+      "entry_sha256": "13f0dd286e3bcd3339acb035c47c21d758fddc95391ff597660790e83d8bb713"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_cucumber",
+      "crop_code": "cucumber",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "field_code": "substrate_water_content_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "1bd0dc40f7b6cf4b48ee5750d40794c5f3db4cb896131830456c70304406d583",
+      "entry_sha256": "a52e1f765e44f5645c92b9a329d3ec88d879a9e54190abf4ee05d18c9bc11a79"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "field_code": "plant_height",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "96437c1deda2a389f4b554a7db71c97c169ca6c38b3b181c8b10abb167351f93",
+      "entry_sha256": "58c07450b3ef9e155fc54d58beb422140083328fd628a64a200a639bca2b439e"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:pods_per_plant@1.0.0",
+      "field_code": "pods_per_plant",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e1984d8b3707cdfb8d9404c3b8ad12d4fe0baf6b05f11e9294be28e9fe7444cc",
+      "entry_sha256": "de741a3cb26198f75972fae114e9200c1af3698898244cf6f3483531e947e7fa"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:seed_dry_mass_kg@1.0.0",
+      "field_code": "seed_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a5883f51186fcc1e22b07595b19dacd4f62c72ec7a261f2d8f438541afafa9cf",
+      "entry_sha256": "69dd7bd2d6b76b773b08c547202cfc9c2015ca12930b2dcfd4a99288cebd7f1e"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:seed_fresh_mass_kg@1.0.0",
+      "field_code": "seed_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "41c51ccc1b6f5f70a501dc7e2dea3f06c855946b157f28f0ec74d69a2cb0cfef",
+      "entry_sha256": "fa67d393b8be9d830f352961801d1f7544736b383b2dc68285d72d361479a740"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "field_code": "seeds_per_pod",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "951860868bab140bfdcc0b36731781d115c461301067daf55f395d8de4f662b3",
+      "entry_sha256": "5f660484087facdcad1295fe139b2df50d123d6d2f9380fb0496f416ea0b7b4b"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_fababean",
+      "crop_code": "fababean",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:cut_dry_mass_kg@1.0.0",
+      "field_code": "cut_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "9f022e7c186a0d96fa19952315d9696033f0f4151c011ac0845b1dc622dbd344",
+      "entry_sha256": "6529a2ac39d7caf43f8dc37b13dd643c53ed0554379a6b17343d2efeee7709e8"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:cut_fresh_mass_kg@1.0.0",
+      "field_code": "cut_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "ed779797396d8a6329a375f1ff607f58ec0a656112c40d29c18bde7da2ab9181",
+      "entry_sha256": "6758a68754c8869c1027a07d3c3e27ed5345e3a8f84ab9c5463bba03ecfdc302"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_forage",
+      "crop_code": "forage",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:dry_pod_mass_kg@1.0.0",
+      "field_code": "dry_pod_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7c8b0f733c764ce469afabe11c50494ca40bc16e4379df8db25ea2be636183ce",
+      "entry_sha256": "fa19d4d388b7c5c47fa9f9a508a6f00f2b618f414288e1b0e08d9ec5fe479aba"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:mature_pod_count@1.0.0",
+      "field_code": "mature_pod_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "4acd9e1a7bbfdcd66157cd75cf9857c9eeb3f0d34ba687973d3a6218b92dd93d",
+      "entry_sha256": "8ce5d52299fb28b1b1eff745a27db225eb481ae32ab6abf0e1e4642bb780f8bd"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:pod_yield_kg_ha@1.0.0",
+      "field_code": "pod_yield_kg_ha",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "82037ea2a7f667d1e5ba55f86c7d38dd81a004e9135f4d413ad033f86c0c45d6",
+      "entry_sha256": "ed70812dc7e1801d02607b5bf3761ce3589f53d2bd4bc4e3b886fd495258ebd6"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:shelled_kernel_mass_kg@1.0.0",
+      "field_code": "shelled_kernel_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "2023aac4bbfc2c842f672636b484a985ac59d4df5efa289891346d3e4c1b7969",
+      "entry_sha256": "a8134d45de4be96903a0d4b8486f24e77c5cb4fde66bdcd25c216d08a1c01ace"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:shelling_fraction@1.0.0",
+      "field_code": "shelling_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "b149d9ea0fbbdd8e0e971be400e7572f857dd80f8bbefa27b66ee0fccdc37812",
+      "entry_sha256": "4af39a4367fef7a18027924b79616cabf2515a1e28b9ed16ad28a7d2c3ef8ec6"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_groundnut",
+      "crop_code": "groundnut",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:tuber_count@1.0.0",
+      "field_code": "tuber_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "562f01bf7ead101766720e9f7c6d3375ae98b016784c2955d6666bde598aaabe",
+      "entry_sha256": "04ad28416207d87995338fa4f9763f03eabc125e2b6038c460346c0cb412bac2"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:tuber_dry_mass_kg@1.0.0",
+      "field_code": "tuber_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "bb742860da4b08fd3cb1663fb116119f03ecd599cf76f5991c9c4d2fa34b48b9",
+      "entry_sha256": "6071ac7649dbcc5c90c3e75e190a3e4cf0e0f05b315c14a030c3147ab4a918c0"
+    },
+    {
+      "item_code": "manual_obs_jerusalem_artichoke",
+      "crop_code": "jerusalem_artichoke",
+      "catalog_key": "sampling_indicator:tuber_fresh_mass_kg@1.0.0",
+      "field_code": "tuber_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7b35a99dfced588624ff7f8d04efc12ce6e1ae528972c37b374b7c6e4a62ec9d",
+      "entry_sha256": "373ee0e5a97d08503dc6832fded9e148a37dd63bbf6e42394f794319c2018ce8"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "research_variable:leaf_fresh_mass@1.0.0",
+      "field_code": "leaf_fresh_mass",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7701570026ae4595c02ff73b36cd4d55108925360521c6c969a285302f5ff044",
+      "entry_sha256": "f2d6f82617e31e54e7866b1b4296383157d9d8dbd92e16c2e22e582e9f21fcc6"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "research_variable:leaf_length@1.0.0",
+      "field_code": "leaf_length",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "9999d6e085bdeed2071ea00397e1bc9d396640569121f9de939ac7958c0e6fc4",
+      "entry_sha256": "d8678f7177f24219862df26a19f41f82fdd91ecc68e63008d028088c49385e67"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "field_code": "canopy_air_co2_ppm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "37c58d9d8b998f7c1d01d6631353eb9ba7021e8d96ebaa64f3325f5cb97af2e0",
+      "entry_sha256": "58bb05d2cf6694fa2121a453069aba432a538358ecf11e97e65b6249e143dbe5"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:marketable_leafy_crop_fresh_mass_kg@1.0.0",
+      "field_code": "marketable_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6d182540eb24d7b9032a89f94a0aa51ed85baf59a7b2f210ab7106770ee834bf",
+      "entry_sha256": "6db856cbfac1804a31d682475f13fbf7b53c48a020e51d3626893b0cb61abc0d"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_leafy_vegetable",
+      "crop_code": "leafy_vegetable",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "field_code": "substrate_water_content_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "1bd0dc40f7b6cf4b48ee5750d40794c5f3db4cb896131830456c70304406d583",
+      "entry_sha256": "a52e1f765e44f5645c92b9a329d3ec88d879a9e54190abf4ee05d18c9bc11a79"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:ear_count@1.0.0",
+      "field_code": "ear_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a717208c6ccc26d266a577976776a5c7eee64024865e5610a5644edbbca19f3e",
+      "entry_sha256": "643724f0927f305aeb127f625be18124acf86d38dcf589ef5db419e37025c62b"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:ear_height_cm@1.0.0",
+      "field_code": "ear_height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7d2b40b93a8cdc1e284e36d7ffcfe09a28e7c486f114f8d524f6ef804fb77ea2",
+      "entry_sha256": "dc7f05ec6ff246c82d67f4595f8d1c7a6b0359a7438b3b38a1916f2fe06a1a55"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:grain_moisture_fraction@1.0.0",
+      "field_code": "grain_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6c92372a7b0abd5674822355ae1826120943217cbedcf8b7bc3fa8b86c19e5d3",
+      "entry_sha256": "1fb80d2e487a319fe13211d0916f95af36f562f3537a105f75ca6bf96865f74e"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "field_code": "lai",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "8581aa7f5dc129285926e55f41dc59cf6fb976006aef0d9590d633db7c1a854c",
+      "entry_sha256": "8334737b47150d45c8c1f5abd18e52b42fc83b0891e5fdacb128ec79ff39350e"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "field_code": "lai_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4",
+      "entry_sha256": "a9270c92085f6a85438215c25fe1ead81acd3dcbc18f9c991e56f69cb359ddc1"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_maize",
+      "crop_code": "maize",
+      "catalog_key": "sampling_indicator:threshed_grain_mass_kg@1.0.0",
+      "field_code": "threshed_grain_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "4dcac187cda64d30716dabe4e53515f649193613a430a95b84dc70c9ee72d241",
+      "entry_sha256": "86483d243af3577b2f02628b0c352728db6a17c0cd5ad6c4370ed0a702ad65b7"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:organ_dry_mass_kg@1.0.0",
+      "field_code": "organ_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "80f241b68097fe353a1a36090aceb14749d5df6df7e0961b5773e77052941586",
+      "entry_sha256": "f6b5729989740af18d1706bdaa15c17f4bb06fb75ed1419de74c6677a4be0029"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:organ_fresh_mass_kg@1.0.0",
+      "field_code": "organ_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7301fe6d545ed6059d84196aa1ecbb53c7a18dad3154e43eb7f92d9abc578a5b",
+      "entry_sha256": "eafb4d8397435e7b2e2df0f456cb854c273efe7ffabbeae56f76743522cfed04"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_medicinal_herb",
+      "crop_code": "medicinal_herb",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:cut_dry_mass_kg@1.0.0",
+      "field_code": "cut_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "59259c0c88eeb849e14669fd59ca4b9dde111e57c873db531aa0650f26ed0a0d",
+      "entry_sha256": "6529a2ac39d7caf43f8dc37b13dd643c53ed0554379a6b17343d2efeee7709e8"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:cut_fresh_mass_kg@1.0.0",
+      "field_code": "cut_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0b5db1f78e4a344a65355596917d6449a1c32815d9b39bd8106202d688da52be",
+      "entry_sha256": "6758a68754c8869c1027a07d3c3e27ed5345e3a8f84ab9c5463bba03ecfdc302"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_melilotoides",
+      "crop_code": "melilotoides",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "field_code": "plant_height",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "96437c1deda2a389f4b554a7db71c97c169ca6c38b3b181c8b10abb167351f93",
+      "entry_sha256": "58c07450b3ef9e155fc54d58beb422140083328fd628a64a200a639bca2b439e"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:hundred_seed_mass_g@1.0.0",
+      "field_code": "hundred_seed_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8b6a9bb187128404409c80f0c4d26287527852a9688ee5c35afbe7a626de093a",
+      "entry_sha256": "efe76c075830fa2dfc1dd02f838c65173254cbefc3525a4b7431bd0dcfbd31c6"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:mature_pods_per_plant@1.0.0",
+      "field_code": "mature_pods_per_plant",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "eb5a3409c32c270be1317ea23180744ebee327fc3db3844df6ca280d3a385868",
+      "entry_sha256": "308ffca76e39822231b96d3c0f1871943799f377c15118d39ed2ff54e4c11459"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "field_code": "seed_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6f3e48a2b891102e37753a7bfd4b0f8d5e2f4c20450ff77a99af8fd0010983a9",
+      "entry_sha256": "1611eefa1aa2461941ae17d4b31519725a56b96abe8f21a42dbd13271a0d0154"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "field_code": "seeds_per_pod",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "951860868bab140bfdcc0b36731781d115c461301067daf55f395d8de4f662b3",
+      "entry_sha256": "5f660484087facdcad1295fe139b2df50d123d6d2f9380fb0496f416ea0b7b4b"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_mungbean",
+      "crop_code": "mungbean",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": true,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "field_code": "lai",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "8581aa7f5dc129285926e55f41dc59cf6fb976006aef0d9590d633db7c1a854c",
+      "entry_sha256": "8334737b47150d45c8c1f5abd18e52b42fc83b0891e5fdacb128ec79ff39350e"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "field_code": "lai_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4",
+      "entry_sha256": "a9270c92085f6a85438215c25fe1ead81acd3dcbc18f9c991e56f69cb359ddc1"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_count@1.0.0",
+      "field_code": "tuber_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "562f01bf7ead101766720e9f7c6d3375ae98b016784c2955d6666bde598aaabe",
+      "entry_sha256": "04ad28416207d87995338fa4f9763f03eabc125e2b6038c460346c0cb412bac2"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_dm_kg_ha@1.0.0",
+      "field_code": "tuber_dm_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical",
+        "The collection form field or its sampling scale is unsupported: sampled_area_m2"
+      ]
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_dm_kg_ha@1.1.0",
+      "field_code": "tuber_dm_kg_ha_quadrat",
+      "approved": true,
+      "issues": [],
+      "form_sha256": "d512184140bfdbef2a65903430862639c8f131e5cfac0d72056399aed79708b9",
+      "entry_sha256": "f63eb8b1b65ec09a0894df35a25ae8a01a0363c5bb87e2bf7e2522693235e050"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_fresh_mass_kg@1.0.0",
+      "field_code": "tuber_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7b35a99dfced588624ff7f8d04efc12ce6e1ae528972c37b374b7c6e4a62ec9d",
+      "entry_sha256": "373ee0e5a97d08503dc6832fded9e148a37dd63bbf6e42394f794319c2018ce8"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_sample_dry_mass_g@1.0.0",
+      "field_code": "tuber_sample_dry_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "67e66faa8799663257a675c0728f04e4c2fc4b25bb0489cbfbf05c74900aa2da",
+      "entry_sha256": "50eac784e526f2f3759672f599077b3d0eda887f441d0ded04f75a3a0801d4bd"
+    },
+    {
+      "item_code": "manual_obs_potato",
+      "crop_code": "potato",
+      "catalog_key": "sampling_indicator:tuber_sample_fresh_mass_g@1.0.0",
+      "field_code": "tuber_sample_fresh_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7cbefb2b89a2f911c67b3b406285f6d10cd99e4f1ddb8b969264c8f0d36903b3",
+      "entry_sha256": "b2ceb2cd8f951ef5e15273bce7803dc10142a4168f58f1e621471c33f68eac8d"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "field_code": "seed_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6f3e48a2b891102e37753a7bfd4b0f8d5e2f4c20450ff77a99af8fd0010983a9",
+      "entry_sha256": "1611eefa1aa2461941ae17d4b31519725a56b96abe8f21a42dbd13271a0d0154"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:seeds_per_silique@1.0.0",
+      "field_code": "seeds_per_silique",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "ddcb0fa3e5f785f974069f473bef7fe91829690975e6103fafd9bd83d5874f10",
+      "entry_sha256": "2318546b0daea58a12b9e6eaaef2161915db7619bc4ac0a7e97d68fa1173be2c"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:silique_count@1.0.0",
+      "field_code": "silique_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6c4be315b9c2111037f182006e61f3ff78f439b18580dfbf96d8da71fdb6301a",
+      "entry_sha256": "6f1eae26af412f2b9a76ac8d32eff5def3d4bdd38ec612410300b0d286fa33da"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_rapeseed",
+      "crop_code": "rapeseed",
+      "catalog_key": "sampling_indicator:thousand_seed_mass_g@1.0.0",
+      "field_code": "thousand_seed_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a0bce4d67af8bb08649610e62af8a325a2df6de4ea69a2d48a3463b38a6712b7",
+      "entry_sha256": "16329915356fa2f1d6bca2674468484b2dfabb867b53851d829d3ec244f0bc7b"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "field_code": "plant_height",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "96437c1deda2a389f4b554a7db71c97c169ca6c38b3b181c8b10abb167351f93",
+      "entry_sha256": "58c07450b3ef9e155fc54d58beb422140083328fd628a64a200a639bca2b439e"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:fertile_panicle_count@1.0.0",
+      "field_code": "fertile_panicle_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "79ec5a0b78ce50134265792295b54fdec4416720bfcbd4efe06545c377a93f94",
+      "entry_sha256": "f26902f0e9f67545e903b8680bfa41f8073bef196347babbac15f3233193eeff"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:filled_grain_fraction@1.0.0",
+      "field_code": "filled_grain_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "b1aa2f400006cddb0d454a208bfe0ac98682c6b9ade61c9521c96828f65a974a",
+      "entry_sha256": "cce1d10898a2392eff2403dd53213e585a6e2bfa8ed2d3808fdfc7ad2c5ac413"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:grain_mass_kg@1.0.0",
+      "field_code": "grain_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "49c34785054781cf288846bfc865868f4f4173a05d1c2f66e6e834f2c9244de1",
+      "entry_sha256": "480a750b43de70a581a4c2250c52c8884183e6cc1edca0741daacc75f381c341"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:grains_per_panicle@1.0.0",
+      "field_code": "grains_per_panicle",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "36483bb24e3dad3162b56432919b3233787f1765ef9f4accfefbfb1b4f30f019",
+      "entry_sha256": "5c0cbc820c2726125a7d83b456237e7d86609406ccb83513fe8dbe3396568a37"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "field_code": "lai",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "8581aa7f5dc129285926e55f41dc59cf6fb976006aef0d9590d633db7c1a854c",
+      "entry_sha256": "8334737b47150d45c8c1f5abd18e52b42fc83b0891e5fdacb128ec79ff39350e"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "field_code": "lai_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4",
+      "entry_sha256": "a9270c92085f6a85438215c25fe1ead81acd3dcbc18f9c991e56f69cb359ddc1"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_rice",
+      "crop_code": "rice",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:bulb_diameter_mm@1.0.0",
+      "field_code": "bulb_diameter_mm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "45600e6d30cdc7941f26240b3b3c241874f8c0f9da7becbe3dcf49b4117ee3a7",
+      "entry_sha256": "1630a9afae2a318734291d9420d62e739559b0f2cf352d03963406e4b18ca418"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:bulb_fresh_mass_kg@1.0.0",
+      "field_code": "bulb_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "99168e338a22b15ab2870d591ea529d09559b281f2d592184c573672e256065d",
+      "entry_sha256": "d47f904e45fd85c70b6c7852bf2b37534a8b61a9dc6e39601f047c18d5c2c9b6"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:leaf_count@1.0.0",
+      "field_code": "leaf_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "5fad8003561d643cc58e3b8887e44efed99ec0962b433c2ef1ba5f474de730b6",
+      "entry_sha256": "20ae47edc6a9af6e30fd374a888b21ea5a1906bc46ea5b93925abc77487e55f2"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_seed_onion",
+      "crop_code": "seed_onion",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "research_variable:plant_height@1.0.0",
+      "field_code": "plant_height",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "96437c1deda2a389f4b554a7db71c97c169ca6c38b3b181c8b10abb167351f93",
+      "entry_sha256": "58c07450b3ef9e155fc54d58beb422140083328fd628a64a200a639bca2b439e"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:hundred_seed_mass_g@1.0.0",
+      "field_code": "hundred_seed_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8b6a9bb187128404409c80f0c4d26287527852a9688ee5c35afbe7a626de093a",
+      "entry_sha256": "efe76c075830fa2dfc1dd02f838c65173254cbefc3525a4b7431bd0dcfbd31c6"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "field_code": "lai",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "8581aa7f5dc129285926e55f41dc59cf6fb976006aef0d9590d633db7c1a854c",
+      "entry_sha256": "8334737b47150d45c8c1f5abd18e52b42fc83b0891e5fdacb128ec79ff39350e"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "field_code": "lai_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4",
+      "entry_sha256": "a9270c92085f6a85438215c25fe1ead81acd3dcbc18f9c991e56f69cb359ddc1"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:pods_per_plant@1.0.0",
+      "field_code": "pods_per_plant",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e1984d8b3707cdfb8d9404c3b8ad12d4fe0baf6b05f11e9294be28e9fe7444cc",
+      "entry_sha256": "de741a3cb26198f75972fae114e9200c1af3698898244cf6f3483531e947e7fa"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:seed_moisture_fraction@1.0.0",
+      "field_code": "seed_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6f3e48a2b891102e37753a7bfd4b0f8d5e2f4c20450ff77a99af8fd0010983a9",
+      "entry_sha256": "1611eefa1aa2461941ae17d4b31519725a56b96abe8f21a42dbd13271a0d0154"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:seeds_per_pod@1.0.0",
+      "field_code": "seeds_per_pod",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "951860868bab140bfdcc0b36731781d115c461301067daf55f395d8de4f662b3",
+      "entry_sha256": "5f660484087facdcad1295fe139b2df50d123d6d2f9380fb0496f416ea0b7b4b"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_soybean",
+      "crop_code": "soybean",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "field_code": "lai",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "8581aa7f5dc129285926e55f41dc59cf6fb976006aef0d9590d633db7c1a854c",
+      "entry_sha256": "8334737b47150d45c8c1f5abd18e52b42fc83b0891e5fdacb128ec79ff39350e"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "field_code": "lai_point",
+      "approved": true,
+      "issues": [],
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4",
+      "entry_sha256": "a9270c92085f6a85438215c25fe1ead81acd3dcbc18f9c991e56f69cb359ddc1"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_sample_dry_mass_g@1.0.0",
+      "field_code": "root_sample_dry_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "f8cfa3232267aa0f4cf9ffd5eb9a26f06e10654e4bd3a5de9c20cff643ebbcbc",
+      "entry_sha256": "48de4a31ca81a5ef5756a2e74d7383905f31c589b50883b098904d807358cf6b"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_sample_dry_matter_fraction@1.0.0",
+      "field_code": "root_sample_dry_matter_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "daafedfda900537adb394581eeaff5373ba44db56be251cfc76f942c28cc0c30",
+      "entry_sha256": "11a3146c21a51169b79249998cd2494f098183967085f0ae4ef380e98104280f"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_sample_fresh_mass_g@1.0.0",
+      "field_code": "root_sample_fresh_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "99fb13b6fa7f788cd0390a8bc7805abfac845fe223614120756a69b1f93b6841",
+      "entry_sha256": "8f965657d123566c51ace8826cfc73268710ab477c639e3132abf25e8e99dcb7"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:soluble_solids_brix@1.0.0",
+      "field_code": "soluble_solids_brix",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "abfcfe9c8e641c28b1dcaf58568b6e9e067a304cf58b712b901b0d42c3821961",
+      "entry_sha256": "222f56f7612b7f02979ab936e1284a395e4663b2dbc94cef0bad6b158957f127"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:storage_root_dry_mass_kg@1.0.0",
+      "field_code": "storage_root_dry_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "f317b6306a459e4d6b561a4adf654e7e1142b15fdf8b11579bf71a6d2f983035",
+      "entry_sha256": "4094cc6c0922b9ba127bf9659504bb2ab93d052779c5e0a11cf53d5f55d85a38"
+    },
+    {
+      "item_code": "manual_obs_sugarbeet",
+      "crop_code": "sugarbeet",
+      "catalog_key": "sampling_indicator:storage_root_fresh_mass_kg@1.0.0",
+      "field_code": "storage_root_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "01e29814c48cd1851c2612203c15b850a6f798df07ad1b49ccadbeeab388abc3",
+      "entry_sha256": "ae76d8db4e42a8addfc3a6c5849ddb3cfed2f342ac5bb5b50a708d249adb66f1"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:achene_moisture_fraction@1.0.0",
+      "field_code": "achene_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "75e5d08f182ee2e0965eff4007e36f418875e087053e49edb67ed69aaca8292f",
+      "entry_sha256": "8bdf5bc695eab164932de12c99e0f7372a949c35af573d5f5d58468eebf2d8ff"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:filled_achene_fraction@1.0.0",
+      "field_code": "filled_achene_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "577b605eed509c156e60261e900254e381a29b5b8d0e8e5219cda2e35a06c984",
+      "entry_sha256": "d96eee6f9e4d481547fc98ab9966c8acc87ffea98a7105bb54ec8c51f73c6b82"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:head_diameter_cm@1.0.0",
+      "field_code": "head_diameter_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "69e836d06b740b107f9465600bf56d91cae4bd577ad981515fef5326ff7bfbb5",
+      "entry_sha256": "4c5258ef3d4e8585a17ccbab44fac26e03a532153271fa93c0af2f439ac925da"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_sunflower",
+      "crop_code": "sunflower",
+      "catalog_key": "sampling_indicator:threshed_achene_mass_kg@1.0.0",
+      "field_code": "threshed_achene_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "312c88afcecc1c58cb917e15914341698f1f2ffcd3adb7d82bd9173b283a4c33",
+      "entry_sha256": "fa9675637dfa76f4138765f4dfe9d47a24fb1f9cd99de2c4da0ded9307c7500b"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:main_vine_length_cm@1.0.0",
+      "field_code": "main_vine_length_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "829019b6574517c286c4e8568ba06f4fe83129c1e2a361cad9a915b33fa0d704",
+      "entry_sha256": "60f4b567a8a636cfa331458414220851acd480ac2a380b65d5c5bb369e40401e"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:marketable_storage_root_count@1.0.0",
+      "field_code": "marketable_storage_root_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "6043e2b1983aa9ccf4f548656095527849cc0caae7dd3fec6e228f99b18d952c",
+      "entry_sha256": "23532923f0fc3f798cbcb82a380539609f5c3e8483f6dbd723a2c18d641350bf"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:marketable_storage_root_fresh_mass_kg@1.0.0",
+      "field_code": "marketable_storage_root_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "109f93a51585c7a29c5099ec66c48e64e1d868d87d2e9262e89be98bfe61689e",
+      "entry_sha256": "ad6919d53ad5ffa6df5250bf7ad7ef8471efb3661f9b598a199014062816a64f"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:other_storage_root_count@1.0.0",
+      "field_code": "other_storage_root_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c3375ca18821fd3d599a84b83ba78d539731f38bd25f6f44064858fc44712860",
+      "entry_sha256": "26a18bcf9bd22e569a6c8e0428737b1fbba964b40fb357148b427980fb6fc324"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:other_storage_root_fresh_mass_kg@1.0.0",
+      "field_code": "other_storage_root_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e80f9b7a11076937cfcefe32dcab98a76aa3ebb35311eb248c1ec3df7f3bd485",
+      "entry_sha256": "52dd7bc969d4430ed444b03b9534ee0820d273d8269b70d604411c15bd26596d"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_sweetpotato",
+      "crop_code": "sweetpotato",
+      "catalog_key": "sampling_indicator:storage_root_dry_matter_fraction@1.0.0",
+      "field_code": "storage_root_dry_matter_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "652da3930f0ebb4b3fc78dc5cd0d23bfd878880fec1dbf36f9f264c61955e892",
+      "entry_sha256": "4ac34b5a0e94664c37813a2d1488110cd1eb12f8fd07e30cf282cee085a7a1bd"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "research_variable:leaf_fresh_mass@1.0.0",
+      "field_code": "leaf_fresh_mass",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "7701570026ae4595c02ff73b36cd4d55108925360521c6c969a285302f5ff044",
+      "entry_sha256": "f2d6f82617e31e54e7866b1b4296383157d9d8dbd92e16c2e22e582e9f21fcc6"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "research_variable:leaf_length@1.0.0",
+      "field_code": "leaf_length",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "9999d6e085bdeed2071ea00397e1bc9d396640569121f9de939ac7958c0e6fc4",
+      "entry_sha256": "d8678f7177f24219862df26a19f41f82fdd91ecc68e63008d028088c49385e67"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "research_variable:leaf_width@1.0.0",
+      "field_code": "leaf_width",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "1bbbb4db314a67daa33ca7293ab2f29a3f2487b3815cf2c95a8f3860b56032fd",
+      "entry_sha256": "942106c6cafdd956ce999add3ecb32aebed779da53ef02d4d431fc368fb54830"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:cured_leaf_mass_kg@1.0.0",
+      "field_code": "cured_leaf_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "dda8990bad46ec9a4b38ce177ba731c51c32711cb20e7e6c41f8b99e89daeb25",
+      "entry_sha256": "9c344600b1cd48ec289382d424bbc514deb88d3a59a8ea44789689e406ea985a"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:leaf_position@1.0.0",
+      "field_code": "leaf_position",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "5540936bf52fee655653baafb5515ee0e1951c0f00acb600d128e2cf99ca6ad6",
+      "entry_sha256": "51bda22a2f6602e2d73f050c1225b9a14e5d5d228f99566143c345454563d849"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_tobacco",
+      "crop_code": "tobacco",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:marketable_fruit_yield@1.0.0",
+      "field_code": "marketable_fruit_yield",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8657043424217e29e7d3afa9b3d7e3769c3795e96711ff98106bd3f4987a962d",
+      "entry_sha256": "2d01be6d2b3bd906908ff72c4370ed74dd9945fbc64803342abe128d41fe4db7"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:plant_leaf_area@1.0.0",
+      "field_code": "plant_leaf_area",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e8588b21194190e17a850ea36210be55d6293175fa2dea6734c03e326ebd1006",
+      "entry_sha256": "f3db4935aa25cbf9008178a4f9195be84c5a7a56559e7886fe6404aeaaabd01e"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:stem_diameter@1.0.0",
+      "field_code": "stem_diameter",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "b76faffd669696e2a908c1291f987c49b80db056df488fd6c340026e2eae7a45",
+      "entry_sha256": "82ab683b44bd830dd8b5492671569f8fb484e1a86a267623ad8ac552525bd23a"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:stem_fresh_mass@1.0.0",
+      "field_code": "stem_fresh_mass",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8f04a17b7d81b5f0a00c41a2451ac84ba50daecc036f2267a4a6be497d28cd34",
+      "entry_sha256": "8600846ec7d5d021670b9ba8aa8ac73e77bd9507d32e6d17146e40323c3587ad"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "research_variable:stem_leaf_fresh_mass@1.0.0",
+      "field_code": "stem_leaf_fresh_mass",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "bf27323568f3e1423d13dc54129a68268f16b808df200e2f1ed083244399448a",
+      "entry_sha256": "e168ef2e21355db246640fac938fff4cd77ba254445d8c1f21f413e6c13dba44"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "field_code": "canopy_air_co2_ppm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "37c58d9d8b998f7c1d01d6631353eb9ba7021e8d96ebaa64f3325f5cb97af2e0",
+      "entry_sha256": "58bb05d2cf6694fa2121a453069aba432a538358ecf11e97e65b6249e143dbe5"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:fruit_set_count@1.0.0",
+      "field_code": "fruit_set_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "f7200d15fa95dd68db336bb705166745c75cb00bfebafa80706298d31fd0b86c",
+      "entry_sha256": "dd17535495f18da6939659812c0733da910b4fad4371a7725ed2243867d3b14d"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:fruit_truss_count@1.0.0",
+      "field_code": "fruit_truss_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "05f7659c3e31951996304ad4a415b8b413da70feb091af564828e713bf3e9667",
+      "entry_sha256": "e17e148074af3f6bc16e1dc8b6c4b63d7b1b2d131d204b09be0e72a46e91a584"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:marketable_fruit_count@1.0.0",
+      "field_code": "marketable_fruit_count",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "493a8c8cbea95818a51deeee0a9fd0aa5f0e842b419463091ac8d16059df3ef4",
+      "entry_sha256": "78ae1efaf31709976c443e5d9491c701f4f4bc74b66e4d3626d9c74f6d7b3dd0"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:marketable_fruit_fresh_mass_kg@1.0.0",
+      "field_code": "marketable_fruit_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "12254a866b5c805ea80b6f633552bd32a902241463b4b45f703a0ea9e75e8d9b",
+      "entry_sha256": "c387e95831631f26e8304763a7d7e04c4341c1f5c20b4aa2e56cfbb84c6dac40"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_tomato",
+      "crop_code": "tomato",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "field_code": "substrate_water_content_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "1bd0dc40f7b6cf4b48ee5750d40794c5f3db4cb896131830456c70304406d583",
+      "entry_sha256": "a52e1f765e44f5645c92b9a329d3ec88d879a9e54190abf4ee05d18c9bc11a79"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "research_variable:marketable_fruit_yield@1.0.0",
+      "field_code": "marketable_fruit_yield",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "8657043424217e29e7d3afa9b3d7e3769c3795e96711ff98106bd3f4987a962d",
+      "entry_sha256": "2d01be6d2b3bd906908ff72c4370ed74dd9945fbc64803342abe128d41fe4db7"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_air_co2_ppm@1.0.0",
+      "field_code": "canopy_air_co2_ppm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "37c58d9d8b998f7c1d01d6631353eb9ba7021e8d96ebaa64f3325f5cb97af2e0",
+      "entry_sha256": "58bb05d2cf6694fa2121a453069aba432a538358ecf11e97e65b6249e143dbe5"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_cover@1.0.0",
+      "field_code": "canopy_cover",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "1e67386671eb1e9e8102421aea898afbdbd831c6cd19d22aa3f1559a19b46386",
+      "entry_sha256": "9c93b8b9f9d576aab64f50ede79ecce3371222c7cd94d0ef112f13502b408651"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_cover@1.1.0",
+      "field_code": "canopy_cover_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0dfebc72b3b27d86384a2b24c8d40de066328c064ccfb942a1cfbabc523ada72",
+      "entry_sha256": "ff299e0ff426a70f1fca2c78ac4dab6d4f12ac4d44ee21ccc447d0dfce7ca5f3"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:fruit_count_per_plant@1.0.0",
+      "field_code": "fruit_count_per_plant",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "0c92ba5d7e94ceebe33784c830dd3281122ed6426e45061518cef79e7d2f0f82",
+      "entry_sha256": "e0c9ece743a19f429cfd22fa392632be750b24393d8e2b32c3365dfa7ca27e34"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:ripe_fruit_fresh_mass_kg@1.0.0",
+      "field_code": "ripe_fruit_fresh_mass_kg",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "4a182fc95eeb83719b13642480ba741f83f48a5206a2808d85d53e83294323a6",
+      "entry_sha256": "396884785d8e8f8a753c87055c4f82c265706b0555b4dc9e3cdbd5ce2f7e5704"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_watermelon",
+      "crop_code": "watermelon",
+      "catalog_key": "sampling_indicator:substrate_water_content_observed@1.0.0",
+      "field_code": "substrate_water_content_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "1bd0dc40f7b6cf4b48ee5750d40794c5f3db4cb896131830456c70304406d583",
+      "entry_sha256": "a52e1f765e44f5645c92b9a329d3ec88d879a9e54190abf4ee05d18c9bc11a79"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.0.0",
+      "field_code": "agb_kg_ha",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "227d8c5b5d920fc09c9b1c51c9cd93cbcb2f51e4563acde75b9c9c4d21a15210",
+      "entry_sha256": "0d299b154bfd641c80225ba65319d5f76085c479c2c6c05c439ea2d842bd7e24"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:agb_kg_ha@1.1.0",
+      "field_code": "agb_kg_ha_quadrat",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "3164387b603f8df73a1128f90cb5277ff72e87efd63417a5bf635a3670a2664e",
+      "entry_sha256": "0252b5394ec68bdf5528ce9f965327ca5c0be25a3e8b3d8c460e529324b0be79"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:canopy_ppfd_observed@1.0.0",
+      "field_code": "canopy_ppfd_observed",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "07d9f5169cb3b895997c1f042c5a8ecc5a98766587f319e9275ca7f2b19be648",
+      "entry_sha256": "ffe62f5c7a104fa5b3fc5446c706612bb2e81eac7eeae64d54426993bdfe4761"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:fertile_spikes_per_m2@1.0.0",
+      "field_code": "fertile_spikes_per_m2",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "b621a919704068e5b9bb9212e37d7e2be13f592d34ca3e38aa6b1c229ed70790",
+      "entry_sha256": "4ded2f8322aee3e1123114be140c063e3edd27eba8a265fb25abd32aca856219"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:grain_moisture_fraction@1.0.0",
+      "field_code": "grain_moisture_fraction",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "57b90da6cba2ff33af70234846dfe763774773162cd16af53435fec214e8353f",
+      "entry_sha256": "1fb80d2e487a319fe13211d0916f95af36f562f3537a105f75ca6bf96865f74e"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:grains_per_spike@1.0.0",
+      "field_code": "grains_per_spike",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "51966b26d885869b7676c915fa44cd749b2aa48b4f7ac74a54cde64465a77637",
+      "entry_sha256": "3727c5b700256de064baa22d44d63f09d830a7fa7ae8bf8f1655ed1d90c0d570"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:height_cm@1.0.0",
+      "field_code": "height_cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "e0b8da623d87fc30b32936b232ff5f4d78c6fdc84da73b49f342a1113f841f9c",
+      "entry_sha256": "811d021635aea981b4aa15b16f44489a286e7072f1e448d74d571cd79c04c675"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:irrigation_depth_daily@1.0.0",
+      "field_code": "irrigation_depth_daily",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "173e7cfedda89fdb198278b5f71306d33dc7b8cc20dae17056194e3e2cd59a48",
+      "entry_sha256": "3a960f38c0950878b9eb23991669e7768438c071f8f18c0ac8599a50d386b215"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:lai@1.0.0",
+      "field_code": "lai",
+      "approved": false,
+      "issues": [
+        "not_selectable:historical"
+      ],
+      "form_sha256": "8581aa7f5dc129285926e55f41dc59cf6fb976006aef0d9590d633db7c1a854c",
+      "entry_sha256": "8334737b47150d45c8c1f5abd18e52b42fc83b0891e5fdacb128ec79ff39350e"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:lai@1.1.0",
+      "field_code": "lai_point",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "008ae42953790d66b5f79895d609ac9ce1cbbd4473eab12515949a8ecbe324a4",
+      "entry_sha256": "a9270c92085f6a85438215c25fe1ead81acd3dcbc18f9c991e56f69cb359ddc1"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:root_zone_temperature_10cm@1.0.0",
+      "field_code": "root_zone_temperature_10cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "a05265258722d4f5d82bc34b53c1fbf008f380c83f26e602a956ad6e1b41e638",
+      "entry_sha256": "0077f4bfffb8abc39bc68a01e95bd18ff668e936a0c1b4b8145a8d66145e977d"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0",
+      "field_code": "soil_exchangeable_k_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "c0809ac847041285d29ea24b888b39e062fb84f8efffd5b96f9fd1e632420cab",
+      "entry_sha256": "c1b292f3b2bfa3df65b028d73bb51e6d5ee5f4eb813770bad6a6c3ad0c8da5cc"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0",
+      "field_code": "soil_nitrate_n_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "955b1f3cb7cf128adc1bd1c59c76d21f032fcb20fed6e83ff595e262df3993a7",
+      "entry_sha256": "9ce3f261699f605a71cd9ed0fd2d777b7f404373862e728f680e1ebedf24a167"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:soil_olsen_p_0_20cm@1.0.0",
+      "field_code": "soil_olsen_p_0_20cm",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "412b7a8cf9ee55c434f9d2302560c53cdc18abd24edbce06012713a4c47030f8",
+      "entry_sha256": "001e2ad42bb2166e2f32e1b8fac176779aee6b881ee7594d423277f3f931c7b1"
+    },
+    {
+      "item_code": "manual_obs_wheat",
+      "crop_code": "wheat",
+      "catalog_key": "sampling_indicator:thousand_grain_mass_g@1.0.0",
+      "field_code": "thousand_grain_mass_g",
+      "approved": false,
+      "issues": [],
+      "form_sha256": "9773614e8a48bce84ca9434599204c351606f328a3f07292780934f08213aec4",
+      "entry_sha256": "18f86d1c4a3a1d6cd44bc93507411008730f4777ebdc11ab705acabc48581e76"
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_evi2_neighborhood@1.0.0",
+      "field_code": "sentinel2_evi2_neighborhood",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_gndvi_neighborhood@1.0.0",
+      "field_code": "sentinel2_gndvi_neighborhood",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_ndmi_neighborhood@1.0.0",
+      "field_code": "sentinel2_ndmi_neighborhood",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_ndre_neighborhood@1.0.0",
+      "field_code": "sentinel2_ndre_neighborhood",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_ndvi_neighborhood@1.0.0",
+      "field_code": "sentinel2_ndvi_neighborhood",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_nir_reflectance@1.0.0",
+      "field_code": "sentinel2_nir_reflectance",
+      "approved": false,
+      "issues": [
+        "not_selectable:component_input"
+      ]
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_red_reflectance@1.0.0",
+      "field_code": "sentinel2_red_reflectance",
+      "approved": false,
+      "issues": [
+        "not_selectable:component_input"
+      ]
+    },
+    {
+      "item_code": "third_party_satellite",
+      "crop_code": null,
+      "catalog_key": "variable_source:sentinel2_savi_neighborhood@1.0.0",
+      "field_code": "sentinel2_savi_neighborhood",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_bdod@1.0.0",
+      "field_code": "soil_bdod",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_cec@1.0.0",
+      "field_code": "soil_cec",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_cfvo@1.0.0",
+      "field_code": "soil_cfvo",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_clay@1.0.0",
+      "field_code": "soil_clay",
+      "approved": true,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_phh2o@1.0.0",
+      "field_code": "soil_phh2o",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_sand@1.0.0",
+      "field_code": "soil_sand",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_silt@1.0.0",
+      "field_code": "soil_silt",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_soc@1.0.0",
+      "field_code": "soil_soc",
+      "approved": true,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_wv0010@1.0.0",
+      "field_code": "soil_wv0010",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_wv0033@1.0.0",
+      "field_code": "soil_wv0033",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_soil",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_wv1500@1.0.0",
+      "field_code": "soil_wv1500",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:daylight_duration_daily@1.0.0",
+      "field_code": "daylight_duration_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:precipitation_daily@1.0.0",
+      "field_code": "precipitation_daily",
+      "approved": true,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:reference_et0_daily@1.0.0",
+      "field_code": "reference_et0_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:relative_humidity_mean_daily@1.0.0",
+      "field_code": "relative_humidity_mean_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_moisture_7_28cm_daily@1.0.0",
+      "field_code": "soil_moisture_7_28cm_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:soil_temperature_0_7cm_daily@1.0.0",
+      "field_code": "soil_temperature_0_7cm_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:solar_radiation_daily@1.0.0",
+      "field_code": "solar_radiation_daily",
+      "approved": true,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:temperature_maximum_daily@1.0.0",
+      "field_code": "temperature_maximum_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:temperature_mean_daily@1.0.0",
+      "field_code": "temperature_mean_daily",
+      "approved": true,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:temperature_minimum_daily@1.0.0",
+      "field_code": "temperature_minimum_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:vapour_pressure_daily@1.0.0",
+      "field_code": "vapour_pressure_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:vpd_maximum_daily@1.0.0",
+      "field_code": "vpd_maximum_daily",
+      "approved": false,
+      "issues": []
+    },
+    {
+      "item_code": "third_party_weather",
+      "crop_code": null,
+      "catalog_key": "variable_source:wind_speed_2m_daily@1.0.0",
+      "field_code": "wind_speed_2m_daily",
+      "approved": false,
+      "issues": []
+    }
+  ],
+  "unmapped_inputs": [
+    {
+      "key": "research_variable:greenhouse_air_temperature@1.0.0",
+      "name": "空气温度",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_relative_humidity@1.0.0",
+      "name": "空气相对湿度",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_par@1.0.0",
+      "name": "光合有效辐射",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_net_radiation_daily@1.0.0",
+      "name": "日净辐射",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_ground_heat_flux_daily@1.0.0",
+      "name": "日地表热通量",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_root_zone_water_content@1.0.0",
+      "name": "根区含水率",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_inflow_mass@1.0.0",
+      "name": "小时进液质量",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_drainage_mass@1.0.0",
+      "name": "小时排液质量",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:greenhouse_platform_mass_change@1.0.0",
+      "name": "小时称重平台质量变化",
+      "category": "iot_platform",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未登记供应商、设备、点位及同步通道。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndvi_mean@1.0.0",
+      "name": "NDVI 均值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndvi_stddev@1.0.0",
+      "name": "NDVI 标准差",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndvi_min@1.0.0",
+      "name": "NDVI 最小值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndvi_max@1.0.0",
+      "name": "NDVI 最大值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_gndvi_mean@1.0.0",
+      "name": "GNDVI 均值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_gndvi_stddev@1.0.0",
+      "name": "GNDVI 标准差",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_gndvi_min@1.0.0",
+      "name": "GNDVI 最小值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_gndvi_max@1.0.0",
+      "name": "GNDVI 最大值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndre_mean@1.0.0",
+      "name": "NDRE 均值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndre_stddev@1.0.0",
+      "name": "NDRE 标准差",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndre_min@1.0.0",
+      "name": "NDRE 最小值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_ndre_max@1.0.0",
+      "name": "NDRE 最大值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_lci_mean@1.0.0",
+      "name": "LCI 均值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_lci_stddev@1.0.0",
+      "name": "LCI 标准差",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_lci_min@1.0.0",
+      "name": "LCI 最小值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_lci_max@1.0.0",
+      "name": "LCI 最大值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_osavi_mean@1.0.0",
+      "name": "OSAVI 均值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_osavi_stddev@1.0.0",
+      "name": "OSAVI 标准差",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_osavi_min@1.0.0",
+      "name": "OSAVI 最小值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_report_osavi_max@1.0.0",
+      "name": "OSAVI 最大值",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    },
+    {
+      "key": "research_variable:growth_point_ndvi@1.0.0",
+      "name": "归一化植被指数（NDVI）",
+      "category": "platform_analysis",
+      "selectable": false,
+      "execution": {
+        "available": false,
+        "reason": "尚未完成报告/影像范围、日期与授权取数绑定，不能作为已接通输入。",
+        "channel": null
+      }
+    }
+  ],
+  "snapshot_phase": "before_qualification",
+  "approved_field_meaning": "盘点起点的执行资格，非本轮登记后状态；最终资格清单见 collection-execution-qualification-v1.json。"
+}
