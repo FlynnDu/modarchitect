@@ -1,6 +1,8 @@
+import { objectKey, pairedRows, chart, legend } from "./training-charts.js?v=training-detail1";
+import { renderTrainingDetail } from "./training-detail.js?v=training-detail1";
 import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=calendar-identity1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
-import { trainingScopePanel, featureSelectionPanel } from "./training-scope.js?v=static-training1";
+import { trainingScopePanel } from "./training-scope.js?v=static-training1";
 import { collectionImport } from "./collection-import.js?v=result-entry1";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";
@@ -10,8 +12,6 @@ const unit = (value) => ({ kg_ha: "kg/ha", m2_m2: "m²/m²", g: "g", cm: "cm" })
 export const statusLabels = { planned: "待下达", awaiting_stage: "待确认阶段", not_applicable: "阶段不适用", pending: "待采集", completed: "已完成", queued: "等待海豚执行", dispatching: "正在投递", submitted: "已调度", running: "正在执行", succeeded: "已完成", failed: "执行失败", uncertain: "回执待对账", cancelled: "已取消", collecting_data: "正在积累数据", waiting_collection: "采集尚未完成", waiting_data: "数据尚未齐备", insufficient_data: "数据不足，尚未开始训练", waiting_execution: "运行环境待就绪", ready: "已达到训练门槛", preparing: "正在封存训练资料", no_new_data: "资料未更新，本日不重复训练", not_applied: "尚未实施采集计划" };
 statusLabels.superseded = "已由静态采集替代";
 const labelStatus = (value) => statusLabels[value] || value;
-const objectKey = (row) => JSON.stringify([row.object.field_ref, row.object.crop_code, row.object.season_ref,
-  row.sample ? [row.sample.kind, row.sample.point_ref, row.sample.sample_ref, row.sample.variety_no] : null]);
 const sameObject = (a, b) => a.field_ref === b.field_ref && a.crop_code === b.crop_code && a.season_ref === b.season_ref;
 const numeric = (value) => Number.isFinite(value) ? Number(value.toPrecision(5)).toString() : "暂不可计算";
 
@@ -19,47 +19,17 @@ function button(text, action, cls = "button") {
   const el = node("button", text, cls); el.type = "button"; el.addEventListener("click", action); return el;
 }
 
+// Keep the existing comparison entry while sharing the same identity pairing and plotting.
 export function renderComparison(host, observed, diagnostics) {
-  host.replaceChildren();
-  const entries = Object.values(diagnostics || {});
+  host.replaceChildren(); const entries = Object.values(diagnostics || {});
   if (!observed?.rows?.length || !entries.length) { host.append(node("p", "完成首轮训练后，在这里查看实测、训练拟合及留出表现。", "empty")); return; }
-  const controls = node("div", "", "toolbar"), target = node("select"), scope = node("select"), chart = node("div");
+  const target = node("select"), scope = node("select"), plot = node("div"), controls = node("div", "", "toolbar");
   target.setAttribute("aria-label", "比较目标指标"); scope.setAttribute("aria-label", "比较地块与采样单元");
   const columns = new Map(entries.flatMap((entry) => entry.fitted_values.columns.map((column) => [column.code, column])));
   for (const column of columns.values()) { const option = node("option", column.name + " · " + unit(column.unit)); option.value = column.code; target.append(option); }
-  const objects = new Map(observed.rows.map((row) => [objectKey(row), row]));
-  for (const [key, row] of objects) { const sample = row.sample; const option = node("option", row.object.field_ref + (sample ? " / " + sample.point_ref + (sample.sample_ref !== sample.point_ref ? " / " + sample.sample_ref : "") : " / 整地块")); option.value = key; scope.append(option); }
-  const targetLabel = node("label", "目标 "), scopeLabel = node("label", "采样对象 "); targetLabel.append(target); scopeLabel.append(scope); controls.append(targetLabel, scopeLabel); host.append(controls, chart);
-  const draw = () => {
-    chart.replaceChildren();
-    const code = target.value, entry = entries.find((item) => item.fitted_values.columns.some((column) => column.code === code));
-    const reference = observed.rows.filter((row) => objectKey(row) === scope.value && Number.isFinite(row.values[code])).sort((a, b) => a.business_date.localeCompare(b.business_date));
-    const fitted = entry.fitted_values.rows.filter((row) => objectKey(row) === scope.value && Number.isFinite(row.values[code]));
-    const held = (entry.holdout_values?.rows || []).filter((row) => objectKey(row) === scope.value && Number.isFinite(row.values[code]));
-    const series = [["实测", reference, "#394f43"], ["训练拟合", fitted, "#237e53"], ["留出预测", held, "#bd7437"]];
-    const all = series.flatMap(([, rows]) => rows);
-    if (!all.length) { chart.append(node("p", "当前对象没有可配对记录。", "empty")); return; }
-    const dates = all.map((row) => Date.parse(row.business_date)); const xmin = Math.min(...dates), xmax = Math.max(xmin + 86400000, ...dates);
-    const values = all.map((row) => row.values[code]), low = Math.min(...values), high = Math.max(...values), pad = (high - low) * .1 || 1;
-    const x = (day) => 65 + (Date.parse(day) - xmin) / (xmax - xmin) * 690, y = (value) => 244 - (value - low + pad) / (high - low + 2 * pad) * 210;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("viewBox", "0 0 800 285"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "同一地块和采样对象的实测、训练拟合与留出预测"); svg.classList.add("comparison");
-    const shape = (tag, attrs, text = "") => { const el = document.createElementNS(svg.namespaceURI, tag); for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value); el.textContent = text; svg.append(el); return el; };
-    shape("path", { d: "M65,24 V244 H755", fill: "none", stroke: "#adbdb3" });
-    for (const value of [low, (low + high) / 2, high]) shape("text", { x: 57, y: y(value) + 4, "text-anchor": "end", "font-size": 12 }, numeric(value));
-    shape("text", { x: 65, y: 270, "font-size": 12 }, new Date(xmin).toISOString().slice(0, 10)); shape("text", { x: 755, y: 270, "text-anchor": "end", "font-size": 12 }, new Date(xmax).toISOString().slice(0, 10));
-    if (Date.parse(entry.training_cutoff) >= xmin && Date.parse(entry.training_cutoff) <= xmax) { shape("path", { d: "M" + x(entry.training_cutoff) + ",24 V244", stroke: "#adbdb3", "stroke-dasharray": "4 4" }); shape("text", { x: x(entry.training_cutoff) + 5, y: 20, "font-size": 12 }, "训练截止 " + entry.training_cutoff); }
-    const legend = node("div", "", "comparison-legend");
-    for (const [name, rows, color] of series) {
-      const marker = node("span", name + " · " + rows.length + " 条", "legend-dot"); marker.style.setProperty("--dot", color); legend.append(marker);
-      for (const row of rows) { const dot = shape("circle", { cx: x(row.business_date), cy: y(row.values[code]), r: name === "实测" ? 4 : 3, fill: name === "实测" ? "white" : color, stroke: color, "stroke-width": 1.5 }); const title = document.createElementNS(svg.namespaceURI, "title"); title.textContent = name + " · " + row.business_date + " · " + numeric(row.values[code]) + " " + unit(columns.get(code).unit); dot.append(title); }
-    }
-    chart.append(legend, svg);
-    const details = node("details"), summary = node("summary", "查看配对数值"); details.append(summary);
-    const table = node("table"), head = node("tr"); ["日期", "实测", "训练拟合", "留出预测"].forEach((name) => head.append(node("th", name))); table.append(head);
-    const fits = new Map(fitted.map((row) => [row.business_date, row.values[code]])), holds = new Map(held.map((row) => [row.business_date, row.values[code]]));
-    details.addEventListener("toggle", () => { if (!details.open || table.children.length > 1) return; for (const row of reference) { const line = node("tr"); [row.business_date, numeric(row.values[code]), fits.has(row.business_date) ? numeric(fits.get(row.business_date)) : "—", holds.has(row.business_date) ? numeric(holds.get(row.business_date)) : "—"].forEach((value) => line.append(node("td", value))); table.append(line); } });
-    const scroll = node("div", "", "table-scroll"); scroll.append(table); details.append(scroll); chart.append(details);
-  };
+  for (const [key, row] of new Map(observed.rows.map((row) => [objectKey(row), row]))) { const option = node("option", row.object.field_ref + (row.sample ? " / " + row.sample.point_ref : " / 整地块")); option.value = key; scope.append(option); }
+  controls.append(target, scope); host.append(controls, plot);
+  const draw = () => { const entry = entries.find((entry) => entry.fitted_values.columns.some((c) => c.code === target.value)), rows = pairedRows(observed, entry, target.value, scope.value); plot.replaceChildren(legend(rows), chart(rows, "time", entry.training_cutoff, unit(columns.get(target.value).unit))); };
   target.addEventListener("change", draw); scope.addEventListener("change", draw); draw();
 }
 
@@ -122,7 +92,7 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
   }
 
   function renderTraining() {
-    training.replaceChildren(); const heading = node("div", "", "panel-heading"); heading.append(node("h2", "模型训练与表现"));
+    training.classList.add("training-workspace"); training.replaceChildren(); const heading = node("div", "", "panel-heading"); heading.append(node("h2", "模型训练与表现"));
     const dailyTime = state.dashboard.application?.settings_json?.daily_training_time;
     if (access === "manage" && state.dashboard.application && state.dashboard.purpose === "train" && !dailyTime) heading.append(button("检查数据并启动首轮训练", () => guard(async () => { await api("/initial-training", { method: "POST" }); await refresh(); report(state.dashboard.training.message || labelStatus(state.dashboard.training.status)); })));
     training.append(heading); const current = state.dashboard.training; training.append(node("p", current.message || labelStatus(current.status), "status"));
@@ -148,16 +118,7 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     if (current.blocked_count) training.append(node("p", "截止 " + current.through_date + "，还有 " + current.blocked_count + " 项必需采集未完成。未来日期的待办不计入此缺口。", "caption"));
     if (current.nodes?.length) { const grid = node("div", "", "summary-grid"); for (const entry of current.nodes) { const metric = node("div", "", "metric"); metric.append(node("span", entry.component.code), node("strong", entry.training_rows + " / " + entry.minimum_training_rows + " 条训练成员"), node("span", entry.holdout_rows + " / " + entry.minimum_holdout_rows + " 条留出成员")); grid.append(metric); } training.append(grid); }
     if (state.dashboard.run) training.append(node("p", "运行 " + state.dashboard.run.run_id + " · " + labelStatus(state.dashboard.run.status) + (state.dashboard.run.scheduler_id ? " · 海豚实例 " + state.dashboard.run.scheduler_id : "") + (state.dashboard.run.error ? " · " + state.dashboard.run.error : ""), "caption"));
-    const diagnostics = state.dashboard.results?.training_diagnostics;
-    if (diagnostics) for (const entry of Object.values(diagnostics)) {
-      const table = node("table"), head = node("tr"); ["目标", "训练 RMSE", "留出 RMSE", "均值基线 RMSE", "留出覆盖"].forEach((title) => head.append(node("th", title))); table.append(head);
-      for (const metric of entry.training_metrics) { const held = entry.holdout_metrics.find((row) => row.target === metric.target), baseline = entry.baseline.metrics.find((row) => row.target === metric.target); const line = node("tr"); [metric.target + " · " + unit(metric.unit), numeric(metric.rmse), numeric(held?.rmse), numeric(baseline?.rmse), held ? held.rows + " / " + held.expected_rows : "—"].forEach((text) => line.append(node("td", text))); table.append(line); }
-      const scroll = node("div", "", "table-scroll"); scroll.append(table); training.append(scroll, node("p", entry.interpretation, "caption"));
-    }
-    const comparison = node("div"); renderComparison(comparison, state.dashboard.observations, diagnostics); training.append(comparison);
-    const selections = Object.values(diagnostics || {}).map((entry) => entry.feature_selection).filter(Boolean);
-    if (!selections.length) selections.push(...(current.nodes || []).map((entry) => entry.feature_selection).filter(Boolean));
-    if (selections.length) training.append(featureSelectionPanel(selections, state.dashboard.observations?.columns || []));
+    const detail = node("div"); renderTrainingDetail(detail, state.dashboard); training.append(detail);
     if (state.dashboard.application?.model_id) training.append(node("p", "已保存模型：" + state.dashboard.application.model_id + "；预测复用本次封存特征。", "notice"));
     else if (access === "manage" && state.dashboard.training_scope && state.dashboard.run?.status === "succeeded") training.append(button("保存可复用模型", () => guard(async () => { await api("/scope-training/" + state.dashboard.run.run_id + "/model", { method: "POST" }); report("模型已保存，预测将复用本次训练特征与固定背景规则。"); await refresh(); })));
   }

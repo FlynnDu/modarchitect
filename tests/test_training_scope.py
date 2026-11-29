@@ -111,6 +111,13 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     assert dashboard["run"]["run_id"] == str(run["run_id"])
     assert dashboard["training"]["status"] == "succeeded"
     assert dashboard["application"]["model_id"] == model["model_id"]
+    detail = dashboard["training_detail"]
+    assert detail["dataset"]["dataset_id"] == run["dataset_snapshot_id"]
+    assert detail["nodes"][-1]["component"] == {"code": "multivariate_linear_training", "revision": 3}
+    assert detail["nodes"][-1]["configurations"][0]["values"]["features"]
+    assert detail["nodes"][-1]["learned_coefficients"][0]["terms"]
+    assert detail["history"][0]["run_id"] == run["run_id"]
+    assert "pipeline" not in str(detail) and "dispatch_token" not in str(detail)
     changed = maize.post(anchor + "/training-scope", headers=AUTH, json={**body, "study_ids": ids[:1], "expected_scope_id": selected["scope_id"]}).raise_for_status().json()
     assert changed["scope_id"] != selected["scope_id"]
     refreshed = maize.get(anchor + "/training", headers=AUTH).raise_for_status().json()
@@ -132,6 +139,8 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
         assert dashboard["run"]["run_id"] == next_run["run_id"]
         assert dashboard["application"]["model_id"] == next_model["model_id"]
         assert dashboard["results"]["training_diagnostics"]
+        assert len(dashboard["training_detail"]["history"]) == 1
+        assert dashboard["training_detail"]["history"][0]["run_id"] == next_run["run_id"]
 
 
 @pytest.mark.parametrize("workspace,allowed", [(None, False), ("other", False), ("A", True)])
