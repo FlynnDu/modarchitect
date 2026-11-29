@@ -65,6 +65,8 @@ class InputAcquisition:
             raise DesignConflict("Research draft revision has changed")
         definition = draft["configuration"]["definition"]
         self.designs.check_source_collection_window(definition, body.requirements, body.start_date, body.end_date)
+        for window in body.reference_windows:
+            self.designs.check_source_collection_window(definition, body.requirements, window.start_date, window.end_date)
         payload = prepare_acquisition(
             definition,
             body,
@@ -101,6 +103,8 @@ def prepare_acquisition(
         adapter = source_registration(binding)
         if adapter is None or entry["unit_kind"] != "field_season":
             raise ValueError("No adopted source adapter supports this input")
+        if request.reference_windows and entry["source"]["definition"]["support"].get("temporal_support") != "static":
+            raise ValueError("Reference windows require an exact static source")
         items.append(
             {
                 "requirement": code,

@@ -278,7 +278,7 @@ def test_maintenance_recovers_only_unissued_elapsed_new_events(monkeypatch, poli
 
     instant = datetime(2026, 11, 29, 4, tzinfo=timezone.utc)
     monkeypatch.setattr('modarchitect.study_loop.now', lambda: instant)
-    event = {'event_id': UUID(int=1), 'scheduled_at': instant - timedelta(hours=2), 'acquisition_id': None}
+    event = {'event_id': UUID(int=1), 'scheduled_at': instant - timedelta(hours=2), 'acquisition_id': None, 'status': 'planned'}
     service = SimpleNamespace(store=Mock(), studies=Mock(), binding_issue=lambda *_: None, materialize=Mock(return_value=1),
                               acquire_event=Mock(return_value={'acquisition_id': str(UUID(int=9))}), view=Mock(return_value={}))
     service.store.read.return_value = {'status': 'active', 'settings_json': {'auto_train': False, **({'collection_timing': {'version': '1.0'}} if policy else {})}}

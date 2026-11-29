@@ -1,0 +1,29 @@
+{
+  "multivariate_linear_training@3": {
+    "image": "sha256:d993930ae207aa52ccf3e4b2219bf8472514c7f657b77b6075a994ce4575836d",
+    "outputs": [
+      "trained_model",
+      "predictions"
+    ],
+    "manifest_digest": "sha256:f2c524b9a8ea23d363f2e125bddf9e0b0a4a50cf5c12c4767a06f8b79cf2e380",
+    "memory_bytes": 1073741824,
+    "state_output": "trained_model",
+    "inference": "multivariate_linear_predict@3"
+  },
+  "multivariate_linear_predict@3": {
+    "image": "sha256:eaf227021a429d8ff02292aebe9d96dbb344be0faf6f761dc71d62ee3af76577",
+    "outputs": [
+      "predictions"
+    ],
+    "manifest_digest": "sha256:3c3a6813182e4c65614eb8e1b28eee4343972f478a1c29748365289281b3f927",
+    "memory_bytes": 1073741824
+  },
+  "research_training_diagnostics@2": {
+    "image": "sha256:2c1cf1e989b10cfe10245dd57191011e5ecbfa47cfe4773b8b6e68b849ec71be",
+    "outputs": [
+      "fitted_values"
+    ],
+    "manifest_digest": "sha256:bef7d9bd20fb44a23565a4f76565af9af93acd988120ce1ca0cee99e401ee390",
+    "memory_bytes": 1073741824
+  }
+}

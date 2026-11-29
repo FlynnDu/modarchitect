@@ -86,6 +86,8 @@ class CalendarTick(Contract):
 
 def rule_dates(rule: dict, events: tuple[date, ...] = ()) -> list[date]:
     """固定间隔沿冻结起点排列；事件型安排必须明确日期。"""
+    if rule.get("acquisition_mode") == "static_reference_v2":
+        return [date.fromisoformat(rule["window_start"])]
     return collection_dates(rule, events)
 
 
@@ -151,6 +153,8 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
                         "interval_days": interval, "local_time": "02:00" if platform_daily else setting.get("local_time"),
                         **windows,
                         "use": "report" if raw["variable_code"] in report_codes else "model"}
+                if temporal == "static":
+                    rule.update(acquisition_mode="static_reference_v2", interval_days=None, local_time="02:00")
                 key = "automatic_" + identity_sha256(rule)
                 grouped.setdefault(key, {"rule_code": key, **rule, "requirements": []})["requirements"].append(raw["code"])
     return list(grouped.values())
@@ -212,10 +216,12 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
         if not rule.get("local_time"):
             raise ValueError("Automatic collection requires an explicit execution time in the collection plan")
         for obj in objects.values():
-            for day in rule_dates(rule):
+            static = rule.get("acquisition_mode") == "static_reference_v2"
+            for day in ([date.fromisoformat(rule["window_start"])] if static else rule_dates(rule)):
                 # 现有适配器是历史日值/静态/实际卫星场景，不能在当日结束前假称取得全天实况。
                 result.append({"kind": "automatic", "business_date": day,
-                               "scheduled_at": datetime.combine(day + timedelta(days=1), time.fromisoformat(rule["local_time"]), BUSINESS_ZONE),
+                               "scheduled_at": (datetime.combine(day, time.min, BUSINESS_ZONE) if static else
+                                                datetime.combine(day + timedelta(days=1), time.fromisoformat(rule["local_time"]), BUSINESS_ZONE)),
                                "spec": {"rule": rule, "object": obj}})
                 if len(result) > 20000:
                     raise ValueError("Collection application exceeds 20000 occurrences; reduce the applied period or objects")

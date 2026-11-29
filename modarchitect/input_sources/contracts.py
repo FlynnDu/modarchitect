@@ -4,7 +4,7 @@
 # @File    : contracts.py
 """定义采集范围、不可变来源快照及与研究数据的准确匹配规则。"""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timezone, timedelta
 from hashlib import sha256
 from importlib.resources import files
 from importlib.metadata import version
@@ -13,11 +13,12 @@ import sys
 from typing import Annotated, Literal, Protocol
 from uuid import UUID
 
-from pydantic import Field, model_validator
+from pydantic import Field, model_validator, model_serializer
 
 from ..contracts.identifiers import identity_sha256
 from ..contracts.model_center.components import Code, Contract
-from ..runtime.contracts import ObjectReference, ObservationTable
+from ..runtime.contracts import ObjectReference, ObservationTable, Column
+from ..contracts.research.variables import Finite
 from .sentinel_indices import MIN_VALID_PIXELS
 
 
@@ -30,6 +31,20 @@ class ReferencePoint(Contract):
     ]
 
 
+class ReferenceWindow(Contract):
+    """采用静态资料的明确范围，不表示在这些日期测量过。"""
+
+    start_date: date
+    end_date: date
+
+    @model_validator(mode="after")
+    def ordered(self):
+        """每个范围必须有序且有界。"""
+        if not 0 <= (self.end_date - self.start_date).days < 5000:
+            raise ValueError("Static reference window must contain between 1 and 5000 days")
+        return self
+
+
 class AcquisitionWindow(Contract):
     """限制准确研究对象、观察日期及采集需求。"""
 
@@ -37,6 +52,7 @@ class AcquisitionWindow(Contract):
     start_date: date
     end_date: date
     requirements: Annotated[tuple[Code, ...], Field(max_length=256)] = ()
+    reference_windows: Annotated[tuple[ReferenceWindow, ...], Field(max_length=64)] = ()
 
     @model_validator(mode="after")
     def valid_window(self):
@@ -45,7 +61,21 @@ class AcquisitionWindow(Contract):
             raise ValueError("Acquisition range must contain between 1 and 366 days")
         if len(set(self.requirements)) != len(self.requirements):
             raise ValueError("Acquisition requirements must be unique")
+        if self.reference_windows:
+            windows = self.reference_windows
+            if (self.start_date != self.end_date or self.start_date != windows[0].start_date
+                    or any(a.end_date >= b.start_date for a, b in zip(windows, windows[1:]))
+                    or sum((w.end_date - w.start_date).days + 1 for w in windows) > 5000):
+                raise ValueError("Static reference windows must be ordered, disjoint and bounded")
         return self
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy(self, handler):
+        """旧请求不增加空字段，保持其封存摘要。"""
+        result = handler(self)
+        if not self.reference_windows:
+            result.pop("reference_windows", None)
+        return result
 
 
 class AcquisitionRequest(AcquisitionWindow):
@@ -55,14 +85,22 @@ class AcquisitionRequest(AcquisitionWindow):
     reference_point: ReferencePoint
 
 
+class StaticRecord(Contract):
+    """一个无伪造业务日期的静态源值。"""
+
+    column: Column
+    value: Finite
+
+
 class SourceSnapshot(Contract):
     """固定源绑定、标准记录和可复跑原始证据；只由可信采集回传。"""
 
-    format: Literal["source_snapshot_v1"] = "source_snapshot_v1"
+    format: Literal["source_snapshot_v1", "static_source_snapshot_v2"] = "source_snapshot_v1"
     binding: dict
     adapter: dict
     request: AcquisitionRequest
-    observations: ObservationTable
+    observations: ObservationTable | None = None
+    static_record: StaticRecord | None = None
     support: dict
     quality: dict
     acquired_at: datetime
@@ -73,7 +111,47 @@ class SourceSnapshot(Contract):
         """获取时间必须带时区，不冒充提供方的历史可用时刻。"""
         if self.acquired_at.utcoffset() is None:
             raise ValueError("Source acquisition time requires a timezone")
+        if self.format == "static_source_snapshot_v2":
+            if (self.observations is not None or self.static_record is None
+                    or not self.request.reference_windows or self.support.get("temporal_support") != "static"):
+                raise ValueError("Static snapshot requires one reference record and explicit windows")
+        elif self.observations is None or self.static_record is not None or self.request.reference_windows:
+            raise ValueError("Legacy snapshots require dated observations without static reference windows")
         return self
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy(self, handler):
+        """历史快照序列化不增加新字段。"""
+        result = handler(self)
+        if self.static_record is None:
+            result.pop("static_record", None)
+        return result
+
+
+def reference_days(windows: tuple[ReferenceWindow, ...] | list[dict]) -> list[str]:
+    """来源投影与计划覆盖共用同一日期展开，受请求窗口预算约束。"""
+    result = set()
+    for raw in windows:
+        window = raw if isinstance(raw, ReferenceWindow) else ReferenceWindow.model_validate(raw)
+        result.update((window.start_date + timedelta(days=i)).isoformat()
+                      for i in range((window.end_date - window.start_date).days + 1))
+    if len(result) > 5000:
+        raise ValueError("Static reference projection exceeds 5000 days")
+    return sorted(result)
+
+
+def source_table(snapshot: SourceSnapshot | dict, dates: set[str] | None = None) -> dict:
+    """授权后调用的唯一静态投影；来源记录保持不变，窗口外不补值。"""
+    snapshot = snapshot if isinstance(snapshot, SourceSnapshot) else SourceSnapshot.model_validate(snapshot)
+    if snapshot.observations is not None:
+        return snapshot.observations.model_dump(mode="json")
+    record = snapshot.static_record
+    days = reference_days(snapshot.request.reference_windows)
+    if dates is not None:
+        days = [day for day in days if day in dates]
+    return {"columns": [record.column.model_dump(mode="json")], "rows": [
+        {"object": snapshot.request.object.model_dump(mode="json"), "business_date": day,
+         "values": {record.column.code: record.value}} for day in days], "source_sha256": []}
 
 
 class SourceAdapter(Protocol):
@@ -120,7 +198,7 @@ def match_snapshot(
     """逐值核验实际来源，允许准确子集，不允许上传数值冒充或跨对象复用。"""
     if snapshot.binding != requirement["catalog_binding"]:
         raise ValueError("Source snapshot binding differs: %s" % code)
-    source = snapshot.observations.model_dump(mode="json")
+    source = source_table(snapshot, {row["business_date"] for row in table["rows"]})
     columns = {c["code"]: c for c in source["columns"]}
     actual = next(c for c in table["columns"] if c["code"] == code)
     if columns.get(code) != actual:
@@ -146,7 +224,7 @@ def match_snapshots(
     for index, snapshot in enumerate(snapshots):
         if snapshot.binding != requirement["catalog_binding"]:
             raise ValueError("Source snapshot binding differs: %s" % code)
-        source = snapshot.observations.model_dump(mode="json")
+        source = source_table(snapshot, {row["business_date"] for row in table["rows"]})
         column = next((c for c in source["columns"] if c["code"] == code), None)
         if column != actual:
             raise ValueError("Source snapshot column differs: %s" % code)
@@ -217,7 +295,7 @@ def adapter_identity(code: str) -> dict:
     }
     return {
         "code": code,
-        "version": "1.1.0" if code == "soilgrids_wcs" else "1.0.0",
+        "version": "1.2.0" if code == "soilgrids_wcs" else "1.0.0",
         "sha256": identity_sha256({"files": content, "runtime": runtime}),
         "runtime": runtime,
     }
@@ -245,7 +323,10 @@ def validate_snapshot(
     ):
         raise ValueError("Source snapshot support or quality is incomplete")
     variable = entry["variable"]
-    columns = snapshot.observations.columns
+    static = snapshot.format == "static_source_snapshot_v2"
+    if static and expected_support.get("temporal_support") != "static":
+        raise ValueError("Dynamic sources cannot supply static records")
+    columns = (snapshot.static_record.column,) if static else snapshot.observations.columns
     if len(columns) != 1 or columns[0].model_dump() != {
         "code": variable["code"],
         "name": variable["name"],
@@ -253,13 +334,13 @@ def validate_snapshot(
         "value_kind": "estimated",
     }:
         raise ValueError("Source snapshot columns differ from the exact source")
-    expected = (request.end_date - request.start_date).days + 1
+    expected = 1 if static else (request.end_date - request.start_date).days + 1
     scene_dates = expected_support.get("temporal_support") == "scene_observation"
-    count = len(snapshot.observations.rows)
+    count = 1 if static else len(snapshot.observations.rows)
     if (not scene_dates and count != expected) or (scene_dates and not 1 <= count <= expected):
         raise ValueError("Source snapshot date coverage is incomplete")
-    dates = set()
-    for row in snapshot.observations.rows:
+    dates = {request.start_date} if static else set()
+    for row in (() if static else snapshot.observations.rows):
         if (
             row.object != request.object
             or not request.start_date <= row.business_date <= request.end_date

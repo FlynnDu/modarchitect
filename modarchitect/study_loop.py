@@ -32,6 +32,9 @@ class StudyCollectionLoop:
         self.studies = studies
         self.manual = ResearchCollectionTasks(studies)
         self.store = StudyLoopStore(studies.runtime.designs.store)
+        from .persistence.training_scope_store import TrainingScopeStore
+
+        self.scopes = TrainingScopeStore(studies.runtime.designs.store)
 
     @staticmethod
     def binding_issue(study: dict, version: dict) -> dict | None:
@@ -179,6 +182,8 @@ class StudyCollectionLoop:
         spec = row["spec"]
         result = {key: row[key] for key in ("event_id", "study_id", "kind", "business_date", "scheduled_at", "status", "stage_json")}
         result["calendar_date"] = row["scheduled_at"].astimezone(BUSINESS_ZONE).date()
+        if row.get("superseded_by"):
+            result["superseded_by"] = row["superseded_by"]
         result.update(rule=spec["rule"], object=spec.get("object"), collector_ref=spec.get("collector_ref"))
         if spec.get("business_context"):
             result.update(business_context=spec["business_context"], geometry=spec["geometry"])
@@ -198,7 +203,10 @@ class StudyCollectionLoop:
     def calendar(self, owner, study_id: UUID, start: date, end: date, *, offset=0, limit=100, kind=None) -> dict:
         """最多一个季度的稳定分页日历，返回下一页偏移而不隐式截断。"""
         study, _ = self.studies.applied(owner, study_id)
-        if not study["observation_start"] <= start <= end <= study["observation_end"] + timedelta(days=1) or (end - start).days > 92:
+        application = self.store.read(owner, study_id)
+        calendar_start = min(study["observation_start"], application["created_at"].astimezone(BUSINESS_ZONE).date())
+        calendar_end = max(study["observation_end"] + timedelta(days=1), application["created_at"].astimezone(BUSINESS_ZONE).date())
+        if not calendar_start <= start <= end <= calendar_end or (end - start).days > 92:
             raise ValueError("Calendar range must be inside the study and at most 93 days")
         rows = self.store.calendar_events(owner, study_id, start, end, offset=offset, limit=limit + 1, kind=kind)
         return {"items": [self.event_view(owner, row) for row in rows[:limit]],
@@ -226,6 +234,23 @@ class StudyCollectionLoop:
             application = self.view(owner, study_id)
         except LookupError:
             return {**result, "application": None, "training": {"status": "not_applied", "message": "尚未实施采集计划。"}}
+        result["application"] = application
+        result["calendar_start"] = min(study["observation_start"], application["created_at"].astimezone(BUSINESS_ZONE).date())
+        result["calendar_end"] = max(study["observation_end"] + timedelta(days=1), application["created_at"].astimezone(BUSINESS_ZONE).date())
+        scope = self.scopes.read(owner, study_id) if include_results else None
+        if scope:
+            from .training_scope import validate_members
+
+            validate_members(self.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]))
+            result["training_scope"] = {"scope_id": scope["scope_id"], "scope_sha256": scope["scope_sha256"],
+                                        "study_ids": scope["scope_json"]["study_ids"], "validation_basis": "temporal_holdout_only"}
+            recent = self.scopes.latest_run(owner, study_id, scope["scope_id"])
+            application = {**application, "run_id": None, "dataset_id": None, "model_id": None,
+                           "training_json": {"status": "collecting_data", "scope_id": str(scope["scope_id"]),
+                                             "message": "训练范围已采用，等待此范围的资料检查与运行。"}}
+            if recent:
+                application = {**application, "run_id": recent["run_id"], "dataset_id": recent["dataset_snapshot_id"], "model_id": recent["model_id"],
+                               "training_json": {"status": "queued", "scope_id": str(scope["scope_id"])}}
         result["application"] = application
         result["training"] = application["training_json"]
         issue = self.binding_issue(study, version)
@@ -257,14 +282,24 @@ class StudyCollectionLoop:
         if not acquisition or acquisition["status"] != "succeeded":
             return {"event_id": event_id, "status": state["status"], "forms": []}
         snapshots = self.studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in acquisition["snapshot_ids"]), study_id=study_id)
+        from .input_sources.contracts import source_table
+
         return {"event_id": event_id, "status": "completed", "forms": [
             {"snapshot_id": row["snapshot_id"], "binding": row["snapshot"]["binding"],
-             "observations": row["snapshot"]["observations"], "quality": row["snapshot"]["quality"]} for row in snapshots]}
+             "observations": source_table(row["snapshot"], {str(event["business_date"])}),
+             "static_record": row["snapshot"].get("static_record"),
+             "reference_windows": row["snapshot"]["request"].get("reference_windows", []),
+             "acquired_at": row["snapshot"]["acquired_at"], "quality": row["snapshot"]["quality"]} for row in snapshots]}
 
     def acquire_event(self, owner, study_id: UUID, event: dict, key: str) -> dict:
         """首取与明确重试共用冻结对象、需求和日期，不接受客户端改来源。"""
+        if event["status"] == "superseded":
+            raise ValueError("This legacy collection event has been superseded")
+        rule = event["spec"]["rule"]
+        windows = (rule.get("execution_windows") or [{"start_date": rule["window_start"], "end_date": rule["window_end"]}]
+                   ) if rule.get("acquisition_mode") == "static_reference_v2" else ()
         body = AcquisitionWindow(object=event["spec"]["object"], start_date=event["business_date"], end_date=event["business_date"],
-                                 requirements=tuple(event["spec"]["rule"]["requirements"]))
+                                 requirements=tuple(rule["requirements"]), reference_windows=windows)
         return self.studies.acquire(owner, study_id, body, key)
 
     def enqueue_due(self, owner, study: dict, through) -> bool:
@@ -272,7 +307,7 @@ class StudyCollectionLoop:
         study_id = study["study_id"]
         instant = min(through, now())
         rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
-        pending = [event for event in rows if event["scheduled_at"] <= instant and event["acquisition_id"] is None]
+        pending = [event for event in rows if event["scheduled_at"] <= instant and event["acquisition_id"] is None and event["status"] != "superseded"]
         for event in pending[:50]:
             acquisition = self.acquire_event(owner, study_id, event, "calendar:" + str(event["event_id"]))
             self.store.link(owner, study_id, event["event_id"], acquisition_id=UUID(acquisition["acquisition_id"]), status="queued")
@@ -353,8 +388,14 @@ class StudyCollectionLoop:
         self.store.ticked(owner, study_id)
         return {**self.view(owner, study_id), "has_pending_work": more or len(retries) == 50 or issued == 500}
 
-    def readiness(self, owner, study_id: UUID, *, through_date: date | None = None) -> tuple[dict, dict | None]:
+    def readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False) -> tuple[dict, dict | None]:
         """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""
+        if not _member_only:
+            scope = self.scopes.read(owner, study_id)
+            if scope is not None:
+                from .training_scope import scope_readiness
+
+                return scope_readiness(self, owner, study_id, scope, through_date)
         study, version = self.studies.applied(owner, study_id)
         issue = self.binding_issue(study, version)
         if issue:
@@ -373,7 +414,7 @@ class StudyCollectionLoop:
         for event in required:
             state = ("completed" if event["submission_id"] or event["source_status"] == "succeeded" else
                      event["source_status"] or event["status"])
-            if state not in {"completed", "not_applicable"}:
+            if state not in {"completed", "not_applicable", "superseded"}:
                 blocked.append({"event_id": str(event["event_id"]), "status": state, "business_date": event["business_date"].isoformat()})
             if event["source_status"] == "succeeded":
                 sources.extend(event["snapshot_ids"])
@@ -387,6 +428,8 @@ class StudyCollectionLoop:
             _, content = self.studies.dataset_content(owner, study_id, tuple(UUID(value) for value in dict.fromkeys(sources)),
                                           None, "user_supplied", use_collection_tasks=any(event["kind"] == "manual" for event in rows),
                                           through_date=end if any(event["kind"] == "manual" for event in rows) else None)
+            if _member_only:
+                return {"status": "ready", "through_date": end.isoformat()}, {"content_json": content}
             prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
                                              "user_supplied", owner.subject, execution_profiles,
                                              alignment_evidence=content.get("observation_alignment"),

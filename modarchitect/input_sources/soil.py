@@ -205,16 +205,18 @@ class SoilGridsSource:
                         "business_date": request.start_date + timedelta(days=i),
                         "values": {variable["code"]: value},
                     }
-                    for i in range((request.end_date - request.start_date).days + 1)
+                    for i in range(1 if request.reference_windows else (request.end_date - request.start_date).days + 1)
                 ],
             }
         )
         retained = evidence if name == "bdod" else evidence + density_evidence
         return SourceSnapshot(
+            format="static_source_snapshot_v2" if request.reference_windows else "source_snapshot_v1",
             binding=binding,
             adapter=self.adapter,
             request=request,
-            observations=table,
+            observations=None if request.reference_windows else table,
+            static_record={"column": table.columns[0], "value": value} if request.reference_windows else None,
             support={
                 **entry["source"]["definition"]["support"],
                 "requested_point": request.reference_point.model_dump(),

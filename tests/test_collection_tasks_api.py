@@ -536,7 +536,10 @@ def test_static_soil_report_keeps_one_reference_per_week():
     snapshots = [
         {"snapshot_id": ident, "snapshot": {
             "binding": binding, "acquired_at": acquired_at, "support": {"temporal_support": "static"},
-            "observations": {"columns": [{"code": code, "unit": "dimensionless"}],
+            "adapter": {"code": "simulated-only"}, "quality": {}, "evidence": [{"kind": "synthetic-test-fixture"}],
+            "request": {"object": obj, "expected_revision": 1, "start_date": min(days), "end_date": max(days),
+                        "reference_point": {"latitude": 39, "longitude": 116}},
+            "observations": {"columns": [{"code": code, "name": "土壤pH", "unit": "dimensionless", "value_kind": "estimated"}],
                              "rows": [{"object": obj, "business_date": day, "values": {code: value}} for day in days]},
         }} for ident, acquired_at, days, value in (
             ("older", "2025-04-08T13:00:00Z", ["2025-04-01", "2025-04-02"], 6.7),

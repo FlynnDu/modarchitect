@@ -219,6 +219,10 @@ class ResearchStudies:
             raise ValueError("Acquisition is outside the applied study scope")
         definition = version["definition"]["research_plan"]
         self.runtime.designs.check_source_collection_window(definition, body.requirements, body.start_date, body.end_date, context=study["context_json"])
+        for window in body.reference_windows:
+            if window.start_date < study["observation_start"] or window.end_date > study["observation_end"]:
+                raise ValueError("Static reference is outside the applied study scope")
+            self.runtime.designs.check_source_collection_window(definition, body.requirements, window.start_date, window.end_date, context=study["context_json"])
         request = AcquisitionRequest(**body.model_dump(), reference_point=selected["reference_point"],
                                      expected_revision=version["revision"])
         payload = prepare_acquisition(definition, request, retained_definition=definition)
@@ -321,8 +325,12 @@ class ResearchStudies:
         if row["study_id"] != study_id:
             raise LookupError("Research study dataset was not found")
         content = row["content_json"]
+        if content.get("training_scope"):
+            from .training_scope import resolve_dataset_sources
+
+            resolve_dataset_sources(self, owner, study_id, content)
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date")
+                **{key: content[key] for key in ("training_scope", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date")
                    if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str) -> dict:
@@ -337,11 +345,13 @@ class ResearchStudies:
         if dataset["study_id"] != study_id:
             raise DesignConflict("Dataset belongs to a different research study")
         content = dataset["content_json"]
-        definition = version["definition"]["research_plan"]
-        source_ids = tuple(UUID(value) for value in content["source_snapshot_ids"])
+        from .training_scope import resolve_dataset_sources
+
+        sources = resolve_dataset_sources(self, owner, study_id, content)
+        definition = content["training_scope"]["definition"] if content.get("training_scope") else version["definition"]["research_plan"]
         prepared = prepare_observations(
             definition, body.operation, ObservationTable.model_validate(content["observations"]), content["data_kind"],
-            owner.subject, execution_profiles, source_snapshots=self.runtime.sources.resolve(owner, source_ids, study_id=study_id),
+            owner.subject, execution_profiles, source_snapshots=sources,
             alignment_evidence=content.get("observation_alignment"),
         )
         payload = {**prepared.payload, "version_id": str(study["design_version_id"]),
@@ -356,7 +366,14 @@ class ResearchStudies:
 
     def read_run(self, owner: VerifiedPrincipal, study_id: UUID, run_id: UUID) -> dict:
         """读取本实例的运行，拒绝把同企业其他实例的运行当成本实例证据。"""
-        return self.runtime.read_run(owner, run_id, study_id=study_id)
+        run = self.runtime.read_run(owner, run_id, study_id=study_id)
+        if run.get("dataset_snapshot_id"):
+            content = self.runtime.datasets.resolve(owner, run["dataset_snapshot_id"])
+            if content.get("training_scope"):
+                from .training_scope import resolve_dataset_sources
+
+                resolve_dataset_sources(self, owner, study_id, content)
+        return run
 
     def predict(self, owner: VerifiedPrincipal, study_id: UUID, body: PredictionRequest, key: str) -> dict:
         """在当前授权实例封存独立预测因素，模型与样本范围分别核对。"""

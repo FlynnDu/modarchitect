@@ -7,6 +7,8 @@
 import numpy as np
 
 from ..execution_contracts import execution_capability
+from ..catalog import catalog
+from ..contracts.research.feature_selection import select_training_features
 from .executor import configuration
 
 
@@ -34,6 +36,17 @@ def training_readiness(payload: dict) -> dict:
         holdout = [row for row in table["rows"] if cutoff < row["business_date"] <= last]
         features = parameters.get("features", [])
         code = node["component"]["code"]
+        entry = catalog()[code, node["component"]["revision"]]
+        selection = None
+        selection_error = None
+        if entry.definition.configuration.get("constant_features") == "training_constants_v1" and history:
+            try:
+                selection = select_training_features(history, features)
+                features = selection["active_features"]
+                if not features:
+                    selection_error = "all_features_constant"
+            except ValueError:
+                selection_error = "invalid_feature_values"
         # 8 是首轮应用的保守操作门槛，不是统计功效或田间精度的承诺。
         minimum = max(8, len(features) + 2) if code == "multivariate_linear_training" else 8
         reason = None
@@ -48,7 +61,10 @@ def training_readiness(payload: dict) -> dict:
                 reason = "upstream_driver_requires_execution"
             elif len({row["values"][features[0]] for row in history}) < 8:
                 reason = "insufficient_distinct_driver_values"
+        if selection_error:
+            reason = selection_error
         results.append({"node": node["code"], "component": node["component"], "ready": reason is None,
+                        **({"feature_selection": selection} if selection is not None else {}),
                         "reason": reason, "minimum_training_rows": minimum, "minimum_holdout_rows": 2,
                         "training_rows": len(history), "holdout_rows": len(holdout), "training_cutoff": cutoff,
                         "training_dates": sorted({row["business_date"] for row in history}),

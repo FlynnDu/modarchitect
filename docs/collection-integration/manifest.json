@@ -113,18 +113,20 @@
     "loop/implementation-requirements.response.json": "e5f70846d1f783a36ebfd85496b94327d389189658d52b25300f8a722ce4fac8",
     "loop/implementation.request.json": "e96ce2f0195d619cf1c1d85dabbab1da02705c548447af6ae10ac2cf6d02b5e4",
     "loop/implementation.response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
-    "loop/manifest.json": "4ae1810e611117e48b9355eae0dc2e13ae5a44f013cb6ffee98d8285e3a8c827",
+    "loop/manifest.json": "0e5c84ab7bb627a0c53bc76ead3284037ccfdae00469cdce897db46caff44392",
     "loop/mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "loop/mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
-    "loop/openapi.json": "88cbfca89f20bbde0ecf2f91f296ec80d5a25bf0f936a371c7f54cfb5ef1a208",
+    "loop/openapi.json": "4d8907ea3306bc8d7aa5fa219c1337a749d181e2417c11cc12622a7f7da22031",
     "mysql-catalog-seed.sql": "de60818be4c08c7d8a006d8da2f8c55a5bb142980912b00d4778f905214220a1",
     "mysql-dictionary.md": "d199d9d44797785c66d715e52a37439caf2c146e822a77ad05b86474982da40f",
     "mysql-schema.sql": "9bfa1abaac8ce55083f94ffc9f9f629ab1df58cee5632ed31a4f0356cc3cd186",
-    "openapi.json": "f11140a3917277885f4cbd1c293373257bf52d59e83bf135a4c3a849b30c3a56",
+    "openapi.json": "18b1d5a4453003453e098c6f6916db5def48b88bef619b988be8042815b07eab",
     "README.md": "43aab86d6d60a2756beab89aa620ac06ba9b2c1ba49b5c6492099c1acc8832a2",
     "research-inputs.json": "0f7c62313f01587fba82f85c7f5de791056f3658c97dac0d03b30c2a8d061523",
     "third-party-fields.md": "486e8093843efc84ab916623babadddd656d1f55cdca9af6c831842fe57aceb8",
-    "loop/collection-timing.md": "642dfeddfe803aaf5064f0f836f485157caf7642a9d0fe91dbdac215a9fc0fec"
+    "loop/collection-timing.md": "642dfeddfe803aaf5064f0f836f485157caf7642a9d0fe91dbdac215a9fc0fec",
+    "loop/static-training.md": "65014bc2f6411e20b6c020f08a4a4710c56a035feda7aa700a43ababee5643fc",
+    "loop/static-training.sql": "2f146651e823321dbaf4b13f267c5f3be426214f7b5fe8e55e3597931f8dcf69"
   },
   "accepted_at": "2026-11-27T01:25:04.742977+08:00",
   "loop_extension": {
@@ -132,8 +134,9 @@
     "api": "loop/openapi.json",
     "text_encoding": "UTF-8 LF"
   },
-  "contract_version": "0.5.15",
+  "contract_version": "0.5.16",
   "extensions": [
-    "loop/collection-timing.md"
+    "loop/collection-timing.md",
+    "loop/static-training.md"
   ]
 }

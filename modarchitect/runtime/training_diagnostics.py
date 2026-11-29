@@ -19,16 +19,19 @@ KEY = "research_training_diagnostics@1"
 def enable_training_diagnostics(payload: dict) -> None:
     """准确制品未登记时不入队一个无法产出拟合证据的首轮训练。"""
     registered = profiles()
-    entry = catalog()[REFERENCE["code"], REFERENCE["revision"]]
-    if payload["kind"] != "train" or KEY not in registered or registered[KEY].get("outputs") != ["fitted_values"]:
+    revision = 2 if any(node["component"] == {"code": "multivariate_linear_training", "revision": 3} for node in payload["plan"]["composition"]["nodes"]) else 1
+    reference = {"code": REFERENCE["code"], "revision": revision}
+    key = "%s@%s" % (REFERENCE["code"], revision)
+    entry = catalog()[reference["code"], revision]
+    if payload["kind"] != "train" or key not in registered or registered[key].get("outputs") != ["fitted_values"]:
         raise ValueError("Training diagnostic execution artifact is unavailable")
     supported = entry.definition.configuration["supported_training_components"]
     for node in payload["plan"]["composition"]["nodes"]:
         capability = execution_capability(node["component"])
         if capability and capability.state_output and "train" in capability.operations and node["component"] not in supported:
             raise ValueError("Exact training component has no diagnostic adapter")
-    payload["profiles"][KEY] = registered[KEY]
-    payload["training_diagnostics"] = {"component": REFERENCE, "contract_sha256": entry.contract_sha256}
+    payload["profiles"][key] = registered[key]
+    payload["training_diagnostics"] = {"component": reference, "contract_sha256": entry.contract_sha256}
 
 
 def diagnose_node(payload: dict, runner, component: dict, inputs: dict, state: Artifact,
@@ -36,13 +39,17 @@ def diagnose_node(payload: dict, runner, component: dict, inputs: dict, state: A
     """实际容器求拟合值；评价沿同一节点表、成员和指标计算，不反推模型参数。"""
     from .executor import evaluate
 
-    entry = catalog()[REFERENCE["code"], REFERENCE["revision"]]
-    if payload["training_diagnostics"] != {"component": REFERENCE, "contract_sha256": entry.contract_sha256}:
+    reference = payload["training_diagnostics"]["component"]
+    key = "%s@%s" % (reference["code"], reference["revision"])
+    if reference["code"] != REFERENCE["code"] or reference["revision"] not in {1, 2}:
+        raise ValueError("Unsupported training diagnostic identity")
+    entry = catalog()[reference["code"], reference["revision"]]
+    if payload["training_diagnostics"] != {"component": reference, "contract_sha256": entry.contract_sha256}:
         raise ValueError("Frozen training diagnostic contract differs")
     if "observations" not in inputs:
         raise ValueError("Training diagnostic observation port is unavailable")
     artifacts = {"observations": inputs["observations"], "model": state}
-    result = runner.call(REFERENCE, payload["profiles"][KEY], {"training_component": component}, artifacts)
+    result = runner.call(reference, payload["profiles"][key], {"training_component": component}, artifacts)
     if set(result) != {"fitted_values"}:
         raise ValueError("Training diagnostic output contract differs")
     fitted = result["fitted_values"].value
@@ -71,7 +78,9 @@ def diagnose_node(payload: dict, runner, component: dict, inputs: dict, state: A
                 "baseline": {"method": "training_target_mean", "metrics": baseline_metrics},
                 "training_cutoff": cutoff, "overfitting_assessment": "requires_independent_validation",
                 "interpretation": "对照训练拟合、留出误差和训练均值基线；单次日期留出不能单独证明或排除过拟合。"}
-    receipt = {"component": REFERENCE, "contract_sha256": entry.contract_sha256, "image": payload["profiles"][KEY]["image"],
+    if state.value.get("format") == "adaptive_linear_state_v1":
+        evidence.update(feature_selection=state.value["feature_selection"], validation_background_changes=state.value["validation_background_changes"])
+    receipt = {"component": reference, "contract_sha256": entry.contract_sha256, "image": payload["profiles"][key]["image"],
                "inputs": {key: value.digest for key, value in artifacts.items()},
                "outputs": {key: value.digest for key, value in result.items()}, "evidence_sha256": identity_sha256(evidence)}
     return evidence, receipt

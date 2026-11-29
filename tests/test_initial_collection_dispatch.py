@@ -28,9 +28,10 @@ def test_initial_dispatch_cutoff_and_batched_recovery(monkeypatch):
     monkeypatch.setattr("modarchitect.study_loop.now", lambda: instant + timedelta(days=2))
     owner, study_id = object(), uuid4()
     study = {"study_id": study_id, "observation_start": date(2026, 8, 1), "observation_end": date(2026, 12, 31)}
-    rows = [{"event_id": uuid4(), "scheduled_at": instant, "acquisition_id": None} for _ in range(52)]
+    rows = [{"event_id": uuid4(), "scheduled_at": instant, "acquisition_id": None, "status": "planned"} for _ in range(52)]
     excluded = [{"event_id": uuid4(), "scheduled_at": instant, "acquisition_id": uuid4()} for _ in range(4)]
     excluded.append({"event_id": uuid4(), "scheduled_at": instant + timedelta(hours=1), "acquisition_id": None})
+    excluded.insert(0, {"event_id": uuid4(), "scheduled_at": instant, "acquisition_id": None, "status": "superseded"})
     service = object.__new__(StudyCollectionLoop)
     service.store = Mock()
     service.store.list_events.return_value = rows + excluded

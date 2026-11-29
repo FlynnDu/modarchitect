@@ -280,7 +280,8 @@ class SourceStore:
             acquisitions.c.study_id == study_id, acquisitions.c.status == "succeeded",
             snapshots.c.variable_code.in_(codes),
             request["start_date"].as_string() <= end.isoformat(),
-            request["end_date"].as_string() >= start.isoformat(),
+            or_(request["end_date"].as_string() >= start.isoformat(),
+                snapshots.c.snapshot_json["format"].as_string() == "static_source_snapshot_v2"),
         ).limit(1001)
         with self.store.transaction(owner) as tx:
             rows = tx.connection.execute(query).mappings().all()
@@ -478,7 +479,7 @@ class SourceStore:
                         insert(snapshots).values(
                             snapshot_id=new_uuid7(),
                             acquisition_id=identity,
-                            variable_code=snapshot.observations.columns[0].code,
+                            variable_code=(snapshot.static_record.column.code if snapshot.static_record else snapshot.observations.columns[0].code),
                             snapshot_json=raw,
                             snapshot_sha256=identity_sha256(raw),
                         )

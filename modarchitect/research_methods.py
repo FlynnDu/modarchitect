@@ -84,7 +84,7 @@ class ResearchMethodDirectory(Contract):
 def method_declarations() -> dict[tuple[str, int], MethodDeclaration]:
     """加载准确采用版本，拒绝重复登记。"""
     resources = files("modarchitect.contracts")
-    rows = [row for filename in ("research-methods-v1.json", "sample-research-methods-v2.json", "sigmoid-curve-methods-v1.json", "extended-tabular-methods-v1.json")
+    rows = [row for filename in ("research-methods-v1.json", "sample-research-methods-v2.json", "sigmoid-curve-methods-v1.json", "extended-tabular-methods-v1.json", "adaptive-regression-methods-v3.json")
             for row in TypeAdapter(list[MethodDeclaration]).validate_json(resources.joinpath(filename).read_bytes())]
     declarations = {(row.component.code, row.component.revision): row for row in rows}
     if len(declarations) != len(rows):

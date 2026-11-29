@@ -1,5 +1,6 @@
 import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=calendar-identity1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
+import { trainingScopePanel, featureSelectionPanel } from "./training-scope.js?v=static-training1";
 import { collectionImport } from "./collection-import.js?v=result-entry1";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";
@@ -7,6 +8,7 @@ export { datedSamples } from "./collection-bindings.js?v=binding-review1";
 const node = (tag, text = "", cls = "") => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; return el; };
 const unit = (value) => ({ kg_ha: "kg/ha", m2_m2: "m²/m²", g: "g", cm: "cm" })[value] || value || "";
 export const statusLabels = { planned: "待下达", awaiting_stage: "待确认阶段", not_applicable: "阶段不适用", pending: "待采集", completed: "已完成", queued: "等待海豚执行", dispatching: "正在投递", submitted: "已调度", running: "正在执行", succeeded: "已完成", failed: "执行失败", uncertain: "回执待对账", cancelled: "已取消", collecting_data: "正在积累数据", waiting_collection: "采集尚未完成", waiting_data: "数据尚未齐备", insufficient_data: "数据不足，尚未开始训练", waiting_execution: "运行环境待就绪", ready: "已达到训练门槛", preparing: "正在封存训练资料", no_new_data: "资料未更新，本日不重复训练", not_applied: "尚未实施采集计划" };
+statusLabels.superseded = "已由静态采集替代";
 const labelStatus = (value) => statusLabels[value] || value;
 const objectKey = (row) => JSON.stringify([row.object.field_ref, row.object.crop_code, row.object.season_ref,
   row.sample ? [row.sample.kind, row.sample.point_ref, row.sample.sample_ref, row.sample.variety_no] : null]);
@@ -93,7 +95,7 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
       const result = await api("/collection-calendar/" + row.event_id + "/source-data");
       if (!result.forms.length) taskPanel.append(node("p", row.acquisition?.error || "等待平台自动采集成功后回填，当前没有已验收数值。", "status"));
       if (access === "manage" && ["failed", "cancelled"].includes(row.status)) taskPanel.append(button("重新获取资料", () => guard(async () => { await api("/collection-calendar/" + row.event_id + "/retry", { method: "POST", body: { previous_acquisition_id: row.acquisition.acquisition_id } }); report("已建立独立重试任务，原失败记录继续保留。"); await refresh(); taskPanel.hidden = true; })));
-      for (const form of result.forms) { const table = node("table"), head = node("tr"); head.append(node("th", "日期")); form.observations.columns.forEach((column) => head.append(node("th", column.name + " · " + unit(column.unit)))); table.append(head); for (const record of form.observations.rows) { const line = node("tr"); line.append(node("td", record.business_date)); form.observations.columns.forEach((column) => line.append(node("td", numeric(record.values[column.code])))); table.append(line); } taskPanel.append(node("p", "来源快照 " + form.snapshot_id, "caption"), table); }
+    for (const form of result.forms) { const table = node("table"), head = node("tr"); head.append(node("th", form.static_record ? "参考采用起日" : "日期")); form.observations.columns.forEach((column) => head.append(node("th", column.name + " · " + unit(column.unit)))); table.append(head); for (const record of form.observations.rows) { const line = node("tr"); line.append(node("td", record.business_date)); form.observations.columns.forEach((column) => line.append(node("td", numeric(record.values[column.code])))); table.append(line); } if (form.static_record) taskPanel.append(node("p", "一次静态参考 · 获取于 " + form.acquired_at + "；采用范围：" + form.reference_windows.map((w) => w.start_date + " 至 " + w.end_date).join("、") + "。不表示逐日实测。", "notice")); taskPanel.append(node("p", "来源快照 " + form.snapshot_id, "caption"), table); }
     } else taskPanel.append(node("p", row.submission ? "验收回执：" + row.submission.submission_id : row.status === "not_applicable" ? "实际观测阶段不在本项采集阶段内，未生成采集数值。" : "当前状态下没有可提交的表单。", "status"));
     taskPanel.append(button("关闭详情", () => { taskPanel.hidden = true; })); taskPanel.scrollIntoView?.({ block: "start" });
   }
@@ -124,6 +126,8 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     const dailyTime = state.dashboard.application?.settings_json?.daily_training_time;
     if (access === "manage" && state.dashboard.application && state.dashboard.purpose === "train" && !dailyTime) heading.append(button("检查数据并启动首轮训练", () => guard(async () => { await api("/initial-training", { method: "POST" }); await refresh(); report(state.dashboard.training.message || labelStatus(state.dashboard.training.status)); })));
     training.append(heading); const current = state.dashboard.training; training.append(node("p", current.message || labelStatus(current.status), "status"));
+    if (access === "manage" && state.dashboard.application) training.append(trainingScopePanel({ api, studyId: state.dashboard.study_id, onChanged: refresh, report }));
+    if (state.dashboard.training_scope) training.append(node("p", "本次采用 " + state.dashboard.training_scope.study_ids.length + " 个实施 · 按日期留出验证", "caption"));
     if (dailyTime) {
       training.append(node("p", "每日 " + dailyTime + "（北京时间）检查截至前一日的资料；不足时等待，合格后训练。", "caption"));
       const cycles = state.dashboard.daily_training || [];
@@ -151,11 +155,16 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
       const scroll = node("div", "", "table-scroll"); scroll.append(table); training.append(scroll, node("p", entry.interpretation, "caption"));
     }
     const comparison = node("div"); renderComparison(comparison, state.dashboard.observations, diagnostics); training.append(comparison);
+    const selections = Object.values(diagnostics || {}).map((entry) => entry.feature_selection).filter(Boolean);
+    if (!selections.length) selections.push(...(current.nodes || []).map((entry) => entry.feature_selection).filter(Boolean));
+    if (selections.length) training.append(featureSelectionPanel(selections, state.dashboard.observations?.columns || []));
+    if (state.dashboard.application?.model_id) training.append(node("p", "已保存模型：" + state.dashboard.application.model_id + "；预测复用本次封存特征。", "notice"));
+    else if (access === "manage" && state.dashboard.training_scope && state.dashboard.run?.status === "succeeded") training.append(button("保存可复用模型", () => guard(async () => { await api("/scope-training/" + state.dashboard.run.run_id + "/model", { method: "POST" }); report("模型已保存，预测将复用本次训练特征与固定背景规则。"); await refresh(); })));
   }
 
   async function loadCalendar() {
-    const calendarEnd = new Date(Date.parse(state.dashboard.observation_end) + 86400000).toISOString().slice(0, 10);
-    state.events = []; if (state.dashboard.application) { const days = monthDays(state.month).filter((day) => day.inMonth).map((day) => day.day), start = [days[0], state.dashboard.observation_start].sort().at(-1), end = [days.at(-1), calendarEnd].sort()[0];
+    const calendarEnd = state.dashboard.calendar_end || new Date(Date.parse(state.dashboard.observation_end) + 86400000).toISOString().slice(0, 10);
+    state.events = []; if (state.dashboard.application) { const days = monthDays(state.month).filter((day) => day.inMonth).map((day) => day.day), start = [days[0], state.dashboard.calendar_start || state.dashboard.observation_start].sort().at(-1), end = [days.at(-1), calendarEnd].sort()[0];
       if (start <= end) { let offset = 0; while (offset !== null) { const result = await api("/collection-calendar?" + new URLSearchParams({ start_date: start, end_date: end, limit: "200", offset: String(offset) })); state.events.push(...result.items); offset = result.next_offset; } }
     } renderCalendar();
   }
@@ -164,7 +173,7 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     issue.hidden = !state.dashboard.binding_issue; issue.textContent = state.dashboard.binding_issue ? state.dashboard.binding_issue.message + " " + state.dashboard.binding_issue.reason : "";
     if (view !== "training") state.required = await api("/collection-application/requirements");
     document.getElementById("study-name").textContent = state.dashboard.name; document.getElementById("study-period").textContent = state.dashboard.observation_start + " 至 " + state.dashboard.observation_end;
-    state.month ||= state.dashboard.observation_start.slice(0, 7); if (view === "overview") renderSetup(); if (view !== "training") await loadCalendar(); if (view !== "calendar") renderTraining();
+    state.month ||= (state.dashboard.calendar_start || state.dashboard.observation_start).slice(0, 7); if (view === "overview") renderSetup(); if (view !== "training") await loadCalendar(); if (view !== "calendar") renderTraining();
   }
   await guard(async () => { await refresh(); if (view !== "training") { const schedule = await api("/collection-scheduler"); report(schedule.status === "online" ? "采集日历的海豚时钟已在线；每项任务保留实际执行回执。" : schedule.message); } });
   return { refresh: () => guard(refresh), state };

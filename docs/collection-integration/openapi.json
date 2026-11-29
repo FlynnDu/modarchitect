@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "业务采集表单、计划与任务 API",
-    "version": "0.5.15"
+    "version": "0.5.16"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -5411,6 +5411,15 @@
             "maxItems": 256,
             "title": "Requirements",
             "default": []
+          },
+          "reference_windows": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceWindow"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Reference Windows",
+            "default": []
           }
         },
         "additionalProperties": false,
@@ -5708,6 +5717,17 @@
           "source_channel_available": {
             "type": "boolean",
             "title": "Source Channel Available"
+          },
+          "temporal_support": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporal Support"
           }
         },
         "additionalProperties": false,
@@ -6819,6 +6839,28 @@
         ],
         "title": "ObservedGrowthStage",
         "description": "受信业务端为该地块和任务日期确认的物候及观测证据引用。"
+      },
+      "ReferenceWindow": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "ReferenceWindow",
+        "description": "采用静态资料的明确范围，不表示在这些日期测量过。"
       },
       "ResolvedCollectionItem": {
         "properties": {

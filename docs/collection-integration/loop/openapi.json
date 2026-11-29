@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "modarchitect",
-    "version": "0.5.15"
+    "version": "0.5.16"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -24562,6 +24562,678 @@
           }
         }
       }
+    },
+    "/api/v1/research/studies/{study_id}/training-scope": {
+      "get": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Training Scope",
+        "description": "显示已明确采用的成员及方法，不自动加入后来新增实施。",
+        "operationId": "training_scope_api_v1_research_studies__study_id__training_scope_get",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Training Scope Api V1 Research Studies  Study Id  Training Scope Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Set Training Scope",
+        "description": "按相同准确方案与当前授权封存训练成员，变更形成新采用记录。",
+        "operationId": "set_training_scope_api_v1_research_studies__study_id__training_scope_post",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingScopeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Training Scope Api V1 Research Studies  Study Id  Training Scope Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/studies/{study_id}/scope-training": {
+      "post": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Scope Training",
+        "description": "当前已采用范围构表训练，同一资料幂等，历史训练保持可回查。",
+        "operationId": "scope_training_api_v1_research_studies__study_id__scope_training_post",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Scope Training Api V1 Research Studies  Study Id  Scope Training Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/research/studies/{study_id}/scope-training/{run_id}/model": {
+      "post": {
+        "tags": [
+          "研究采集日历与训练"
+        ],
+        "summary": "Scope Model",
+        "description": "验收成功运行后保存可复用模型，重复请求复用原模型身份。",
+        "operationId": "scope_model_api_v1_research_studies__study_id__scope_training__run_id__model_post",
+        "security": [
+          {
+            "ModarchitectApiKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          },
+          {
+            "name": "provider_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Provider Name"
+            }
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "exclusiveMaximum": 9223372036854775808,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Scope Model Api V1 Research Studies  Study Id  Scope Training  Run Id  Model Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/training-scope": {
+      "get": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Training Scope",
+        "description": "显示已明确采用的成员及方法，不自动加入后来新增实施。",
+        "operationId": "training_scope_api_v1_collection_workspace_studies__study_id__training_scope_get",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Training Scope Api V1 Collection Workspace Studies  Study Id  Training Scope Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Set Training Scope",
+        "description": "按相同准确方案与当前授权封存训练成员，变更形成新采用记录。",
+        "operationId": "set_training_scope_api_v1_collection_workspace_studies__study_id__training_scope_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainingScopeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Training Scope Api V1 Collection Workspace Studies  Study Id  Training Scope Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/scope-training": {
+      "post": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Scope Training",
+        "description": "当前已采用范围构表训练，同一资料幂等，历史训练保持可回查。",
+        "operationId": "scope_training_api_v1_collection_workspace_studies__study_id__scope_training_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Scope Training Api V1 Collection Workspace Studies  Study Id  Scope Training Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collection-workspace/studies/{study_id}/scope-training/{run_id}/model": {
+      "post": {
+        "tags": [
+          "单研究采集页面会话"
+        ],
+        "summary": "Scope Model",
+        "description": "验收成功运行后保存可复用模型，重复请求复用原模型身份。",
+        "operationId": "scope_model_api_v1_collection_workspace_studies__study_id__scope_training__run_id__model_post",
+        "parameters": [
+          {
+            "name": "study_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Study Id"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Scope Model Api V1 Collection Workspace Studies  Study Id  Scope Training  Run Id  Model Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -24614,6 +25286,15 @@
             "title": "Requirements",
             "default": []
           },
+          "reference_windows": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceWindow"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Reference Windows",
+            "default": []
+          },
           "expected_revision": {
             "type": "integer",
             "minimum": 1.0,
@@ -24658,6 +25339,15 @@
             "type": "array",
             "maxItems": 256,
             "title": "Requirements",
+            "default": []
+          },
+          "reference_windows": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceWindow"
+            },
+            "type": "array",
+            "maxItems": 64,
+            "title": "Reference Windows",
             "default": []
           }
         },
@@ -25506,6 +26196,17 @@
           "source_channel_available": {
             "type": "boolean",
             "title": "Source Channel Available"
+          },
+          "temporal_support": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporal Support"
           }
         },
         "additionalProperties": false,
@@ -29610,6 +30311,28 @@
         "title": "ReferencePoint",
         "description": "工作区声明的 WGS84 参考位置，不赋予企业地块资格。"
       },
+      "ReferenceWindow": {
+        "properties": {
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start_date",
+          "end_date"
+        ],
+        "title": "ReferenceWindow",
+        "description": "采用静态资料的明确范围，不表示在这些日期测量过。"
+      },
       "ReportObject": {
         "properties": {
           "object": {
@@ -31267,6 +31990,17 @@
             "type": "boolean",
             "title": "Source Channel Available"
           },
+          "temporal_support": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporal Support"
+          },
           "requirement": {
             "$ref": "#/components/schemas/CollectionRequirement-Output"
           },
@@ -31454,6 +32188,49 @@
         ],
         "title": "TrainingRequest",
         "description": "引用准确草稿修订并提交用户自有观测。"
+      },
+      "TrainingScopeRequest": {
+        "properties": {
+          "study_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Study Ids"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentReference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_scope_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Scope Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "study_ids"
+        ],
+        "title": "TrainingScopeRequest",
+        "description": "选择本轮参与实施，指定新训练方法需要另行准确合同核验。"
       },
       "UnresolvedIndicator": {
         "properties": {
