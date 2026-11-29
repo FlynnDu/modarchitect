@@ -138,6 +138,7 @@ def catalog() -> dict[tuple[str, int], ComponentVersion]:
         *curve_contracts(),
         *json.loads(files("modarchitect.contracts").joinpath("extended-tabular-components-v1.json").read_bytes()),
         *json.loads(files("modarchitect.contracts").joinpath("training-diagnostics-v1.json").read_bytes()),
+        *json.loads(files("modarchitect.contracts").joinpath("adaptive-regression-components-v3.json").read_bytes()),
     ]
     latest: dict[str, int] = {}
     for row in rows:

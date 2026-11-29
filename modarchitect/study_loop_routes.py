@@ -27,6 +27,7 @@ from .persistence.collection_catalog_store import CollectionCatalogUnavailable
 from .study_calendar import ActivateCollection, CalendarTick, SourceRetry, StageConfirmation
 from .study_loop import StudyCollectionLoop
 from .study_routes import Studies
+from .training_scope import TrainingScopeRequest, adopt_scope
 
 business = APIRouter(prefix="/api/v1/research/studies/{study_id}", tags=["研究采集日历与训练"], dependencies=[Depends(require_key)])
 internal = APIRouter(prefix="/internal/v1/collection-calendar", dependencies=[Depends(worker_key)])
@@ -139,6 +140,35 @@ def collection_routes(owner_dependency) -> APIRouter:
     def readiness(study_id: UUID, owner: owner_dependency, service: Loop, through_date: date | None = None) -> dict:
         """返回真实完整样本与划分门槛，数据不足不创建训练运行。"""
         return service.readiness(owner, study_id, through_date=through_date)[0]
+
+    @router.get("/training-scope")
+    def training_scope(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """显示已明确采用的成员及方法，不自动加入后来新增实施。"""
+        from .training_scope import validate_members
+
+        anchor, version = service.studies.applied(owner, study_id)
+        scope = service.scopes.read(owner, study_id)
+        if scope:
+            validate_members(service.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]))
+        methods = [node["component"] for node in version["definition"]["research_plan"]["composition"]["nodes"]]
+        return {"scope": scope, "candidates": service.scopes.candidates(owner, anchor), "methods": methods}
+
+    @router.post("/training-scope", status_code=201)
+    def set_training_scope(study_id: UUID, body: TrainingScopeRequest, owner: owner_dependency, service: Loop) -> dict:
+        """按相同准确方案与当前授权封存训练成员，变更形成新采用记录。"""
+        return adopt_scope(service, owner, study_id, body)
+
+    @router.post("/scope-training", status_code=202)
+    def scope_training(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """当前已采用范围构表训练，同一资料幂等，历史训练保持可回查。"""
+        from .training_scope import start_scope_training
+
+        return start_scope_training(service, owner, study_id)
+
+    @router.post("/scope-training/{run_id}/model", status_code=201)
+    def scope_model(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """验收成功运行后保存可复用模型，重复请求复用原模型身份。"""
+        return service.studies.save_model(owner, study_id, run_id, "研究范围模型")
 
 
     @router.post("/initial-training", status_code=202)

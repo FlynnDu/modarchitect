@@ -1,0 +1,33 @@
+[
+  {
+    "component": {
+      "code": "multivariate_linear_training",
+      "revision": 3
+    },
+    "name": "多变量线性回归（自动识别固定背景）",
+    "relationship": "学习多个因素与生长目标的线性关系，并提供各因素的拟合系数。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+    "cutoff_field": "training_end",
+    "settings": [
+      {
+        "code": "regression",
+        "name": "回归方式",
+        "value": "普通最小二乘"
+      },
+      {
+        "code": "fit_intercept",
+        "name": "拟合截距",
+        "value": true
+      },
+      {
+        "code": "regularization",
+        "name": "正则化",
+        "value": "无"
+      },
+      {
+        "code": "standardization",
+        "name": "数据标准化",
+        "value": "沿用指标原单位"
+      }
+    ]
+  }
+]

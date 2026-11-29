@@ -1,0 +1,166 @@
+{
+  "manifest_version": "1.1",
+  "component": {
+    "code": "multivariate_linear_training",
+    "revision": 3,
+    "name": "多变量线性模型训练",
+    "category": "training"
+  },
+  "contract": {
+    "summary": "保留实际采样身份，仅在训练成员中自动识别常量背景；预测复用封存特征。",
+    "method": "普通最小二乘",
+    "requirements": [
+      "训练期每行应有完整的候选因子及实测目标。",
+      "预测期每行应提供同口径的候选因子。"
+    ],
+    "limitations": [
+      "全常量或剩余因子不满秩时拒绝训练。",
+      "固定背景不代表无影响；预测背景改变需代表性数据重新训练。",
+      "按日期留出只评价时间预测，不代表跨地块泛化。"
+    ],
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "包含已对齐的候选因子和目标。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "data_type": {
+          "semantic": "multivariate_linear_model",
+          "version": 3,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        },
+        "required": true,
+        "description": "按目标保存截距和各输入变量系数。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "request_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "features": {
+          "title": "输入变量",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$"
+          },
+          "x-research-variables": {
+            "table_port": "observations",
+            "roles": [
+              "covariate",
+              "driver"
+            ]
+          }
+        },
+        "targets": {
+          "title": "预测目标",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$"
+          },
+          "x-research-variables": {
+            "table_port": "observations",
+            "roles": [
+              "target"
+            ],
+            "observed": true,
+            "evaluation_target": true
+          }
+        },
+        "training_end": {
+          "title": "训练截止日期",
+          "type": "string",
+          "format": "date",
+          "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+        }
+      },
+      "required": [
+        "features",
+        "targets",
+        "training_end"
+      ]
+    },
+    "execution": {
+      "operations": [
+        "train"
+      ],
+      "state_output": "trained_model",
+      "inference": {
+        "code": "multivariate_linear_predict",
+        "revision": 3
+      },
+      "input_uses": {
+        "features": {
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ]
+        },
+        "targets": {
+          "role": "label",
+          "phases": [
+            "training",
+            "evaluation"
+          ]
+        }
+      },
+      "sampling_units": [
+        "field_season",
+        "point",
+        "plant",
+        "quadrat"
+      ]
+    }
+  },
+  "artifact": {
+    "kind": "oci_image",
+    "manifest_digest": "sha256:d993930ae207aa52ccf3e4b2219bf8472514c7f657b77b6075a994ce4575836d"
+  },
+  "runtime": {
+    "protocol_version": "1.0",
+    "profile_code": "offline_cpu"
+  }
+}

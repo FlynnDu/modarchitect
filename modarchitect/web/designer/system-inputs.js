@@ -2,7 +2,7 @@ import { element } from "./visuals.js?v=continuous1";
 import { addModel, addObservationInput, connectInput, recordKey, requestInput, setOutput, sourceFor } from "./editor.js?v=pending-inputs1";
 import { editStudy, formatUnit, inputUsageRows, studySettings } from "./modeling.js?v=input-lineage1";
 import { canAddInput, collectionScopeLabel, inputGroup, inputProvision, observationScopes, spatialAggregations } from "./input-provision.js?v=fixed-sampling1";
-import { dailyAggregationField } from "./collection-settings.js?v=timing1";
+import { dailyAggregationField } from "./collection-settings.js?v=static-training1";
 
 export const reportSummaryEligible = (entry) => entry?.variable.value_type === "number" && (
   entry.category === "manual" && ["point", "field_season"].includes(entry.unit_kind) ||

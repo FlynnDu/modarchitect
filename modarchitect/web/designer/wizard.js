@@ -6,8 +6,8 @@ import { researchTitle, researchQuestion } from "./study-library.js?v=continuous
 import { inputName, inputProvision, observationScopes } from "./input-provision.js?v=fixed-sampling1";
 import { calendarAxes } from "./calendar-axis.js?v=continuous1";
 import { selectableMethodNodes, trainingPreparationNames } from "./methods.js?v=curve-cardinality1";
-import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=timing-editor2";
-import { clearPendingInput, confirmPendingInput, pendingInputPlacement } from "./system-inputs.js?v=fixed-sampling1";
+import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=static-training1";
+import { clearPendingInput, confirmPendingInput, pendingInputPlacement } from "./system-inputs.js?v=static-training1";
 
 const sectionNames = new Map([
   ["basic", "研究目标"], ["inputs", "模型输入与观测口径"], ["calculation", "计算与检验设置"],

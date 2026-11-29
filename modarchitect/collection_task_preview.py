@@ -26,6 +26,8 @@ def preview_collection(source: dict, context: dict, required: dict, collection, 
         codes = ([row["variable"]["code"] for row in rule["indicators"]] if event["kind"] == "manual"
                  else [requirements[code] for code in rule["requirements"]])
         rows.append({"kind": event["kind"], "business_date": event["business_date"].isoformat(),
+                     "acquisition_mode": rule.get("acquisition_mode", "dated"),
+                     "reference_windows": (rule.get("execution_windows") or [{"start_date": rule["window_start"], "end_date": rule["window_end"]}]) if rule.get("acquisition_mode") == "static_reference_v2" else [],
                      "scheduled_at": event["scheduled_at"].isoformat(), "item_code": rule["item_code"],
                      "item_version": rule["item_version"], "display_name": rule["display_name"],
                      "rule_code": rule["rule_code"], "point_ref": point, "point_name": (points[point].get("name") or point) if point else None,

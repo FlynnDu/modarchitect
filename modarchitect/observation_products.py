@@ -26,15 +26,19 @@ def source_report_bindings(definition: dict) -> dict[str, dict]:
 
 def source_report_rows(bindings: dict[str, dict], sources: list[dict], start: date, end: date) -> list[dict]:
     """同一对象和日期采用最新的准确快照，并保留原始来源标识。"""
+    from .input_sources.contracts import source_table
+
     rows = {}
+    dates = {(start + timedelta(days=i)).isoformat() for i in range((end - start).days + 1)}
     ordered = sorted(sources, key=lambda item: (datetime.fromisoformat(item["snapshot"]["acquired_at"]), item["snapshot_id"]))
     for evidence in ordered:
         snapshot = evidence["snapshot"]
-        column, = snapshot["observations"]["columns"]
+        table = source_table(snapshot, dates)
+        column, = table["columns"]
         code = column["code"]
         if bindings.get(code) != snapshot["binding"]:
             continue
-        for observation in snapshot["observations"]["rows"]:
+        for observation in table["rows"]:
             day = date.fromisoformat(observation["business_date"])
             if start <= day <= end:
                 obj = observation["object"]

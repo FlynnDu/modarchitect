@@ -16,12 +16,14 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
     if (tasks.length !== data.total) throw Error("任务预览尚未完整，请重新生成采集日历。");
   } catch (error) { root.remove(); throw error; }
   root.removeAttribute("aria-busy");
-  const rows = groupedCalendarEvents(tasks.map((row) => ({ ...row, calendar_date: executionDay(row.scheduled_at) })));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const rows = groupedCalendarEvents(tasks.map((row) => ({ ...row, calendar_date: row.acquisition_mode === "static_reference_v2" ? today : executionDay(row.scheduled_at) })));
   const coverage = data.model_data_coverage, dates = [...rows.map((row) => row.calendar_date), ...(coverage?.days || []).map((row) => row.business_date)].sort();
   const firstMonth = dates[0]?.slice(0, 7), lastMonth = dates.at(-1)?.slice(0, 7);
   let month = rows[0]?.calendar_date.slice(0, 7) || firstMonth, view = "tasks"; const kinds = new Set(["manual", "automatic"]);
   const names = new Map((coverage?.indicators || []).map((row) => [row.code, row.name]));
   const clock = (value) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
+  const execution = (row) => row.acquisition_mode === "static_reference_v2" ? "实施时获取一次" : clock(row.scheduled_at);
   const indicators = (row) => (row.indicators || []).map((item) => item.name + " · " + item.unit).join("、");
   function render() {
     root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + rows.length + " 次采集：人工 " + rows.filter((row) => row.kind === "manual").length + " 次，平台自动 " + rows.filter((row) => row.kind === "automatic").length + " 次。预览尚未下达。", "notice"));
@@ -70,7 +72,7 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
       const open = (row) => {
         details.hidden = false; details.replaceChildren(node("h3", row.display_name), node("p", indicators(row), "muted"));
         const fields = node("dl");
-        for (const [title, value] of [["执行时刻（北京时间）", row.calendar_date + " " + clock(row.scheduled_at)], ["观测业务日", row.business_date], ["采集点", row.point_ref ? row.point_name + " · " + row.point_ref : "整地块"], ["采集人员", row.collector_ref || "平台自动"], ["实际样本", row.sample_ref || "—"], ["表单版本", row.form_code ? row.form_code + " / " + row.form_version : "—"]]) fields.append(node("dt", title), node("dd", value));
+        for (const [title, value] of [["执行时刻（北京时间）", row.acquisition_mode === "static_reference_v2" ? execution(row) : row.calendar_date + " " + execution(row)], [row.acquisition_mode === "static_reference_v2" ? "参考采用起日" : "观测业务日", row.business_date], ["采集点", row.point_ref ? row.point_name + " · " + row.point_ref : "整地块"], ["采集人员", row.collector_ref || "平台自动"], ["实际样本", row.sample_ref || "—"], ["表单版本", row.form_code ? row.form_code + " / " + row.form_version : "—"]]) fields.append(node("dt", title), node("dd", value));
         details.append(fields); if (row.requires_stage_confirmation) details.append(node("p", "执行时须确认实际生育阶段。", "notice warning"));
         if (row.expected_stages?.length) details.append(node("p", "品种预计阶段：" + row.expected_stages.map((stage) => stage.name).join("、") + "（按参考天数推算）", "caption"));
         details.append(button("关闭任务详情", () => { details.hidden = true; })); details.focus({ preventScroll: true }); details.scrollIntoView?.({ block: "nearest" });
@@ -92,7 +94,7 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
         }), details);
       } else root.append(monthGrid(month, rows.filter((row) => kinds.has(row.kind)), {
         dateOf: (row) => row.calendar_date,
-        card: (row) => { const card = button("", () => open(row), "calendar-event " + row.kind); card.title = row.display_name + "：" + indicators(row); card.setAttribute("aria-label", card.title + "，" + clock(row.scheduled_at) + "，" + (row.point_ref || "整地块") + "，" + (row.collector_ref || "平台自动")); card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", clock(row.scheduled_at) + " · " + (row.point_ref || "整地块"), "event-detail"), node("span", row.collector_ref || "平台自动", "event-detail")); return card; }
+        card: (row) => { const card = button("", () => open(row), "calendar-event " + row.kind); card.title = row.display_name + "：" + indicators(row); card.setAttribute("aria-label", card.title + "，" + execution(row) + "，" + (row.point_ref || "整地块") + "，" + (row.collector_ref || "平台自动")); card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", execution(row) + " · " + (row.point_ref || "整地块"), "event-detail"), node("span", row.collector_ref || "平台自动", "event-detail")); return card; }
       }), details);
     } else root.append(node("p", "当前计划没有采集任务。", "empty"));
     const actions = node("div", "", "actions"); actions.append(button("调整采样与训练设置", onBack), button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary")); root.append(actions);

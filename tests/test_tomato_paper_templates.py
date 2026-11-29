@@ -80,7 +80,7 @@ def test_exact_scope_reuses_sampling_components_and_rejects_wrong_crop_or_old_me
 
     assert set(bundled_template_methods()[key]) == ({(name + "_training", 2)
         for name in ("multivariate_linear", "random_forest", "xgboost", "gaussian_process")}
-        | {(name + "_training", 1) for name in SPECS})
+        | {(name + "_training", 1) for name in SPECS} | {("multivariate_linear_training", 3)})
     definition = variant(water=True)
     assert {r["unit_kind"] for r in definition["collection_requirements"]} == {"plant", "point"}
     target, = [v for v in definition["variables"] if v["role"] == "target"]

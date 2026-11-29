@@ -1,6 +1,6 @@
 import { element } from "./visuals.js?v=continuous1";
 import { inputName } from "./input-provision.js?v=fixed-sampling1";
-import { mountObservationWindows } from "./observation-windows.js?v=timing-editor2";
+import { mountObservationWindows } from "./observation-windows.js?v=static-training1";
 import { mountObservationAlignment } from "./observation-alignment.js?v=alignment1";
 
 const reportAggregations = [["mean", "平均值"], ["median", "中位数"]];
@@ -155,12 +155,14 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       const control = element("label", "", label); control.append(input); group.append(control); return control;
     }
     const timing = getDefinition().collection_timing, platform = Boolean(detail?.is_automatic);
+    const staticReference = platform && detail.indicators.length > 0 && detail.indicators.every((entry) => entry.temporal_support === "static");
+    const mixedReferences = platform && !staticReference && detail.indicators.some((entry) => entry.temporal_support === "static");
     const editable = Boolean(timing && detail), manual = editable && !platform;
     const cadence = element("div", "collection-cadence-summary");
     cadence.append(element("strong", "", platform ? "平台自动采集" : "人工采样频率"));
-    cadence.append(element("p", "", platform ? "每天 02:00 · 获取前一天资料" : !timing ? "待保存统一采集规则" :
+    cadence.append(element("p", "", staticReference ? "实施时获取一次 · 观察周期内复用" : mixedReferences ? "静态资料一次获取 · 日值资料每日 02:00 获取" : platform ? "每天 02:00 · 获取前一天资料" : !timing ? "待保存统一采集规则" :
       item.frequency_mode === "event" ? "特殊频率：按明确事件日期" : item.frequency_mode === "interval" ? `特殊频率：每 ${item.interval_days} 天` : `沿用统一间隔：每 ${timing.manual_interval_days} 天`));
-    if (platform) cadence.append(element("small", "field-note", "北京时间，由系统调度；频率和时刻不可修改。来源尚未发布时按规则补采。"));
+    if (platform) cadence.append(element("small", "field-note", staticReference ? "保存准确土层和参考像元的来源记录，按采用窗口用于构表；不表示每日实测。失败可补采。" : "北京时间，由系统调度；频率和时刻不可修改。来源尚未发布时按规则补采。"));
     if (!timing) {
       cadence.append(element("small", "field-note", "请先保存上方统一规则，再配置本项。已发布版本和已实施任务保持原样。"));
       if (item.interval_days || item.local_time) cadence.append(element("small", "field-note", `原草稿规则：${item.interval_days ? `每 ${item.interval_days} 天` : "指标或事件频率"}${item.local_time ? ` · ${item.local_time}` : ""}`));
@@ -319,10 +321,12 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       if (detail?.indicators.some((entry) => ["field_missing", "pending_review"].includes(entry.planning_status))) label.append(element("small", "sampling-warning", "部分指标待审核或补字段"));
       const mode = element("td", "", detail ? detail.is_automatic ? "自动" : "人工" : "—");
       const timing = getDefinition().collection_timing, automatic = detail?.is_automatic;
+      const staticReference = automatic && detail.indicators.length > 0 && detail.indicators.every((entry) => entry.temporal_support === "static");
+      const mixedReferences = automatic && !staticReference && detail.indicators.some((entry) => entry.temporal_support === "static");
       const days = item.interval_days || timing?.manual_interval_days;
-      const period = element("td", "", automatic ? "平台每日采集前一日" : !timing ? "待保存统一规则" : item.frequency_mode === "event" ? "特殊：按明确事件日期" : `每 ${days} 天${item.frequency_mode === "interval" ? " · 特殊频率" : " · 统一间隔"}`);
+      const period = element("td", "", staticReference ? "实施时获取一次" : mixedReferences ? "静态一次 · 日值每日" : automatic ? "平台每日采集前一日" : !timing ? "待保存统一规则" : item.frequency_mode === "event" ? "特殊：按明确事件日期" : `每 ${days} 天${item.frequency_mode === "interval" ? " · 特殊频率" : " · 统一间隔"}`);
       if (!timing && item.interval_days) period.append(element("small", "field-note", `原草稿：每 ${item.interval_days} 天`));
-      if (automatic || item.local_time) period.append(element("small", "", automatic ? "02:00（北京时间）" : item.local_time));
+      if (automatic || item.local_time) period.append(element("small", "", staticReference ? "观察周期内复用" : automatic ? "02:00（北京时间）" : item.local_time));
       if (automatic && !timing) period.append(element("small", "sampling-warning", "保存统一规则后生效"));
       if (item.execution_window) period.append(element("small", "", `${item.execution_window.start_date} 至 ${item.execution_window.end_date}`));
       if (item.growth_stages?.mode === "selected") period.append(element("small", "", item.growth_stages.stage_codes.map((code) =>

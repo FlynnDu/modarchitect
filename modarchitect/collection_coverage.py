@@ -10,6 +10,7 @@ from .contracts.identifiers import identity_sha256
 from .sample_datasets import sample_identity, sample_input_identity, validate_sampling_pairing
 from .observation_alignment import paired_key, stage_identity, build_pairing_index
 from .collection_schedule import planned_growth_stage
+from .input_sources.contracts import reference_days
 
 
 def planned_model_coverage(definition: dict, context: dict, occurrences: list[dict]) -> dict:
@@ -33,7 +34,9 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
         if event["kind"] == "automatic":
             obj = spec["object"]
             codes = {by_requirement[code] for code in spec["rule"]["requirements"] if code in by_requirement}
-            automatic.update((identity_sha256(obj), day, code) for code in codes)
+            rule = spec["rule"]
+            dates = reference_days(rule.get("execution_windows") or [{"start_date": rule["window_start"], "end_date": rule["window_end"]}]) if rule.get("acquisition_mode") == "static_reference_v2" else [day]
+            automatic.update((identity_sha256(obj), adopted_day, code) for code in codes for adopted_day in dates)
             if codes:
                 field_rows[(identity_sha256(obj), day, None, None, None)] = obj
             present.update(codes)

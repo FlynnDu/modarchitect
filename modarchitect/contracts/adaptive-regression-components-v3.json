@@ -1,0 +1,531 @@
+[
+  {
+    "code": "multivariate_linear_predict",
+    "revision": 3,
+    "name": "多变量线性模型预测",
+    "category": "learning",
+    "summary": "保留实际采样身份，仅在训练成员中自动识别常量背景；预测复用封存特征。",
+    "algorithm": "只读已训练模型状态生成预测",
+    "mechanism": "冻结模型参数与输入单位一致性检查",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.adaptive_regression.component",
+      "symbol": "predict",
+      "source_sha256": "47add6e69972c0215f47494faa489acbaba92553bae3d8382bf153d63c1ae915"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "description": "获准模型制品的状态及列定义",
+        "data_type": {
+          "semantic": "multivariate_linear_model",
+          "version": 3,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练期每行应有完整的候选因子及实测目标。",
+      "预测期每行应提供同口径的候选因子。"
+    ],
+    "limitations": [
+      "全常量或剩余因子不满秩时拒绝训练。",
+      "固定背景不代表无影响；预测背景改变需代表性数据重新训练。",
+      "按日期留出只评价时间预测，不代表跨地块泛化。"
+    ],
+    "configuration": {
+      "new_design_compatible_revisions": [
+        1,
+        2
+      ],
+      "call_kwargs": {},
+      "research_model": {
+        "execution": {
+          "operations": [
+            "predict"
+          ],
+          "state_output": null,
+          "inference": null,
+          "input_uses": {},
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      },
+      "constant_features": "training_constants_v1"
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "multivariate_linear_training",
+    "revision": 3,
+    "name": "多变量线性模型训练",
+    "category": "training",
+    "summary": "保留实际采样身份，仅在训练成员中自动识别常量背景；预测复用封存特征。",
+    "algorithm": "普通最小二乘",
+    "mechanism": "按日期截点切分，通过普通最小二乘拟合各目标。",
+    "execution_mode": "external_cli",
+    "composable": true,
+    "requires_instance": true,
+    "implementation": {
+      "module": "components.adaptive_regression.component",
+      "symbol": "train",
+      "source_sha256": "47add6e69972c0215f47494faa489acbaba92553bae3d8382bf153d63c1ae915"
+    },
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "description": "包含已对齐的候选因子和目标。",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      },
+      {
+        "code": "request",
+        "name": "组件配置",
+        "description": "输入变量、预测目标和训练截止日期。",
+        "data_type": {
+          "semantic": "multivariate_regression_request",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "description": "按目标保存截距和各输入变量系数。",
+        "data_type": {
+          "semantic": "multivariate_linear_model",
+          "version": 3,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        }
+      },
+      {
+        "code": "predictions",
+        "name": "预测结果表",
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        }
+      }
+    ],
+    "requirements": [
+      "训练期每行应有完整的候选因子及实测目标。",
+      "预测期每行应提供同口径的候选因子。"
+    ],
+    "limitations": [
+      "全常量或剩余因子不满秩时拒绝训练。",
+      "固定背景不代表无影响；预测背景改变需代表性数据重新训练。",
+      "按日期留出只评价时间预测，不代表跨地块泛化。"
+    ],
+    "configuration": {
+      "research_model": {
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "features": {
+              "title": "输入变量",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "covariate",
+                  "driver"
+                ]
+              }
+            },
+            "targets": {
+              "title": "预测目标",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,95}$"
+              },
+              "x-research-variables": {
+                "table_port": "observations",
+                "roles": [
+                  "target"
+                ],
+                "observed": true,
+                "evaluation_target": true
+              }
+            },
+            "training_end": {
+              "title": "训练截止日期",
+              "type": "string",
+              "format": "date",
+              "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+            }
+          },
+          "required": [
+            "features",
+            "targets",
+            "training_end"
+          ]
+        },
+        "execution": {
+          "operations": [
+            "train"
+          ],
+          "state_output": "trained_model",
+          "inference": {
+            "code": "multivariate_linear_predict",
+            "revision": 3
+          },
+          "input_uses": {
+            "features": {
+              "role": "feature",
+              "phases": [
+                "training",
+                "application"
+              ]
+            },
+            "targets": {
+              "role": "label",
+              "phases": [
+                "training",
+                "evaluation"
+              ]
+            }
+          },
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        }
+      },
+      "new_design_compatible_revisions": [
+        1,
+        2
+      ],
+      "call_kwargs": {},
+      "constant_features": "training_constants_v1"
+    },
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "request",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "research_training_diagnostics",
+    "revision": 2,
+    "name": "训练拟合诊断",
+    "summary": "只读冻结状态求训练成员的拟合值，保留原对象、日期和样本；不参与重新训练或未来预测。",
+    "category": "assessment",
+    "execution_mode": "external_cli",
+    "implementation": {
+      "module": "components.training_diagnostics.adaptive",
+      "symbol": "diagnose",
+      "source_sha256": "13f69ffe01f19dbc0ed2cbe155ef6babc40dedcf230ccb736e03d420c38f5c30"
+    },
+    "algorithm": "冻结数值状态只读求值",
+    "mechanism": "沿准确状态格式复用现有数值求值器",
+    "inputs": [
+      {
+        "code": "observations",
+        "name": "观测输入",
+        "data_type": {
+          "semantic": "research_observation_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "包含已对齐的候选因子和目标。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      {
+        "code": "model",
+        "name": "准确训练模型",
+        "data_type": {
+          "semantic": "research_training_state",
+          "version": 1,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        },
+        "required": true,
+        "description": "获准模型制品的状态及列定义",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "outputs": [
+      {
+        "code": "fitted_values",
+        "name": "训练成员拟合值",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "只包含训练截止日前的实际成员，不能标为留出预测。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      }
+    ],
+    "requirements": [
+      "输入必须是该节点原始封存训练表和该次实际训练模型。",
+      "训练组件代码、修订和状态格式必须由诊断适配明确支持。"
+    ],
+    "limitations": [
+      "只读求值，不拟合、不校准、不推断缺失状态；不修改日期绕过未来预测约束。",
+      "训练拟合误差不代表泛化能力；需要同口径留出和独立观测。"
+    ],
+    "configuration": {
+      "execution_only": true,
+      "research_model": {
+        "execution": {
+          "operations": [
+            "analyze"
+          ],
+          "sampling_units": [
+            "field_season",
+            "point",
+            "plant",
+            "quadrat"
+          ]
+        },
+        "request_schema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "training_component"
+          ],
+          "properties": {
+            "training_component": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "revision"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                }
+              }
+            }
+          }
+        }
+      },
+      "supported_training_components": [
+        {
+          "code": "historical_logistic_training",
+          "revision": 1
+        },
+        {
+          "code": "multivariate_linear_training",
+          "revision": 1
+        },
+        {
+          "code": "random_forest_training",
+          "revision": 1
+        },
+        {
+          "code": "xgboost_training",
+          "revision": 1
+        },
+        {
+          "code": "gaussian_process_training",
+          "revision": 1
+        },
+        {
+          "code": "multivariate_linear_training",
+          "revision": 2
+        },
+        {
+          "code": "random_forest_training",
+          "revision": 2
+        },
+        {
+          "code": "xgboost_training",
+          "revision": 2
+        },
+        {
+          "code": "gaussian_process_training",
+          "revision": 2
+        },
+        {
+          "code": "gompertz_curve_training",
+          "revision": 1
+        },
+        {
+          "code": "richards_curve_training",
+          "revision": 1
+        },
+        {
+          "code": "ridge_training",
+          "revision": 1
+        },
+        {
+          "code": "lasso_training",
+          "revision": 1
+        },
+        {
+          "code": "elastic_net_training",
+          "revision": 1
+        },
+        {
+          "code": "pls_training",
+          "revision": 1
+        },
+        {
+          "code": "pcr_training",
+          "revision": 1
+        },
+        {
+          "code": "additive_spline_training",
+          "revision": 1
+        },
+        {
+          "code": "svr_training",
+          "revision": 1
+        },
+        {
+          "code": "kernel_ridge_training",
+          "revision": 1
+        },
+        {
+          "code": "knn_training",
+          "revision": 1
+        },
+        {
+          "code": "extra_trees_training",
+          "revision": 1
+        },
+        {
+          "code": "gradient_boosting_training",
+          "revision": 1
+        },
+        {
+          "code": "hist_gradient_boosting_training",
+          "revision": 1
+        },
+        {
+          "code": "lightgbm_training",
+          "revision": 1
+        },
+        {
+          "code": "catboost_training",
+          "revision": 1
+        },
+        {
+          "code": "mlp_training",
+          "revision": 1
+        },
+        {
+          "code": "multivariate_linear_training",
+          "revision": 3
+        }
+      ]
+    },
+    "selection_options": {},
+    "related_capabilities": [],
+    "composable": false,
+    "native_parameters": [
+      {
+        "code": "observations",
+        "required": true
+      },
+      {
+        "code": "model",
+        "required": true
+      },
+      {
+        "code": "training_component",
+        "required": true
+      }
+    ],
+    "runtime_parameters": [],
+    "requires_instance": true
+  }
+]

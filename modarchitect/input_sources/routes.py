@@ -64,7 +64,10 @@ def snapshot(identity: UUID, owner: Owner, service: Service) -> dict:
     raw = service.store.read_snapshot(owner, identity)["snapshot"]
     value = SourceSnapshot.model_validate(raw)
     return {
-        "observations": value.observations.sealed(),
+        "observations": value.observations.sealed() if value.observations is not None else None,
+        **({"format": value.format, "static_record": value.static_record.model_dump(mode="json"),
+            "reference_windows": [window.model_dump(mode="json") for window in value.request.reference_windows],
+            "acquired_at": value.acquired_at} if value.static_record is not None else {}),
         "support": value.support,
         "quality": value.quality,
     }

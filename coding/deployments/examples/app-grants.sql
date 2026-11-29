@@ -42,10 +42,11 @@ GRANT SELECT, INSERT ON research_collection_applications, research_collection_ca
     research_collection_execution_index, research_collection_source_retries TO modarchitect_app;
 GRANT UPDATE (dataset_id, run_id, model_id, status, training_json, updated_at)
     ON research_collection_applications TO modarchitect_app;
-GRANT UPDATE (task_id, acquisition_id, stage_json, status)
+GRANT UPDATE (task_id, acquisition_id, stage_json, status, superseded_by)
     ON research_collection_calendar TO modarchitect_app;
-GRANT UPDATE (last_tick) ON research_collection_execution_index TO modarchitect_app;
+GRANT UPDATE (last_tick, initial_collection_until, initial_dispatch_after) ON research_collection_execution_index TO modarchitect_app;
 GRANT SELECT, INSERT ON research_daily_training TO modarchitect_app;
+GRANT SELECT, INSERT ON research_training_scopes TO modarchitect_app;
 GRANT UPDATE (dataset_id, run_id, model_id, training_json, updated_at)
     ON research_daily_training TO modarchitect_app;
 

@@ -86,7 +86,7 @@ def test_same_dates_from_another_object_cannot_fill_gaps(identity):
 def test_automatic_event_fetches_one_business_date_not_interval_coverage():
     """每两天触发一次仍只请求该事件业务日，不会自动补取前一日。"""
     boundary = SimpleNamespace(studies=Mock())
-    event = {"business_date": date(2025, 4, 3), "spec": {"object": OBJECT,
+    event = {"status": "planned", "business_date": date(2025, 4, 3), "spec": {"object": OBJECT,
              "rule": {"interval_days": 2, "requirements": ["temperature_mean_daily"]}}}
     owner, study_id = object(), uuid4()
     StudyCollectionLoop.acquire_event(boundary, owner, study_id, event, "simulated-event-key")
@@ -99,7 +99,8 @@ def test_automatic_event_fetches_one_business_date_not_interval_coverage():
 def test_completed_tasks_with_missing_date_coverage_wait_for_data():
     """模拟任务全部完成，实际来源装配失败仍不能取得可训练数据集。"""
     definition, manual, weather = tables(scheduled_days(2))
-    boundary = SimpleNamespace(studies=Mock(), store=Mock(), binding_issue=lambda *_: None)
+    boundary = SimpleNamespace(studies=Mock(), store=Mock(), scopes=Mock(), binding_issue=lambda *_: None)
+    boundary.scopes.read.return_value = None
     boundary.studies.applied.return_value = (
         {"observation_start": date(2025, 4, 1), "observation_end": date(2025, 4, 16)},
         {"definition": {"research_plan": definition}})

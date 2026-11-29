@@ -49,7 +49,7 @@ export function mountObservationWindows(host, { getDefinition, onEdit, onDirty }
     interval.type = "number"; interval.name = "manual_interval_days"; interval.min = "1"; interval.max = "366"; interval.step = "1"; interval.required = true;
     interval.value = plan.collection_timing?.manual_interval_days ?? 3; intervalLabel.append(interval);
     manual.append(intervalLabel, element("p", "field-note", "人工项默认沿用此间隔，共用起算日；按生育阶段筛选，阶段切换不重新起算。"));
-    automatic.append(element("strong", "", "平台自动采集"), element("p", "collection-cadence-value", "每天 02:00"), element("p", "field-note", "北京时间，获取前一天的气象、土壤和卫星资料。由系统统一调度；来源尚未发布时等待补采。"));
+    automatic.append(element("strong", "", "平台自动采集"), element("p", "collection-cadence-value", "按来源统一调度"), element("p", "field-note", "气象、动态土壤和卫星资料每天北京时间 02:00 获取前一天资料；静态土壤在实施时获取一次，在明确观察窗口内复用。来源尚未发布时等待补采。"));
     cadence.append(manual, automatic);
     const actions = element("div", "research-actions"), more = element("button", "button button-secondary", "＋ 添加观察周期"), save = element("button", "button button-primary", "保存统一采集规则"); more.type = "button"; save.type = "submit";
     more.addEventListener("click", () => { if (list.children.length >= 12) return; const row = add(); mark(); row.querySelector("input").focus(); });

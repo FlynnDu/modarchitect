@@ -233,6 +233,7 @@ body { font-size: 14px; }
 .sampling-table tbody th { background: transparent; color: var(--ink); }
 .sampling-table :is(th,td) { padding: 13px 10px; vertical-align: middle; font-size: 13px; }
 .sampling-table small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; }
+.sampling-table :is(th,td):nth-child(2) { white-space: nowrap; }
 .sampling-table .sampling-warning { color: #835821; }
 .sampling-row-active { background: #f0f8f2; }
 .sampling-state { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #596760; background: #f0f3f1; white-space: nowrap; }

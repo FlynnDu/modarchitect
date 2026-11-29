@@ -1,0 +1,7 @@
+# 冻结第一版诊断依赖和已有适配；构建上下文为仓库根目录。
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+COPY components/adaptive_regression/component.py /component/components/adaptive_regression/
+COPY modarchitect/contracts/research/feature_selection.py /component/modarchitect/contracts/research/
+COPY components/training_diagnostics/adaptive.py components/training_diagnostics/entrypoint_v2.py /component/components/training_diagnostics/
+ENTRYPOINT ["python", "-B", "-m", "components.training_diagnostics.entrypoint_v2"]

@@ -237,7 +237,8 @@ test("卫星 NDVI 以第三方指标进入训练，普通选择直接配置训�
     wizard.render();
     assert.equal(document.getElementById("wizard-method-label").textContent, "当前训练模型");
     assert.equal(document.getElementById("wizard-method").textContent,
-      directory.items.find((method) => method.component.code === "multivariate_linear_training" && method.component.revision === 2).name);
+      directory.items.find((method) => method.component.code === "multivariate_linear_training" && method.component.revision === 2)?.name || catalog["multivariate_linear_training@2"].definition.name);
+    assert.equal(plan.composition.nodes.at(-1).component.revision, 2, "打开选择器不能静默升级旧方案");
     assert.equal(document.getElementById("wizard-method-preparation").hidden, true);
     const picker = mountMethodPicker({
       getDefinition: () => plan, getRecords, loadMethods: async () => directory,
@@ -247,7 +248,8 @@ test("卫星 NDVI 以第三方指标进入训练，普通选择直接配置训�
     const preparation = document.getElementById("method-picker-preparation");
     assert.equal(preparation.hidden, true);
     assert.equal(plan.composition.nodes.find((node) => node.component.code === "multivariate_linear_training").component.revision, 2);
-    assert.match(document.querySelector('[data-method="multivariate_linear_training@2"]').textContent, /当前方法/);
+    assert.ok(document.querySelector('[data-method="multivariate_linear_training@3"]'));
+    assert.doesNotMatch(document.querySelector('[data-method="multivariate_linear_training@3"]').textContent, /当前方法/);
     const steps = document.getElementById("method-target");
     assert.equal(steps.options.length, 1);
     assert.equal(steps.closest("label").hidden, true);

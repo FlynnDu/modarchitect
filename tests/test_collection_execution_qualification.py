@@ -97,7 +97,12 @@ def test_every_qualified_relation_freezes_and_enforces_its_contract(qualified_ca
         assert resolve_collection_items([changed], request).unresolved[0].reason == "no_exact_mapping"
         if row["collection_kind"] != "manual":
             [rule] = automatic_rules(catalog, study, plan)
-            assert rule["local_time"] == "02:00" and rule["interval_days"] == 1
+            from modarchitect.study_calendar import rule_dates
+
+            static = source["source"]["definition"]["support"]["temporal_support"] == "static"
+            assert rule["local_time"] == "02:00" and rule["interval_days"] == (None if static else 1)
+            assert len(rule_dates(rule)) == (1 if static else 20)
+            assert bool(rule.get("acquisition_mode") == "static_reference_v2") == static
             assert rule["requirements"] == [plan["collection_requirements"][0]["code"]]
             continue
         [rule] = _freeze_rules(catalog, study, plan)
@@ -141,6 +146,28 @@ def test_automatic_unapproved_mapping_cannot_generate_tasks(qualified_catalog):
     catalog = SimpleNamespace(read=lambda keys: [{**row, "eligible_for_new_plan": False, "binding_state": "source_matched"}])
     with pytest.raises(ValueError, match="not approved"):
         automatic_rules(catalog, study, plan)
+
+
+def test_static_soil_and_daily_weather_keep_distinct_tasks_and_coverage(qualified_catalog):
+    """真实审核目录：123天双地块仅2个静态任务，天气仍246次逐日采集。"""
+    from modarchitect.study_calendar import expand_calendar, ActivateCollection
+
+    engine, rows = qualified_catalog
+    selected = [next(row for row in rows if row["catalog_key"] == "variable_source:" + code + "@1.0.0") for code in ("soil_clay", "soil_soc", "temperature_mean_daily")]
+    studies_plans = [case(row, {"depth": "0-5cm", "statistic": "mean"} if index < 2 else {}) for index, row in enumerate(selected)]
+    study, plan = studies_plans[0]
+    plan["variables"] = [data[1]["variables"][0] for data in studies_plans]
+    plan["collection_requirements"] = [data[1]["collection_requirements"][0] for data in studies_plans]
+    plan["collection_plan"] = list({data[1]["collection_plan"][0]["item_code"]: data[1]["collection_plan"][0] for data in studies_plans}.values())
+    study["observation_end"] = date(2025, 8, 1)
+    study["context_json"].update(business_context={}, geometry={})
+    study["context_json"]["business_binding"]["harvest_date"] = "2025-08-01"
+    study["context_json"]["objects"] = [{"object": {"field_ref": field, "crop_code": "potato", "season_ref": "isolated"}} for field in ("A", "B")]
+    rules = automatic_rules(CollectionCatalogStore(engine), study, plan)
+    events = expand_calendar(study, [], rules, ActivateCollection(bindings=()))
+    static = [row for row in events if row["spec"]["rule"].get("acquisition_mode") == "static_reference_v2"]
+    assert len(static) == 2 and len(events) - len(static) == 246
+    assert all(len(row["spec"]["rule"]["requirements"]) == 2 for row in static)
 
 
 def test_qualified_two_indicator_task_validates_atomically_and_freezes_dataset(qualified_catalog, maize):  # noqa: F811

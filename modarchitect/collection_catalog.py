@@ -67,6 +67,7 @@ class CollectionIndicator(Contract):
     mapping_kind: Literal["direct", "derived"]
     planning_status: Literal["field_missing", "pending_review", "selectable"]
     source_channel_available: bool
+    temporal_support: str | None = None
 
 
 class CollectionItem(Contract):
@@ -453,6 +454,7 @@ def resolve_collection_items(
                 unit_kind=row["unit_kind"], source_binding=source, field_code=row["field_code"],
                 proposed_field_code=row["proposed_field_code"], mapping_kind=row["mapping_kind"],
                 planning_status=status, source_channel_available=entry["execution"]["available"],
+                    temporal_support=((entry.get("source") or {}).get("definition") or {}).get("support", {}).get("temporal_support"),
             )
         )
 

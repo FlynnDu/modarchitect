@@ -49,6 +49,8 @@ events = Table(
     Column("stage_json", JSON),
     Column("status", String(24), nullable=False),
     UniqueConstraint("study_id", "identity_sha256", name="uq_collection_calendar_identity"),
+    Column("superseded_by", Uuid),
+    ForeignKeyConstraint(["study_id", "superseded_by"], ["research_collection_calendar.study_id", "research_collection_calendar.event_id"]),
     UniqueConstraint("study_id", "event_id", name="uq_collection_calendar_study"),
     ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"]),
     ForeignKeyConstraint(["acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
@@ -147,6 +149,7 @@ class StudyLoopStore:
                 settings_json=settings, status="active", training_json={"status": "collecting_data"},
             ).returning(applications)).mappings().one()
             tx.connection.execute(insert(events), [{**event, "event_id": new_uuid7(), "study_id": study["study_id"],
+                                                     "scheduled_at": (row["created_at"] if event["spec"]["rule"].get("acquisition_mode") == "static_reference_v2" else event["scheduled_at"]),
                                                      "status": "awaiting_stage" if event["spec"]["rule"].get("growth_stages") else "planned"}
                                                     for event in occurrences])
             tx.connection.execute(insert(execution_index).values(study_id=study["study_id"],
@@ -161,7 +164,7 @@ class StudyLoopStore:
         with self.store.transaction(owner) as tx:
             application = tx.connection.execute(select(applications).where(applications.c.study_id == study_id)).mappings().one()
             pending = tx.connection.execute(select(events.c.event_id).where(events.c.study_id == study_id,
-                events.c.kind == "automatic", events.c.acquisition_id.is_(None),
+                events.c.kind == "automatic", events.c.acquisition_id.is_(None), events.c.status != "superseded",
                 events.c.scheduled_at <= application["created_at"]).limit(1)).first()
             if application["status"] == "active" and pending:
                 tx.connection.execute(update(execution_index).where(execution_index.c.study_id == study_id,
