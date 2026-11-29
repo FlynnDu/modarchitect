@@ -17,7 +17,8 @@ export function fieldLimits(schema) {
 export function groupedCalendarEvents(events) {
   const result = new Map();
   for (const [index, row] of events.entries()) {
-    const key = row.collection_group_id || row.event_id || row.spec_sha256 || "ungrouped-" + index, existing = result.get(key);
+    // 配置摘要可被不同日期复用；只有服务端采集组或事件身份可以归并。
+    const key = row.collection_group_id || row.event_id || "ungrouped-" + index, existing = result.get(key);
     if (!existing) result.set(key, { ...row, members: [row] });
     else {
       existing.members.push(row);

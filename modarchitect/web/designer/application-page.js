@@ -1,6 +1,6 @@
 import { api, applicationsBase, button, cropNames, emptyState, href, link, node, openApplied, session, shell } from "./portal.js?v=applications1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
-import { mountDirectBinding } from "./direct-binding.js?v=collection-timing1";
+import { mountDirectBinding } from "./direct-binding.js?v=calendar-identity1";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 
 function input(parent, label, type, value = "", options = {}) {
