@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "业务采集表单、计划与任务 API",
-    "version": "0.5.8"
+    "version": "0.5.9"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -423,49 +423,14 @@
             }
           },
           "503": {
-            "description": "业务错误；规则见 API.md",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": "采集目录尚未初始化或暂不可读"
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -625,25 +590,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -834,49 +785,14 @@
             }
           },
           "503": {
-            "description": "业务错误；规则见 API.md",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": "采集目录尚未初始化或暂不可读"
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1034,49 +950,14 @@
             }
           },
           "503": {
-            "description": "业务错误；规则见 API.md",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
-                }
-              }
-            }
+            "description": "采集目录尚未初始化或暂不可读"
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1269,7 +1150,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/BusinessStudyStart"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/BusinessStudyStart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DirectStudyStart"
+                  }
+                ],
+                "title": "Body"
               },
               "examples": {
                 "case_3": {
@@ -1375,25 +1264,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1551,7 +1426,7 @@
           "业务研究实例"
         ],
         "summary": "Detail",
-        "description": "查询固定版本及应用范围。",
+        "description": "查询固定版本及实施范围。",
         "operationId": "detail_api_v1_research_studies__study_id__get",
         "security": [
           {
@@ -1618,25 +1493,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1794,7 +1655,7 @@
           "业务研究实例"
         ],
         "summary": "Acquire",
-        "description": "按已应用范围提交一次采集。",
+        "description": "按已实施范围提交一次采集。",
         "operationId": "acquire_api_v1_research_studies__study_id__input_acquisitions_post",
         "security": [
           {
@@ -1882,25 +1743,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2135,25 +1982,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2407,25 +2240,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 },
                 "examples": {
                   "case_9": {
@@ -2719,25 +2538,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3154,25 +2959,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3329,7 +3120,7 @@
           "人工采集计划与任务"
         ],
         "summary": "Read Collection Plan",
-        "description": "回读应用实例已冻结的人工采样计划。",
+        "description": "回读实施实例已冻结的人工采样计划。",
         "operationId": "read_collection_plan_api_v1_research_studies__study_id__collection_plan_get",
         "security": [
           {
@@ -3394,25 +3185,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -3733,25 +3510,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4195,25 +3958,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -4846,25 +4595,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -5255,25 +4990,11 @@
             }
           },
           "422": {
-            "description": "业务错误；规则见 API.md",
+            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 },
                 "examples": {
                   "case_6": {
@@ -5632,6 +5353,38 @@
         "title": "CollectionCategory",
         "description": "同一业务采集分类下的目录项。"
       },
+      "CollectionCollector": {
+        "properties": {
+          "point_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Ref"
+          },
+          "collector_ref": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Collector Ref"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "collector_ref"
+        ],
+        "title": "CollectionCollector",
+        "description": "一项人工采集在一个业务位置上的实际人员。"
+      },
       "CollectionDirectory": {
         "properties": {
           "items": {
@@ -5748,6 +5501,53 @@
         ],
         "title": "CollectionIndicator",
         "description": "采集项内的实际指标字段或明确的待补字段。"
+      },
+      "CollectionLocationSelection": {
+        "properties": {
+          "item_code": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Item Code"
+          },
+          "item_version": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Item Version"
+          },
+          "point_refs": {
+            "items": {
+              "type": "string",
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Point Refs"
+          },
+          "collectors": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionCollector"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Collectors",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "item_code",
+          "item_version",
+          "point_refs"
+        ],
+        "title": "CollectionLocationSelection",
+        "description": "准确采集项本次明确关联的实际位置引用，整地块项用空列表。"
       },
       "CollectionMethod": {
         "properties": {
@@ -6050,37 +5850,8 @@
         "description": "一次完整验收可包含多条独立来源记录。"
       },
       "CollectionSubmissionView": {
-        "properties": {
-          "submission_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Submission Id"
-          },
-          "task_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Task Id"
-          },
-          "accepted_records": {
-            "type": "integer",
-            "title": "Accepted Records"
-          },
-          "status": {
-            "type": "string",
-            "const": "completed",
-            "title": "Status"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "submission_id",
-          "task_id",
-          "accepted_records",
-          "status"
-        ],
-        "title": "CollectionSubmissionView",
-        "description": "通过验收的实际记录数及回执身份。"
+        "additionalProperties": true,
+        "type": "object"
       },
       "CollectionTaskRequest": {
         "properties": {
@@ -6145,6 +5916,20 @@
                 "type": "null"
               }
             ]
+          },
+          "collector_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collector Ref"
           }
         },
         "additionalProperties": false,
@@ -6269,6 +6054,18 @@
             "type": "boolean",
             "title": "Use Collection Tasks",
             "default": false
+          },
+          "through_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Through Date"
           }
         },
         "additionalProperties": false,
@@ -6279,6 +6076,120 @@
       "CropGrowthStages": {
         "additionalProperties": true,
         "type": "object"
+      },
+      "DirectStudyStart": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name"
+          },
+          "provider_name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Provider Name"
+          },
+          "company_id": {
+            "type": "integer",
+            "exclusiveMaximum": 9.223372036854776e+18,
+            "exclusiveMinimum": 0.0,
+            "title": "Company Id"
+          },
+          "site_id": {
+            "type": "integer",
+            "exclusiveMaximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Site Id"
+          },
+          "entity_id": {
+            "type": "integer",
+            "exclusiveMaximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Entity Id"
+          },
+          "entity_info_id": {
+            "type": "integer",
+            "exclusiveMaximum": 9.223372036854776e+18,
+            "minimum": 0.0,
+            "title": "Entity Info Id"
+          },
+          "design_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Design Id"
+          },
+          "design_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Design Version Id"
+          },
+          "crop_variety_no": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+            "title": "Crop Variety No"
+          },
+          "sowing_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Sowing Date"
+          },
+          "harvest_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Harvest Date"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "sampling_points": {
+            "items": {
+              "$ref": "#/components/schemas/SamplingLocation"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Sampling Points",
+            "default": []
+          },
+          "collection_locations": {
+            "items": {
+              "$ref": "#/components/schemas/CollectionLocationSelection"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Collection Locations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "provider_name",
+          "company_id",
+          "site_id",
+          "entity_id",
+          "entity_info_id",
+          "design_id",
+          "crop_variety_no",
+          "sowing_date",
+          "harvest_date",
+          "geometry",
+          "collection_locations"
+        ],
+        "title": "DirectStudyStart",
+        "description": "直接接收业务方监测式请求；执行日期及频率只从准确方案读取。"
       },
       "FieldSelectionQuery": {
         "properties": {
@@ -6794,6 +6705,38 @@
         "title": "ResolvedCollectionItem",
         "description": "采样预览仅包含当前研究实际匹配的指标。"
       },
+      "SamplingLocation": {
+        "properties": {
+          "point_ref": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Point Ref"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Name"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "point_ref",
+          "name",
+          "geometry"
+        ],
+        "title": "SamplingLocation",
+        "description": "明确选择的地块内位置；点或区域都不替代真实样株/样方身份。"
+      },
       "SamplingReference": {
         "properties": {
           "kind": {
@@ -7036,7 +6979,7 @@
   },
   "servers": [
     {
-      "url": "http://127.0.0.1:1121"
+      "url": "/modarchitect"
     }
   ]
 }

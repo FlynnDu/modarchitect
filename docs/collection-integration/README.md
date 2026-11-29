@@ -2,7 +2,7 @@
 
 |交付|文件|
 |---|---|
-|本地新增：统一02:00采集、共享人工间隔、配对证据与分页恢复（未部署）|[loop/collection-timing.md](loop/collection-timing.md)|
+|0.5.9：统一02:00采集、共享人工间隔、配对证据与分页恢复|[loop/collection-timing.md](loop/collection-timing.md)|
 |历史任务Excel下载、预检、确认入库及训练检查|[loop/excel-backfill.md](loop/excel-backfill.md)|
 |浏览器实施授权、我的研究列表与独立实施入口|[loop/application-portal.md](loop/application-portal.md)|
 |新增完整闭环：实施、日历、阶段、失败重试、训练及页面会话|[loop/API.md](loop/API.md)、[loop/openapi.json](loop/openapi.json)|

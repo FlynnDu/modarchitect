@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "modarchitect",
-    "version": "0.5.8"
+    "version": "0.5.9"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -24008,6 +24008,32 @@
             "type": "string",
             "pattern": "^[1-9][0-9]{0,19}$",
             "title": "Scheduler Instance Id"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "collection",
+              "maintenance"
+            ],
+            "title": "Purpose",
+            "default": "collection"
+          },
+          "after_study_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Study Id"
+          },
+          "paginated": {
+            "type": "boolean",
+            "title": "Paginated",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -24268,6 +24294,29 @@
       "CollectionTaskView": {
         "additionalProperties": true,
         "type": "object"
+      },
+      "CollectionTiming": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Version",
+            "default": "1.0"
+          },
+          "manual_interval_days": {
+            "type": "integer",
+            "maximum": 366.0,
+            "minimum": 1.0,
+            "title": "Manual Interval Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "manual_interval_days"
+        ],
+        "title": "CollectionTiming",
+        "description": "统一人工采样网格与平台日取数策略；缺省字段不迁移旧计划。"
       },
       "CollectionValueRange": {
         "properties": {
@@ -26953,6 +27002,44 @@
         "title": "Observation",
         "description": "同一对象业务日的一组有限数值，预测数据允许省略目标列。"
       },
+      "ObservationAlignment": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "const": "1.0",
+            "title": "Version",
+            "default": "1.0"
+          },
+          "purpose": {
+            "type": "string",
+            "const": "retrospective",
+            "title": "Purpose",
+            "default": "retrospective"
+          },
+          "incomplete_rows": {
+            "type": "string",
+            "enum": [
+              "reject",
+              "exclude"
+            ],
+            "title": "Incomplete Rows",
+            "default": "reject"
+          },
+          "past_inputs": {
+            "items": {
+              "$ref": "#/components/schemas/PastInput"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Past Inputs",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ObservationAlignment",
+        "description": "只服务回顾性、无未来输入的表格建模；不授予历史起报预测资格。"
+      },
       "ObservationTable": {
         "properties": {
           "columns": {
@@ -27309,6 +27396,37 @@
         ],
         "title": "PackageRuntime"
       },
+      "PastInput": {
+        "properties": {
+          "variable_code": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,95}$",
+            "title": "Variable Code"
+          },
+          "max_age_days": {
+            "type": "integer",
+            "maximum": 366.0,
+            "minimum": 1.0,
+            "title": "Max Age Days"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Rationale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "variable_code",
+          "max_age_days",
+          "rationale"
+        ],
+        "title": "PastInput",
+        "description": "人工输入的有限过去窗口；依据和允许时效由研究者明确声明。"
+      },
       "PlannedCollectionItem": {
         "properties": {
           "item_code": {
@@ -27410,6 +27528,22 @@
               }
             ],
             "title": "Growth Stages"
+          },
+          "frequency_mode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "inherit",
+                  "interval",
+                  "event"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency Mode"
           }
         },
         "additionalProperties": false,
@@ -28111,6 +28245,26 @@
               }
             ],
             "title": "Observation Windows"
+          },
+          "collection_timing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CollectionTiming"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observation_alignment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObservationAlignment"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "composition": {
             "$ref": "#/components/schemas/Composition"
@@ -29754,5 +29908,10 @@
         "name": "X-Modarchitect-Api-Key"
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "/modarchitect"
+    }
+  ]
 }
