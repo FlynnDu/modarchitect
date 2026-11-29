@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "业务采集表单、计划与任务 API",
-    "version": "0.5.9"
+    "version": "0.5.10"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {
@@ -22,6 +22,30 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response List Research Inputs Api V1 Model Center Research Inputs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ]
                 }
               }
             }
@@ -123,30 +147,6 @@
             }
           },
           "413": {
-            "description": "业务错误；规则见 API.md",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
             "description": "业务错误；规则见 API.md",
             "content": {
               "application/json": {
@@ -218,6 +218,30 @@
               }
             }
           },
+          "422": {
+            "description": "请求或研究合同不符合要求",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ]
+                }
+              }
+            }
+          },
           "401": {
             "description": "业务错误；规则见 API.md",
             "content": {
@@ -315,30 +339,6 @@
             }
           },
           "413": {
-            "description": "业务错误；规则见 API.md",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "detail"
-                  ],
-                  "properties": {
-                    "detail": {
-                      "type": "string"
-                    },
-                    "issues": {
-                      "type": "array",
-                      "items": {
-                        "type": "object"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "422": {
             "description": "业务错误；规则见 API.md",
             "content": {
               "application/json": {
@@ -422,18 +422,32 @@
               }
             }
           },
-          "503": {
-            "description": "采集目录尚未初始化或暂不可读"
-          },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
+          },
+          "503": {
+            "description": "采集目录尚未初始化或暂不可读"
           },
           "401": {
             "description": "业务错误；规则见 API.md",
@@ -590,11 +604,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -784,18 +812,32 @@
               }
             }
           },
-          "503": {
-            "description": "采集目录尚未初始化或暂不可读"
-          },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
+          },
+          "503": {
+            "description": "采集目录尚未初始化或暂不可读"
           },
           "401": {
             "description": "业务错误；规则见 API.md",
@@ -949,18 +991,32 @@
               }
             }
           },
-          "503": {
-            "description": "采集目录尚未初始化或暂不可读"
-          },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "items": {
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ]
                 }
               }
             }
+          },
+          "503": {
+            "description": "采集目录尚未初始化或暂不可读"
           },
           "401": {
             "description": "业务错误；规则见 API.md",
@@ -1264,11 +1320,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1493,11 +1563,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1743,11 +1827,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -1982,11 +2080,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2240,11 +2352,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 },
                 "examples": {
                   "case_9": {
@@ -2538,11 +2664,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -2959,11 +3099,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3185,11 +3339,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3510,11 +3678,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -3958,11 +4140,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -4595,11 +4791,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -4990,11 +5200,25 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "请求或研究合同不符合要求",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string"
+                    },
+                    "issues": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
                 },
                 "examples": {
                   "case_6": {
@@ -6225,19 +6449,6 @@
         "title": "FieldSelectionQuery",
         "description": "没有企业/用户自报字段；实际种植季由业务系统匹配并再次核权。"
       },
-      "HTTPValidationError": {
-        "properties": {
-          "detail": {
-            "items": {
-              "$ref": "#/components/schemas/ValidationError"
-            },
-            "type": "array",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "title": "HTTPValidationError"
-      },
       "IndicatorSelection": {
         "properties": {
           "key": {
@@ -6927,46 +7138,6 @@
         ],
         "title": "UnresolvedIndicator",
         "description": "一条无法唯一归组的指标及可处理原因。"
-      },
-      "ValidationError": {
-        "properties": {
-          "loc": {
-            "items": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "type": "array",
-            "title": "Location"
-          },
-          "msg": {
-            "type": "string",
-            "title": "Message"
-          },
-          "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
-          }
-        },
-        "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
-        "title": "ValidationError"
       }
     },
     "securitySchemes": {

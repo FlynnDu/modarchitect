@@ -5,7 +5,7 @@
     "acceptance.json": "9917dc194e47e056c9d1fba55f2bc43dcd03ff5b59198e3174d36b5cf329d374",
     "API.md": "63528d4128fc87ba5ac1915ecbc853b358d29103b6f61b0da585349e72e75aee",
     "application-portal.md": "cfe32d359bb09d8cb8350c85acafa06d5c9276c63e8651714621a64cf8ba6a87",
-    "deployment.md": "408e65d82e3844e9fdb6915073a69caeab7e7a938e97bf06c212d39f292cffe0",
+    "deployment.md": "f90455a6245ec1cf4f32c40e07f91d21542ca1e81c723eab13cce14b30abd166",
     "direct-design-save.request.json": "0a05684dc8718756ec866cf71110ad36460aa26dd036021e453bc714042aa445",
     "direct-design-save.response.json": "8da3138ff3197c7a3c4e2deb5a8bb84dfefb5399f5a358687c4fcca9f089c40d",
     "direct-study.request.json": "0a26210ddd49ac3a098010935a42b18db2c2fac9f2a0c602638b7cde9e72d25f",
@@ -44,10 +44,10 @@
     "implementation.response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
     "mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
-    "openapi.json": "3544f972a8fd0c356ea498d33e474a3290fcd020174d74815a2f8e9bca58a405",
+    "openapi.json": "4beaf251392ce99033262a7a938fea4e43f0af301008f08fb74a2f733ddcbc29",
     "collection-timing.md": "48851a61da0fbba3402e60907600622b7af0b57598db62af659673dc6dd081eb"
   },
-  "contract_version": "0.5.9",
+  "contract_version": "0.5.10",
   "extensions": [
     "collection-timing.md"
   ]

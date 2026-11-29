@@ -136,6 +136,16 @@ def create_app(
     application = FastAPI(
         title="modarchitect", version=version("modarchitect"), lifespan=lifespan,
         root_path_in_servers=False,
+        responses={422: {
+            "description": "请求或研究合同不符合要求",
+            "content": {"application/json": {"schema": {
+                "type": "object", "required": ["detail"],
+                "properties": {
+                    "detail": {"type": "string"},
+                    "issues": {"type": "array", "items": {"type": "object"}},
+                },
+            }}},
+        }},
     )
 
     @application.middleware("http")
