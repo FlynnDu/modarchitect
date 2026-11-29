@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "业务采集表单、计划与任务 API",
-    "version": "0.5.16"
+    "version": "0.5.17"
   },
   "paths": {
     "/api/v1/model-center/research-inputs": {

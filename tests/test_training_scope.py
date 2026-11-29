@@ -121,6 +121,17 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     assert next_run["run_id"] != run["run_id"] and next_run["dataset_snapshot_id"] != run["dataset_snapshot_id"]
     completed, _ = calculate_next(maize, ScientificRunner())
     assert completed["status"] == "succeeded"
+    next_model = maize.post(anchor + "/scope-training/" + next_run["run_id"] + "/model", headers=AUTH).raise_for_status().json()
+    prediction = maize.post(anchor + "/predictions", headers={**AUTH, "Idempotency-Key": str(uuid4())}, json={
+        "model_id": next_model["model_id"], "dataset_snapshot_id": next_run["dataset_snapshot_id"]}).raise_for_status().json()
+    for expected_status in ("queued", "succeeded"):
+        if expected_status == "succeeded":
+            predicted, _ = calculate_next(maize, ScientificRunner())
+            assert predicted["status"] == "succeeded" and predicted["run_id"] == prediction["run_id"]
+        dashboard = maize.get(anchor + "/training", headers=AUTH).raise_for_status().json()
+        assert dashboard["run"]["run_id"] == next_run["run_id"]
+        assert dashboard["application"]["model_id"] == next_model["model_id"]
+        assert dashboard["results"]["training_diagnostics"]
 
 
 @pytest.mark.parametrize("workspace,allowed", [(None, False), ("other", False), ("A", True)])
