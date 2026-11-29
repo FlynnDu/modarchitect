@@ -269,6 +269,16 @@ class StudyCollectionLoop:
             if include_results and run["result_json"]:
                 result["results"] = {key: run["result_json"][key] for key in ("outputs", "metrics", "receipts", "training_diagnostics")
                                      if key in run["result_json"]}
+            if include_results:
+                from .training_report import training_configuration
+
+                result["training_detail"] = {
+                    "nodes": training_configuration(self.studies.runtime.store.run_plan(owner, run["run_id"]), run["result_json"]),
+                    "dataset": {"dataset_id": application["dataset_id"], "data_kind": dataset["data_kind"],
+                                "source_count": len(dataset.get("source_snapshot_ids", [])),
+                                "through_date": dataset.get("collection_through_date")},
+                    "history": self.scopes.training_history(owner, study_id, scope["scope_id"] if scope else None),
+                }
         return result
 
     def source_data(self, owner, study_id: UUID, event_id: UUID) -> dict:

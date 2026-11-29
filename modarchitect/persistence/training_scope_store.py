@@ -91,3 +91,16 @@ class TrainingScopeStore:
                  "observation_start": row["observation_start"], "observation_end": row["observation_end"],
                  "fields": [item["object"]["field_ref"] for item in row["context_json"]["objects"]]}
                 for row in rows if row["context_json"].get("application_origin", {}).get("workspace") == origin]
+
+    def training_history(self, owner, study_id, scope_id):
+        """只读同实施及准确采用范围的最近20次训练，预测不能混入历史。"""
+        from .dataset_store import datasets
+        from ..runtime.store import runs, models, run_view
+        from ..training_report import training_record
+
+        scope = datasets.c.content_json["training_scope"]["scope_id"].as_string()
+        query = select(runs, models.c.model_id).join(datasets, datasets.c.dataset_id == runs.c.dataset_snapshot_id).outerjoin(
+            models, models.c.run_id == runs.c.run_id).where(runs.c.study_id == study_id, runs.c.kind == "train",
+                scope == str(scope_id) if scope_id else scope.is_(None)).order_by(runs.c.created_at.desc(), runs.c.run_id.desc()).limit(20)
+        with self.store.transaction(owner) as tx:
+            return [training_record(run_view(row), row["model_id"]) for row in tx.connection.execute(query).mappings()]
