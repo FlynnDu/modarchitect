@@ -385,6 +385,11 @@ class StudyCollectionLoop:
     def start_training(self, owner, study_id: UUID) -> dict:
         """首轮数据集先绑定再入原运行队列，重复推进复用相同运行。"""
         row = self.store.read(owner, study_id)
+        if row["settings_json"].get("daily_training_time"):
+            from .daily_training import advance_daily_training
+
+            advance_daily_training(self, owner, study_id, now())
+            return self.view(owner, study_id)
         if row["run_id"]:
             run = self.studies.read_run(owner, study_id, row["run_id"])
             model_id = None
