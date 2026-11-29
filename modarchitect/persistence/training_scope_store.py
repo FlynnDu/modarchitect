@@ -60,12 +60,13 @@ class TrainingScopeStore:
                 scope_json=content, scope_sha256=digest, created_at=now()).returning(scopes)).mappings().one())
 
     def latest_run(self, owner, study_id, scope_id):
-        """读取该准确范围最近运行，原首轮关联不覆盖。"""
+        """读取该准确范围最近训练，复用同一数据集的预测不得覆盖训练详情。"""
         from .dataset_store import datasets
         from ..runtime.store import runs, models
 
         query = select(runs.c.run_id, runs.c.dataset_snapshot_id, models.c.model_id).join(datasets, datasets.c.dataset_id == runs.c.dataset_snapshot_id).outerjoin(models, models.c.run_id == runs.c.run_id).where(
-            runs.c.study_id == study_id, datasets.c.content_json["training_scope"]["scope_id"].as_string() == str(scope_id)
+            runs.c.study_id == study_id, runs.c.kind == "train",
+            datasets.c.content_json["training_scope"]["scope_id"].as_string() == str(scope_id)
         ).order_by(runs.c.created_at.desc(), runs.c.run_id.desc()).limit(1)
         with self.store.transaction(owner) as tx:
             row = tx.connection.execute(query).mappings().one_or_none()
