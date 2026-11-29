@@ -76,6 +76,7 @@ const sample = async (name) => JSON.parse(await readFile(new URL(name + "-study.
 const [direct, chain, html] = await Promise.all([sample("multivariable"), sample("chain"), readFile(new URL("create.html", directory), "utf8")]);
 const standard = await sample("system");
 
+
 test("评价展示区分配对记录、观测对象与未匹配结果，兼容历史报告", () => {
   const dom = new JSDOM("<main></main>"), previous = globalThis.document;
   globalThis.document = dom.window.document;
@@ -1365,4 +1366,63 @@ test("卫星缺日需明确选择配对范围，多对象无基础表不得静�
   const multi = mergeSourceTables(null, [source("red", [row(object,"2025-01-02",{ red:.2 })]), source("red", [row(second,"2025-01-02",{ red:.3 })])]);
   assert.equal(multi.rows.length,2);
   assert.deepEqual(splitAcquisitionRange({ object, start_date:"2025-01-01", end_date:"2025-03-05" },31).map((range) => [range.start_date,range.end_date]), [["2025-01-01","2025-01-31"],["2025-02-01","2025-03-03"],["2025-03-04","2025-03-05"]]);
+});
+
+for (const adopted of [false, true]) test(`采集编辑器锁定平台频率并明确统一规则状态：${adopted}`, async () => {
+  const dom = domEnvironment(); let plan = structuredClone(standard.definition), wizard;
+  plan.crop_code = "maize";
+  plan.observation_windows = [{ start_month_day: "08-15", end_month_day: "12-31" }];
+  delete plan.collection_timing;
+  if (adopted) plan.collection_timing = { version: "1.0", manual_interval_days: 3 };
+  const items = [
+    { item_code: "manual_obs_maize", item_version: "draft.1", display_name: "人工观测", is_automatic: false, requires_sampling_points: true, indicators: [{ name: "叶面积指数" }] },
+    { item_code: "third_party_weather", item_version: "draft.1", display_name: "气象采集", is_automatic: true, requires_sampling_points: false, indicators: [{ name: "日平均气温" }] },
+  ];
+  plan.collection_plan = items.map(({ item_code, item_version }) => ({ item_code, item_version, enabled: true, assignment: "field_manager" }));
+  const original = structuredClone(plan);
+  try {
+    wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
+      onEdit(value) { plan = value; wizard.render(); }, onExample() {}, onTechnical() {},
+      async request(path) {
+        if (path.endsWith("crop-types")) return { items: [{ crop_code: "maize", name: "玉米" }] };
+        if (path.endsWith("growth-stages")) return { crop_code: "maize", status: "unavailable", items: [] };
+        return { categories: [{ items }], unresolved: [] };
+      },
+    });
+    document.querySelector('[data-stage="sampling"]').click(); await new Promise(setImmediate);
+    const editor = document.getElementById("wizard-collection-editor");
+    assert.equal(editor.querySelector('input[type="number"]:not(:disabled)'), null, '默认状态不能出现第二处可填写间隔');
+    assert.deepEqual(plan, original, '打开页面不得迁移历史计划');
+    if (!adopted) {
+      assert.match(editor.textContent, /保存统一/);
+      assert.equal(document.getElementById('wizard-next-initialize').disabled, true);
+    }
+    document.querySelector('[data-collection-edit="third_party_weather"]').click();
+    assert.equal(editor.querySelector('input[type="time"]:not(:disabled)'), null, '自动采集没有可修改时刻');
+    assert.equal(editor.querySelector('input[type="number"]:not(:disabled)'), null, '自动采集没有可修改频率');
+    assert.match(editor.textContent, /02:00/);
+    assert.match(document.getElementById('wizard-collection-items').textContent, /平台/);
+    const shared = document.querySelector('#wizard-observation-windows form');
+    shared.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    assert.deepEqual(plan.collection_timing, { version: "1.0", manual_interval_days: 3 });
+    assert.equal(editor.querySelector('.sampling-times').hidden, true);
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[1].local_time, null);
+    assert.equal(plan.collection_plan[1].interval_days, null);
+    document.querySelector('[data-collection-edit="manual_obs_maize"]').click();
+    const exceptions = editor.querySelector('.collection-frequency-exception');
+    assert.equal(exceptions.open, false);
+    exceptions.open = true;
+    const mode = exceptions.querySelector('select'); mode.value = "interval";
+    mode.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    assert.equal(exceptions.querySelector('input').disabled, false);
+    exceptions.querySelector('input').value = "7";
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[0].interval_days, 7);
+    const nextShared = document.querySelector('#wizard-observation-windows form');
+    nextShared.querySelector('[name="manual_interval_days"]').value = "5";
+    nextShared.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
+    assert.equal(plan.collection_plan[0].interval_days, 7);
+    assert.match(document.getElementById('wizard-collection-items').textContent, /特殊频率/);
+  } finally { dom.window.close(); }
 });

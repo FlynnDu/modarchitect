@@ -6,7 +6,7 @@ import { researchTitle, researchQuestion } from "./study-library.js?v=continuous
 import { inputName, inputProvision, observationScopes } from "./input-provision.js?v=fixed-sampling1";
 import { calendarAxes } from "./calendar-axis.js?v=continuous1";
 import { selectableMethodNodes, trainingPreparationNames } from "./methods.js?v=curve-cardinality1";
-import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=timing1";
+import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=timing-editor2";
 import { clearPendingInput, confirmPendingInput, pendingInputPlacement } from "./system-inputs.js?v=fixed-sampling1";
 
 const sectionNames = new Map([
