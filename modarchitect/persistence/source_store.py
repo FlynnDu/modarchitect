@@ -293,11 +293,24 @@ class SourceStore:
         self, owner: VerifiedPrincipal, identities: Sequence[UUID], *, study_id: UUID | None = None,
         allow_prior_unbound: bool = False,
     ) -> list[dict]:
-        """只向统一封存规则传递服务端读取的可信资料。"""
+        """同一受权事务批量读取，按原引用顺序核验全部准确资料。"""
         if len(set(identities)) != len(identities) or len(identities) > 1800:
             raise ValueError("Source snapshot references must be unique and bounded")
+        if not identities:
+            return []
         allowed = (study_id, None) if allow_prior_unbound else (study_id,)
-        return [self.read_snapshot(owner, identity, study_ids=allowed) for identity in identities]
+        with self.store.transaction(owner) as tx:
+            rows = tx.connection.execute(select(snapshots).join(acquisitions).where(
+                snapshots.c.snapshot_id.in_(identities),
+                or_(*(acquisitions.c.study_id == identity for identity in allowed)),
+            )).mappings().all()
+            found = {row["snapshot_id"]: row for row in rows}
+            result = []
+            for identity in identities:
+                if identity not in found:
+                    raise LookupError("Input source snapshot was not found")
+                result.append(self._snapshot_evidence(found[identity]))
+            return result
 
     def next_dispatch(self) -> dict | None:
         """内部队列只存投递凭据，原始资料始终受 RLS 保护。"""
