@@ -363,7 +363,7 @@ test("串联卡片按五个外部指标逐项展示，与用途表一致，真�
     assert.deepEqual(labels, ["定植后天数", "株高", "NDVI", "土壤体积含水率", "气温"]);
     assert.equal(labels.includes("历史曲线估计株高"), false);
     const facts = document.querySelector('[data-flow-stage="dataset"] .research-stage-body > dl').textContent;
-    assert.match(facts, /历史拟合45 条/); assert.match(facts, /模型训练25 条/); assert.match(facts, /时间留出20 条/);
+    assert.match(facts, /历史拟合45 条/); assert.match(facts, /模型训练25 条/); assert.match(facts, /验证数据20 条/);
     const branch = document.querySelector(".research-data-branch");
     assert.equal(branch.dataset.branchSource, "dataset"); assert.equal(branch.dataset.branchTarget, "evaluation");
     assert.match(branch.getAttribute("aria-label"), /不参与训练/);
@@ -394,7 +394,7 @@ test("预测输入、无留出记录和原生资料不沿用训练口径或虚�
     assert.equal(document.querySelector(".research-data-branch"), null);
     const earlier = structuredClone(row.observations); earlier.rows = earlier.rows.filter((record) => record.business_date <= "2026-06-09");
     showStudyFlow({ definition: row.definition, data: earlier });
-    assert.match(document.querySelector(".research-data-branch").getAttribute("aria-label"), /待补留出实测/);
+    assert.match(document.querySelector(".research-data-branch").getAttribute("aria-label"), /待补验证实测/);
     const native = view(historicalRows.find((item) => item.id === "crop-low-temperature"));
     showStudyFlow({ definition: native.definition, template: native });
     assert.equal(document.querySelector('[data-flow-stage="inputs"] .research-stage-headline').textContent, "1 项输入指标");
@@ -412,7 +412,7 @@ test("历史运行缺少分段原始记录时只用已存统计，不从日期�
     assert.equal(facts.periods, null); assert.equal(facts.rows, 90); assert.equal(facts.holdout, 20);
     showStudyFlow({ definition: row.definition, run });
     const body = document.querySelector('[data-flow-stage="dataset"] .research-stage-body > dl').textContent;
-    assert.match(body, /建模期记录70 条/); assert.match(body, /留出期记录20 条/);
+    assert.match(body, /训练记录70 条/); assert.match(body, /验证记录20 条/);
     assert.doesNotMatch(body, /历史拟合|45 条|25 条/);
     assert.match(document.querySelector('[data-flow-stage="evaluation"]').textContent, /18 条配对/);
   } finally { dom.window.close(); }
