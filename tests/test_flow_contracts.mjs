@@ -32,7 +32,7 @@ test("当前模板用真实新版合同在无数据时也保留划分与评价�
   assert.ok(flow.edges.some((edge) => edge.from === "dataset" && edge.to === "node:regression"));
   assert.ok(flow.edges.some((edge) => edge.from === "dataset" && edge.to === "evaluation" && edge.kind === "validation"));
   assert.equal(flow.split.rows, null); assert.equal(flow.split.holdout, null);
-  assert.equal(flow.stages.find((stage) => stage.kind === "evaluation").status, "待评价");
+  assert.equal(flow.stages.find((stage) => stage.kind === "evaluation").status, "待检验");
   assert.equal(studySettings(plan, records), null);
   assert.equal(JSON.stringify(plan), previous);
 });

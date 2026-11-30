@@ -47,13 +47,13 @@ export function flowOverview(plan, records = new Map(), context = {}) {
   const sourceItems = rows.map((row) => [row.variable.name, formatUnit(row.variable.unit) + " · " + (!usageKnown ? "按方法合同" : row.used ? "当前方法采用" : "尚未用于计算")]);
   const datasetItems = [], segments = [];
   if (split?.periods) {
-    for (const [label, number, tone] of [["历史拟合", split.periods.history, "history"], ["模型训练", split.periods.training, "training"], ["时间留出", split.periods.holdout, "holdout"]]) {
+    for (const [label, number, tone] of [["历史拟合", split.periods.history, "history"], ["模型训练", split.periods.training, "training"], ["验证数据", split.periods.holdout, "holdout"]]) {
       if (number === null) continue;
       datasetItems.push([label, number + " 条"]); segments.push({ label, count: number, tone });
     }
   } else if (split?.rows !== null && split?.rows !== undefined && split.holdout !== null) {
-    datasetItems.push(["建模期记录", split.rows - split.holdout + " 条"], ["留出期记录", split.holdout + " 条"]);
-    segments.push({ label: "建模期记录", count: split.rows - split.holdout, tone: "training" }, { label: "留出期记录", count: split.holdout, tone: "holdout" });
+    datasetItems.push(["训练记录", split.rows - split.holdout + " 条"], ["验证记录", split.holdout + " 条"]);
+    segments.push({ label: "训练记录", count: split.rows - split.holdout, tone: "training" }, { label: "验证记录", count: split.holdout, tone: "holdout" });
   } else if (data) {
     datasetItems.push(["数据列", data.columns.length + " 项"], ["研究对象", new Set(data.rows.map((row) => JSON.stringify(row.object))).size + " 个"]);
   } else if (template?.execution_mode === "frozen_case") datasetItems.push(["资料类型", "指定方法示例"], ["输入资料", inputs.length + " 组"]);
@@ -73,15 +73,15 @@ export function flowOverview(plan, records = new Map(), context = {}) {
       note: unused.length ? "候选资料已保留，当前方法未采用的指标不进入计算。" : "各来源保留原始采样尺度，运行时核对资料。",
       detailTitle: "查看来源与指标", details: [info.needed] },
     partition: { code: "dataset", title: "数据集", icon: "monitor", accent: "green", status: Number.isInteger(count) ? "已载入" : template?.execution_mode === "frozen_case" ? "指定资料" : "待建立", tone: "neutral",
-      headline: Number.isInteger(count) ? count + " 条观测记录" : template?.execution_mode === "frozen_case" ? "采用指定示例" : "尚未提供数据", description: tables.length ? "按研究对象 × 观测日期对齐" : "保留原生资料结构与采样尺度",
+      headline: Number.isInteger(count) ? count + " 条观测记录" : template?.execution_mode === "frozen_case" ? "采用指定示例" : "尚未提供数据", description: split ? "前期数据用于训练，后期数据保留用于检验预测效果。" : tables.length ? "按研究对象 × 观测日期对齐" : "保留原生资料结构与采样尺度",
       highlight: Number.isInteger(count) ? synthetic ? "合成示例观测 · " + count + " 条" : "当前研究观测 · " + count + " 条" : template?.execution_mode === "frozen_case" ? "原生资料按方案登记的准确版本提供" : "保存的是研究设计，尚无当次观测",
-      items: datasetItems, segments, note: split ? "训练与时间留出按实际记录划分；新增数据进入下一次运行。" : "运行时封存本次输入；不补造缺测日期。", detailTitle: "查看数据构成",
+      items: datasetItems, segments, note: split ? "按实际记录划分训练数据和验证数据；新增数据进入下一次运行。" : "运行时封存本次输入；不补造缺测日期。", detailTitle: "查看数据构成",
       details: axes.length ? ["平台日期坐标由每条实际观测日期生成，不是播种后天数，也不表示每天都有实测。"] : [] },
-    evaluation: { code: "evaluation", title: split ? "时间留出评价" : "验证与评价", icon: "shield", accent: "blue", status: mismatch ? "单位不一致" : metrics.length ? "已计算" : split?.holdout === 0 ? "缺少留出数据" : "待评价", tone: mismatch ? "warning" : "info",
-      headline: metrics.length && split?.holdout !== null && split?.holdout !== undefined ? split.holdout + " 条留出实测" : metrics.length ? "实测与预测对照" : "尚无评价结果",
-      description: split ? "训练之后的实测与预测值配对" : "按实际方法与可用实测进行评价", highlight: metrics.length ? "仅表示当前配对记录的误差" : "运行并取得有效配对后显示评价",
-      items: evaluationItems.length ? evaluationItems : [["误差指标", "尚未计算"], ["验证结论", "尚未形成"]],
-      note: mismatch ? "实测与预测科学单位不一致，不能计算可比误差。" : split ? "时间留出不是独立地块验证，不据此声明跨地块泛化。" : "拟合诊断与独立验证含义不同，按实际证据解读。", detailTitle: "查看评价说明", details: info.limits || [] },
+    evaluation: { code: "evaluation", title: split ? "预测效果检验" : "验证与评价", icon: "shield", accent: "blue", status: mismatch ? "单位不一致" : metrics.length ? "已计算" : split?.holdout === 0 ? "缺少验证数据" : split ? "待检验" : "待评价", tone: mismatch ? "warning" : "info",
+      headline: metrics.length && split?.holdout !== null && split?.holdout !== undefined ? split.holdout + " 条验证记录" : metrics.length ? "实测与预测对照" : split ? "尚无检验结果" : "尚无评价结果",
+      description: split ? "将未参与训练的实测值与预测值对比，查看预测误差。" : "按实际方法与可用实测进行评价", highlight: metrics.length ? "仅表示当前配对记录的误差" : split ? "运行并取得有效配对后显示检验结果" : "运行并取得有效配对后显示评价",
+      items: evaluationItems.length ? evaluationItems : [["误差指标", "尚未计算"], [split ? "检验结论" : "验证结论", "尚未形成"]],
+      note: mismatch ? "实测与预测科学单位不一致，不能计算可比误差。" : split ? "这里只检验后期数据的预测效果；换地块后的效果需另行验证。" : "拟合诊断与独立验证含义不同，按实际证据解读。", detailTitle: split ? "查看检验说明" : "查看评价说明", details: info.limits || [] },
     product: { code: "products", icon: "sparkles", accent: "blue", tone: "info", highlight: "产物以当前方法声明的输出为准",
       note: "已保存方案不代表已生成模型；产出状态以实际运行记录为准。", detailTitle: "查看成果清单", details: [info.outcome] },
   };
@@ -179,7 +179,7 @@ function assembleFlow(plan, records, context, facts) {
     stages.push(stage);
   }
   if (split && sourceIds.has(split.context.observed)) {
-    stages.push({ ...facts.cards.partition, kind: "partition", title: "建模与留出数据" });
+    stages.push({ ...facts.cards.partition, kind: "partition", title: "训练与验证数据" });
     addEdge(sourceIds.get(split.context.observed), "dataset", "按已配置日期划分");
   }
   const sourceId = (source) => source.node ? "node:" + source.node : split && source.port === split.context.observed ? "dataset" : sourceIds.get(source.port);
@@ -223,7 +223,7 @@ function assembleFlow(plan, records, context, facts) {
       if (port?.data_type.shape === "table" || output.source.port === "predictions") evaluated.add(output.code);
     }
     for (const code of evaluated) addEdge(productIds.get(code), "evaluation", "预测结果");
-    if (split) addEdge("dataset", "evaluation", split.holdout === null ? "计划留出实测" : split.holdout === 0 ? "待补留出实测" : split.holdout + " 条留出实测", "validation");
+    if (split) addEdge("dataset", "evaluation", split.holdout === null ? "计划验证实测" : split.holdout === 0 ? "待补验证实测" : split.holdout + " 条验证实测", "validation");
     else for (const port of inputs) if (metrics.some((metric) => plan.input_recipes[port.code].variable_codes?.includes(metric.target))) addEdge(sourceIds.get(port.code), "evaluation", "配对实测", "validation");
     if (!evaluated.size && !split) { evaluation.status = "来源待核对"; evaluation.note = "该历史评价缺少准确成果关联，不推测其计算依赖。"; }
   }

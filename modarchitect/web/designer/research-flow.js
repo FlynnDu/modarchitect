@@ -1,5 +1,5 @@
 import { dependencyLayers, orthogonalPoints } from "./graph-layout.js?v=continuous1";
-import { flowOverview } from "./flow-overview.js?v=flow-contracts1";
+import { flowOverview } from "./flow-overview.js?v=flow-labels1";
 
 function componentFlow(host, plan, records = new Map(), externalCodes = null) {
   const ns = "http://www.w3.org/2000/svg", parameters = new Set(plan.composition.inputs.filter((input) => plan.input_recipes[input.code]?.kind === "configuration").map((input) => input.code));
