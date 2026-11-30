@@ -24,7 +24,7 @@ v0.3.0：已发布配置只读。13/14 按 `draft_state` 显示“草稿/已发�
 | 历史实例与模型 | 用实例或模型返回的 `design_version_id` 回读原版流程，按 `study_id` 展示原对象与周期。历史模型缺少实例引用时仍可展示原模型资料。 | 17、21、24 |
 | 模板选择 | 初次进入直接显示已配置的输入、目标和成果。「查看本方案输入示例」只打开当前方案的预览；关闭后仍保留当前编辑配置与流程。 | 02、06、14 |
 
-[19–24 请求、curl、响应及渲染字段](research-version-integration.md) · [部署验收](../coding/deployments/modarchitect-biology/versioned-studies-deployment-20261119.json)
+[19–24 请求、curl、响应及渲染字段](research-version-integration.md)
 
 ## 2026-11-18 前端配置流程修改
 
