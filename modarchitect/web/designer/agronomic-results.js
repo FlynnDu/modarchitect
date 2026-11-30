@@ -1,4 +1,4 @@
-import { formatUnit } from "./modeling.js?v=continuous1";
+import { formatUnit } from "./modeling.js?v=flow-contracts1";
 
 const element = (tag, text = "") => { const item = document.createElement(tag); item.textContent = text; return item; };
 const number = (value) => value === null || value === undefined ? "资料不足" : typeof value === "number" ? Number(value.toFixed(6)).toString() : value;

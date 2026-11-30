@@ -1,7 +1,7 @@
 import { element } from "./visuals.js?v=continuous1";
 import { requestProperties } from "./request-schema.js?v=continuous1";
-import { formatUnit } from "./modeling.js?v=continuous1";
-import { calculationSummary, renderEvaluation } from "./calculation-summary.js?v=model-settings2";
+import { formatUnit } from "./modeling.js?v=flow-contracts1";
+import { calculationSummary, renderEvaluation } from "./calculation-summary.js?v=flow-contracts1";
 
 export function parameterPreview(plan, schema, values, runtimeFields = {}) {
   const list = element("dl", "method-facts");

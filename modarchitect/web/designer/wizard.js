@@ -1,13 +1,13 @@
 import { element } from "./visuals.js?v=continuous1";
-import { derivedModelInputs, editStudy, formatUnit, studySettings, inputUsageRows, resourceInputs, productRows, matchesStudyTemplate, studyInputDetails } from "./modeling.js?v=input-lineage1";
-export { inputUsageRows } from "./modeling.js?v=continuous1";
+import { derivedModelInputs, editStudy, formatUnit, studySettings, inputUsageRows, resourceInputs, productRows, matchesStudyTemplate, studyInputDetails } from "./modeling.js?v=flow-contracts1";
+export { inputUsageRows } from "./modeling.js?v=flow-contracts1";
 import { issueMessage } from "./panels.js?v=model-settings2";
-import { researchTitle, researchQuestion } from "./study-library.js?v=continuous1";
+import { researchTitle, researchQuestion } from "./study-library.js?v=flow-contracts1";
 import { inputName, inputProvision, observationScopes } from "./input-provision.js?v=fixed-sampling1";
 import { calendarAxes } from "./calendar-axis.js?v=continuous1";
 import { selectableMethodNodes, trainingPreparationNames } from "./methods.js?v=curve-cardinality1";
 import { collectionSignature, dailyAggregationName, mountCollectionSettings } from "./collection-settings.js?v=static-training1";
-import { clearPendingInput, confirmPendingInput, pendingInputPlacement } from "./system-inputs.js?v=static-training1";
+import { clearPendingInput, confirmPendingInput, pendingInputPlacement } from "./system-inputs.js?v=flow-contracts1";
 
 const sectionNames = new Map([
   ["basic", "研究目标"], ["inputs", "模型输入与观测口径"], ["calculation", "计算与检验设置"],

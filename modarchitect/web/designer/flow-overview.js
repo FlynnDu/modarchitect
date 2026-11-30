@@ -1,9 +1,9 @@
 import { dependencyLayers } from "./graph-layout.js?v=continuous1";
-import { inputUsageRows, formatUnit, flowDataset, nodeSettings, inputDetailLabel, matchesStudyTemplate, productRows, studyInputDetails } from "./modeling.js?v=continuous1";
+import { inputUsageRows, formatUnit, flowDataset, nodeSettings, inputDetailLabel, matchesStudyTemplate, productRows, studyInputDetails } from "./modeling.js?v=flow-contracts1";
 import { inputProvision, inputGroup } from "./input-provision.js?v=continuous1";
 import { calendarAxes } from "./calendar-axis.js?v=continuous1";
 import { requestProperties } from "./request-schema.js?v=continuous1";
-import { evaluationValues } from "./result-views.js?v=calculation1";
+import { evaluationValues } from "./result-views.js?v=flow-contracts1";
 
 const CATEGORY = { manual: "人工采集", third_party: "第三方数据", platform: "平台分析成果", iot: "物联网监测" };
 

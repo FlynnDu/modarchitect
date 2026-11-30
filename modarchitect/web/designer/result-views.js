@@ -1,5 +1,5 @@
-import { formatUnit } from "./modeling.js?v=continuous1";
-import { renderAgronomicResult } from "./agronomic-results.js?v=continuous1";
+import { formatUnit } from "./modeling.js?v=flow-contracts1";
+import { renderAgronomicResult } from "./agronomic-results.js?v=flow-contracts1";
 
 export const evaluationLabels = { rmse: "RMSE", mae: "MAE", r2: "R²", bias: "平均偏差" };
 
