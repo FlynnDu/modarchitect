@@ -72,8 +72,15 @@ def collection_tick(body: CollectionSchedulerInstance, x_collection_trigger_key:
     with api_client() as client:
         cursor, count = None, 0
         while True:
-            response = client.post("/internal/v1/collection-calendar/trigger", json={
-                **body.model_dump(mode="json"), "paginated": True, "after_study_id": cursor})
+            try:
+                # 一批包含资料核验与构表，读取预算独立于普通领取/心跳；不自动重放未知结果。
+                response = client.post("/internal/v1/collection-calendar/trigger", json={
+                    **body.model_dump(mode="json"), "paginated": True, "after_study_id": cursor},
+                    timeout=httpx.Timeout(120, connect=10, write=20, pool=20))
+            except httpx.ReadTimeout as exc:
+                raise HTTPException(504, detail={"code": "collection_tick_result_unknown",
+                    "scheduler_instance_id": body.scheduler_instance_id, "purpose": body.purpose,
+                    "after_study_id": cursor}) from exc
             response.raise_for_status()
             page = response.json()
             count += len(page["items"])
