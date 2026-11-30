@@ -1,10 +1,10 @@
-import { formatUnit, predictionColumns } from "./modeling.js?v=continuous1";
+import { formatUnit, predictionColumns } from "./modeling.js?v=flow-contracts1";
 import { applicationPath } from "./http-path.js?v=proxy1";
-import { renderTableCurves } from "./observation-curves.js?v=continuous1";
-import { renderEvaluation, renderSummary, renderCollectionReport, renderModelRelationships, runOperation } from "./result-views.js?v=relation-acceptance2";
-import { researchTitle } from "./study-library.js?v=continuous1";
+import { renderTableCurves } from "./observation-curves.js?v=flow-contracts1";
+import { renderEvaluation, renderSummary, renderCollectionReport, renderModelRelationships, runOperation } from "./result-views.js?v=flow-contracts1";
+import { researchTitle } from "./study-library.js?v=flow-contracts1";
 import { mountSourceData } from "./source-data.js?v=model-settings2";
-import { mountContinuousResearch } from "./continuous-research.js?v=model-settings2";
+import { mountContinuousResearch } from "./continuous-research.js?v=flow-contracts1";
 import { mountDraftLifecycle } from "./draft-lifecycle.js?v=calculation1";
 
 const byId = (id) => document.getElementById(id);

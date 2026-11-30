@@ -1,4 +1,4 @@
-import { renderSeriesCurve as renderDailyCurve } from "./observation-curves.js?v=continuous1";
+import { renderSeriesCurve as renderDailyCurve } from "./observation-curves.js?v=flow-contracts1";
 export { renderDailyCurve };
 
 const node = (tag, text = "", className = "") => {

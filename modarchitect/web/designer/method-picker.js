@@ -3,7 +3,7 @@ import { recordKey, nodeRecord } from "./editor.js?v=continuous1";
 import { parameters } from "./schema-fields.js?v=input-lineage1";
 import { selectableMethodNodes, prepareMethodDraft, synchronizeLabels, trainingPreparationNames } from "./methods.js?v=curve-cardinality1";
 import { issueMessage } from "./panels.js?v=continuous1";
-import { parameterPreview } from "./inspection-view.js?v=calculation1";
+import { parameterPreview } from "./inspection-view.js?v=flow-contracts1";
 
 export function mountMethodPicker({ getDefinition, getRecords, loadMethods, onEdit, validate, notify }) {
   const byId = (id) => document.getElementById(id);

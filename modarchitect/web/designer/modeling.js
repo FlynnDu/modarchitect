@@ -239,8 +239,30 @@ export function predictionColumns(pipeline, records = new Map()) {
     : !pipeline.plan.variables.some((v) => v.code === column.code && ["target", "validation"].includes(v.role)));
 }
 
-export function dataPeriods(plan, table, records = new Map(), fittedCutoff) {
-  const context = studySettings(plan, records);
+// 流程展示按准确训练合同识别，不把只读识别扩大成引导编辑资格。
+function flowTrainingSettings(plan, records) {
+  const guided = studySettings(plan, records);
+  if (guided) return guided;
+  if (plan.objective !== "prediction" || plan.purpose !== "train" || plan.evaluation.split_unit !== "time"
+      || plan.evaluation.numeric_gate || plan.evaluation.holdout_unit_refs?.length || plan.composition.nodes.length !== 1) return null;
+  const model = plan.composition.nodes[0], record = records.get(model.component.code + "@" + model.component.revision);
+  const contract = record?.research_contract, capability = contract?.capabilities, schema = contract?.request_schema?.properties;
+  const observed = sourceFor(model, "observations"), parameters = nodeSettings(plan, model), recipe = plan.input_recipes[observed?.port];
+  if (!capability?.operations?.includes("train") || !capability.state_output || !capability.inference
+      || capability.input_uses?.features?.role !== "feature" || capability.input_uses?.targets?.role !== "label"
+      || schema?.features?.["x-research-variables"]?.table_port !== "observations"
+      || schema?.targets?.["x-research-variables"]?.table_port !== "observations" || schema?.training_end?.format !== "date"
+      || observed?.node || recipe?.kind !== "observations"
+      || !record.definition.inputs.some((port) => port.code === "observations" && port.data_type.shape === "table")
+      || !record.definition.outputs.some((port) => port.code === capability.state_output)) return null;
+  if (!Array.isArray(parameters?.features) || !parameters.features.length || !Array.isArray(parameters.targets) || !parameters.targets.length
+      || parameters.targets.some((code) => parameters.features.includes(code))
+      || [...parameters.features, ...parameters.targets].some((code) => !recipe.variable_codes?.includes(code))
+      || Object.values(plan.input_recipes).some((input) => Object.values(input.runtime_fields || {}).some((slot) => slot !== "training_holdout_cutoff_date"))) return null;
+  return { model, parameters, kind: "direct", observed: observed.port };
+}
+
+function periodsForContext(context, table, fittedCutoff) {
   if (!context || !table?.rows?.length) return null;
   const dates = table.rows.map((r) => r.business_date).sort();
   const fit = context.history?.fit_through, end = fittedCutoff || context.parameters.training_end;
@@ -252,10 +274,14 @@ export function dataPeriods(plan, table, records = new Map(), fittedCutoff) {
     holdout: dates.filter((day) => day > end).length };
 }
 
+export function dataPeriods(plan, table, records = new Map(), fittedCutoff) {
+  return periodsForContext(flowTrainingSettings(plan, records), table, fittedCutoff);
+}
+
 export function flowDataset(plan, table, run = null, records = new Map()) {
-  const context = studySettings(plan, records);
+  const context = flowTrainingSettings(plan, records);
   if (!context || run?.kind === "predict" || plan.evaluation.split_unit !== "time") return null;
-  const periods = dataPeriods(plan, table, records, run?.result_json?.pipeline?.cutoffs?.[context.model.code]);
+  const periods = periodsForContext(context, table, run?.result_json?.pipeline?.cutoffs?.[context.model.code]);
   const outputCodes = new Set(plan.composition.outputs.filter((output) => output.source.node === context.model.code).map((output) => output.code));
   const evaluated = (run?.result_json?.metrics || []).filter((metric) => metric.status === "evaluated" && outputCodes.has(metric.output));
   const expected = new Set(evaluated.map((metric) => metric.expected_rows).filter((value) => Number.isInteger(value) && value >= 0));

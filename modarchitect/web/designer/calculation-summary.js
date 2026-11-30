@@ -1,5 +1,5 @@
 import { element } from "./visuals.js?v=continuous1";
-import { evaluationLabels } from "./result-views.js?v=calculation1";
+import { evaluationLabels } from "./result-views.js?v=flow-contracts1";
 
 const strategies = {
   automatic_dates: "按观测日期划分",

@@ -1,4 +1,4 @@
-import { formatUnit } from "./modeling.js?v=continuous1";
+import { formatUnit } from "./modeling.js?v=flow-contracts1";
 
 const node = (tag, text = "", className = "") => {
   const value = document.createElement(tag); value.textContent = text;

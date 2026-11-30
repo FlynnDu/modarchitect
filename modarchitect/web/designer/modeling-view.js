@@ -1,5 +1,5 @@
 import { element } from "./visuals.js?v=continuous1";
-import { dataPeriods, editStudy, modelingSteps, studySettings, variableLabel } from "./modeling.js?v=continuous1";
+import { dataPeriods, editStudy, modelingSteps, studySettings, variableLabel } from "./modeling.js?v=flow-contracts1";
 
 const byId = (id) => document.getElementById(id);
 const button = (text, action, className = "button button-secondary") => {
