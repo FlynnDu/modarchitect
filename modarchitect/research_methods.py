@@ -12,9 +12,11 @@ from pydantic import TypeAdapter
 
 from .catalog import catalog, research_request_schema
 from .contracts.model_center.components import Code, ComponentReference, Contract, Port
+from .contracts.model_center.method_presentation import MethodPresentation
 from .contracts.research.execution import FieldUsage, MethodSetting
 from .contracts.research.plans import TRAINING_CUTOFF
 from .execution_contracts import execution_capability, reference_key, validate_execution_profile, validate_reusable_inference
+from .method_presentations import presentation_for
 
 
 MethodOperation = Literal["train", "simulate"]
@@ -53,6 +55,7 @@ class ResearchMethod(Contract):
     configuration: MethodConfiguration
     settings: tuple[MethodSetting, ...]
     outputs: tuple[Port, ...]
+    presentation: MethodPresentation | None = None
 
 
 class PlannedMethod(Contract):
@@ -154,6 +157,7 @@ def method_directory(profiles: dict, *, allowed_scope: set[tuple[str, int]] | No
             execution=execution,
             settings=declaration.settings,
             outputs=definition.outputs,
+            presentation=presentation_for(declaration.component),
             configuration=MethodConfiguration(
                 parameter_schema=schema, input_uses=capability.input_uses,
                 defaults=defaults, runtime_fields=runtime_fields,

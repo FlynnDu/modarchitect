@@ -1,9 +1,10 @@
 import { objectKey, pairedRows, chart, legend } from "./training-charts.js?v=training-detail1";
 import { renderTrainingDetail } from "./training-detail.js?v=training-detail1";
-import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=calendar-identity1";
+import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=research-lineage1";
+import { researchLineagePanel, researchEvidencePanel } from "./research-lineage.js?v=research-lineage1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
 import { trainingScopePanel } from "./training-scope.js?v=static-training1";
-import { collectionImport } from "./collection-import.js?v=result-entry1";
+import { collectionImport } from "./collection-import.js?v=collection-entry2";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";
 export { datedSamples } from "./collection-bindings.js?v=binding-review1";
@@ -34,9 +35,10 @@ export function renderComparison(host, observed, diagnostics) {
 }
 
 export async function mountCollectionWorkspace({ host, api, access = "read", view = "overview" }) {
-  const state = { dashboard: null, required: null, events: [], month: null, trainingMonth: null, kind: new Set(["manual", "automatic"]), busy: false };
+  const state = { dashboard: null, required: null, events: [], month: null, trainingMonth: null, selectedRunId: null, kind: new Set(["manual", "automatic"]), busy: false };
   host.replaceChildren(); const message = node("p", "", "status"); message.setAttribute("role", "status"); message.setAttribute("aria-live", "polite"); host.append(message);
   const issue = node("p", "", "status error"); issue.hidden = true; host.append(issue);
+  const lineage = node("section", "", "panel"); lineage.append(researchLineagePanel({ api })); host.append(lineage);
   const setup = node("section", "", "panel"), calendar = node("section", "", "panel"), taskPanel = node("section", "", "panel task-panel"), training = node("section", "", "panel"), imports = node("div"); taskPanel.hidden = imports.hidden = true; if (view === "overview") host.append(setup); if (view !== "training") host.append(calendar, imports, taskPanel); if (view !== "calendar") host.append(training);
   const report = (text, error = false) => { message.textContent = text; message.classList.toggle("error", error); };
   const guard = async (work) => { if (state.busy) return; state.busy = true; host.setAttribute("aria-busy", "true"); try { await work(); } catch (error) { report(error.message, true); } finally { state.busy = false; host.setAttribute("aria-busy", "false"); } };
@@ -56,16 +58,17 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
 
   async function openTask(row) {
     if (row.kind === "manual") {
-      if (state.dashboard.binding_issue) throw Error(state.dashboard.binding_issue.message);
+      if (state.dashboard.binding_issue && row.status !== "completed") throw Error(state.dashboard.binding_issue.message);
       return openCollectionForm({ host, row, api, access, onAccepted: async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("本次采集已完整验收，已更新训练资料检查。"); } });
     }
     taskPanel.hidden = false; taskPanel.replaceChildren(); taskPanel.append(node("h2", row.rule.display_name), node("p", row.business_date + " · " + (row.field_ref || row.object?.field_ref) + " / " + (row.point_ref || "整地块") + " · " + labelStatus(row.status) + (row.collector_ref ? " · 采集人员：" + row.collector_ref : ""), "caption"));
-    if (state.dashboard.binding_issue) { taskPanel.append(node("p", state.dashboard.binding_issue.reason, "status error")); return; }
+    if (state.dashboard.binding_issue && row.status !== "completed") { taskPanel.append(node("p", state.dashboard.binding_issue.reason, "status error")); return; }
     if (row.kind === "automatic") {
       const result = await api("/collection-calendar/" + row.event_id + "/source-data");
       if (!result.forms.length) taskPanel.append(node("p", row.acquisition?.error || "等待平台自动采集成功后回填，当前没有已验收数值。", "status"));
       if (access === "manage" && ["failed", "cancelled"].includes(row.status)) taskPanel.append(button("重新获取资料", () => guard(async () => { await api("/collection-calendar/" + row.event_id + "/retry", { method: "POST", body: { previous_acquisition_id: row.acquisition.acquisition_id } }); report("已建立独立重试任务，原失败记录继续保留。"); await refresh(); taskPanel.hidden = true; })));
-    for (const form of result.forms) { const table = node("table"), head = node("tr"); head.append(node("th", form.static_record ? "参考采用起日" : "日期")); form.observations.columns.forEach((column) => head.append(node("th", column.name + " · " + unit(column.unit)))); table.append(head); for (const record of form.observations.rows) { const line = node("tr"); line.append(node("td", record.business_date)); form.observations.columns.forEach((column) => line.append(node("td", numeric(record.values[column.code])))); table.append(line); } if (form.static_record) taskPanel.append(node("p", "一次静态参考 · 获取于 " + form.acquired_at + "；采用范围：" + form.reference_windows.map((w) => w.start_date + " 至 " + w.end_date).join("、") + "。不表示逐日实测。", "notice")); taskPanel.append(node("p", "来源快照 " + form.snapshot_id, "caption"), table); }
+    const evidence = new Set();
+    for (const form of result.forms) { const table = node("table"), head = node("tr"); head.append(node("th", form.static_record ? "参考采用起日" : "日期")); form.observations.columns.forEach((column) => head.append(node("th", column.name + " · " + unit(column.unit)))); table.append(head); for (const record of form.observations.rows) { const line = node("tr"); line.append(node("td", record.business_date)); form.observations.columns.forEach((column) => line.append(node("td", numeric(record.values[column.code])))); table.append(line); } if (form.static_record) taskPanel.append(node("p", "一次静态参考 · 获取于 " + form.acquired_at + "；采用范围：" + form.reference_windows.map((w) => w.start_date + " 至 " + w.end_date).join("、") + "。不表示逐日实测。", "notice")); taskPanel.append(node("p", "来源快照 " + form.snapshot_id, "caption"), table); if (form.snapshot_id && !evidence.has(form.snapshot_id)) { evidence.add(form.snapshot_id); taskPanel.append(researchEvidencePanel({ api, kind: "source", id: form.snapshot_id })); } }
     } else taskPanel.append(node("p", row.submission ? "验收回执：" + row.submission.submission_id : row.status === "not_applicable" ? "实际观测阶段不在本项采集阶段内，未生成采集数值。" : "当前状态下没有可提交的表单。", "status"));
     taskPanel.append(button("关闭详情", () => { taskPanel.hidden = true; })); taskPanel.scrollIntoView?.({ block: "start" });
   }
@@ -81,18 +84,23 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     side.append(node("p", "本月 " + displayed.length + " 项安排；完成状态以实际回执为准。", "caption"));
     if (access === "manage") side.append(button("刷新并检查训练", () => guard(async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("已回读任务与训练进度。"); })));
     if (access === "manage" && state.required.manual_rules?.length && !state.dashboard.binding_issue) side.append(button("补齐历史人工采集", () => {
-      imports.replaceChildren(collectionImport({ rules: state.required.manual_rules, start: state.dashboard.observation_start, end: state.dashboard.observation_end, api,
+      imports.replaceChildren(collectionImport({ api,
         onAccepted: async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("补录已保存。" + (state.dashboard.training.message || "请查看训练详情。")); } }));
       imports.hidden = false; imports.scrollIntoView({ behavior: "smooth", block: "start" });
     }));
     const scroll = monthGrid(state.month, displayed.filter((row) => state.kind.has(row.kind)), {
       dateOf: (row) => row.calendar_date || row.business_date,
-      card: (row) => { const card = button("", () => guard(() => openTask(row)), "calendar-event " + row.kind); card.append(node("span", row.rule.display_name, "event-title"), node("span", new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(row.scheduled_at)) + " · " + (row.business_context?.name || row.field_ref || row.object?.field_ref) + (row.point_ref ? " / " + row.point_ref : ""), "event-detail"), node("span", (row.kind === "automatic" ? "自动 · " : "人工 · ") + labelStatus(row.status) + (row.collector_ref ? " · " + row.collector_ref : ""), "event-detail")); return card; }
+      card: (row, day) => { const card = button("", () => guard(() => openTask({ ...row, selected_date: day })), "calendar-event " + row.kind); card.append(node("span", row.rule.display_name, "event-title"), node("span", (row.collection_window ? "全天" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(row.scheduled_at))) + " · " + (row.business_context?.name || row.field_ref || row.object?.field_ref) + (row.point_ref ? " / " + row.point_ref : ""), "event-detail"), node("span", (row.kind === "automatic" ? "自动 · " : "人工 · ") + labelStatus(row.status) + (row.collector_ref ? " · " + row.collector_ref : ""), "event-detail")); if (row.status === "completed") card.classList.add("completed"); return card; }
     }); layout.append(side, scroll); calendar.append(layout);
   }
 
   function renderTraining() {
     training.classList.add("training-workspace"); training.replaceChildren(); const heading = node("div", "", "panel-heading"); heading.append(node("h2", "模型训练与表现"));
+    const runDetails = node("section"); runDetails.id = "run-lineage-" + crypto.randomUUID(); runDetails.tabIndex = -1;
+    const showRun = (runId) => {
+      state.selectedRunId = runId; runDetails.replaceChildren(researchLineagePanel({ api, runId }));
+      runDetails.querySelector("button").click(); runDetails.focus({ preventScroll: true }); runDetails.scrollIntoView?.({ block: "start" });
+    };
     const dailyTime = state.dashboard.application?.settings_json?.daily_training_time;
     if (access === "manage" && state.dashboard.application && state.dashboard.purpose === "train" && !dailyTime) heading.append(button("检查数据并启动首轮训练", () => guard(async () => { await api("/initial-training", { method: "POST" }); await refresh(); report(state.dashboard.training.message || labelStatus(state.dashboard.training.status)); })));
     training.append(heading); const current = state.dashboard.training; training.append(node("p", current.message || labelStatus(current.status), "status"));
@@ -110,7 +118,8 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
         month.addEventListener("change", () => { if (month.value) { state.trainingMonth = month.value; renderTraining(); } });
         historyHeading.append(node("h3", "每日训练记录 · " + state.trainingMonth), nav); training.append(historyHeading);
         training.append(monthGrid(state.trainingMonth, cycles, { dateOf: (row) => row.scheduled_date, card: (row) => {
-          const card = node("div", "", "calendar-event"); card.append(node("span", dailyTime + " · " + labelStatus(row.training_json.status), "event-title"), node("span", row.training_json.message || (row.run_id ? "已保存运行记录" : "检查资料完整性"), "event-detail")); return card;
+          const card = node("div", "", "calendar-event"); card.append(node("span", dailyTime + " · " + labelStatus(row.training_json.status), "event-title"), node("span", row.training_json.message || (row.run_id ? "已保存运行记录" : "检查资料完整性"), "event-detail"));
+          if (row.run_id) { const action = button("查看运行资料", () => showRun(row.run_id)); action.setAttribute("aria-label", "查看 " + row.scheduled_date + " 的运行资料"); action.setAttribute("aria-controls", runDetails.id); Object.assign(action.style, { maxWidth: "100%", whiteSpace: "normal", padding: "4px 6px", fontSize: "12px" }); card.append(action); } return card;
         } }));
       }
     }
@@ -118,6 +127,8 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     if (current.blocked_count) training.append(node("p", "截止 " + current.through_date + "，还有 " + current.blocked_count + " 项必需采集未完成。未来日期的待办不计入此缺口。", "caption"));
     if (current.nodes?.length) { const grid = node("div", "", "summary-grid"); for (const entry of current.nodes) { const metric = node("div", "", "metric"); metric.append(node("span", entry.component.code), node("strong", entry.training_rows + " / " + entry.minimum_training_rows + " 条训练成员"), node("span", entry.holdout_rows + " / " + entry.minimum_holdout_rows + " 条留出成员")); grid.append(metric); } training.append(grid); }
     if (state.dashboard.run) training.append(node("p", "运行 " + state.dashboard.run.run_id + " · " + labelStatus(state.dashboard.run.status) + (state.dashboard.run.scheduler_id ? " · 海豚实例 " + state.dashboard.run.scheduler_id : "") + (state.dashboard.run.error ? " · " + state.dashboard.run.error : ""), "caption"));
+    const runId = state.selectedRunId || state.dashboard.run?.run_id;
+    if (runId) runDetails.append(researchLineagePanel({ api, runId })); training.append(runDetails);
     const detail = node("div"); renderTrainingDetail(detail, state.dashboard); training.append(detail);
     if (state.dashboard.application?.model_id) training.append(node("p", "已保存模型：" + state.dashboard.application.model_id + "；预测复用本次封存特征。", "notice"));
     else if (access === "manage" && state.dashboard.training_scope && state.dashboard.run?.status === "succeeded") training.append(button("保存可复用模型", () => guard(async () => { await api("/scope-training/" + state.dashboard.run.run_id + "/model", { method: "POST" }); report("模型已保存，预测将复用本次训练特征与固定背景规则。"); await refresh(); })));

@@ -1,5 +1,7 @@
 # 采集表单、计划与任务 API
 
+当前合同：v0.5.23。新写入、日期录入与按项 Excel 的完整调用链见[当前业务集成指南](../business-integration-upgrade-v0.5.23.md)。本目录历史请求/响应及验收记录保留原日期和适用范围，不表示已重新完成本轮业务联验；带 `date_results_v1` 的新冻结任务不得沿用旧时间戳载荷。
+
 ## 公共约定
 
 ```sh
@@ -18,13 +20,13 @@ export SCOPE="provider_name=$PROVIDER&company_id=$COMPANY_ID"
 |写入|`Content-Type: application/json`；未声明字段禁止，JSON 字段区分大小写|
 |重试键|要求时传 `Idempotency-Key`；1–128 字符。本文统一用 UUID。相同操作准确重放，不擅自换键重建|
 |日期|`YYYY-MM-DD`；首尾均包含；业务日为 Asia/Shanghai|
-|时间|ISO8601 含时区；未来观测拒绝；任务日与 `observed_at` 转北京时间后的日期必须相同|
+|时间|新最终值使用 `observed_on` 实际日期，必须在任务窗口内且不晚于北京时间今天；旧 `observed_at` 含时区协议兼容|
 |空间|整地块 / 地块内指定采样单元（点或圈定区域）；`point_ref` 表示后者引用，几何不替代实测采收面积|
 |测量对象|`unit_kind` 由准确指标固定。`point/plant/quadrat` 均需采样单元；plant/quadrat 另需 `sample_ref`|
 |版本|保留完整 `source_binding`、表单/采集项版本、`rule_code`、`form_contract.sha256`；客户端不可改造合同|
 |数据资格|`selectable_keys` 是设计可选集；`pending_review/field_missing` 不授予任务执行资格；缺来源、审核或字段时拒绝执行|
 
-完整字段类型及响应模型见 [openapi.json](openapi.json)，可直接导入 Apifox。下列 JSON 文件均为完整请求/响应，示例 UUID 需替换为当前资源 ID。
+当前完整字段类型及响应模型见 [v0.5.23 OpenAPI](../business-integration-v0.5.23/openapi.json)，可直接导入 Apifox。本目录旧 `openapi.json` 与下列 JSON 请求/响应是历史基线资料，示例 UUID 必须替换为当前资源 ID；不能把旧响应字段代替当前冻结任务合同。
 
 ## 01 查询作物与生育阶段
 
@@ -145,10 +147,10 @@ Response 200：`categories[]`、`unresolved[]`、`source_categories[]`。完整�
   "item_version": "从resolve返回读取",
   "enabled": true,
   "interval_days": 3,
-  "local_time": "09:00",
-  "assignment": "field_manager",
-  "collector_ref": null,
-  "execution_window": {"start_date": "2025-04-01", "end_date": "2025-08-10"},
+  "local_time": null,
+  "completion_window": {"duration_days": 3},
+  "assignment": "specified_collector",
+  "collector_ref": "428",
   "growth_stages": {"mode": "all"}
 }
 ```
@@ -156,11 +158,14 @@ Response 200：`categories[]`、`unresolved[]`、`source_categories[]`。完整�
 |字段|规则|
 |---|---|
 |item_code/item_version|必须等于本研究所选指标 resolve 的准确采集项集合；禁用项仍保留|
-|interval_days|可空；非空严格整数 1–366；空沿用各指标要求|
-|local_time|可空；HH:mm，北京时间计划时刻；不是录入时间的分钟级强制窗口|
-|assignment|field_manager / specified_collector；后者必须同时提供 collector_ref，前者必须为空|
+|interval_days|新人工项必填严格整数 1–366；逐项固定间隔，不再显示 frequency_mode 选择；新保存拒绝 event/inherit|
+|local_time|新全天人工项为 null；旧无完成窗口的 HH:mm 配置保留原含义，不自动改写|
+|completion_window|新全天人工项使用对象；duration_days 为空表示当天，非空严格整数且不大于 interval_days；自动来源禁止提供|
+|assignment/collector_ref|启用人工项直接指定人员，发送 specified_collector 和非空字符串ID；停用且无人员时发送 field_manager/null；不展示模式选择，旧枚举保留兼容|
 |execution_window|可空；非空 start_date≤end_date；冻结规则采用它与实例/种植季的交集，并对齐频率|
 |growth_stages|all 或 selected；selected 必须提供 template_sha256 和1–100个唯一 stage_codes|
+
+新计划使用 `collection_timing:{"version":"2.0"}` 和共享 `observation_windows`，不携带全局 manual_interval_days；单项可以先编辑，不要求先保存共同周期。停用项可清空人员，重新启用恢复必填，但停用仍须通过间隔/持续天数校验。旧策略/旧时间/旧分配字段不在读取时迁移；方案人员只是默认值，直接业务实施按 `collection_locations[].collectors` 的具体位置人员及授权冻结，不能凭人员ID取得权限。详见[完整配置与历史兼容](../manual-collection-completion-window-20261201.md)。
 
 阶段子集：
 
@@ -223,6 +228,7 @@ Response 200：[完整冻结计划](examples/plan-response.json)。重复调用�
 |item_code/item_version/form_code/form_version|准确采集与表单版本|
 |unit_kind|固定测量对象|
 |window_start/window_end/interval_days|实际可执行日期及频率，任务日必须落在该日历|
+|entry_protocol|新冻结全天人工规则为 date_results_v1，只接受显式最终值协议和 observed_on；无字段历史规则保持原协议，客户端不能补字段|
 |growth_stages|存在时任务需 growth_stage 实测证据|
 |indicators[]|本次要求的指标、来源、单位、规程和单字段校验|
 |form_contract.fields|保留的历史原始测量合同；当前录入采用任务响应entry_form，不展开未选原始依赖|
@@ -282,9 +288,9 @@ Response 200 同第07节任务结构。完成时 submission 为 `{"submission_id
 
 **POST `/api/v1/research/studies/{study_id}/collection-tasks/{task_id}/submission`**，Idempotency-Key 必填。
 
-当前最终值协议：传`entry_format: "indicator_results_v1"`，严格按任务响应`entry_form.fields`提交全部指标值；无需原始称重、面积及代表样编号，除非它们本身就是任务选中的指标。`evidence_refs`选填、`context`通常省略。方法/换算参考见`entry_form.fields.<code>.guidance`。
+当前最终值协议：传`entry_format: "indicator_results_v1"`，严格按任务响应`entry_form.fields`提交全部指标值；无需原始称重、面积及代表样编号，除非它们本身就是任务选中的指标。新记录使用`observed_on: "2026-11-12"`，不传`observed_at`或`evidence_refs`；`context`通常省略。任务 `rule.entry_protocol="date_results_v1"` 时，完整改用旧时刻载荷也会422，不能省略entry_format或降级为legacy_raw_v1。无标记历史规则（包括已有completion_window）继续原协议和回执摘要。方法/换算参考见`entry_form.fields.<code>.guidance`。多采样单元及按项补录见[当前对接说明](../collection-entry-and-item-import.md)。
 
-下列存量示例为`legacy_raw_v1`兼容协议；单任务请求省略entry_format仍按旧协议解释。新调用方必须显式传最终值协议，不能依据历史目录read_only自行增加或移除任务字段。联合表单和新Excel默认最终值，见[当前录入协议](loop/excel-backfill.md)。
+下列存量示例仅用于**无新协议标记的历史任务**，为`legacy_raw_v1`兼容协议；单任务请求省略entry_format仍按旧协议解释，因此不适用于date_results_v1任务。新调用方必须显式传最终值协议，不能依据历史目录read_only自行增加或移除任务字段。联合表单和新Excel默认最终值，见[当前录入协议](loop/excel-backfill.md)。
 
 ```sh
 curl --fail-with-body -sS -X POST "$API/api/v1/research/studies/$STUDY_ID/collection-tasks/$TASK_ID/submission?$SCOPE" \

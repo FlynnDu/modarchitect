@@ -1,0 +1,89 @@
+{
+  "crop_code": "maize",
+  "indicators": [
+    {
+      "key": "variable_source:temperature_mean_daily@1.0.0",
+      "selectors": null,
+      "source_binding": {
+        "kind": "variable_source",
+        "code": "openmeteo_weather_temperature_mean_daily",
+        "definition_version": "1.0.0",
+        "contract_sha256": "27b6e8044804d85c4a5ef2ba3dbeb47e567a9e28bc027414e7ef033ac9bed7a1",
+        "value_nature": "estimated",
+        "source_system": "openmeteo_weather",
+        "selectors": {}
+      }
+    },
+    {
+      "key": "variable_source:solar_radiation_daily@1.0.0",
+      "selectors": null,
+      "source_binding": {
+        "kind": "variable_source",
+        "code": "openmeteo_weather_solar_radiation_daily",
+        "definition_version": "1.0.0",
+        "contract_sha256": "eecfcf54a5e8cbd69df8f2706676f1f5d3d555127deca4d1f77fe27254527c2b",
+        "value_nature": "estimated",
+        "source_system": "openmeteo_weather",
+        "selectors": {}
+      }
+    },
+    {
+      "key": "variable_source:precipitation_daily@1.0.0",
+      "selectors": null,
+      "source_binding": {
+        "kind": "variable_source",
+        "code": "openmeteo_weather_precipitation_daily",
+        "definition_version": "1.0.0",
+        "contract_sha256": "0a2b99dc7b33a8bcc77346f22b32bbb22a523c335c5ef849dd5cdcb7cfe288d6",
+        "value_nature": "estimated",
+        "source_system": "openmeteo_weather",
+        "selectors": {}
+      }
+    },
+    {
+      "key": "variable_source:soil_clay@1.0.0",
+      "selectors": null,
+      "source_binding": {
+        "kind": "variable_source",
+        "code": "soilgrids_reference_soil_clay",
+        "definition_version": "2.0.0",
+        "contract_sha256": "2db9da519ea62de917f012fa918b636b82468f552e2a2aac0fcedc0988b8450a",
+        "value_nature": "estimated",
+        "source_system": "soilgrids_reference_normalization",
+        "selectors": {
+          "depth": "0-5cm",
+          "statistic": "mean"
+        }
+      }
+    },
+    {
+      "key": "variable_source:soil_soc@1.0.0",
+      "selectors": null,
+      "source_binding": {
+        "kind": "variable_source",
+        "code": "soilgrids_reference_soil_soc",
+        "definition_version": "2.0.0",
+        "contract_sha256": "adb81f85c24a78f4863d3817c2469c4410c9ed66952dcd7293ca6bbc86e56535",
+        "value_nature": "estimated",
+        "source_system": "soilgrids_reference_normalization",
+        "selectors": {
+          "depth": "0-5cm",
+          "statistic": "mean"
+        }
+      }
+    },
+    {
+      "key": "sampling_indicator:lai@1.1.0",
+      "selectors": null,
+      "source_binding": {
+        "kind": "sampling_indicator",
+        "code": "lai",
+        "definition_version": "1.1.0",
+        "contract_sha256": "94f99b1e335308d23ccc5671696ec2a419c5576b7c33bd4281f0b6dff73f33dd",
+        "value_nature": "observed",
+        "source_system": null,
+        "selectors": {}
+      }
+    }
+  ]
+}

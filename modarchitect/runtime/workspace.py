@@ -84,6 +84,14 @@ def local_subject(request: Request) -> str | None:
 
 def session(request: Request, response: Response) -> dict:
     """复用有效的个人空间，并为缺失或失效的 Cookie 签发独立会话。"""
+    from ..business_workspace import business_owner, session_view
+
+    if business := business_owner(request):
+        from ..contracts.identifiers import identity_sha256
+
+        response.headers["Cache-Control"] = "no-store"
+        workspace = identity_sha256([business.company.source, business.company.company_id, business.subject])
+        return {"workspace": workspace, "persistent": False, "data_scope": "business", **session_view(business)}
     token = request.cookies.get(COOKIE, "")
     fixed_subject = local_subject(request)
     verified = None
@@ -121,6 +129,10 @@ def owner(request: Request) -> VerifiedPrincipal:
     """所有工作区写操作要求同源自定义请求头，避免跨站表单提交。"""
     if request.method != "GET" and request.headers.get("X-Workspace-Request") != "1":
         raise HTTPException(403, "A workspace request header is required")
+    from ..business_workspace import business_owner
+
+    if business := business_owner(request):
+        return business
     token = request.cookies.get(COOKIE)
     if not token:
         raise HTTPException(401, "Open the workspace session first")

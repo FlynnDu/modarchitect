@@ -9,8 +9,9 @@ from typing import Literal
 from pydantic import Field
 
 from ..model_center.components import (
-    ComponentReference, Contract, DataType, InputBinding, Port, SourceReference,
+    ComponentReference, Contract, DataType, InputBinding, Port, SourceReference, Text,
 )
+from ..model_center.method_presentation import MethodPresentation
 from .execution import InputUsage, MethodSetting, ResearchOperation
 from .variables import UnitKind
 
@@ -93,6 +94,7 @@ class InspectionNode(Contract):
     method_name: str | None = None
     relationship: str | None = None
     settings: tuple[MethodSetting, ...] = ()
+    presentation: MethodPresentation | None = None
     operations: tuple[ResearchOperation, ...] = ()
     inputs: tuple[Port, ...] = ()
     bindings: tuple[InputBinding, ...] = ()
@@ -137,6 +139,25 @@ class InspectionEvaluation(Contract):
     metrics: tuple[InspectionEvaluationMetric, ...]
 
 
+class FlowStagePresentation(Contract):
+    """稳定展示身份与平台文案，不包含执行状态或第二份计算图。"""
+
+    code: Text
+    kind: Literal["input", "data_entry", "partition", "calculation", "product", "evaluation"]
+    title: Text
+    description: Text | None = None
+    input_code: Text | None = None
+
+
+class FlowPresentation(Contract):
+    """绑定本次准确方案的只读流程文案，旧客户端可忽略新增附件。"""
+
+    schema_version: Literal["1.0"] = "1.0"
+    kind: Literal["research_flow"] = "research_flow"
+    definition_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    stages: tuple[FlowStagePresentation, ...] = Field(max_length=512)
+
+
 class ResearchInspection(Contract):
     """各方法共用的只读投影，不更改方案和冻结摘要。"""
 
@@ -147,6 +168,7 @@ class ResearchInspection(Contract):
     outputs: tuple[InspectionOutput, ...] = ()
     prediction: InspectionPrediction | None = None
     evaluation: InspectionEvaluation | None = None
+    flow_presentation: FlowPresentation | None = None
     checks: ResearchChecks = Field(default_factory=ResearchChecks)
 
 

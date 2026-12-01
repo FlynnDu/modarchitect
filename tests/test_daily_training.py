@@ -5,6 +5,7 @@
 """每日训练按真实采集质量及截止日运行，重复调度不重复创建训练。"""
 
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -97,6 +98,9 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
     if not new_policy:
         assert finished["daily_training"][1]["training_json"]["status"] == "waiting_collection"
     assert finished["application"]["dataset_id"] == started["dataset_id"]
+    sealed = maize.get(study + "/datasets/" + started["dataset_id"], headers=AUTH).raise_for_status().json()
+    assert finished["training"]["dataset_sha256"] == sealed["sha256"]
+    assert finished["daily_training"][0]["training_json"]["dataset_sha256"] == sealed["sha256"]
     with ThreadPoolExecutor(max_workers=3) as executor:
         list(executor.map(lambda i: tick(tomorrow) if i == 0 else maize.post(
             study + "/initial-training", headers=AUTH).raise_for_status(), range(3)))
@@ -109,6 +113,85 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
         assert all(row["age_days"] == 0 for row in dataset["observation_alignment"]["values"])
         assert finished["training"]["training_input_sha256"]
     assert maize.get(study + "/collection-application", headers={**AUTH, "X-Enterprise-Delegation": "other-company"}).status_code in {403, 404}
+
+
+def test_legacy_candidate_digest_skips_unchanged_candidate_with_real_daily_cycle(maize, monkeypatch, tmp_path):
+    """真实旧周期在准确候选不变的就绪边界下兼容原摘要，不重复训练或改写旧证据。"""
+    from modarchitect.contracts.identifiers import identity_sha256
+    from modarchitect.persistence.dataset_store import datasets
+    from modarchitect.studies import ResearchStudies
+    from modarchitect.study_loop import StudyCollectionLoop
+
+    monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "profiles.json")))
+    monkeypatch.setenv("MODARCHITECT_WORKER_KEY", WORKER["X-Research-Worker-Key"])
+    _approved_for_test(monkeypatch)
+    instant = datetime.now(timezone.utc)
+    today = instant.astimezone(BUSINESS_ZONE).date()
+    start, yesterday = today - timedelta(days=20), today - timedelta(days=1)
+    monkeypatch.setitem(SELECTION, "season_start", start.isoformat())
+    monkeypatch.setitem(SELECTION, "season_end", today.isoformat())
+    study = _study(maize, ["lai"], ["agb_kg_ha"], revised=True, start=start.isoformat(),
+                   end=today.isoformat(), component_revision=2)
+    maize.post(study + "/collection-application", headers=AUTH,
+               json={**_application(maize, study), "daily_training_time": "00:00"}).raise_for_status()
+    rows = maize.get(study + "/collection-calendar", headers=AUTH, params={
+        "start_date": start.isoformat(), "end_date": yesterday.isoformat(), "limit": 200}).raise_for_status().json()["items"]
+    for row in rows:
+        if row["rule"]["use"] == "model":
+            _submit_model(maize, study, row).raise_for_status()
+    started = maize.post(study + "/initial-training", headers=AUTH).raise_for_status().json()
+    assert started["run_id"] and started["dataset_id"]
+    completed, _ = calculate_next(maize, ScientificRunner())
+    assert completed["status"] == "succeeded" and completed["run_id"] == started["run_id"]
+    finished = maize.post(study + "/initial-training", headers=AUTH).raise_for_status().json()
+    assert finished["model_id"] and finished["run_id"] == started["run_id"]
+
+    runtime = maize.app.state.research_runtime
+    owner = maize.app.state.gateway.identify("owner")
+    loop = StudyCollectionLoop(ResearchStudies(runtime))
+    identity = UUID(study.rsplit("/", 1)[-1])
+    sealed = runtime.datasets.store.read(owner, UUID(started["dataset_id"]))
+    candidate = {key: value for key, value in sealed["content_json"].items() if key != "study_id"}
+    legacy_digest = identity_sha256(candidate)
+    assert legacy_digest != sealed["content_sha256"]
+    previous = loop.store.daily_cycles(owner, identity)[0]
+    assert previous["training_json"]["status"] == "succeeded"
+    assert not previous["training_json"].get("training_input_sha256")
+    legacy_evidence = {**previous["training_json"], "dataset_sha256": legacy_digest}
+    loop.store.daily_training(owner, identity, previous["scheduled_date"], legacy_evidence,
+                              dataset_id=previous["dataset_id"], run_id=previous["run_id"], model_id=previous["model_id"])
+    old_cycle = loop.store.daily_cycles(owner, identity)[0]
+    assert old_cycle["training_json"] == legacy_evidence
+
+    def unchanged_readiness(service, principal, study_id, *, through_date=None, _member_only=False):
+        """只隔离准确候选恒等，不声称真实跨日截止变化仍是同一份训练输入。"""
+        assert service.studies.runtime is runtime and study_id == identity
+        assert principal.subject == owner.subject and through_date == today and not _member_only
+        return {**legacy_evidence, "status": "ready", "dataset_sha256": sealed["content_sha256"],
+                "through_date": today.isoformat()}, {"content_json": deepcopy(candidate)}
+
+    tomorrow = instant + timedelta(days=1)
+    monkeypatch.setattr("modarchitect.study_loop.now", lambda: tomorrow)
+    monkeypatch.setattr("modarchitect.daily_training.now", lambda: tomorrow)
+    monkeypatch.setattr(StudyCollectionLoop, "readiness", unchanged_readiness)
+    maize.post(study + "/initial-training", headers=AUTH).raise_for_status()
+    cycles = loop.store.daily_cycles(owner, identity)
+    assert len(cycles) == 2
+    assert cycles[0]["scheduled_date"] == today + timedelta(days=1)
+    assert cycles[0]["training_json"]["status"] == "no_new_data"
+    assert cycles[0]["training_json"]["dataset_sha256"] == sealed["content_sha256"]
+    assert cycles[0]["dataset_id"] is cycles[0]["run_id"] is cycles[0]["model_id"] is None
+    assert cycles[1]["training_json"] == old_cycle["training_json"]
+    for key in ("dataset_id", "run_id", "model_id"):
+        assert cycles[1][key] == old_cycle[key]
+    assert runtime.datasets.store.read(owner, UUID(started["dataset_id"])) == sealed
+    maize.post(study + "/initial-training", headers=AUTH).raise_for_status()
+    assert loop.store.daily_cycles(owner, identity) == cycles
+    with runtime.designs.store.transaction(owner) as tx:
+        assert tx.connection.execute(select(func.count()).select_from(runs).where(
+            runs.c.study_id == identity, runs.c.kind == "train")).scalar_one() == 1
+        assert tx.connection.execute(select(func.count()).select_from(datasets).where(
+            datasets.c.study_id == identity)).scalar_one() == 1
 
 
 @pytest.mark.parametrize("case", ["before_time", "paused", "future", "after_season"])

@@ -141,8 +141,11 @@ def potato_stage_fixture(monkeypatch) -> None:
 
 
 def apply_study(client, plan: dict, end: str) -> str:
-    """通过正式保存发布接口创建实例，核对点位不可省略。"""
+    """为逐日采集验收显式配置每个人工项，再正式保存发布并核对必填点位。"""
     confirm_template_collection(client, plan)
+    for item in plan["collection_plan"]:
+        if item.get("interval_days") is not None:
+            item["interval_days"] = 1
     if any(r["variable_code"] == "tuber_dm_kg_ha" and r["unit_kind"] == "quadrat" for r in plan["collection_requirements"]):
         for item in plan["collection_plan"]:
             item["growth_stages"] = {"mode": "selected", "template_sha256": "a" * 64, "stage_codes": ["tuber_formation"]}
@@ -278,6 +281,7 @@ def collection_cycle(client, monkeypatch, tmp_path, crop: str, definition: dict,
     assert unreviewed.status_code == 422 and "not approved" in unreviewed.json()["detail"], unreviewed.text
     approved_fixture(monkeypatch, crop, definition)
     plan = client.post(study + "/collection-plan", headers=AUTH).raise_for_status().json()
+    assert {rule["interval_days"] for rule in plan["rules"]} == {1}, plan
     seen, delayed, task_ids, rejected = set(), None, [], 0
     for row in table["rows"]:
         for rule in plan["rules"]:
@@ -298,7 +302,9 @@ def collection_cycle(client, monkeypatch, tmp_path, crop: str, definition: dict,
                 if rule.get("growth_stages"):
                     for stage in (None, {"code": "sowing", "evidence_ref": "simulated-sowing"}):
                         assert client.post(study + "/collection-tasks", headers=AUTH, json={**order, "growth_stage": stage}).status_code == 422
-            task = client.post(study + "/collection-tasks", headers=AUTH, json=order).raise_for_status().json()
+            response = client.post(study + "/collection-tasks", headers=AUTH, json=order)
+            assert response.status_code == 201, response.text
+            task = response.json()
             task_ids.append(task["task_id"])
             body = submission(row, rule, entry_format)
             path = study + "/collection-tasks/" + task["task_id"] + "/submission"

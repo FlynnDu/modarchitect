@@ -73,6 +73,8 @@ def access_claims(request: Request, owner) -> dict:
 
 def application_access(request: Request, owner: Owner) -> tuple:
     """恢复短期受信企业主体，后续对象仍逐次在线核验。"""
+    if owner.audience == "modarchitect_business_ui":
+        return owner, {"mode": "business_direct", "evidence_kind": "user_supplied"}
     if local_simulation(request):
         return owner, {"mode": "local_simulation", "evidence_kind": "engineering_simulation"}
     try:

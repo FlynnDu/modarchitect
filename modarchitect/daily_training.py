@@ -8,6 +8,7 @@ from datetime import timedelta
 from uuid import UUID
 
 from .collection_tasks import BUSINESS_ZONE
+from .contracts.identifiers import identity_sha256
 from .runtime.store import now
 from .studies import StudyExecution
 
@@ -60,8 +61,12 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
             loop.store.daily_training(owner, study_id, day, evidence)
             return
         fingerprint = "training_input_sha256" if evidence.get("training_input_sha256") else "dataset_sha256"
-        if (previous and previous["training_json"]["status"] in {"succeeded", "no_new_data"}
-                and previous["training_json"].get(fingerprint) == evidence[fingerprint]):
+        prior_digest = previous["training_json"].get(fingerprint) if previous else None
+        unchanged = prior_digest == evidence[fingerprint]
+        if fingerprint == "dataset_sha256":
+            # 旧周期记录的是封存前摘要，仅在同实施比较时兼容；不改写旧证据。
+            unchanged = unchanged or prior_digest == identity_sha256(dataset["content_json"])
+        if previous and previous["training_json"]["status"] in {"succeeded", "no_new_data"} and unchanged:
             loop.store.daily_training(owner, study_id, day, {**evidence, "status": "no_new_data",
                 "message": "资料与上一周期相同，本日不重复训练。"})
             return
@@ -74,7 +79,8 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
                 dataset_id=run["dataset_snapshot_id"], run_id=run["run_id"])
             return
         sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
-        row = loop.store.daily_training(owner, study_id, day, {**evidence, "status": "preparing"}, dataset_id=sealed["dataset_id"])
+        row = loop.store.daily_training(owner, study_id, day,
+            {**evidence, "dataset_sha256": sealed["content_sha256"], "status": "preparing"}, dataset_id=sealed["dataset_id"])
     run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
         include_training_diagnostics=True), "daily-training:" + day.isoformat())
     loop.store.daily_training(owner, study_id, day, {**row["training_json"], "status": run["status"]},

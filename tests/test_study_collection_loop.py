@@ -133,7 +133,7 @@ def test_application_calendar_and_initial_training_are_recoverable(maize, monkey
                 task = maize.get(study + "/collection-tasks/" + cells[0].value, headers=AUTH).raise_for_status().json()
                 day = (date.fromisoformat(task["business_date"]) - date(2025, 4, 1)).days
                 keys = [cell.value for cell in sheet[1]]
-                values = {"record_ref": "simulated-excel-" + task["task_id"], "observed_at": task["business_date"] + "T09:00:00+08:00", "evidence_refs": "simulated-measurement-evidence"}
+                values = {"record_ref": "simulated-excel-" + task["task_id"], "observed_on": task["business_date"]}
                 for indicator in task["rule"]["indicators"]:
                     values["value:" + indicator["field_code"]] = 1.0 + day * 0.1 if indicator["code"] == "lai" else 100.0 + day * 10
                 for key, cell in zip(keys, cells):
@@ -437,7 +437,7 @@ def test_collection_page_sessions_are_scoped_and_read_only_by_default(maize, mon
 @pytest.mark.parametrize("crop", ["potato", "sugarbeet", "maize", "tomato"])
 def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(live_design_api, monkeypatch, tmp_path, crop):
     """四类作物逐日期使用实际样本清单，原始表单到自动首轮训练和拟合诊断。"""
-    from test_four_crop_acceptance import adopt_methods, apply_study, approved_fixture, crop_gateway, organ_case, potato_stage_fixture, submission
+    from test_four_crop_acceptance import adopt_methods, apply_study, approved_fixture, confirm_template_collection, crop_gateway, organ_case, potato_stage_fixture, submission
     from test_milestone_acceptance import _profiles
 
     client, state = live_design_api
@@ -450,11 +450,21 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
     definition = configured["definition"]
     for requirement in definition["collection_requirements"]:
         requirement["interval_days"] = 1
+
+    def confirm_daily_collection(actual_client, plan):
+        """仍解析真实准确采集项，但本例逐日样本须显式采用各人工项的一天间隔。"""
+        confirm_template_collection(actual_client, plan)
+        for item in plan["collection_plan"]:
+            if item.get("interval_days") is not None:
+                item["interval_days"] = 1
+
+    monkeypatch.setattr("test_four_crop_acceptance.confirm_template_collection", confirm_daily_collection)
     if crop == "potato":
         potato_stage_fixture(monkeypatch)
     study = apply_study(client, definition, max(row["business_date"] for row in table["rows"]))
     approved_fixture(monkeypatch, crop, definition)
     required = client.get(study + "/collection-application/requirements", headers=AUTH).raise_for_status().json()
+    assert {rule["interval_days"] for rule in required["manual_rules"]} == {1}
     bindings = []
     for rule in required["manual_rules"]:
         for obj in required["objects"]:
@@ -467,7 +477,8 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
                              "collector_ref": "simulated-collector", "local_time": "09:00",
                              **({"samples_by_date": per_day} if rule["unit_kind"] != "point" else {})})
     body = {"bindings": bindings, "auto_train": True}
-    client.post(study + "/collection-application", headers=AUTH, json=body).raise_for_status()
+    applied = client.post(study + "/collection-application", headers=AUTH, json=body)
+    assert applied.status_code == 201, applied.text
     end = max(row["business_date"] for row in table["rows"])
     rows = client.get(study + "/collection-calendar", headers=AUTH, params={"start_date": "2025-04-01", "end_date": end, "limit": 200}).raise_for_status().json()["items"]
     if crop == "potato":

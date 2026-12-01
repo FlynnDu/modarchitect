@@ -11,6 +11,7 @@ from statistics import mean, median, pstdev
 
 from .contracts.identifiers import identity_sha256
 from .collection_quality import validate_record_fields
+from .collection_schedule import record_business_date
 from .runtime.contracts import ObservationTable
 
 
@@ -63,12 +64,19 @@ def collection_products(definition: dict, plan: dict, accepted: list[dict], *, s
         scope = submitted["scope"]
         for observation in submitted["records"]:
             validate_record_fields(fields, observation["record_ref"], observation["measurements"])
+            day = record_business_date(rule, submitted["business_date"], observation)
+            record_scope = dict(scope)
+            if rule.get("completion_window") is not None:
+                if day != submitted["business_date"]:
+                    record_scope.pop("planned_growth_stage", None)
+                if observation.get("planned_growth_stage"):
+                    record_scope["planned_growth_stage"] = observation["planned_growth_stage"]
             for field, value in observation["measurements"].items():
                 indicator = fields[field]
                 code = indicator["code"]
-                key = (identity_sha256(scope), submitted["business_date"], code)
+                key = (identity_sha256(record_scope), day, code)
                 bucket = records.setdefault(key, {
-                    **scope, "business_date": submitted["business_date"], "variable_code": code,
+                    **record_scope, "business_date": day, "variable_code": code,
                     "unit": indicator["unit"], "aggregation": indicator["requirement"].get("daily_aggregation"),
                     "unit_kind": rule.get("unit_kind", indicator.get("unit_kind", "point" if scope["point_ref"] else "field_season")),
                     "measurements": {}, "submission_ids": set(),

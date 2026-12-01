@@ -2,6 +2,7 @@ import { element } from "./visuals.js?v=continuous1";
 import { requestProperties } from "./request-schema.js?v=continuous1";
 import { formatUnit } from "./modeling.js?v=flow-contracts1";
 import { calculationSummary, renderEvaluation } from "./calculation-summary.js?v=flow-contracts1";
+import { methodPrinciple } from "./method-principle.js?v=principles1";
 
 export function parameterPreview(plan, schema, values, runtimeFields = {}) {
   const list = element("dl", "method-facts");
@@ -40,6 +41,10 @@ export function renderInspection(host, inspection, { getDefinition }) {
     }
   }
   host.append(summary);
+  for (const node of inspection.nodes) {
+    const principle = methodPrinciple(node.presentation, node.method_name || node.name);
+    if (principle) host.append(principle);
+  }
 }
 
 export function mountInspection({ getDefinition, inspect, onChange, onEdit, delay = 200 }) {

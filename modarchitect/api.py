@@ -37,8 +37,8 @@ from .input_sources.service import InputAcquisition
 from .persistence.source_store import SourceStore
 from .runtime.dataset_routes import router as dataset_router
 from .report_tasks.routes import workspace as report_workspace, business as report_business, internal as report_internal
-from .study_routes import workspace as study_workspace, business as study_business
-from .study_loop_routes import business as collection_business, internal as collection_internal
+from .study_routes import workspace as study_workspace, business as study_business, lineage_actions
+from .study_loop_routes import business as collection_business, internal as collection_internal, ViewerOwner
 from .collection_workspace import router as collection_page
 from .report_tasks.service import ReportTasks
 from .persistence.report_store import ReportStore
@@ -227,9 +227,13 @@ def create_app(
     application.include_router(collection_business)
     application.include_router(collection_internal)
     application.include_router(collection_page)
+    application.include_router(lineage_actions(ViewerOwner), prefix="/api/v1/collection-workspace")
     application.include_router(application_business)
     application.include_router(application_workspace)
     application.include_router(application_summaries)
+    from .business_workspace import router as business_workspace
+
+    application.include_router(business_workspace)
     application.mount("/designer", assets, name="designer")
     return application
 

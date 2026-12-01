@@ -1,5 +1,5 @@
 import { api, applicationsBase, allPlans, button, cropNames, dateText, emptyState, href, icon, link, node, openApplied, session, shell, showError, templateLibraryHost } from "./portal.js?v=applications1";
-import { mountStudyLibrary, templateRelationships } from "./study-library.js?v=flow-labels1";
+import { mountStudyLibrary, templateRelationships } from "./study-library.js?v=flow-api1";
 
 export function renderPlanList(host, plans, { pageSize = 20 } = {}) {
   host.replaceChildren(); let page = 0;

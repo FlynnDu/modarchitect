@@ -9,14 +9,14 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Query, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .business import BusinessUnavailable
 from .collection_scheduler import require_collection_instance, require_collection_schedule
 from .collection_tasks import CollectionSubmission, CollectionSubmissionView
 from .collection_forms import EntryFormat, RESULT_ENTRY
 from .collection_groups import CollectionGroups, CollectionGroupSubmission
-from .collection_group_spreadsheets import CollectionGroupSpreadsheets
+from .collection_group_spreadsheets import CollectionGroupSpreadsheets, CollectionImportItem, CollectionImportItems
 from .collection_spreadsheets import CollectionSpreadsheets, MEDIA_TYPE
 from .collection_workspace import ViewerPermission, issue_ticket, router as page_sessions, viewer_owner
 from .contracts.enterprise.identity import VerifiedPrincipal
@@ -41,6 +41,7 @@ class CollectionImportResult(BaseModel):
     records: int
     blank_rows: int
     receipts: list[CollectionSubmissionView]
+    items: list[CollectionImportItem] = Field(default_factory=list)
 
 
 def collection_loop(studies: Studies) -> StudyCollectionLoop:
@@ -55,11 +56,18 @@ def collection_routes(owner_dependency) -> APIRouter:
     """业务后端和单研究会话共用协议，各入口分别验证身份。"""
     router = APIRouter()
 
+    @router.get("/collection-import/items", response_model=CollectionImportItems)
+    def import_items(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """列出当前研究各准确采集项的历史待补组和可下载组数量。"""
+        return CollectionGroupSpreadsheets(service).items(owner, study_id)
+
     @router.get("/collection-import/group-template", response_class=Response,
                 responses={200: {"content": {MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}})
-    def group_template(study_id: UUID, owner: owner_dependency, service: Loop) -> Response:
-        """自动下载截至今天的待补采集组，调用方无需传采集项或日期。"""
-        return Response(CollectionGroupSpreadsheets(service).template(owner, study_id), media_type=MEDIA_TYPE,
+    def group_template(study_id: UUID, owner: owner_dependency, service: Loop, item_code: str | None = None,
+                       item_version: str | None = None, form_code: str | None = None, form_version: str | None = None) -> Response:
+        """按准确采集项下载日期版模板；只有一个待补项时允许省略选择。"""
+        return Response(CollectionGroupSpreadsheets(service).template(owner, study_id, item_code=item_code,
+                        item_version=item_version, form_code=form_code, form_version=form_version), media_type=MEDIA_TYPE,
                         headers={"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="collection-history.xlsx"'})
 
     @router.post("/collection-import/groups", response_model=CollectionImportResult)
@@ -118,7 +126,7 @@ def collection_routes(owner_dependency) -> APIRouter:
     @router.get("/collection-calendar/{event_id}/form")
     def group_form(study_id: UUID, event_id: UUID, owner: owner_dependency, service: Loop, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
         """查询同次采集的最终指标与方法说明；显式旧协议保留原始字段。"""
-        return CollectionGroups(service).detail(owner, study_id, event_id, entry_format)
+        return CollectionGroups(service).form_detail(owner, study_id, event_id, entry_format)
 
     @router.post("/collection-calendar/{event_id}/submission")
     def group_submit(study_id: UUID, event_id: UUID, body: CollectionGroupSubmission,

@@ -85,7 +85,54 @@ export function flowOverview(plan, records = new Map(), context = {}) {
     product: { code: "products", icon: "sparkles", accent: "blue", tone: "info", highlight: "产物以当前方法声明的输出为准",
       note: "已保存方案不代表已生成模型；产出状态以实际运行记录为准。", detailTitle: "查看成果清单", details: [info.outcome] },
   };
-  return assembleFlow(plan, records, context, { cards, rows, split, count, synthetic, outputs, metrics, mismatch, native: studyInputDetails(plan, template) });
+  return applyFlowPresentation(assembleFlow(plan, records, context, { cards, rows, split, count, synthetic, outputs, metrics, mismatch, native: studyInputDetails(plan, template) }), context.inspection, context.definitionSha256);
+}
+
+// 平台只提供显示文案与准确输入引用；真实状态、数量和连接继续来自当前方案与回执。
+export function applyFlowPresentation(base, inspection, expectedDefinitionSha256 = null) {
+  const presentation = inspection?.flow_presentation;
+  if (presentation?.schema_version !== "1.0" || presentation.kind !== "research_flow"
+      || !/^[a-f0-9]{64}$/.test(presentation.definition_sha256 || "") || !Array.isArray(presentation.stages)
+      || expectedDefinitionSha256 && presentation.definition_sha256 !== expectedDefinitionSha256) return base;
+  const copies = new Map(presentation.stages.filter((entry) => entry && typeof entry.code === "string"
+    && typeof entry.title === "string" && entry.title.trim() && entry.title.length <= 2000).map((entry) => [entry.code, entry]));
+  let changed = false;
+  const stages = base.stages.map((stage) => {
+    const copy = copies.get(stage.code);
+    if (!copy || copy.kind !== stage.kind || !base.split && ["partition", "evaluation"].includes(copy.kind)) return stage;
+    const description = typeof copy.description === "string" && copy.description.trim() && copy.description.length <= 2000 ? copy.description : stage.description;
+    if (stage.title === copy.title && stage.description === description) return stage;
+    changed = true; return { ...stage, title: copy.title, description };
+  });
+  let edges = base.edges;
+  const port = base.split?.context?.observed, copy = copies.get("data-entry:" + port);
+  const source = stages.find((stage) => stage.kind === "input" && stage.inputCode === port);
+  const dataset = stages.find((stage) => stage.code === "dataset" && stage.kind === "partition");
+  const material = inspection.materials?.find((item) => item.code === port && item.kind === "observations");
+  const incoming = source && dataset && edges.find((edge) => edge.from === source.code && edge.to === dataset.code && edge.kind === "data");
+  if (inspection.operation === "train" && copy?.kind === "data_entry" && copy.input_code === port && material && incoming
+      && !stages.some((stage) => stage.code === copy.code)) {
+    const sources = material.sources || [], items = [];
+    for (const [category, title] of [["third_party", "第三方取数"], ["manual", "人工录入"], ["platform_analysis", "平台分析记录"], ["iot_platform", "物联网监测"]]) {
+      const names = [...new Set(sources.filter((item) => item.category === category).map((item) => item.source_name))].join("、");
+      if (names) items.push([title, names]);
+    }
+    items.push(["进入前检查", "字段、单位、来源、范围与质量按服务端规则验收"],
+      ["样本配对", "按真实采样身份和准确时间合同配对"], ["输出资料", "当前方法的观测表；本次数据集以实际回执为准"]);
+    stages.push({ code: copy.code, kind: "data_entry", inputCode: port, title: copy.title,
+      icon: "database", accent: "green", tone: "neutral", status: Number.isInteger(base.split.rows) ? "待核对" : "待接入",
+      headline: "取数 / 录入 → 校验 → 配对", description: typeof copy.description === "string" ? copy.description : "",
+      highlight: "通道可用不等于本次资料已就绪", items, note: "本卡解释进入方式；实际数量与成功状态以来源回执和数据集为准。",
+      detailTitle: "查看数据进入方式", details: sources.map((item) => item.source_name + " · " + item.variable_code + " · "
+        + (item.execution?.available ? "通道支持接入" : item.execution?.reason || "来源待核对")) });
+    edges = edges.filter((edge) => edge !== incoming);
+    edges.push({ from: source.code, to: copy.code, kind: "data", label: "按来源合同取数 / 录入", labels: ["按来源合同取数 / 录入"], ports: [] },
+      { ...incoming, from: copy.code, label: "验收并构建本次观测表", labels: ["验收并构建本次观测表"] });
+    changed = true;
+  }
+  if (!changed) return base;
+  const { layers, depth } = dependencyLayers(stages.map((stage) => ({ ...stage, key: stage.code })), edges.map((edge) => [edge.from, edge.to]));
+  return { ...base, stages: layers.flat(), edges, depth, layers: layers.map((layer) => layer.map((stage) => stage.code)) };
 }
 
 function nodeCard(plan, node, records, context) {

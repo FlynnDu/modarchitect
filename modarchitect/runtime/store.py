@@ -416,6 +416,11 @@ class RuntimeStore:
                     "Only a successful training run can publish a model"
                 )
             result = run_view(run)["result_json"]
+            if identity_sha256(run["input_json"]) != run["input_sha256"]:
+                raise DesignConflict("Persisted run input checksum differs")
+            from .result_lineage import validate_result_lineage
+
+            validate_result_lineage(run["input_json"], result)
             model = result["pipeline"]
             return dict(
                 tx.connection.execute(
@@ -617,6 +622,12 @@ class RuntimeStore:
                 return run_view(row)
             if row["status"] != "running" or row["lease_until"] < now():
                 raise DesignConflict("Research attempt has expired or completed")
+            if result is not None:
+                if identity_sha256(row["input_json"]) != row["input_sha256"]:
+                    raise DesignConflict("Persisted run input checksum differs")
+                from .result_lineage import validate_result_lineage
+
+                validate_result_lineage(row["input_json"], result)
             stored = (
                 tx.connection.execute(
                     update(runs)

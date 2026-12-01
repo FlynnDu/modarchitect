@@ -1,7 +1,7 @@
 import { applicationPath } from "./http-path.js?v=proxy1";
-import { mountCollectionWorkspace } from "./collection-calendar.js?v=training-detail1";
+import { mountCollectionWorkspace } from "./collection-calendar.js?v=research-lineage1";
 import { api, applicationsBase, link, node, session, shell, showError } from "./portal.js?v=applications1";
-import { applicationPicker } from "./portal-page.js?v=flow-labels1";
+import { applicationPicker } from "./portal-page.js?v=flow-api1";
 
 async function open() {
   const view = document.body.dataset.page === "training" ? "training" : "calendar", fragment = new URLSearchParams(location.hash.slice(1));

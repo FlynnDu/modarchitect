@@ -87,7 +87,9 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
             for _, row in sorted(daily.items())]
     planned = sum(row["planned_rows"] for row in days)
     complete = sum(row["complete_rows"] for row in days)
+    flexible = any(event["kind"] == "manual" and event["spec"].get("collection_window", {}).get("end_date", event["business_date"].isoformat()) != event["business_date"].isoformat() for event in occurrences)
     return {"status": "no_samples" if not planned else "gaps" if complete < planned else "covered",
+            **({"sampling_dates_flexible": True, "date_note": "人工采集可在完成窗口内择日进行；本预览按计划开始日估计，实际配对及训练划分以真实采样日期为准。"} if flexible else {}),
             "basis": "planned_daily_pairing", "planned_rows": planned, "complete_rows": complete,
             "incomplete_rows": planned - complete, "complete_dates": sum(row["complete_rows"] > 0 for row in days),
             "same_day_rows": sum(row["same_day_rows"] for row in days),

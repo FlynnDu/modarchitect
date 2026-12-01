@@ -10,17 +10,17 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from jsonschema import Draft202012Validator
-from pydantic import AwareDatetime, Field, model_serializer
+from pydantic import AwareDatetime, Field, field_validator, model_serializer, model_validator
 
 from .collection_catalog import CollectionIndicator, CollectionResolutionRequest, IndicatorSelection, resolve_collection_items
 from .collection_quality import validate_record_fields
 from .collection_forms import EntryFormat, LEGACY_ENTRY, RESULT_ENTRY, entry_form, freeze_form, validate_form_record
 from .collection_execution import execution_rows
-from .collection_schedule import date_allowed, schedule_windows, planned_growth_stage, manual_interval, collection_dates
+from .collection_schedule import date_allowed, schedule_windows, planned_growth_stage, manual_interval, collection_dates, manual_collection_window, observation_business_date
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Code, Contract, Text
-from .contracts.research.collection_settings import PlannedCollectionItem, StageSubset
+from .contracts.research.collection_settings import PlannedCollectionItem, StageSubset, ManualCompletionWindow
 from .contracts.research.plans import CollectionRequirement
 from .contracts.research.variables import Finite, Variable
 from .persistence.collection_catalog_store import CollectionCatalogStore
@@ -88,6 +88,36 @@ class TaskObservation(Contract):
         return result
 
 
+class DateTaskObservation(Contract):
+    """最终指标仅记录真实采集日期，不伪造时刻或可选补充证据。"""
+
+    record_ref: Text
+    observed_on: date
+    measurements: Annotated[dict[Code, Measurement], Field(min_length=1, max_length=100)]
+    context: Annotated[dict[Code, Text], Field(max_length=100)] = Field(default_factory=dict)
+
+    @field_validator("observed_on", mode="before")
+    @classmethod
+    def exact_date(cls, value):
+        """日期协议不接受时间戳、数字纪元或隐式截掉时分秒。"""
+        if type(value) is date:
+            return value
+        if not isinstance(value, str) or date.fromisoformat(value).isoformat() != value:
+            raise ValueError("Actual collection date must use YYYY-MM-DD without a timestamp")
+        return value
+
+    @model_serializer(mode="wrap")
+    def serialize_observation(self, handler) -> dict:
+        """空附加字段不进入新日期回执，保留真实记录身份和测量值。"""
+        result = handler(self)
+        if not self.context:
+            result.pop("context", None)
+        return result
+
+
+Observation = TaskObservation | DateTaskObservation
+
+
 class CollectionSubmission(Contract):
     """一次完整验收可包含多条独立来源记录。"""
 
@@ -95,8 +125,15 @@ class CollectionSubmission(Contract):
     point_ref: Text | None = None
     sample_ref: Text | None = None
     variety_no: Text
-    observations: Annotated[tuple[TaskObservation, ...], Field(min_length=1, max_length=200)]
+    observations: Annotated[tuple[Observation, ...], Field(min_length=1, max_length=200)]
     entry_format: EntryFormat = LEGACY_ENTRY
+
+    @model_validator(mode="after")
+    def date_entry_format(self):
+        """日期录入只用于最终值协议，旧原始测量仍保留原时刻和证据合同。"""
+        if self.entry_format != RESULT_ENTRY and any(isinstance(row, DateTaskObservation) for row in self.observations):
+            raise ValueError("Date-only observations require indicator_results_v1")
+        return self
 
 
 class TaskIndicator(CollectionIndicator):
@@ -121,6 +158,8 @@ class CollectionPlanRule(Contract):
     window_end: date
     interval_days: int | None
     local_time: str | None = None
+    completion_window: ManualCompletionWindow | None = None
+    entry_protocol: Literal["date_results_v1"] | None = None
     assignment: str | None = None
     collector_ref: str | None = None
     use: Literal["model", "report"] | None = None
@@ -142,6 +181,10 @@ class CollectionPlanRule(Contract):
             result.pop("execution_evidence", None)
         if self.execution_windows is None:
             result.pop("execution_windows", None)
+        if self.completion_window is None:
+            result.pop("completion_window", None)
+        if self.entry_protocol is None:
+            result.pop("entry_protocol", None)
         return result
 
 
@@ -182,6 +225,7 @@ class CollectionTaskView(Contract):
     geometry: dict | None = None
     sampling_geometry: dict | None = None
     collector_ref: str | None = None
+    collection_window: dict | None = None
 
     @model_serializer(mode="wrap")
     def serialize_task(self, handler) -> dict:
@@ -191,7 +235,7 @@ class CollectionTaskView(Contract):
             result.pop("growth_stage", None)
         if self.sample_ref is None:
             result.pop("sample_ref", None)
-        for key in ("business_context", "geometry", "sampling_geometry", "collector_ref", "planned_growth_stage"):
+        for key in ("business_context", "geometry", "sampling_geometry", "collector_ref", "planned_growth_stage", "collection_window"):
             if getattr(self, key) is None:
                 result.pop(key, None)
         return result
@@ -314,7 +358,8 @@ def _freeze_rules(catalog: CollectionCatalogStore, study: dict, definition: dict
                     "window_start": start.isoformat(), "window_end": end.isoformat(),
                     "interval_days": interval,
                     **windows,
-                    **{key: settings[key] for key in ("local_time", "assignment", "collector_ref") if key in settings},
+                    **{key: settings[key] for key in ("local_time", "assignment", "collector_ref", "completion_window") if key in settings},
+                    **({"entry_protocol": "date_results_v1"} if settings.get("completion_window") is not None else {}),
                 }
                 if form.get("execution_evidence"):
                     schedule["execution_evidence"] = form["execution_evidence"]
@@ -405,19 +450,30 @@ def _scope(study: dict, rule: dict, body: CollectionTaskRequest) -> dict:
 
 def _validate_records(rule: dict, business_date: date, body: CollectionSubmission) -> list[dict]:
     """在写入前校验全批记录、量纲、有效范围和实际测量证据。"""
+    if rule.get("entry_protocol") == "date_results_v1" and (
+            body.entry_format != RESULT_ENTRY or any(not isinstance(row, DateTaskObservation) for row in body.observations)):
+        raise ValueError("This collection task requires date_results_v1: indicator_results_v1 with observed_on only")
     indicators = {item["field_code"]: item for item in rule["indicators"]}
     variables = {field: Variable.model_validate(item["variable"]) for field, item in indicators.items()}
     validators = {field: Draft202012Validator(item["validation_schema"]) for field, item in indicators.items()}
     record_refs = set()
     now = datetime.now(timezone.utc)
+    window = manual_collection_window(rule, business_date)
+    first = date.fromisoformat(window["start_date"]) if window else business_date
+    last = date.fromisoformat(window["end_date"]) if window else business_date
+    observed_days = {observation_business_date(row.model_dump(mode="json")) for row in body.observations}
+    if window and len(observed_days) != 1:
+        raise ValueError("One collection occurrence must contain observations from one actual sampling date")
     records = []
     for row in body.observations:
         if row.record_ref in record_refs:
             raise ValueError("Collection submission contains a repeated business record")
         record_refs.add(row.record_ref)
-        if row.observed_at > now or row.observed_at.astimezone(BUSINESS_ZONE).date() != business_date:
-            raise ValueError("Collection observation is outside its assigned business date")
         record = row.model_dump(mode="json")
+        actual_day = observation_business_date(record)
+        future = row.observed_at > now if isinstance(row, TaskObservation) else actual_day > now.astimezone(BUSINESS_ZONE).date()
+        if future or not first <= actual_day <= last:
+            raise ValueError("Collection observation is outside its assigned business date or completion window")
         if rule.get("form_contract") or body.entry_format == RESULT_ENTRY:
             form = entry_form(rule, body.entry_format)
             values, raw = validate_form_record(form, record["measurements"], row.context)
@@ -445,7 +501,9 @@ def _validate_records(rule: dict, business_date: date, body: CollectionSubmissio
 
 def _task_view(task: dict, rule: dict, receipt: dict | None) -> dict:
     """用是否有不可变回执表达任务完成状态。"""
+    window = manual_collection_window(rule, task["business_date"])
     return {"task_id": task["task_id"], "study_id": task["study_id"], "business_date": task["business_date"],
+            **({"collection_window": window} if window else {}),
             **task["scope"], "rule": rule, "entry_form": entry_form(rule), "status": "completed" if receipt is not None else "pending",
             "submission": receipt}
 
@@ -512,6 +570,15 @@ class ResearchCollectionTasks:
             if submitted_scope != {key: task["scope"].get(key) for key in submitted_scope}:
                 raise ValueError("Submission field, season, crop, sampling point or variety differs from the task")
             records = _validate_records(rule, task["business_date"], body)
+            if rule.get("completion_window") is not None:
+                study, _ = self.studies.applied(owner, study_id, for_execution=True)
+                actual = observation_business_date(records[0])
+                planned = planned_growth_stage(study["context_json"], rule, actual)
+                if rule.get("growth_stages") and actual != task["business_date"] and planned is None:
+                    raise ValueError("Actual sampling date requires permitted frozen growth-stage evidence")
+                if planned:
+                    for record in records:
+                        record["planned_growth_stage"] = planned
         except ValueError as exc:
             if receipt is not None:
                 raise DesignConflict("Collection task already has an accepted submission") from exc

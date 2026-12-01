@@ -161,8 +161,11 @@ def tomato(live_design_api, monkeypatch):  # noqa: F811
 
 
 def applied_tomato(client, definition):
-    """通过配置、保存、发布和实例入口绑定两块模拟授权地及其采集点。"""
+    """逐项声明本例每日采收，经保存、发布和实施绑定两块模拟授权地及采集点。"""
     confirm_template_collection(client, definition)
+    for item in definition["collection_plan"]:
+        if item.get("interval_days") is not None:
+            item["interval_days"] = 1
     configuration = client.post(ROOT + "/configurations/draft", headers=AUTH, json=definition).raise_for_status().json()
     saved = client.post(ROOT + "/design-saves", headers={**AUTH, "Idempotency-Key": str(uuid4())},
                         json={"configuration": configuration}).raise_for_status().json()
@@ -246,6 +249,8 @@ def test_tomato_tasks_reject_unreviewed_or_incomplete_entries_then_freeze_train_
     assert client.get(study + "/collection-plan", headers=AUTH).status_code == 404
     approved_tomato_fixture(monkeypatch)
     plan = client.post(study + "/collection-plan", headers=AUTH).raise_for_status().json()
+    assert client.get(study + "/collection-plan", headers=AUTH).raise_for_status().json() == plan
+    assert {rule["interval_days"] for rule in plan["rules"]} == {1}, plan
     rules = {r["unit_kind"]: r for r in plan["rules"]}
     assert set(rules) == ({"plant", "point"} if water else {"plant"})
     assert set(rules["plant"]["form_contract"]["fields"]) == {"stem_diameter", "plant_leaf_area", "stem_leaf_fresh_mass"}
@@ -268,7 +273,9 @@ def test_tomato_tasks_reject_unreviewed_or_incomplete_entries_then_freeze_train_
             if index == 0 and kind == "plant":
                 for changes in ({"point_ref": None}, {"point_ref": "field-b-point"}, {"sample_ref": None}):
                     assert client.post(study + "/collection-tasks", headers=AUTH, json={**order, **changes}).status_code == 422
-            task = client.post(study + "/collection-tasks", headers=AUTH, json=order).raise_for_status().json()
+            response = client.post(study + "/collection-tasks", headers=AUTH, json=order)
+            assert response.status_code == 201, response.text
+            task = response.json()
             path = study + "/collection-tasks/" + task["task_id"] + "/submission"
             body = tomato_submission(row, rule)
             if index == 0 and kind == "plant":

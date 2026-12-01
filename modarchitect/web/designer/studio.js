@@ -5,15 +5,15 @@ import {
 import { describe, inspect, issueMessage, renderFlowSummary, resources } from "./panels.js?v=model-settings2";
 import { defaults } from "./schema-fields.js?v=continuous1";
 import { createGraph, element } from "./visuals.js?v=continuous1";
-import { mountResearch } from "./research.js?v=flow-labels1";
+import { mountResearch } from "./research.js?v=flow-api1";
 import { applicationPath } from "./http-path.js?v=proxy1";
 import { mountModeling } from "./modeling-view.js?v=flow-contracts1";
 import { mountSystemInputs } from "./system-inputs.js?v=flow-contracts1";
-import { mountWizard } from "./wizard.js?v=flow-labels1";
-import { mountMethodPicker } from "./method-picker.js?v=flow-contracts1";
-import { mountInspection } from "./inspection-view.js?v=flow-contracts1";
+import { mountWizard } from "./wizard.js?v=flow-api1";
+import { mountMethodPicker } from "./method-picker.js?v=principles1";
+import { mountInspection } from "./inspection-view.js?v=principles1";
 import { useMethodDefaults } from "./methods.js?v=curve-cardinality1";
-import { mountStudyLibrary, showTemplateSummary, showStudyFlow, researchTitle, researchQuestion, templateRelationships } from "./study-library.js?v=flow-labels1";
+import { mountStudyLibrary, showTemplateSummary, showStudyFlow, researchTitle, researchQuestion, templateRelationships } from "./study-library.js?v=flow-api1";
 
 const byId = (id) => document.getElementById(id);
 const DRAFT_KEY = "modarchitect.designer.draft.v1";
@@ -37,6 +37,26 @@ let methodWorkspace;
 let inspectionWorkspace;
 let methodRequest;
 let cropIndicators = null;
+let flowContext, flowInspectionKey = null, flowGeneration = 0;
+const flowInspections = new Map();
+
+function showCurrentFlow(context) {
+  flowContext = context;
+  const key = JSON.stringify(context.definition), token = ++flowGeneration;
+  const current = flowInspectionKey === key ? inspectionWorkspace?.get() : undefined;
+  const inspection = current || flowInspections.get(key);
+  const display = (value) => showStudyFlow({ ...context, inputCatalog: state.inputCatalog, inspection: value,
+    definitionSha256: value?.flow_presentation?.definition_sha256 }, state.records);
+  display(inspection);
+  // 当前编辑的检查由inspectionWorkspace统筹；历史运行必须检查其自己的封存方案。
+  if (inspection || key === JSON.stringify(state.definition)) return;
+  request("./validate", context.definition).then((reply) => {
+    if (token !== flowGeneration || key !== JSON.stringify(flowContext?.definition)) return;
+    flowInspections.set(key, reply.inspection);
+    if (flowInspections.size > 8) flowInspections.delete(flowInspections.keys().next().value);
+    display(reply.inspection);
+  }).catch(() => { /* 保留可解释的旧流程，不把当前草稿文案填进历史运行。 */ });
+}
 
 function newStudy() {
   const plan = blankPlan();
@@ -619,7 +639,11 @@ methodWorkspace = mountMethodPicker({
 inspectionWorkspace = mountInspection({
   getDefinition: () => state.definition,
   inspect: async (definition) => (await request("./validate", definition)).inspection,
-  onChange() { wizardWorkspace?.render(); },
+  onChange(value) {
+    flowInspectionKey = value ? JSON.stringify(state.definition) : null;
+    wizardWorkspace?.render();
+    if (flowContext) showCurrentFlow(flowContext);
+  },
   onEdit(definition) { state.definition = definition; modified(); },
 });
 const templateRelationshipCache = new Map();
@@ -662,7 +686,7 @@ await boot().then(() => {
       modelingWorkspace.setData(table); wizardWorkspace.setData(table, dataKind);
     },
     onRunChange(run) { modelingWorkspace.setRun(run); wizardWorkspace.setRun(run); },
-    onFlowChange(context) { showStudyFlow({ ...context, inputCatalog: state.inputCatalog }, state.records); },
+    onFlowChange: showCurrentFlow,
     onModelChange: () => wizardWorkspace.openInitialization(),
     onTemplateChange(value, { preview = false } = {}) {
       wizardWorkspace.setTemplate(value);
