@@ -18,15 +18,16 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
   root.removeAttribute("aria-busy");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const rows = groupedCalendarEvents(tasks.map((row) => ({ ...row, calendar_date: row.acquisition_mode === "static_reference_v2" ? today : executionDay(row.scheduled_at) })));
-  const coverage = data.model_data_coverage, dates = [...rows.map((row) => row.calendar_date), ...(coverage?.days || []).map((row) => row.business_date)].sort();
+  const coverage = data.model_data_coverage, dates = [...rows.flatMap((row) => [row.calendar_date, ...(row.collection_window ? [row.collection_window.end_date] : [])]), ...(coverage?.days || []).map((row) => row.business_date)].sort();
   const firstMonth = dates[0]?.slice(0, 7), lastMonth = dates.at(-1)?.slice(0, 7);
   let month = rows[0]?.calendar_date.slice(0, 7) || firstMonth, view = "tasks"; const kinds = new Set(["manual", "automatic"]);
   const names = new Map((coverage?.indicators || []).map((row) => [row.code, row.name]));
   const clock = (value) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value));
-  const execution = (row) => row.acquisition_mode === "static_reference_v2" ? "实施时获取一次" : clock(row.scheduled_at);
+  const execution = (row) => row.collection_window ? "全天 · " + row.collection_window.start_date + " 至 " + row.collection_window.end_date + " 内完成一次" : row.acquisition_mode === "static_reference_v2" ? "实施时获取一次" : clock(row.scheduled_at);
   const indicators = (row) => (row.indicators || []).map((item) => item.name + " · " + item.unit).join("、");
   function render() {
     root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + rows.length + " 次采集：人工 " + rows.filter((row) => row.kind === "manual").length + " 次，平台自动 " + rows.filter((row) => row.kind === "automatic").length + " 次。预览尚未下达。", "notice"));
+    if (coverage?.date_note) root.append(node("p", coverage.date_note, "notice"));
     if (payload.collection) root.append(node("p", payload.collection.auto_train ? "训练安排：数据就绪并通过校验后，自动启动首轮训练。可返回调整采样与训练设置。" : "训练安排：本次不自动启动首轮训练。", "caption"));
     if (coverage) {
       const summary = node("section", "", "coverage-summary"); summary.setAttribute("aria-label", "预计模型数据覆盖");

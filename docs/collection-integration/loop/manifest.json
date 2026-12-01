@@ -2,14 +2,16 @@
   "evidence_kind": "real_local_scheduler_with_simulated_external_boundaries",
   "new_mysql_tables": 7,
   "files": {
-    "acceptance.json": "9917dc194e47e056c9d1fba55f2bc43dcd03ff5b59198e3174d36b5cf329d374",
     "API.md": "63528d4128fc87ba5ac1915ecbc853b358d29103b6f61b0da585349e72e75aee",
+    "acceptance.json": "9917dc194e47e056c9d1fba55f2bc43dcd03ff5b59198e3174d36b5cf329d374",
     "application-portal.md": "cfe32d359bb09d8cb8350c85acafa06d5c9276c63e8651714621a64cf8ba6a87",
+    "collection-timing.md": "1dadadb8b5c62305b3a2c4d64d7df043ad9c8718a73251d2c05351a0b7209b9d",
     "deployment.md": "f90455a6245ec1cf4f32c40e07f91d21542ca1e81c723eab13cce14b30abd166",
     "direct-design-save.request.json": "0a05684dc8718756ec866cf71110ad36460aa26dd036021e453bc714042aa445",
     "direct-design-save.response.json": "8da3138ff3197c7a3c4e2deb5a8bb84dfefb5399f5a358687c4fcca9f089c40d",
     "direct-study.request.json": "0a26210ddd49ac3a098010935a42b18db2c2fac9f2a0c602638b7cde9e72d25f",
     "direct-study.response.json": "d0a6ad3bd1d897d49ed2194a2fa92ff1af44ed0b28b4a0981bf569b60d034a00",
+    "examples.md": "65780349fca0f5346be7a630d3b7be47cc9f39816f62849d291fc34c71f49d12",
     "examples/01-response.json": "afaffc7d9cd412d4b79d872322fe895be4698505cdc871fae338826fec996c16",
     "examples/02-request.json": "ba5875b8bf314ec4115a5f5c6b1b11ab18918b98b69ba59d815cd59ffc38b956",
     "examples/02-response.json": "c1daa30be442b4759ff81eba56c09e5bde622d0cff8d6dbaf9ca14f3abee4e1a",
@@ -33,8 +35,7 @@
     "examples/13-response.json": "375f8d31cb60cadb34aecfdbbf3e00b94822e7b9f76fbd24702a69fddfe2e61f",
     "examples/14-request.json": "e96ce2f0195d619cf1c1d85dabbab1da02705c548447af6ae10ac2cf6d02b5e4",
     "examples/14-response.json": "629f4ac06d50ca123dc36434315f1da0759a164f41bc3ac8a98b812bba354509",
-    "examples.md": "65780349fca0f5346be7a630d3b7be47cc9f39816f62849d291fc34c71f49d12",
-    "excel-backfill.md": "dac051fc8f5ebeef39afaac5ef2ed4fa36312c26cf0f7a40d82834836f861165",
+    "excel-backfill.md": "355c1dec1d247773d2c1d5c404359af78b453f0424c1090e98c252bee45d8f95",
     "exchanges.json": "2ff843521a18566a03d5dcd42955b70c42c0d797636d5686dc53462dab8f4ebb",
     "implementation-preview.request.json": "e04fefd46668e696210d2d0442aeb35a4a196068c9ab9d3a82c3f6fc1b27f7ea",
     "implementation-preview.response.json": "375f8d31cb60cadb34aecfdbbf3e00b94822e7b9f76fbd24702a69fddfe2e61f",
@@ -45,7 +46,6 @@
     "mysql-dictionary.md": "64cd0e63fae7e6a5aa060f2947fa5e4a504147fdd9f63f6366b918d906416e7d",
     "mysql-schema.sql": "45fd91ca42e48eb1924961214499ad468434e82f9b260c8fa5e6b209f968d146",
     "openapi.json": "3f8aa463dcf76ed19ebea001d27cf84b2caa22ccd7da0fdd87aaa269f29ea96c",
-    "collection-timing.md": "642dfeddfe803aaf5064f0f836f485157caf7642a9d0fe91dbdac215a9fc0fec",
     "static-training.md": "57c55324fcf6b7afa6d4e0a36fca20b9b51e99f36058ad793026dea2992993cf",
     "static-training.sql": "2f146651e823321dbaf4b13f267c5f3be426214f7b5fe8e55e3597931f8dcf69"
   },
@@ -53,5 +53,18 @@
   "extensions": [
     "collection-timing.md",
     "static-training.md"
-  ]
+  ],
+  "current_contract_release": "0.5.23",
+  "file_index_scope": "files 为当前公开目录文件字节摘要；当前文档维护版本不改变历史验收日期，也不表示已在业务库执行 SQL。",
+  "historical_acceptance": {
+    "records": [
+      {
+        "path": "acceptance.json",
+        "accepted_at": "2026-11-27T14:46:46.980774+08:00",
+        "evidence_kind": "real_local_scheduler_and_containers_with_simulated_external_boundaries",
+        "sha256": "9917dc194e47e056c9d1fba55f2bc43dcd03ff5b59198e3174d36b5cf329d374"
+      }
+    ],
+    "notice": "以上 acceptance 原始内容、日期及证据类型保持不变。原 contract_version、目录计数和验收数量为历史记录；不得作为 v0.5.23 本轮测试或生产联验结果。当前录入以准确冻结任务合同为准。"
+  }
 }

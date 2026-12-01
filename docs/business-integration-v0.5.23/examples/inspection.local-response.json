@@ -1,0 +1,1200 @@
+{
+  "schema_version": "1.0",
+  "operation": "train",
+  "materials": [
+    {
+      "code": "observations",
+      "name": "天气、表层土壤与实测生长观测",
+      "data_type": {
+        "semantic": "research_observation_table",
+        "version": 1,
+        "shape": "table",
+        "unit": "column_definitions",
+        "alignment": "business_date"
+      },
+      "kind": "observations",
+      "variable_codes": [
+        "temperature_mean_daily",
+        "solar_radiation_daily",
+        "precipitation_daily",
+        "soil_clay",
+        "soil_soc",
+        "lai"
+      ],
+      "sources": [
+        {
+          "variable_code": "temperature_mean_daily",
+          "source_name": "Open-Meteo 天气",
+          "category": "third_party",
+          "unit_kind": "field_season",
+          "selectors": {},
+          "execution": {
+            "available": true,
+            "reason": null,
+            "channel": "source_snapshot"
+          },
+          "data_available": null
+        },
+        {
+          "variable_code": "solar_radiation_daily",
+          "source_name": "Open-Meteo 天气",
+          "category": "third_party",
+          "unit_kind": "field_season",
+          "selectors": {},
+          "execution": {
+            "available": true,
+            "reason": null,
+            "channel": "source_snapshot"
+          },
+          "data_available": null
+        },
+        {
+          "variable_code": "precipitation_daily",
+          "source_name": "Open-Meteo 天气",
+          "category": "third_party",
+          "unit_kind": "field_season",
+          "selectors": {},
+          "execution": {
+            "available": true,
+            "reason": null,
+            "channel": "source_snapshot"
+          },
+          "data_available": null
+        },
+        {
+          "variable_code": "soil_clay",
+          "source_name": "SoilGrids 单位与网格参考适配",
+          "category": "third_party",
+          "unit_kind": "field_season",
+          "selectors": {
+            "depth": "0-5cm",
+            "statistic": "mean"
+          },
+          "execution": {
+            "available": true,
+            "reason": null,
+            "channel": "source_snapshot"
+          },
+          "data_available": null
+        },
+        {
+          "variable_code": "soil_soc",
+          "source_name": "SoilGrids 单位与网格参考适配",
+          "category": "third_party",
+          "unit_kind": "field_season",
+          "selectors": {
+            "depth": "0-5cm",
+            "statistic": "mean"
+          },
+          "execution": {
+            "available": true,
+            "reason": null,
+            "channel": "source_snapshot"
+          },
+          "data_available": null
+        },
+        {
+          "variable_code": "lai",
+          "source_name": "标准人工记录",
+          "category": "manual",
+          "unit_kind": "point",
+          "selectors": {},
+          "execution": {
+            "available": true,
+            "reason": null,
+            "channel": "workspace_manual_entry"
+          },
+          "data_available": null
+        }
+      ],
+      "indicators": []
+    }
+  ],
+  "nodes": [
+    {
+      "code": "regression",
+      "name": "多变量线性模型训练",
+      "component": {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      "method_name": "多变量线性回归",
+      "relationship": "学习多个因素与生长目标的线性关系，并提供各因素的拟合系数。 保留实际采集点、单株或样方身份，不合并不同采样对象。",
+      "settings": [
+        {
+          "code": "regression",
+          "name": "回归方式",
+          "value": "普通最小二乘"
+        },
+        {
+          "code": "fit_intercept",
+          "name": "拟合截距",
+          "value": true
+        },
+        {
+          "code": "regularization",
+          "name": "正则化",
+          "value": "无"
+        },
+        {
+          "code": "standardization",
+          "name": "数据标准化",
+          "value": "沿用指标原单位"
+        }
+      ],
+      "presentation": {
+        "schema_version": "1.0",
+        "kind": "method_principle",
+        "code": "multivariate_linear_legacy_principle",
+        "revision": 1,
+        "title": "多变量线性回归原理",
+        "summary": "用截距与多个因素的线性贡献解释目标，按最小二乘求系数。旧修订不自动剔除恒定输入。",
+        "notice": "原理示意，不代表本次训练数据或结果。",
+        "steps": [
+          {
+            "code": "step_1",
+            "title": "先保留训练资料",
+            "description": "按业务日期划分，仅用截止日及以前的因素和实测目标拟合。",
+            "diagram": {
+              "alt": "按业务日期把较早训练资料与较晚评价资料分开；只有训练部分用于拟合。",
+              "marks": [
+                {
+                  "type": "text",
+                  "x": 19.0,
+                  "y": 22.0,
+                  "text": "先划分，再学习",
+                  "role": "reference"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      22.0,
+                      106.0
+                    ],
+                    [
+                      217.0,
+                      106.0
+                    ]
+                  ],
+                  "role": "reference",
+                  "arrow": true
+                },
+                {
+                  "type": "text",
+                  "x": 94.0,
+                  "y": 134.0,
+                  "text": "业务日期",
+                  "role": "reference"
+                },
+                {
+                  "type": "dot",
+                  "x": 40.0,
+                  "y": 98.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 57.0,
+                  "y": 90.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 76.0,
+                  "y": 93.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 91.0,
+                  "y": 74.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 111.0,
+                  "y": 76.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 127.0,
+                  "y": 61.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 146.0,
+                  "y": 54.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 166.0,
+                  "y": 44.0,
+                  "role": "reference"
+                },
+                {
+                  "type": "dot",
+                  "x": 183.0,
+                  "y": 42.0,
+                  "role": "reference"
+                },
+                {
+                  "type": "dot",
+                  "x": 202.0,
+                  "y": 27.0,
+                  "role": "reference"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      151.0,
+                      30.0
+                    ],
+                    [
+                      151.0,
+                      112.0
+                    ]
+                  ],
+                  "role": "reference",
+                  "arrow": false
+                },
+                {
+                  "type": "text",
+                  "x": 38.0,
+                  "y": 122.0,
+                  "text": "训练部分",
+                  "role": "sample"
+                },
+                {
+                  "type": "text",
+                  "x": 166.0,
+                  "y": 122.0,
+                  "text": "后续日期",
+                  "role": "reference"
+                }
+              ],
+              "legend": [
+                {
+                  "role": "reference",
+                  "label": "日期与后段资料"
+                },
+                {
+                  "role": "sample",
+                  "label": "训练实测"
+                }
+              ]
+            }
+          },
+          {
+            "code": "step_2",
+            "title": "建立线性关系",
+            "description": "给每个因素一个系数，并加入截距；多目标分别拟合。",
+            "diagram": {
+              "alt": "线性模型把截距与各因素乘以系数的贡献相加，得到目标预测。",
+              "marks": [
+                {
+                  "type": "text",
+                  "x": 15.0,
+                  "y": 20.0,
+                  "text": "截距与因素贡献",
+                  "role": "reference"
+                },
+                {
+                  "type": "box",
+                  "x": 14.0,
+                  "y": 28.0,
+                  "width": 58.0,
+                  "height": 23.0,
+                  "label": "截距",
+                  "role": "input"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      75.0,
+                      39.0
+                    ],
+                    [
+                      118.0,
+                      39.0
+                    ]
+                  ],
+                  "role": "model",
+                  "arrow": true
+                },
+                {
+                  "type": "box",
+                  "x": 14.0,
+                  "y": 58.0,
+                  "width": 58.0,
+                  "height": 23.0,
+                  "label": "因素甲",
+                  "role": "input"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      75.0,
+                      69.0
+                    ],
+                    [
+                      118.0,
+                      69.0
+                    ]
+                  ],
+                  "role": "model",
+                  "arrow": true
+                },
+                {
+                  "type": "box",
+                  "x": 14.0,
+                  "y": 88.0,
+                  "width": 58.0,
+                  "height": 23.0,
+                  "label": "因素乙",
+                  "role": "input"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      75.0,
+                      99.0
+                    ],
+                    [
+                      118.0,
+                      99.0
+                    ]
+                  ],
+                  "role": "model",
+                  "arrow": true
+                },
+                {
+                  "type": "box",
+                  "x": 124.0,
+                  "y": 49.0,
+                  "width": 42.0,
+                  "height": 38.0,
+                  "label": "相加",
+                  "role": "model"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      169.0,
+                      68.0
+                    ],
+                    [
+                      195.0,
+                      68.0
+                    ]
+                  ],
+                  "role": "result",
+                  "arrow": true
+                },
+                {
+                  "type": "dot",
+                  "x": 210.0,
+                  "y": 68.0,
+                  "role": "result"
+                }
+              ],
+              "legend": [
+                {
+                  "role": "reference",
+                  "label": "辅助标记"
+                },
+                {
+                  "role": "input",
+                  "label": "输入因素"
+                },
+                {
+                  "role": "model",
+                  "label": "拟合关系"
+                },
+                {
+                  "role": "result",
+                  "label": "最终预测"
+                }
+              ]
+            }
+          },
+          {
+            "code": "step_3",
+            "title": "最小化拟合误差",
+            "description": "用最小二乘求解系数；矩阵必须可辨识，恒定列或共线关系可能使拟合被拒绝。",
+            "diagram": {
+              "alt": "横轴为因素，纵轴为目标；散点表示训练实测，线和新点表示拟合与预测关系的示意。",
+              "marks": [
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      25.0,
+                      18.0
+                    ],
+                    [
+                      25.0,
+                      116.0
+                    ],
+                    [
+                      220.0,
+                      116.0
+                    ]
+                  ],
+                  "role": "reference",
+                  "arrow": false
+                },
+                {
+                  "type": "text",
+                  "x": 7.0,
+                  "y": 20.0,
+                  "text": "Y",
+                  "role": "reference"
+                },
+                {
+                  "type": "text",
+                  "x": 219.0,
+                  "y": 131.0,
+                  "text": "X",
+                  "role": "reference"
+                },
+                {
+                  "type": "dot",
+                  "x": 40.0,
+                  "y": 98.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 57.0,
+                  "y": 90.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 76.0,
+                  "y": 93.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 91.0,
+                  "y": 74.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 111.0,
+                  "y": 76.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 127.0,
+                  "y": 61.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 146.0,
+                  "y": 54.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 166.0,
+                  "y": 44.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 183.0,
+                  "y": 42.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 202.0,
+                  "y": 27.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      33.0,
+                      104.0
+                    ],
+                    [
+                      207.0,
+                      30.0
+                    ]
+                  ],
+                  "role": "model",
+                  "arrow": false
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      57.0,
+                      90.0
+                    ],
+                    [
+                      57.0,
+                      93.79310344827586
+                    ]
+                  ],
+                  "role": "prediction",
+                  "arrow": false
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      91.0,
+                      74.0
+                    ],
+                    [
+                      91.0,
+                      79.33333333333333
+                    ]
+                  ],
+                  "role": "prediction",
+                  "arrow": false
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      127.0,
+                      61.0
+                    ],
+                    [
+                      127.0,
+                      64.02298850574712
+                    ]
+                  ],
+                  "role": "prediction",
+                  "arrow": false
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      166.0,
+                      44.0
+                    ],
+                    [
+                      166.0,
+                      47.4367816091954
+                    ]
+                  ],
+                  "role": "prediction",
+                  "arrow": false
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      202.0,
+                      27.0
+                    ],
+                    [
+                      202.0,
+                      32.1264367816092
+                    ]
+                  ],
+                  "role": "prediction",
+                  "arrow": false
+                }
+              ],
+              "legend": [
+                {
+                  "role": "reference",
+                  "label": "辅助标记"
+                },
+                {
+                  "role": "sample",
+                  "label": "训练实测"
+                },
+                {
+                  "role": "model",
+                  "label": "拟合关系"
+                },
+                {
+                  "role": "prediction",
+                  "label": "各项预测"
+                }
+              ]
+            }
+          },
+          {
+            "code": "step_4",
+            "title": "复用系数预测",
+            "description": "保存准确系数与输入单位，后续输入直接计算预测，不再次拟合。",
+            "diagram": {
+              "alt": "横轴为因素，纵轴为目标；散点表示训练实测，线和新点表示拟合与预测关系的示意。",
+              "marks": [
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      25.0,
+                      18.0
+                    ],
+                    [
+                      25.0,
+                      116.0
+                    ],
+                    [
+                      220.0,
+                      116.0
+                    ]
+                  ],
+                  "role": "reference",
+                  "arrow": false
+                },
+                {
+                  "type": "text",
+                  "x": 7.0,
+                  "y": 20.0,
+                  "text": "Y",
+                  "role": "reference"
+                },
+                {
+                  "type": "text",
+                  "x": 219.0,
+                  "y": 131.0,
+                  "text": "X",
+                  "role": "reference"
+                },
+                {
+                  "type": "dot",
+                  "x": 40.0,
+                  "y": 98.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 57.0,
+                  "y": 90.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 76.0,
+                  "y": 93.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 91.0,
+                  "y": 74.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 111.0,
+                  "y": 76.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 127.0,
+                  "y": 61.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 146.0,
+                  "y": 54.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 166.0,
+                  "y": 44.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 183.0,
+                  "y": 42.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "dot",
+                  "x": 202.0,
+                  "y": 27.0,
+                  "role": "sample"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      33.0,
+                      104.0
+                    ],
+                    [
+                      207.0,
+                      30.0
+                    ]
+                  ],
+                  "role": "model",
+                  "arrow": false
+                },
+                {
+                  "type": "dot",
+                  "x": 193.0,
+                  "y": 36.0,
+                  "role": "result"
+                },
+                {
+                  "type": "line",
+                  "points": [
+                    [
+                      193.0,
+                      115.0
+                    ],
+                    [
+                      193.0,
+                      41.0
+                    ]
+                  ],
+                  "role": "input",
+                  "arrow": true
+                },
+                {
+                  "type": "text",
+                  "x": 156.0,
+                  "y": 21.0,
+                  "text": "新输入预测",
+                  "role": "result"
+                }
+              ],
+              "legend": [
+                {
+                  "role": "reference",
+                  "label": "辅助标记"
+                },
+                {
+                  "role": "sample",
+                  "label": "训练实测"
+                },
+                {
+                  "role": "model",
+                  "label": "拟合关系"
+                },
+                {
+                  "role": "result",
+                  "label": "最终预测"
+                },
+                {
+                  "role": "input",
+                  "label": "输入因素"
+                }
+              ]
+            }
+          }
+        ],
+        "boundaries": [
+          "没有正则化，也不自动筛除恒定输入。",
+          "线性系数表示当前数据下的关系，不证明因果。",
+          "对象与采样尺度以该准确修订合同为准；日期留出不等于跨地块验证。"
+        ]
+      },
+      "operations": [
+        "train"
+      ],
+      "inputs": [
+        {
+          "code": "observations",
+          "name": "观测输入",
+          "data_type": {
+            "semantic": "research_observation_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "包含已对齐的候选因子和目标。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "request",
+          "name": "组件配置",
+          "data_type": {
+            "semantic": "multivariate_regression_request",
+            "version": 1,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "输入变量、预测目标和训练截止日期。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ],
+      "bindings": [
+        {
+          "port": "observations",
+          "source": {
+            "node": null,
+            "port": "observations"
+          }
+        },
+        {
+          "port": "request",
+          "source": {
+            "node": null,
+            "port": "regression_config"
+          }
+        }
+      ],
+      "request_input": "regression_config",
+      "parameter_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "features": {
+            "title": "输入变量",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "covariate",
+                "driver"
+              ]
+            }
+          },
+          "targets": {
+            "title": "预测目标",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,95}$"
+            },
+            "x-research-variables": {
+              "table_port": "observations",
+              "roles": [
+                "target"
+              ],
+              "observed": true,
+              "evaluation_target": true
+            }
+          },
+          "training_end": {
+            "title": "训练截止日期",
+            "type": "string",
+            "format": "date",
+            "description": "使用截至当天的记录训练，对之后日期的已知因子计算预测值。"
+          }
+        },
+        "required": [
+          "features",
+          "targets",
+          "training_end"
+        ]
+      },
+      "parameters": {
+        "features": [
+          "temperature_mean_daily",
+          "solar_radiation_daily",
+          "precipitation_daily",
+          "soil_clay",
+          "soil_soc"
+        ],
+        "targets": [
+          "lai"
+        ],
+        "training_end": "2026-06-20"
+      },
+      "runtime_fields": {},
+      "input_usages": [
+        {
+          "node": "regression",
+          "port": "observations",
+          "field": "features",
+          "variable_code": "temperature_mean_daily",
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ],
+          "observed_required": false
+        },
+        {
+          "node": "regression",
+          "port": "observations",
+          "field": "features",
+          "variable_code": "solar_radiation_daily",
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ],
+          "observed_required": false
+        },
+        {
+          "node": "regression",
+          "port": "observations",
+          "field": "features",
+          "variable_code": "precipitation_daily",
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ],
+          "observed_required": false
+        },
+        {
+          "node": "regression",
+          "port": "observations",
+          "field": "features",
+          "variable_code": "soil_clay",
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ],
+          "observed_required": false
+        },
+        {
+          "node": "regression",
+          "port": "observations",
+          "field": "features",
+          "variable_code": "soil_soc",
+          "role": "feature",
+          "phases": [
+            "training",
+            "application"
+          ],
+          "observed_required": false
+        },
+        {
+          "node": "regression",
+          "port": "observations",
+          "field": "targets",
+          "variable_code": "lai",
+          "role": "label",
+          "phases": [
+            "training",
+            "evaluation"
+          ],
+          "observed_required": true
+        }
+      ],
+      "outputs": [
+        {
+          "code": "trained_model",
+          "name": "训练后的模型",
+          "data_type": {
+            "semantic": "multivariate_linear_model",
+            "version": 2,
+            "shape": "bundle",
+            "unit": "native_contract",
+            "alignment": "context"
+          },
+          "required": true,
+          "description": "按目标保存截距和各输入变量系数。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        },
+        {
+          "code": "predictions",
+          "name": "预测结果表",
+          "data_type": {
+            "semantic": "research_prediction_table",
+            "version": 1,
+            "shape": "table",
+            "unit": "column_definitions",
+            "alignment": "business_date"
+          },
+          "required": true,
+          "description": "按地块、业务日期和目标输出预测数值。",
+          "projection": "identity",
+          "allow_none": false,
+          "output_view": null
+        }
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "code": "trained_model",
+      "source": {
+        "node": "regression",
+        "port": "trained_model"
+      },
+      "definition": {
+        "code": "trained_model",
+        "name": "训练后的模型",
+        "data_type": {
+          "semantic": "multivariate_linear_model",
+          "version": 2,
+          "shape": "bundle",
+          "unit": "native_contract",
+          "alignment": "context"
+        },
+        "required": true,
+        "description": "按目标保存截距和各输入变量系数。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      "reusable_model": true
+    },
+    {
+      "code": "predictions",
+      "source": {
+        "node": "regression",
+        "port": "predictions"
+      },
+      "definition": {
+        "code": "predictions",
+        "name": "预测结果表",
+        "data_type": {
+          "semantic": "research_prediction_table",
+          "version": 1,
+          "shape": "table",
+          "unit": "column_definitions",
+          "alignment": "business_date"
+        },
+        "required": true,
+        "description": "按地块、业务日期和目标输出预测数值。",
+        "projection": "identity",
+        "allow_none": false,
+        "output_view": null
+      },
+      "reusable_model": false
+    }
+  ],
+  "prediction": {
+    "input_codes": [
+      "temperature_mean_daily",
+      "solar_radiation_daily",
+      "precipitation_daily",
+      "soil_clay",
+      "soil_soc"
+    ],
+    "target_codes": [
+      "lai"
+    ]
+  },
+  "evaluation": {
+    "strategy": "saved_policy",
+    "training_percent": null,
+    "metrics": [
+      {
+        "code": "r2",
+        "name": "决定系数（R²）",
+        "selected": true,
+        "required": false
+      },
+      {
+        "code": "rmse",
+        "name": "均方根误差",
+        "selected": true,
+        "required": false
+      },
+      {
+        "code": "mae",
+        "name": "平均绝对误差",
+        "selected": true,
+        "required": false
+      },
+      {
+        "code": "bias",
+        "name": "平均偏差",
+        "selected": true,
+        "required": false
+      }
+    ]
+  },
+  "flow_presentation": {
+    "schema_version": "1.0",
+    "kind": "research_flow",
+    "definition_sha256": "ab741ee373f3cfe9b42397e57aee2c521011e48872a1424330f69481a92d7c1a",
+    "stages": [
+      {
+        "code": "inputs",
+        "kind": "input",
+        "title": "研究资料",
+        "description": null,
+        "input_code": "observations"
+      },
+      {
+        "code": "node:regression",
+        "kind": "calculation",
+        "title": "多变量线性模型训练",
+        "description": null,
+        "input_code": null
+      },
+      {
+        "code": "products",
+        "kind": "product",
+        "title": "研究成果",
+        "description": null,
+        "input_code": null
+      },
+      {
+        "code": "dataset",
+        "kind": "partition",
+        "title": "训练与验证数据",
+        "description": "前期数据用于训练，后期数据保留用于检验预测效果。",
+        "input_code": null
+      },
+      {
+        "code": "evaluation",
+        "kind": "evaluation",
+        "title": "预测效果检验",
+        "description": "将未参与训练的实测值与预测值对比，查看预测误差。",
+        "input_code": null
+      },
+      {
+        "code": "data-entry:observations",
+        "kind": "data_entry",
+        "title": "数据接入与样本构建",
+        "description": "按准确来源取数或录入，经字段、单位、范围与质量验收，按实际采样身份和时间合同配对构表。",
+        "input_code": "observations"
+      }
+    ]
+  },
+  "checks": {
+    "configuration": {
+      "status": "passed",
+      "issues": []
+    },
+    "operation": {
+      "status": "passed",
+      "issues": []
+    },
+    "execution": {
+      "status": "not_checked",
+      "issues": []
+    }
+  }
+}

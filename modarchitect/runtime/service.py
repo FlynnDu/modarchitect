@@ -155,8 +155,16 @@ class ResearchRuntime:
 
         body = body.model_copy(update={"definition": bind_business_context(body.definition, body.supplied_business_context(), owner)})
         observations, data_kind, source_ids = self.workspace_execution_data(owner, body)
+        configuration = draft_file(body.definition)
+        if design_id is None and key is not None and observations is None and not source_ids and body.dataset_snapshot_id is None:
+            with self.designs.store.transaction(owner) as tx:
+                previous = tx.find_creation(key)
+            if previous is not None and self.store.data(owner, previous["design_id"])["observations"] is None:
+                # 无资料的准确创建重放只读回；带资料请求仍须执行原来源和保存校验。
+                saved, _ = self.designs.create(owner, key, configuration, version_name=body.version_name)
+                return saved
         configuration = self.designs.prepare_draft(
-            owner, draft_file(body.definition), check_selection=observations is not None and data_kind != "synthetic",
+            owner, configuration, check_selection=observations is not None and data_kind != "synthetic",
         )
         retained = (self.designs.read(owner, design_id)["configuration"]["definition"] if design_id is not None
                     else self.designs.creation_definition(owner, key, configuration) if key is not None else None)

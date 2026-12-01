@@ -25,6 +25,7 @@ from fastapi.testclient import TestClient
 from modarchitect.api import create_app
 from modarchitect.business import BusinessGateway, BusinessSettings
 from modarchitect.collection_catalog import plan_selection
+from modarchitect.contracts.identifiers import identity_sha256
 
 FILES = Path(__file__).parents[1] / "coding/model-designer-fixtures"
 ROOT = "/api/v1/research"
@@ -84,7 +85,15 @@ def test_platform_template_reads_use_service_key_without_company_scope():
         assert historical["sha256"] == definition["sha256"]
         crop_code = definition["crop_policy"]["default_crop_code"]
         assert "crop_code" not in historical["definition"]
-        assert {**historical, "definition": {**historical["definition"], "crop_code": crop_code}} == definition
+        current_flow = definition["inspection"]["flow_presentation"]
+        historical_flow = historical["inspection"]["flow_presentation"]
+        assert current_flow["definition_sha256"] == identity_sha256(definition["definition"])
+        assert historical_flow["definition_sha256"] == identity_sha256(historical["definition"])
+        assert historical_flow["definition_sha256"] != current_flow["definition_sha256"]
+        normalized = {**historical, "definition": {**historical["definition"], "crop_code": crop_code},
+                      "inspection": {**historical["inspection"], "flow_presentation": {
+                          **historical_flow, "definition_sha256": current_flow["definition_sha256"]}}}
+        assert normalized == definition
         assert client.get(path, headers=key, params={"sha256": "0" * 64}).status_code == 404
 
 
@@ -581,7 +590,8 @@ def test_real_curl_and_business_reference_failure_recover_without_duplicate_desi
         assert selection is not None
         status, preview = curl("POST", CATALOG + "/collection-items/resolve", selection.model_dump(mode="json"))
         assert status == 200 and not preview["unresolved"]
-        definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
+        definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],
+                                          **({"interval_days": 3} if not item["is_automatic"] else {})}
                                          for category in preview["categories"] for item in category["items"]]
         status, configuration = curl("POST", ROOT + "/configurations/draft", definition)
         assert status == 200
@@ -598,7 +608,7 @@ def test_real_curl_and_business_reference_failure_recover_without_duplicate_desi
         restored_key, payload = connection.execute("SELECT request_id,pending_payload FROM links").fetchone()
         assert restored_key == key and curl("GET", ROOT + "/design-saves/" + key)[0] == 404
         status, receipt = curl("POST", ROOT + "/design-saves", json.loads(payload), restored_key)
-        assert status == 200 and receipt["revision"] == 1
+        assert status == 200 and receipt["revision"] == 1, receipt
         values = (receipt["design_id"], receipt["revision"], receipt["configuration_sha256"])
         connection.execute("UPDATE links SET design_id=?, revision=?, configuration_sha256=?, state='saved', pending_payload=NULL WHERE business_id='research-1'", values)
         connection.rollback()  # 模拟业务关联事务未能提交，权威保存已成功。

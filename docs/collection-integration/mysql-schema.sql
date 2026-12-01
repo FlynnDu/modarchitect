@@ -46,20 +46,20 @@ CREATE TABLE `mc_study_binding` (
 CREATE TABLE `mc_collection_plan` (
   `provider_name` VARCHAR(128) NOT NULL COMMENT '企业来源，业务后端认证范围',
   `company_id` BIGINT NOT NULL COMMENT '企业 ID，正整数',
-  `study_id` CHAR(36) NOT NULL COMMENT '应用实例 UUID',
+  `study_id` CHAR(36) NOT NULL COMMENT '实施实例 UUID',
   `design_id` CHAR(36) NOT NULL COMMENT '方案 UUID',
   `design_version_id` CHAR(36) NOT NULL COMMENT '固定版本 UUID',
   `plan_json` JSON NOT NULL COMMENT '确认计划接口完整响应；不可改写 rules',
   `created_at` DATETIME(6) NOT NULL COMMENT 'UTC 时间',
   PRIMARY KEY(provider_name,company_id,study_id),
   FOREIGN KEY(provider_name,company_id,study_id) REFERENCES mc_study_binding(provider_name,company_id,study_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin COMMENT='应用实例冻结人工计划镜像';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin COMMENT='实施实例冻结人工计划镜像';
 
 CREATE TABLE `mc_collection_task` (
   `provider_name` VARCHAR(128) NOT NULL COMMENT '企业来源，业务后端认证范围',
   `company_id` BIGINT NOT NULL COMMENT '企业 ID，正整数',
   `task_id` CHAR(36) NOT NULL COMMENT '平台任务 UUID',
-  `study_id` CHAR(36) NOT NULL COMMENT '应用实例 UUID',
+  `study_id` CHAR(36) NOT NULL COMMENT '实施实例 UUID',
   `rule_code` VARCHAR(96) NOT NULL COMMENT '冻结规则代码',
   `crop_code` VARCHAR(96) NOT NULL COMMENT '任务 object.crop_code',
   `field_ref` TEXT NOT NULL COMMENT '准确地块引用',
@@ -119,20 +119,22 @@ CREATE TABLE `mc_observation` (
   `record_ref` TEXT NOT NULL COMMENT '原始业务记录引用；同批不能重复',
   `unit_kind` VARCHAR(16) NOT NULL COMMENT '与任务相同',
   `crop_code` VARCHAR(96) NOT NULL COMMENT '与任务的作物相同，由复合外键约束',
-  `observed_at` DATETIME(6) NOT NULL COMMENT 'ISO8601 转 UTC 后保存，按北京时间核验业务日',
-  `observation_json` JSON NOT NULL COMMENT '原始 measurements/context/evidence_refs，派生结果从已验收日值另读',
+  `observed_on` DATE NULL COMMENT '新最终值协议的实际采集日期；不伪造时刻',
+  `observed_at` DATETIME(6) NULL COMMENT '旧时刻协议转 UTC 保存；与 observed_on 必须且只能填写一个',
+  `observation_json` JSON NOT NULL COMMENT '保持成功观测原文；新日期协议不含补充记录，旧回执不重写',
   PRIMARY KEY(provider_name,company_id,task_id,record_key),
   UNIQUE(provider_name,company_id,task_id,record_key,unit_kind,crop_code),
   FOREIGN KEY(provider_name,company_id,task_id) REFERENCES mc_collection_receipt(provider_name,company_id,task_id),
   FOREIGN KEY(provider_name,company_id,task_id,unit_kind,crop_code) REFERENCES mc_collection_task(provider_name,company_id,task_id,unit_kind,crop_code),
-  CHECK(CHAR_LENGTH(TRIM(record_ref))>0)
+  CHECK(CHAR_LENGTH(TRIM(record_ref))>0),
+  CONSTRAINT mc_observation_actual_date_ck CHECK((observed_on IS NOT NULL AND observed_at IS NULL) OR (observed_on IS NULL AND observed_at IS NOT NULL))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin COMMENT='成功回执下的原始观测头与证据';
 
 CREATE TABLE `mc_source_acquisition` (
   `provider_name` VARCHAR(128) NOT NULL COMMENT '企业来源，业务后端认证范围',
   `company_id` BIGINT NOT NULL COMMENT '企业 ID，正整数',
   `acquisition_id` CHAR(36) NOT NULL COMMENT '平台采集 UUID',
-  `study_id` CHAR(36) NOT NULL COMMENT '应用实例 UUID',
+  `study_id` CHAR(36) NOT NULL COMMENT '实施实例 UUID',
   `request_id` CHAR(36) NOT NULL COMMENT 'Idempotency-Key',
   `request_json` JSON NOT NULL COMMENT '原始范围、对象及需求代码',
   `response_json` JSON NOT NULL COMMENT '原始 status/snapshot_ids/error，空快照不代表成功',

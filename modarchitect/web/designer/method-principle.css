@@ -1,0 +1,38 @@
+.method-principle { container: method-principle / inline-size; min-width: 0; margin-block: 22px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.method-principle-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 20px; }
+.method-principle-heading h3 { margin: 0; font-size: 17px; color: var(--ink); }
+.method-principle-notice { margin: 0; color: #596d64; font-size: 12px; line-height: 1.6; }
+.method-principle-title { margin: 18px 0 7px; font-size: 15px; color: var(--ink); }
+.method-principle-summary { margin: 0; max-width: 90ch; color: #52675d; font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.method-principle-steps { display: grid; grid-template-columns: repeat(var(--principle-columns, 4), minmax(0, 1fr)); gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+.method-principle-step { min-width: 0; position: relative; padding: 14px 12px; border: 1px solid #dce8e1; border-radius: 10px; background: #fbfdfb; }
+.method-principle-step-heading { display: flex; align-items: start; gap: 9px; margin-bottom: 13px; }
+.method-principle-step-heading h4 { margin: 2px 0 0; font-size: 14px; line-height: 1.5; color: #233f31; overflow-wrap: anywhere; }
+.method-principle-number { display: grid; place-items: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: #e1f0e7; color: #235a40; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.method-principle-diagram { margin: 0 0 12px; }
+.method-principle-diagram svg { display: block; width: 100%; height: auto; aspect-ratio: 12 / 7; border: 1px solid #e8eeea; border-radius: 7px; background: #fff; overflow: visible; }
+.method-principle-description, .method-principle-fallback { margin: 0; color: #485d51; font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+.method-principle-fallback { margin-bottom: 12px; padding: 10px; background: #f0f5f2; border-radius: 6px; }
+.method-principle-fallback p { margin: 0; }
+.method-principle-fallback ul { margin: 7px 0 0; padding-left: 18px; }
+.method-principle-legend { display: flex; flex-wrap: wrap; gap: 5px 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+.method-principle-legend li { display: inline-flex; align-items: center; gap: 5px; color: #52675d; font-size: 11px; line-height: 1.5; }
+.principle-legend-key { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--principle-color); }
+.method-principle-boundaries { margin: 16px 0 0; padding: 12px 14px 12px 30px; border-radius: 8px; background: #f3f6f3; color: #52675d; font-size: 12px; line-height: 1.7; }
+.method-principle-boundaries li + li { margin-top: 4px; }
+.principle-role-input { --principle-color: #397c9b; --principle-fill: #edf5f9; }
+.principle-role-sample { --principle-color: #9b6c27; --principle-fill: #faf2df; }
+.principle-role-model { --principle-color: #65538e; --principle-fill: #f2edf9; }
+.principle-role-prediction { --principle-color: #bd5b39; --principle-fill: #fcf0e9; }
+.principle-role-result { --principle-color: #26704b; --principle-fill: #eaf5ed; }
+.principle-role-reference { --principle-color: #7b8b83; --principle-fill: #f0f3f1; }
+.principle-dot { fill: var(--principle-color); stroke: #fff; stroke-width: .7; }
+.principle-line { fill: none; stroke: var(--principle-color); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.principle-line.principle-role-reference { stroke-width: 1.2; stroke-dasharray: 3 3; }
+.principle-arrow { fill: var(--principle-color); }
+.principle-box { fill: var(--principle-fill); stroke: var(--principle-color); stroke-width: 1.2; }
+.principle-box-label { fill: #294234; font-size: 10px; font-family: inherit; }
+.principle-text { fill: #40594b; font-size: 10px; font-family: inherit; }
+@container method-principle (max-width: 850px) { .method-principle-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container method-principle (max-width: 450px) { .method-principle-steps { grid-template-columns: minmax(0, 1fr); } .method-principle-diagram svg { max-width: 320px; margin-inline: auto; } }
+@media (max-width: 520px) { .method-principle { padding: 14px; } }

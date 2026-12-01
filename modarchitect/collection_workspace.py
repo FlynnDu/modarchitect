@@ -81,9 +81,12 @@ def verify_ui_claims(token: str, purpose: str) -> dict:
 def issue_ticket(owner: VerifiedPrincipal, study_id: UUID, access: str) -> dict:
     """仅由已核验业务入口为一个准确研究生成两分钟兑换凭证。"""
     instant = int(time.time())
-    ticket = sign_ui_claims({"purpose": "ticket", "study_id": str(study_id), "access": access,
+    value = {"purpose": "ticket", "study_id": str(study_id), "access": access,
                     "source": owner.company.source, "company_id": owner.company.company_id, "subject": owner.subject,
-                    "issued_at": instant, "expires_at": instant + 120})
+                    "issued_at": instant, "expires_at": instant + 120}
+    if session_id := getattr(owner, "business_session_id", None):
+        value["business_session_id"] = session_id
+    ticket = sign_ui_claims(value)
     return {"study_id": study_id, "ticket": ticket, "expires_in": 120, "viewer_path": "/designer/collection.html"}
 
 
@@ -113,13 +116,24 @@ def viewer_owner(request: Request) -> VerifiedPrincipal:
     value = verify_ui_claims(request.cookies.get(_cookie(study_id), ""), "session")
     if value["study_id"] != str(study_id):
         raise HTTPException(403, "Collection session belongs to a different study")
+    from .business_workspace import business_owner
+
+    business = business_owner(request)
+    if value.get("business_session_id") and (
+        business is None or value["business_session_id"] != business.business_session_id
+    ):
+        raise HTTPException(401, "Business collection page authorization has expired")
+    if business and (value["source"], value["company_id"], value["subject"]) != (
+        business.company.source, business.company.company_id, business.subject
+    ):
+        raise HTTPException(401, "Collection page belongs to a different workspace")
     if request.method != "GET" and (value["access"] != "manage" or request.headers.get("X-Collection-Request") != "1"):
         raise HTTPException(403, "Collection management permission is required")
     instant = datetime.now(timezone.utc)
     from .runtime.workspace import COOKIE, principal
 
-    workspace_subject = None
-    if token := request.cookies.get(COOKIE):
+    workspace_subject = business.subject if business else None
+    if business is None and (token := request.cookies.get(COOKIE)):
         try:
             workspace_subject = principal(token).subject
         except HTTPException as exc:

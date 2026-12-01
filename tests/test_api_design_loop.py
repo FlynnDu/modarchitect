@@ -149,6 +149,13 @@ def business_client():
         yield client, scope
 
 
+def confirmed_collection_items(items: list[dict]) -> list[dict]:
+    """人工项明确采用固定间隔和模拟采集人员，自动项仍由平台调度。"""
+    return [{"item_code": item["item_code"], "item_version": item["item_version"],
+             **({"interval_days": 3, "assignment": "specified_collector", "collector_ref": "design-loop-collector"}
+                if not item["is_automatic"] else {})} for item in items]
+
+
 def test_pending_indicator_can_be_saved_as_draft_and_report_still_gets_collection_item(business_client):
     """草稿可重开待绑定指标，正式发布受阻，改为汇总后按真实目录生成卫星采集项。"""
     client, scope = business_client
@@ -179,7 +186,7 @@ def test_pending_indicator_can_be_saved_as_draft_and_report_still_gets_collectio
     items = [item for category in result["categories"] for item in category["items"]]
     satellite = next(item for item in items if item["item_code"] == "third_party_satellite")
     assert satellite["is_automatic"] and any(indicator["key"] == key for indicator in satellite["indicators"])
-    plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]} for item in items]
+    plan["collection_plan"] = confirmed_collection_items(items)
     complete = client.post(API + "/configurations/draft", json=plan).raise_for_status().json()
     client.put(path, params=scope, json={"expected_revision": saved["revision"], "configuration": complete}).raise_for_status()
     assert client.post(path + "/check", params=scope).raise_for_status().json()["valid"]
@@ -191,8 +198,7 @@ def test_study_versions_are_assigned_and_reserved_per_design(business_client) ->
     template = client.get(API + "/study-templates/crop-growth-prediction").json()["definition"]
     preview = client.post("/api/v1/model-center/collection-items/resolve", json=plan_selection(template).model_dump(mode="json")).raise_for_status().json()
     assert preview["unresolved"] == []
-    template["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
-                                   for category in preview["categories"] for item in category["items"]]
+    template["collection_plan"] = confirmed_collection_items([item for category in preview["categories"] for item in category["items"]])
     draft_file = client.post(API + "/configurations/draft", json=template).json()
 
     def save(body: dict, key: str | None = None):

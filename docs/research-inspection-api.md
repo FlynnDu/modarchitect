@@ -38,6 +38,7 @@
 | `evaluation` | 配置完整且可训练的方案返回策略及评价指标。策略是 `automatic_dates`、`configured_window` 或 `saved_policy`。仅自动日期切分提供 `training_percent`。`metrics[]` 的 `code/name/selected/required` 表示支持项、当前选择和是否被评价门槛要求。 |
 | `outputs[]` | 方案选择的公开成果引用及准确端口定义，区别于组件全部声明输出 |
 | `checks` | 分别表达配置完整、操作兼容与本次实际执行条件 |
+| `flow_presentation` | 可选只读流程标题附件：`schema_version=1.0/kind=research_flow`、准确 `definition_sha256` 及 `stages[].code/kind/title/description/input_code`；中文标题由平台控制，真实节点、依赖和运行状态仍从原合同读取。配置或操作不成立时为 null。 |
 
 前端依据 `parameter_schema` 生成表单，将编辑结果写回 `input_recipes[request_input].value`。`runtime_fields` 中的字段由可信运行上下文提供，不能作为静态用户参数覆盖。原生制品参数值未公开时 `parameters=null`，不得补造数值。
 
@@ -76,3 +77,5 @@
 允许计划来源、未启用制品及组合继续设计保存；操作不兼容独立返回，不改变历史 valid 的含义。运行沿用原授权、来源核验、输入封存和同一操作校验。新增同协议方法不增加前端算法分支；新增资料/成果类型时扩展对应类型的通用控件。不同科学成果仍保留各自的版本化负载，统一响应保留表格、时序、网格与模型制品的差异。
 
 前端修改后重新请求投影，通过代次和当前定义校验拒绝迟到响应；请求失败清除旧资料说明并显示提示。接口不执行取数、数据库写入或调度。
+
+2026-12-02 增加 `flow_presentation`，不进入定义、配置摘要或封存版本。其 `definition_sha256` 按平台 `canonical_json` 对本次完整定义计算，与外层配置文件摘要区分；不要用普通 `JSON.stringify` 的浮点序列化结果代替。旧 API 无字段或未知 schema 时保留已知结构，不能借用其他版本文案。内置和业务参考共用 `applyFlowPresentation`，只为具有准确观测/时间划分合同的普通训练展开数据接入说明。具体稳定身份、异步和接线见 [流程标题 API 对接](business-frontend-research-flow-api-20261202.md)。

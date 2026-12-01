@@ -129,6 +129,57 @@ def test_bad_application_cannot_create_a_study(portal, failure):
     assert client.get(BASE).json()["items"] == []
 
 
+def test_explicit_plan_collector_survives_save_and_constrains_authorized_application(portal):
+    """只简化人员选择界面；原合同保存、历史摘要及授权后人员一致性仍有效。"""
+    client, original, _, grant = portal
+    old = client.get("/api/v1/workspace/plans/" + original["design_id"]).raise_for_status().json()
+    grant = deepcopy(grant)
+    for field in grant["field_assignments"]:
+        field["collectors"].append({"ref": "other-authorized-collector", "name": "另一已授权采集员"})
+    authorize(client, grant)
+    directory = client.get(BASE + "/plans/" + original["design_id"]).raise_for_status().json()["collection"]["categories"]
+    manual = {item["item_code"] for category in directory for item in category["items"] if not item["is_automatic"]}
+    definition = deepcopy(old["configuration"]["definition"])
+    for setting in definition["collection_plan"]:
+        if setting["item_code"] in manual:
+            setting.update(assignment="specified_collector", collector_ref="collector")
+    assert manual
+    path = "/api/v1/workspace/plans"
+    saved = client.post(path, headers={**WRITE, "Idempotency-Key": str(uuid4())}, json={"definition": definition}).raise_for_status().json()
+    reopened = client.get(path + "/" + saved["design_id"]).raise_for_status().json()
+    assert reopened["configuration"]["definition"]["collection_plan"] == definition["collection_plan"]
+    assert client.get(path + "/" + original["design_id"]).json()["configuration_sha256"] == old["configuration_sha256"]
+    before = {row["design_id"] for row in client.get("/api/v1/workspace/research-plans?limit=100").raise_for_status().json()["items"]}
+    for failure in ("missing_mode", "missing_person", "empty_person", "blank_person"):
+        invalid = deepcopy(definition)
+        setting = next(row for row in invalid["collection_plan"] if row["item_code"] in manual)
+        if failure == "missing_mode":
+            setting.pop("assignment")
+        elif failure == "missing_person":
+            setting.pop("collector_ref")
+        else:
+            setting["collector_ref"] = "" if failure == "empty_person" else "   "
+        rejected = client.post(path, headers={**WRITE, "Idempotency-Key": str(uuid4())}, json={"definition": invalid})
+        assert rejected.status_code == 422, (failure, rejected.text)
+    assert {row["design_id"] for row in client.get("/api/v1/workspace/research-plans?limit=100").raise_for_status().json()["items"]} == before
+    version = client.post(path + "/" + saved["design_id"] + "/publish", headers=WRITE, json={"expected_revision": saved["revision"]}).raise_for_status().json()
+    body = application_request(client, saved, version)
+    wrong = deepcopy(body)
+    wrong["collection"]["bindings"][0]["collector_ref"] = "other-authorized-collector"
+    activation = BASE + "/plans/" + saved["design_id"] + "/activate"
+    rejected = client.post(activation, headers={**WRITE, "Idempotency-Key": str(uuid4())}, json=wrong)
+    assert rejected.status_code == 422 and "frozen collector" in rejected.text
+    assert client.get(BASE).raise_for_status().json()["items"] == []
+    applied = client.post(activation, headers={**WRITE, "Idempotency-Key": str(uuid4())}, json=body).raise_for_status().json()
+    study = applied["study"]["study_id"]
+    opened = client.post(BASE + "/studies/" + study + "/open?view=calendar", headers=WRITE).raise_for_status().json()
+    client.post("/api/v1/collection-workspace/sessions", headers={"X-Collection-Request": "1"}, json={"ticket": opened["ticket"]}).raise_for_status()
+    calendar = client.get("/api/v1/collection-workspace/studies/" + study + "/collection-calendar?start_date=2025-04-01&end_date=2025-04-21&limit=200").raise_for_status().json()
+    tasks = [row for row in calendar["items"] if row["kind"] == "manual"]
+    assert tasks and all(row["task_id"] and row["collector_ref"] == "collector" for row in tasks)
+    assert client.get(path + "/" + original["design_id"]).json()["configuration_sha256"] == old["configuration_sha256"]
+
+
 def test_business_grant_is_not_a_cross_workspace_or_forged_identity(portal):
     """缺Key、伪票、缺同源头、错工作区和跨源版本均不能取得应用权。"""
     client, saved, _, grant = portal

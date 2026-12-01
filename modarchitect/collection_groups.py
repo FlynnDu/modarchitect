@@ -11,7 +11,7 @@ from pydantic import Field
 
 from .collection_schedule import planned_growth_stage
 from .collection_forms import EntryFormat, RESULT_ENTRY, entry_form
-from .collection_tasks import CollectionSubmission, TaskObservation
+from .collection_tasks import CollectionSubmission, Observation
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Contract
 from .persistence.design_store import DesignConflict
@@ -21,7 +21,7 @@ class CollectionGroupSubmission(Contract):
     """显式提交本次完整待填成员；字段合同与对象一律从服务端冻结任务取得。"""
 
     event_ids: Annotated[tuple[UUID, ...], Field(min_length=1, max_length=100)]
-    observations: Annotated[tuple[TaskObservation, ...], Field(min_length=1, max_length=200)]
+    observations: Annotated[tuple[Observation, ...], Field(min_length=1, max_length=200)]
     entry_format: EntryFormat = RESULT_ENTRY
 
 
@@ -34,6 +34,7 @@ def collection_group_id(event: dict) -> str:
     return identity_sha256([str(event.get("study_id")),
         *[rule[key] for key in ("item_code", "item_version", "form_code", "form_version")],
         event["business_date"].isoformat(), event["scheduled_at"].isoformat(),
+        *([event["spec"]["collection_window"]] if event["spec"].get("collection_window") else []),
         *[request.get(key) for key in ("field_ref", "point_ref", "variety_no", "collector_ref")],
         sample_identity])
 
@@ -55,6 +56,15 @@ def combined_form(events: list[dict], entry_format: EntryFormat = RESULT_ENTRY) 
         indicators.update({item["key"]: item for item in rule["indicators"]})
     return {"fields": fields, "calculations": calculations, "validation_rules": rules,
             "indicators": list(indicators.values())}
+
+
+def sampling_occurrence(event: dict) -> str:
+    """限定可切换的同次安排；位置、子样和人员各自仍保持原任务身份。"""
+    rule, request = event["spec"]["rule"], event["spec"]["request"]
+    return identity_sha256([str(event["study_id"]),
+        *[rule[key] for key in ("item_code", "item_version", "form_code", "form_version")],
+        event["business_date"].isoformat(), event["scheduled_at"].isoformat(),
+        event["spec"].get("collection_window"), request["field_ref"], event["spec"].get("object")])
 
 
 class CollectionGroups:
@@ -91,6 +101,36 @@ class CollectionGroups:
                 "event_ids": [row["event_id"] for row in pending], "form": combined_form(pending, entry_format), "entry_format": entry_format,
                 "planned_growth_stage": planned_growth_stage(study["context_json"], first["spec"]["rule"], first["business_date"]),
                 "can_submit": bool(pending) and all(row["task_id"] and row["status"] != "not_applicable" for row in pending)}
+
+    def form_detail(self, owner, study_id: UUID, event_id: UUID, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
+        """表单入口额外列出同次安排的采样单元；Excel和提交仍复用原组边界。"""
+        detail = self.detail(owner, study_id, event_id, entry_format)
+        selected = self.loop.store.event(owner, study_id, event_id)
+        occurrence = sampling_occurrence(selected)
+        options, offset = {}, 0
+        while True:
+            rows = self.loop.store.list_events(owner, study_id, selected["business_date"], selected["business_date"],
+                                              kind="manual", offset=offset, limit=500)
+            for row in rows:
+                if sampling_occurrence(row) != occurrence:
+                    continue
+                group = collection_group_id(row)
+                view = self.loop.event_view(owner, row)
+                if group not in options:
+                    option = {key: view[key] for key in (
+                        "event_id", "collection_group_id", "business_date", "collection_window", "field_ref", "point_ref",
+                        "sample_ref", "variety_no", "collector_ref", "business_context", "status", "kind") if key in view}
+                    option["rule"] = {key: view["rule"][key] for key in (
+                        "item_code", "item_version", "form_code", "form_version", "display_name")}
+                    options[group] = option
+                elif view["status"] not in {"completed", "not_applicable"}:
+                    options[group]["status"] = view["status"]
+                elif options[group]["status"] == "not_applicable" and view["status"] == "completed":
+                    options[group]["status"] = "completed"
+            if len(rows) < 500:
+                break
+            offset += len(rows)
+        return {**detail, "sampling_options": list(options.values())}
 
     def submit(self, owner, study_id: UUID, event_id: UUID, key: str, body: CollectionGroupSubmission) -> dict:
         """全组字段校验后复用既有批次事务，缺项或任一成员冲突均不部分落地。"""

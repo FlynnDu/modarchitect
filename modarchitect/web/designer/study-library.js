@@ -1,6 +1,6 @@
 import { dependencyLayers } from "./graph-layout.js?v=continuous1";
 import { applicationPath } from "./http-path.js?v=proxy1";
-import { researchFlow } from "./research-flow.js?v=flow-labels1";
+import { researchFlow } from "./research-flow.js?v=flow-api1";
 import { studySettings } from "./study-settings.js?v=continuous1";
 import { calendarAxes } from "./calendar-axis.js?v=continuous1";
 import { inputProvision } from "./input-provision.js?v=continuous1";

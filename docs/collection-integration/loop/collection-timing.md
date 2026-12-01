@@ -1,5 +1,7 @@
 # 统一采样与数据配对增量合同
 
+> 历史1.0合同：下文统一间隔与inherit用于解释存量配置，不能直接用于当前新写入。新计划采用逐项interval_days与collection_timing 2.0，见 [v0.5.23总指南](../../business-integration-upgrade-v0.5.23.md) 和 [全天窗口规则](../../manual-collection-completion-window-20261201.md)。读取旧计划不迁移原摘要。
+
 0.5.9 起提供以下合同。通过原方案保存/发布接口提交下列字段；研究实施仍必须引用准确 `design_id`、`design_version_id`，不能在实施时覆盖已发布计划。
 
 ## 方案字段

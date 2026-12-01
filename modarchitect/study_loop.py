@@ -182,6 +182,8 @@ class StudyCollectionLoop:
         spec = row["spec"]
         result = {key: row[key] for key in ("event_id", "study_id", "kind", "business_date", "scheduled_at", "status", "stage_json")}
         result["calendar_date"] = row["scheduled_at"].astimezone(BUSINESS_ZONE).date()
+        if spec.get("collection_window"):
+            result["collection_window"] = spec["collection_window"]
         if row.get("superseded_by"):
             result["superseded_by"] = row["superseded_by"]
         result.update(rule=spec["rule"], object=spec.get("object"), collector_ref=spec.get("collector_ref"))
@@ -452,7 +454,7 @@ class StudyCollectionLoop:
                 return {"status": "waiting_execution", "reason": str(exc),
                         "message": "当前训练或拟合诊断制品尚未就绪，尚未开始训练。"}, None
             evidence = {**training_readiness(prepared.payload), "through_date": end.isoformat(),
-                        "dataset_sha256": identity_sha256(content)}
+                        "dataset_sha256": identity_sha256({**content, "study_id": str(study_id)})}
             if definition.get("collection_timing"):
                 from .datasets import training_input_digest
 
@@ -499,7 +501,7 @@ class StudyCollectionLoop:
                 self.store.training(owner, study_id, evidence)
                 return self.view(owner, study_id)
             sealed = self.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
-            row = self.store.training(owner, study_id, evidence, dataset_id=sealed["dataset_id"])
+            row = self.store.training(owner, study_id, {**evidence, "dataset_sha256": sealed["content_sha256"]}, dataset_id=sealed["dataset_id"])
         evidence = row["training_json"]
         run = self.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
                                                               include_training_diagnostics=True), "initial-training")

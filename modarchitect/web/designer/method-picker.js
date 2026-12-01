@@ -3,7 +3,8 @@ import { recordKey, nodeRecord } from "./editor.js?v=continuous1";
 import { parameters } from "./schema-fields.js?v=input-lineage1";
 import { selectableMethodNodes, prepareMethodDraft, synchronizeLabels, trainingPreparationNames } from "./methods.js?v=curve-cardinality1";
 import { issueMessage } from "./panels.js?v=continuous1";
-import { parameterPreview } from "./inspection-view.js?v=flow-contracts1";
+import { parameterPreview } from "./inspection-view.js?v=principles1";
+import { methodPrinciple } from "./method-principle.js?v=principles1";
 
 export function mountMethodPicker({ getDefinition, getRecords, loadMethods, onEdit, validate, notify }) {
   const byId = (id) => document.getElementById(id);
@@ -69,6 +70,8 @@ export function mountMethodPicker({ getDefinition, getRecords, loadMethods, onEd
     proposal = null; list.hidden = true; detail.hidden = false; back.hidden = false; apply.hidden = false; apply.disabled = true;
     error(""); detail.replaceChildren();
     detail.append(element("h3", "", method.name), element("p", "modeling-muted", method.relationship));
+    const principle = methodPrinciple(method.presentation, method.name);
+    if (principle) detail.append(principle);
     try {
       const config = method.configuration;
       proposal = prepare(method);

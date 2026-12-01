@@ -58,6 +58,7 @@ def test_all_crops_use_their_exact_mocked_stage_template_and_reject_stale_or_wro
         grouped = collection_api.post(CATALOG + "/resolve", json=selection.model_dump(mode="json")).json()
         [item] = [item for category in grouped["categories"] for item in category["items"]]
         rule = {key: item[key] for key in ("item_code", "item_version")}
+        rule["interval_days"] = 3
         check_plan_items(rows, selection, [{**rule, "growth_stages": {"mode": "all"}}])
         selected = {"mode": "selected", "template_sha256": current["template_sha256"],
                     "stage_codes": ["simulated_stage_a", "simulated_stage_b"]}
@@ -106,6 +107,7 @@ def test_stage_projection_distinguishes_dvs_and_applies_tuber_stage_policy(monke
     selection = CollectionResolutionRequest.model_validate(body)
     rows = collection_api.app.state.collection_catalog.read(keys)
     rule = {key: item[key] for key in ("item_code", "item_version")}
+    rule["interval_days"] = 3
     selected = {"mode": "selected", "template_sha256": "a" * 64, "stage_codes": ["tuber_formation"]}
     with pytest.raises(ValueError, match="unavailable"):
         check_plan_items(rows, selection, [{**rule, "growth_stages": selected}])

@@ -66,6 +66,87 @@ def test_manual_default_and_explicit_exceptions(setting, expected):
     assert manual_interval({"collection_timing": {"manual_interval_days": 3}}, setting, 10) == expected
 
 
+def test_item_policy_keeps_independent_dates_and_legacy_serialization():
+    """新策略无全局间隔，两项频率独立且共同起点不被指标窗口重置。"""
+    original = {"version": "1.0", "manual_interval_days": 3}
+    assert CollectionTiming.model_validate(original).model_dump(mode="json") == original
+    policy = CollectionTiming(version="2.0").model_dump(mode="json")
+    assert policy == {"version": "2.0"}
+    definition = {"collection_timing": policy,
+                  "observation_windows": [{"start_month_day": "10-01", "end_month_day": "10-31"}]}
+    context = {"business_binding": {"sowing_date": "2026-09-01", "harvest_date": "2026-12-01"}}
+    actual = []
+    for interval in (3, 5):
+        setting = {"frequency_mode": "interval", "interval_days": interval}
+        rule = {"interval_days": manual_interval(definition, setting, 99),
+                **schedule_windows(definition, context, setting, date(2026, 10, 11), date(2026, 10, 26), align_manual=True)}
+        actual.append(collection_dates(rule))
+    assert actual == [[date(2026, 10, n) for n in (13, 16, 19, 22, 25)],
+                      [date(2026, 10, n) for n in (11, 16, 21, 26)]]
+    for setting in ({}, {"frequency_mode": "inherit"}, {"frequency_mode": "interval"}):
+        with pytest.raises(ValueError, match="per-item"):
+            manual_interval(definition, setting, 99)
+    assert manual_interval(definition, {"frequency_mode": "event"}, 99) is None
+    assert manual_interval({}, {"frequency_mode": "event"}, 99) is None
+    assert manual_interval({}, {}, 7) == 7
+    with pytest.raises(ValueError, match="annual observation windows"):
+        schedule_windows({"collection_timing": policy}, context, {}, date(2026, 10, 1), date(2026, 10, 2))
+
+
+@pytest.mark.parametrize("policy", [{"version": "1.0"}, {"version": "2.0", "manual_interval_days": 3}])
+def test_collection_policy_rejects_missing_or_hidden_global_interval(policy):
+    """版本契约不允许旧版缺省或新版偷偷继承全局默认值。"""
+    with pytest.raises(ValueError):
+        CollectionTiming.model_validate(policy)
+
+
+def test_per_item_draft_can_precede_shared_dates_and_legacy_event_is_explicit():
+    """先保存单项草稿不要求虚构共同日期；旧无策略可显式设置事件。"""
+    from modarchitect.contracts.research.plans import ResearchPlan
+    from modarchitect.study_templates import template
+
+    plan = deepcopy(template("soil-weather-lai")["definition"])
+    plan["crop_code"] = "potato"
+    plan["collection_timing"] = {"version": "2.0"}
+    plan["collection_plan"] = [{"item_code": "manual_example", "item_version": "1",
+                                "frequency_mode": "interval", "interval_days": 5,
+                                "completion_window": {"duration_days": 3}}]
+    result = ResearchPlan.model_validate(plan).model_dump(mode="json")
+    assert "observation_windows" not in result
+    assert result["collection_plan"][0]["interval_days"] == 5
+    plan.pop("collection_timing")
+    plan["collection_plan"][0].update(frequency_mode="event", interval_days=None)
+    assert ResearchPlan.model_validate(plan).collection_plan[0].frequency_mode == "event"
+    plan["collection_plan"][0]["frequency_mode"] = "inherit"
+    with pytest.raises(ValueError, match="Inherited collection frequency"):
+        ResearchPlan.model_validate(plan)
+
+
+@pytest.mark.parametrize("policy", ["1.0", "2.0"])
+def test_item_policy_keeps_same_day_waiting_data_recheck(monkeypatch, policy):
+    """单项策略继续重查同一天待补资料，不丢失已经封存的训练边界。"""
+    from datetime import timedelta
+    from modarchitect.daily_training import advance_daily_training
+    from modarchitect.collection_tasks import BUSINESS_ZONE
+
+    instant = datetime(2026, 11, 29, 12, tzinfo=BUSINESS_ZONE)
+    monkeypatch.setattr("modarchitect.daily_training.now", lambda: instant)
+    store, studies = Mock(), Mock()
+    store.read.return_value = {"status": "active", "created_at": instant - timedelta(days=10),
+                              "settings_json": {"daily_training_time": "08:00", "auto_train": True,
+                                                "collection_timing": {"version": policy}}}
+    store.daily_cycles.return_value = [{"scheduled_date": instant.date(), "dataset_id": None,
+                                       "run_id": None, "training_json": {"status": "waiting_collection"}}]
+    store.daily_training.return_value = {"dataset_id": None, "training_json": {"status": "preparing"}}
+    studies.applied.return_value = ({"observation_start": date(2026, 11, 1), "observation_end": date(2026, 12, 1)}, {})
+    loop = SimpleNamespace(store=store, studies=studies,
+                           readiness=Mock(return_value=({"status": "waiting_data"}, None)))
+    advance_daily_training(loop, None, UUID(int=1), instant)
+    assert loop.readiness.call_count == 1
+    assert store.daily_training.call_args_list[0].kwargs == {"recheck_waiting": True}
+    studies.run.assert_not_called()
+
+
 @pytest.mark.parametrize("mode", ["inherit", "event"])
 def test_frequency_mode_cannot_hide_conflicting_interval(mode):
     """继承和事件模式不能同时偷带另一个间隔。"""
@@ -270,7 +351,7 @@ def test_daily_scheduler_requires_separate_verified_maintenance(monkeypatch, inv
         assert require_collection_schedule()['cadence'] == 'daily_0200'
 
 
-@pytest.mark.parametrize(('policy', 'scheduled', 'expected'), [(True, True, 1), (False, True, 0), (True, False, 0)])
+@pytest.mark.parametrize(('policy', 'scheduled', 'expected'), [("1.0", True, 1), ("2.0", True, 1), (None, True, 0), ("2.0", False, 0)])
 def test_maintenance_recovers_only_unissued_elapsed_new_events(monkeypatch, policy, scheduled, expected):
     """维护恢复首次实施欠采；不重投已有身份、不提前投递未来事件、不绕过海豚门禁。"""
     from datetime import timedelta
@@ -281,7 +362,7 @@ def test_maintenance_recovers_only_unissued_elapsed_new_events(monkeypatch, poli
     event = {'event_id': UUID(int=1), 'scheduled_at': instant - timedelta(hours=2), 'acquisition_id': None, 'status': 'planned'}
     service = SimpleNamespace(store=Mock(), studies=Mock(), binding_issue=lambda *_: None, materialize=Mock(return_value=1),
                               acquire_event=Mock(return_value={'acquisition_id': str(UUID(int=9))}), view=Mock(return_value={}))
-    service.store.read.return_value = {'status': 'active', 'settings_json': {'auto_train': False, **({'collection_timing': {'version': '1.0'}} if policy else {})}}
+    service.store.read.return_value = {'status': 'active', 'settings_json': {'auto_train': False, **({'collection_timing': {'version': policy}} if policy else {})}}
     service.enqueue_due = lambda *args: StudyCollectionLoop.enqueue_due(service, *args)
     service.studies.applied.return_value = ({'study_id': UUID(int=5), 'observation_start': date(2026, 11, 1), 'observation_end': date(2026, 12, 1)}, {})
     service.store.list_events.return_value = [event, {**event, 'event_id': UUID(int=2), 'acquisition_id': UUID(int=10)},
@@ -384,7 +465,8 @@ def test_training_fingerprint_ignores_only_nonparticipating_changes(change):
     assert (training_input_digest(content) == before) == (change in {'cutoff', 'excluded', 'source_order'})
 
 
-def test_later_daily_cutoff_does_not_train_unchanged_inputs(monkeypatch):
+@pytest.mark.parametrize('policy', ["1.0", "2.0"])
+def test_later_daily_cutoff_does_not_train_unchanged_inputs(monkeypatch, policy):
     """真实日周期逻辑用输入指纹去重，即使归档截止摘要已改变也不再提交训练。"""
     from datetime import timedelta
     from modarchitect.daily_training import advance_daily_training
@@ -396,7 +478,7 @@ def test_later_daily_cutoff_does_not_train_unchanged_inputs(monkeypatch):
                 'training_json': {'status': 'no_new_data', 'dataset_sha256': 'old-cutoff', 'training_input_sha256': 'same'}}
     store, studies = Mock(), Mock()
     store.read.return_value = {'status': 'active', 'created_at': instant - timedelta(days=10),
-                              'settings_json': {'daily_training_time': '08:00', 'auto_train': True, 'collection_timing': {'version': '1.0'}}}
+                              'settings_json': {'daily_training_time': '08:00', 'auto_train': True, 'collection_timing': {'version': policy}}}
     store.daily_cycles.return_value = [previous]
     store.daily_training.return_value = {'dataset_id': None, 'training_json': {'status': 'preparing'}}
     studies.applied.return_value = ({'observation_start': date(2026, 11, 1), 'observation_end': date(2026, 12, 15)}, {})

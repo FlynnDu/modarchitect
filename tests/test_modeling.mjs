@@ -20,7 +20,7 @@ import { mountObservationWindows, validateWindows } from "../modarchitect/web/de
 import { mountObservationAlignment } from "../modarchitect/web/designer/observation-alignment.js";
 
 const directory = new URL("../modarchitect/web/designer/", import.meta.url);
-test("统一间隔更新保留显式例外，跨日规则保存依据且不会自动开启", () => {
+test("保存共同周期不改旧频率，跨日规则保存依据且不会自动开启", () => {
   const dom = new JSDOM('<section id="periods"></section><section id="alignment"></section>');
   const previous = globalThis.document, previousOption = globalThis.Option;
   globalThis.document = dom.window.document; globalThis.Option = dom.window.Option;
@@ -32,9 +32,10 @@ test("统一间隔更新保留显式例外，跨日规则保存依据且不会�
       collection_plan: [{ item_code: "manual", frequency_mode: "interval", interval_days: 7 }] };
     const options = { getDefinition: () => plan, onEdit: (next) => { plan = next; }, onDirty() {} };
     mountObservationWindows(document.querySelector('#periods'), options).render(plan);
-    document.querySelector('[name="manual_interval_days"]').value = "5";
+    assert.equal(document.querySelector('[name="manual_interval_days"]'), null);
+    document.querySelector('[name="end_month_day"]').value = "11-30";
     document.querySelector('#periods form').dispatchEvent(new dom.window.Event('submit', { cancelable: true }));
-    assert.equal(plan.collection_timing.manual_interval_days, 5); assert.equal(plan.collection_plan[0].interval_days, 7);
+    assert.equal(plan.collection_timing.manual_interval_days, 3); assert.equal(plan.collection_plan[0].interval_days, 7);
     const controls = mountObservationAlignment(document.querySelector('#alignment'), options); controls.render(plan);
     assert.equal(plan.observation_alignment, undefined);
     const panel = document.querySelector('#alignment'), enabled = panel.querySelector('input[type=checkbox]'); enabled.checked = true;
@@ -591,6 +592,7 @@ test("检查与采样计划分别导航，按行编辑后在初始化保存", as
     windows.dispatchEvent(new window.Event("submit", { bubbles: true, cancelable: true }));
     // 保存共享窗口会更新当前编辑面板，随后设置本项频率和阶段。
     editor.querySelector('input[type="number"]').value = "3";
+    editor.querySelector('[name="collector_ref"]').value = "428";
     const stageMode = [...editor.querySelectorAll("select")].find((select) => select.value === "all");
     stageMode.value = "selected"; stageMode.dispatchEvent(new window.Event("change", { bubbles: true }));
     assert.equal(editor.querySelector(".sampling-stage-options").hidden, false);
@@ -599,10 +601,10 @@ test("检查与采样计划分别导航，按行编辑后在初始化保存", as
     assert.equal(editor.querySelector('a[href="https://example.org/bbch.pdf"]').rel, "noopener noreferrer");
     assert.match(editor.querySelector('.sampling-stage-options label').title, /观察叶片展开.*按实测判定/);
     editor.querySelector('.sampling-stage-options input[value="leaf_development"]').click();
-    assert.equal(plan.collection_plan[0].interval_days, null);
-    assert.equal(plan.collection_plan[0].frequency_mode, "inherit");
+    assert.equal(plan.collection_plan[0].interval_days, 3);
+    assert.equal(plan.collection_plan[0].frequency_mode, undefined);
     editor.querySelector('button[type="submit"]').click();
-    assert.equal(editor.querySelector('input[type="number"]').disabled, true);
+    assert.equal(editor.querySelector('[name="interval_days"]').disabled, false);
     assert.match(document.getElementById("wizard-collection-items").textContent, /每 3 天/);
     document.querySelector('[data-stage="initialize"]').click();
     document.getElementById("wizard-save-design").click(); await new Promise(setImmediate);
@@ -614,8 +616,8 @@ test("检查与采样计划分别导航，按行编辑后在初始化保存", as
     assert.equal(location.hash, "#initialize");
     assert.equal(saved, undefined);
     document.getElementById("wizard-save-design").click(); await new Promise(setImmediate);
-    assert.equal(saved.collection_plan[0].interval_days, null);
-    assert.deepEqual(saved.collection_timing, { version: "1.0", manual_interval_days: 3 });
+    assert.equal(saved.collection_plan[0].interval_days, 3);
+    assert.deepEqual(saved.collection_timing, { version: "2.0" });
     assert.equal(saved.collection_plan[0].execution_window, undefined);
     assert.deepEqual(saved.observation_windows, [{ start_month_day: "04-03", end_month_day: "04-07" }]);
     assert.deepEqual(saved.collection_plan[0].growth_stages, { mode: "selected",
@@ -952,6 +954,77 @@ test("完整页面从引导入口载入、编辑并保存同一方案，组件�
     assert.deepEqual(published.get("published-version"), originalVersion);
     await waitFor(() => !document.getElementById("research-inspection").hasAttribute("aria-busy"));
   } finally { globalThis.fetch = originalFetch; dom.window.close(); }
+});
+
+test("真实创建页按准确方案读取平台流程标题，旧运行迟到回包不覆盖新运行或当前编辑", async () => {
+  const fixture = JSON.parse(await readFile(new URL("../docs/examples/research-flow-data-entry.fixture.json", import.meta.url), "utf8"));
+  const dom = domEnvironment(), originalFetch = globalThis.fetch, pending = [], calls = [];
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  const flowRecords = [...new Map([...records, ...fixture.component_records].map((value) => [value.definition.code + "@" + value.definition.revision, value])).values()];
+  const plan = structuredClone(fixture.definition); delete plan.layout.study_template; plan.name = "当前研究";
+  const first = structuredClone(plan); first.name = "旧运行一";
+  const second = structuredClone(plan); second.name = "旧运行二";
+  const runs = [first, second].map((value, index) => ({ run_id: "history-" + index, design_version_id: "version-" + index,
+    kind: "train", status: "failed", created_at: "2026-12-01T10:00:00Z", result_json: null }));
+  const response = (value) => ({ ok: true, status: 200, json: async () => value });
+  const checked = (definition) => {
+    const inspection = structuredClone(fixture.inspection);
+    inspection.flow_presentation.stages.find((stage) => stage.code === "dataset").title = definition.name + "的平台划分名称";
+    return { check: { valid: true, issues: [], compiled: {} }, inspection };
+  };
+  history.replaceState({}, "", "?study=flow-study");
+  globalThis.fetch = async (url, options = {}) => {
+    const path = new URL(url, location.href).pathname, body = options.body && JSON.parse(options.body);
+    calls.push({ path, body });
+    if (path === "/api/v1/model-center/components") return response({ total: flowRecords.length, page_size: 100, items: flowRecords });
+    if (path === "/api/v1/model-center/research-inputs") return response(fixture.input_catalog);
+    if (path === "/api/v1/model-center/research-rules") return response({ version: "1.0", rules: [] });
+    if (path.startsWith("/api/v1/model-center/components/")) return response(flowRecords.find((value) => value.definition.code === path.split("/").at(-1) && value.definition.revision === Number(new URL(url, location.href).searchParams.get("revision"))));
+    if (path.endsWith("/session")) return response({ workspace: "test" });
+    if (path.endsWith("/validate")) {
+      if (["旧运行一", "编辑后的当前研究"].includes(body.name)) return new Promise((resolve) => pending.push(() => resolve(response(checked(body)))));
+      return response(body.composition.nodes.length ? checked(body) : { check: { valid: true, issues: [], compiled: {} } });
+    }
+    if (path === "/api/v1/workspace/plans/flow-study") return response({ design_id: "flow-study", draft_id: "draft", draft_state: "draft", revision: 1,
+      configuration: { definition: plan }, observations: null, data_kind: "user_supplied" });
+    const run = runs.find((value) => path === "/api/v1/workspace/runs/" + value.run_id);
+    if (run) return response(run);
+    const index = runs.findIndex((value) => path === "/api/v1/workspace/runs/" + value.run_id + "/plan");
+    if (index >= 0) return response(index ? second : first);
+    if (path.endsWith("/runs")) return response({ items: runs });
+    if (path.endsWith("/plans") || path.endsWith("/models")) return response({ items: [] });
+    throw new Error("Unexpected flow test request " + path);
+  };
+  const waitFor = async (condition) => {
+    for (let attempt = 0; attempt < 150; attempt++) { if (condition()) return; await new Promise((resolve) => setTimeout(resolve, 10)); }
+    throw new Error("流程页面未达到预期状态：" + document.getElementById("public-research-flow").textContent);
+  };
+  const title = () => document.querySelector('#public-research-flow [data-flow-stage="dataset"] h3')?.textContent;
+  const selectRun = async (id) => {
+    const select = document.getElementById("cloud-runs"); select.value = id;
+    select.dispatchEvent(new dom.window.Event("change"));
+    await waitFor(() => !document.getElementById("cloud-save").disabled && calls.some((call) => call.path.endsWith("/runs/" + id + "/plan")));
+  };
+  try {
+    await import(new URL("studio.js?flow-presentation-integration", directory));
+    await waitFor(() => title() === "当前研究的平台划分名称");
+    assert.equal(document.querySelectorAll('#public-research-flow [data-flow-stage]').length, 6);
+    await selectRun("history-0"); await waitFor(() => pending.length > 0);
+    assert.notEqual(title(), "当前研究的平台划分名称");
+    await selectRun("history-1"); await waitFor(() => title() === "旧运行二的平台划分名称");
+    for (const resolve of pending.splice(0)) resolve(); await new Promise(setImmediate);
+    assert.equal(title(), "旧运行二的平台划分名称");
+    const name = document.getElementById("wizard-name"); name.value = "编辑后的当前研究";
+    name.dispatchEvent(new dom.window.Event("change"));
+    assert.notEqual(title(), "旧运行二的平台划分名称");
+    await waitFor(() => pending.length > 0);
+    assert.equal(document.querySelector('#public-research-flow [data-flow-stage^="data-entry:"]'), null);
+    for (const resolve of pending.splice(0)) resolve();
+    await waitFor(() => title() === "编辑后的当前研究的平台划分名称");
+    assert.equal(document.querySelectorAll('#public-research-flow [data-flow-stage]').length, 6);
+    assert.ok(calls.some((call) => call.path.endsWith("/validate") && call.body?.name === "旧运行二"));
+    assert.equal(plan.name, "当前研究");
+  } finally { for (const resolve of pending) resolve(); globalThis.fetch = originalFetch; dom.window.close(); }
 });
 
 test("系统输入建立双目标模型，新增因素与目标同步实际参数而不发明变量", () => {
@@ -1368,17 +1441,137 @@ test("卫星缺日需明确选择配对范围，多对象无基础表不得静�
   assert.deepEqual(splitAcquisitionRange({ object, start_date:"2025-01-01", end_date:"2025-03-05" },31).map((range) => [range.start_date,range.end_date]), [["2025-01-01","2025-01-31"],["2025-02-01","2025-03-03"],["2025-03-04","2025-03-05"]]);
 });
 
-for (const adopted of [false, true]) test(`采集编辑器锁定平台频率并明确统一规则状态：${adopted}`, async () => {
+for (const [name, setting, message] of [
+  ["历史事件日期", { frequency_mode: "event" }, "请先填写采样间隔"],
+  ["历史继承", { frequency_mode: "inherit" }, "请先填写采样间隔"],
+  ["未填间隔", {}, "请先填写采样间隔"],
+  ["持续超过间隔", { interval_days: 3, completion_window: { duration_days: 4 } }, "请先修正采集持续天数"],
+  ["合法间隔未分配人员", { interval_days: 3, completion_window: { duration_days: null } }, null],
+]) test(`停用人工项仍核对固定采样规则，自动项和停用项人员要求不变：${name}`, async () => {
   const dom = domEnvironment(); let plan = structuredClone(standard.definition), wizard;
   plan.crop_code = "maize";
-  plan.observation_windows = [{ start_month_day: "08-15", end_month_day: "12-31" }];
+  plan.observation_windows = [{ start_month_day: "04-01", end_month_day: "04-30" }];
+  plan.collection_timing = { version: "2.0" };
+  const items = [
+    { item_code: "manual_obs_maize", item_version: "draft.1", display_name: "人工观测", is_automatic: false, requires_sampling_points: true, indicators: [{ name: "叶面积指数" }] },
+    { item_code: "third_party_weather", item_version: "draft.1", display_name: "气象采集", is_automatic: true, requires_sampling_points: false, indicators: [{ name: "日平均气温" }] },
+  ];
+  plan.collection_plan = [
+    { item_code: "manual_obs_maize", item_version: "draft.1", enabled: false, assignment: "field_manager", ...setting },
+    { item_code: "third_party_weather", item_version: "draft.1", enabled: true, assignment: "field_manager", frequency_mode: "inherit" },
+  ];
+  const original = structuredClone(plan);
+  try {
+    wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
+      onEdit(value) { plan = value; wizard.render(); }, onExample() {}, onTechnical() {},
+      async request(path) {
+        if (path.endsWith("crop-types")) return { items: [{ crop_code: "maize", name: "玉米" }] };
+        if (path.endsWith("growth-stages")) return { crop_code: "maize", status: "unavailable", items: [] };
+        return { categories: [{ items }], unresolved: [] };
+      },
+    });
+    document.querySelector('[data-stage="sampling"]').click(); await new Promise(setImmediate);
+    const advance = document.getElementById("wizard-next-initialize");
+    assert.deepEqual(plan, original, "只读回显不得转换停用历史项");
+    assert.equal(advance.disabled, Boolean(message), "停用状态不能绕过新写入的间隔与窗口校验");
+    assert.equal(advance.textContent, message || "确认计划并检查 →");
+    assert.equal(plan.collection_plan[0].collector_ref, undefined, "合法停用项不强制指定人员");
+    if (message) {
+      const editor = document.getElementById("wizard-collection-editor");
+      editor.querySelector('[name="interval_days"]').value = "3";
+      editor.querySelector('[name="duration_days"]').value = "3";
+      editor.querySelector('[name="collector_ref"]').value = "428";
+      editor.querySelector('[name="duration_days"]').dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+      editor.querySelector('button[type="submit"]').click();
+      assert.equal(plan.collection_plan[0].enabled, false, "修正规则不会启用停用项");
+      assert.equal(plan.collection_plan[0].frequency_mode, undefined);
+      assert.equal(plan.collection_plan[0].interval_days, 3);
+      assert.equal(plan.collection_plan[0].completion_window.duration_days, 3);
+      assert.deepEqual(plan.collection_plan[1], original.collection_plan[1], "自动项继续使用来源调度，不补人工间隔");
+      assert.equal(advance.disabled, false, "显式修正后才允许提交新配置");
+    }
+  } finally { dom.window.close(); }
+});
+
+for (const collector of [null, "428"]) test(`编辑中停用人工项无需补人员，重新启用恢复必填且不改邻项：${collector || "未指定"}`, async () => {
+  const dom = domEnvironment(); let plan = structuredClone(standard.definition), wizard;
+  plan.crop_code = "maize";
+  plan.observation_windows = [{ start_month_day: "04-01", end_month_day: "04-30" }];
+  plan.collection_timing = { version: "2.0" };
+  const items = [
+    { item_code: "manual_obs_maize", item_version: "draft.1", display_name: "人工观测", is_automatic: false, requires_sampling_points: true, indicators: [{ name: "叶面积指数" }] },
+    { item_code: "manual_second", item_version: "draft.1", display_name: "另一人工项", is_automatic: false, requires_sampling_points: true, indicators: [{ name: "株高" }] },
+    { item_code: "third_party_weather", item_version: "draft.1", display_name: "气象采集", is_automatic: true, requires_sampling_points: false, indicators: [{ name: "日平均气温" }] },
+  ];
+  plan.collection_plan = [
+    { item_code: "manual_obs_maize", item_version: "draft.1", enabled: true, interval_days: 3, completion_window: { duration_days: 3 }, assignment: collector ? "specified_collector" : "field_manager", collector_ref: collector },
+    { item_code: "manual_second", item_version: "draft.1", enabled: true, interval_days: 5, assignment: "specified_collector", collector_ref: "429" },
+    { item_code: "third_party_weather", item_version: "draft.1", enabled: true, assignment: "field_manager", frequency_mode: "inherit" },
+  ];
+  const original = structuredClone(plan), neighbours = structuredClone(plan.collection_plan.slice(1));
+  const enabled = (editor) => [...editor.querySelectorAll("label")].find((label) => label.textContent.includes("启用此采集项")).querySelector("input");
+  try {
+    wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
+      onEdit(value) { plan = value; wizard.render(); }, onExample() {}, onTechnical() {},
+      async request(path) {
+        if (path.endsWith("crop-types")) return { items: [{ crop_code: "maize", name: "玉米" }] };
+        if (path.endsWith("growth-stages")) return { crop_code: "maize", status: "unavailable", items: [] };
+        return { categories: [{ items }], unresolved: [] };
+      },
+    });
+    document.querySelector('[data-stage="sampling"]').click(); await new Promise(setImmediate);
+    const editor = document.getElementById("wizard-collection-editor");
+    enabled(editor).checked = false; enabled(editor).dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    assert.equal(editor.querySelector('[name="collector_ref"]').required, false, "编辑中停用时立即取消人员必填");
+    editor.querySelector('[name="interval_days"]').value = "2";
+    editor.querySelector('[name="interval_days"]').dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    editor.querySelector('button[type="submit"]').click();
+    assert.deepEqual(plan, original, "停用不能绕过持续天数不得超过间隔的校验");
+    editor.querySelector('[name="interval_days"]').value = "3";
+    editor.querySelector('[name="interval_days"]').dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[0].enabled, false);
+    assert.equal(plan.collection_plan[0].collector_ref, collector, "已指定人员停用时保留，未指定时不编造人员");
+    assert.equal(plan.collection_plan[0].assignment, collector ? "specified_collector" : "field_manager");
+    assert.deepEqual(plan.collection_plan.slice(1), neighbours);
+    assert.equal(document.getElementById("wizard-next-initialize").disabled, false);
+    document.querySelector('[data-collection-edit="manual_obs_maize"]').click();
+    editor.querySelector('[name="collector_ref"]').value = "   ";
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[0].collector_ref, null, "停用项清空人员保存为明确未分配状态");
+    assert.equal(plan.collection_plan[0].assignment, "field_manager");
+    const stopped = structuredClone(plan);
+    document.querySelector('[data-collection-edit="manual_obs_maize"]').click();
+    enabled(editor).checked = true; enabled(editor).dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    assert.equal(editor.querySelector('[name="collector_ref"]').required, true);
+    editor.querySelector('button[type="submit"]').click();
+    assert.deepEqual(plan, stopped, "重新启用不能保存空人员");
+    editor.querySelector('[name="collector_ref"]').value = "   ";
+    editor.querySelector('button[type="submit"]').click();
+    assert.deepEqual(plan, stopped, "重新启用不能保存空白人员");
+    editor.querySelector('[name="collector_ref"]').value = " 428 ";
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[0].enabled, true);
+    assert.equal(plan.collection_plan[0].assignment, "specified_collector");
+    assert.equal(plan.collection_plan[0].collector_ref, "428");
+    assert.deepEqual(plan.collection_plan.slice(1), neighbours);
+  } finally { dom.window.close(); }
+});
+
+for (const adopted of [false, true, "event"]) test(`单项可先编辑且互不覆盖，平台频率只读，兼容旧继承：${adopted}`, async () => {
+  const dom = domEnvironment(); let plan = structuredClone(standard.definition), wizard;
+  plan.crop_code = "maize";
+  delete plan.observation_windows;
   delete plan.collection_timing;
   if (adopted) plan.collection_timing = { version: "1.0", manual_interval_days: 3 };
   const items = [
     { item_code: "manual_obs_maize", item_version: "draft.1", display_name: "人工观测", is_automatic: false, requires_sampling_points: true, indicators: [{ name: "叶面积指数" }] },
     { item_code: "third_party_weather", item_version: "draft.1", display_name: "气象采集", is_automatic: true, requires_sampling_points: false, indicators: [{ name: "日平均气温" }] },
+    { item_code: "manual_second", item_version: "draft.1", display_name: "另一人工项", is_automatic: false, requires_sampling_points: true, indicators: [{ name: "株高" }] },
   ];
   plan.collection_plan = items.map(({ item_code, item_version }) => ({ item_code, item_version, enabled: true, assignment: "field_manager" }));
+  if (adopted === "event") plan.collection_plan[0].frequency_mode = "event";
+  plan.collection_plan[2].interval_days = 5;
   const original = structuredClone(plan);
   try {
     wizard = mountWizard({ getDefinition: () => plan, getRecords: () => recordMap, getInputCatalog: () => inputCatalog,
@@ -1391,38 +1584,86 @@ for (const adopted of [false, true]) test(`采集编辑器锁定平台频率并�
     });
     document.querySelector('[data-stage="sampling"]').click(); await new Promise(setImmediate);
     const editor = document.getElementById("wizard-collection-editor");
-    assert.equal(editor.querySelector('input[type="number"]:not(:disabled)'), null, '默认状态不能出现第二处可填写间隔');
+    assert.equal(document.querySelector('[name="manual_interval_days"]'), null, '没有全局人工间隔控件');
+    assert.equal(editor.querySelector('[name="interval_days"]').disabled, false, '单项间隔无需先保存共同周期');
+    assert.equal(editor.querySelector('[name="interval_days"]').value, adopted && adopted !== "event" ? '3' : '', '旧继承显示实际值，事件或未知间隔不猜默认值');
+    assert.equal(editor.querySelector('[name="frequency_mode"]'), null, '只填写间隔，不再选择事件模式');
+    const duration = editor.querySelector('[name="duration_days"]');
+    assert.ok(duration, '人工采集项应有持续天数设置');
+    assert.equal(duration.closest('label').hidden, false, '首次未保存共同周期时也应展示持续天数');
+    assert.equal(duration.disabled, false, '持续天数可直接填写');
+    assert.equal(editor.querySelector('input[type="time"]'), null, '人工采集默认全天，不再设置计划时刻');
     assert.deepEqual(plan, original, '打开页面不得迁移历史计划');
-    if (!adopted) {
-      assert.match(editor.textContent, /保存统一/);
-      assert.equal(document.getElementById('wizard-next-initialize').disabled, true);
-    }
+    assert.equal(document.getElementById('wizard-next-initialize').disabled, true, '确认前仍须有观察周期');
+    assert.doesNotMatch(editor.textContent, /负责人 \/ 分配规则/);
+    const collector = editor.querySelector('[name="collector_ref"]');
+    assert.equal(collector.required, true);
+    assert.equal(collector.disabled, false);
+    editor.querySelector('[name="interval_days"]').value = '7'; duration.value = '3';
+    editor.querySelector('button[type="submit"]').click();
+    assert.deepEqual(plan, original, '未填人员不能保存本项');
+    collector.value = '   '; editor.querySelector('button[type="submit"]').click();
+    assert.deepEqual(plan, original, '空白人员不能写入');
+    collector.value = '428'; collector.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    [...editor.querySelectorAll('button')].find((button) => button.textContent === '取消').click();
+    assert.deepEqual(plan, original, '取消不会把旧分配转为指定人员');
+    assert.equal(editor.querySelector('[name="collector_ref"]').value, '');
+    editor.querySelector('[name="interval_days"]').value = '7';
+    editor.querySelector('[name="duration_days"]').value = '3';
+    editor.querySelector('[name="collector_ref"]').value = ' 428 ';
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[0].interval_days, 7);
+    assert.equal(plan.collection_plan[0].assignment, 'specified_collector');
+    assert.equal(plan.collection_plan[0].collector_ref, '428');
+    assert.equal(plan.collection_plan[0].frequency_mode, undefined, '新保存人工项不再传频率选择字段');
+    assert.deepEqual(plan.collection_plan[0].completion_window, { duration_days: 3 });
+    assert.deepEqual(plan.collection_plan[2], original.collection_plan[2], '只保存当前人工项');
     document.querySelector('[data-collection-edit="third_party_weather"]').click();
     assert.equal(editor.querySelector('input[type="time"]:not(:disabled)'), null, '自动采集没有可修改时刻');
     assert.equal(editor.querySelector('input[type="number"]:not(:disabled)'), null, '自动采集没有可修改频率');
-    assert.match(editor.textContent, /02:00/);
-    assert.match(document.getElementById('wizard-collection-items').textContent, /平台/);
+    assert.equal(editor.querySelector('[name="collector_ref"]'), null, '自动采集不增加人员字段');
+    assert.match(editor.textContent, adopted ? /02:00/ : /沿用历史方案的自动采集安排/);
+    assert.match(document.getElementById('wizard-collection-items').textContent, adopted ? /平台/ : /沿用历史自动采集安排/);
     const shared = document.querySelector('#wizard-observation-windows form');
     shared.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
-    assert.deepEqual(plan.collection_timing, { version: "1.0", manual_interval_days: 3 });
-    assert.equal(editor.querySelector('.sampling-times').hidden, true);
+    assert.deepEqual(plan.collection_timing, original.collection_timing, '保存日期不能迁移旧策略');
+    assert.equal(document.getElementById('wizard-next-initialize').disabled, true, '另一启用人工项尚未指定人员');
+    assert.equal(editor.querySelector('.sampling-times'), null, '不再提供计划时刻快捷按钮');
     editor.querySelector('button[type="submit"]').click();
-    assert.equal(plan.collection_plan[1].local_time, null);
-    assert.equal(plan.collection_plan[1].interval_days, null);
+    assert.equal(plan.collection_plan[1].local_time, adopted ? null : undefined);
+    assert.equal(plan.collection_plan[1].interval_days, adopted ? null : undefined);
     document.querySelector('[data-collection-edit="manual_obs_maize"]').click();
-    const exceptions = editor.querySelector('.collection-frequency-exception');
-    assert.equal(exceptions.open, false);
-    exceptions.open = true;
-    const mode = exceptions.querySelector('select'); mode.value = "interval";
-    mode.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    assert.equal(exceptions.querySelector('input').disabled, false);
-    exceptions.querySelector('input').value = "7";
+    assert.equal(editor.querySelector('[name="collector_ref"]').value, '428', '保存后重新打开回显人员');
+    assert.equal(editor.querySelector('[name="duration_days"]').disabled, false, '保存共同日期后持续天数仍可编辑');
+    assert.equal(editor.querySelector('.collection-frequency-exception'), null, '单项频率直接展示');
+    const frequency = editor.querySelector('.collection-item-frequency');
+    assert.equal(frequency.querySelector('select'), null);
+    const savedBeforeOverlap = structuredClone(plan);
+    frequency.querySelector('input').value = '2';
+    frequency.querySelector('input').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     editor.querySelector('button[type="submit"]').click();
-    assert.equal(plan.collection_plan[0].interval_days, 7);
+    assert.deepEqual(plan, savedBeforeOverlap, '缩短间隔导致窗口重叠时不能保存');
+    const shorterDuration = editor.querySelector('[name="duration_days"]');
+    assert.equal(shorterDuration.value, '3', '不能默默缩短用户填写的持续天数');
+    assert.match(shorterDuration.validationMessage, /不能超过采样间隔/);
+    shorterDuration.value = '2'; shorterDuration.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    editor.querySelector('button[type="submit"]').click();
+    assert.equal(plan.collection_plan[0].interval_days, 2);
+    assert.equal(plan.collection_plan[0].completion_window.duration_days, 2);
+    assert.equal(plan.collection_plan[0].frequency_mode, undefined);
     const nextShared = document.querySelector('#wizard-observation-windows form');
-    nextShared.querySelector('[name="manual_interval_days"]').value = "5";
+    nextShared.querySelector('[name="start_month_day"]').value = "08-15";
     nextShared.dispatchEvent(new dom.window.Event('submit', { bubbles: true, cancelable: true }));
-    assert.equal(plan.collection_plan[0].interval_days, 7);
-    assert.match(document.getElementById('wizard-collection-items').textContent, /特殊频率/);
+    assert.equal(plan.collection_plan[0].frequency_mode, undefined);
+    assert.equal(plan.collection_plan[0].interval_days, 2);
+    assert.deepEqual(plan.collection_plan[2], original.collection_plan[2]);
+    assert.match(document.getElementById('wizard-collection-items').textContent, /每 2 天/);
+    const firstSaved = structuredClone(plan.collection_plan[0]);
+    document.querySelector('[data-collection-edit="manual_second"]').click();
+    editor.querySelector('[name="collector_ref"]').value = '429';
+    editor.querySelector('button[type="submit"]').click();
+    assert.deepEqual(plan.collection_plan[0], firstSaved, '为另一项分配人员不会改第一项');
+    assert.equal(plan.collection_plan[2].collector_ref, '429');
+    assert.equal(document.getElementById('wizard-next-initialize').disabled, false, '两项人员分别保存后可以确认计划');
   } finally { dom.window.close(); }
 });

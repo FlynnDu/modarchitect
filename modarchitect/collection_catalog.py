@@ -236,6 +236,8 @@ def check_plan_items(rows: list[Mapping], selection: CollectionResolutionRequest
     stages = None
     for setting in settings:
         item = expected[setting.item_code, setting.item_version]
+        if not item.is_automatic:
+            setting.validate_fixed_schedule()
         period = setting.growth_stages
         if item.legacy_field_scope and (setting.execution_window or period):
             raise ValueError("Potato field sampling requires point canopy cover and quadrat tuber dry matter; adopt the site observation versions")

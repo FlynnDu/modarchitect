@@ -4,6 +4,60 @@ import { JSDOM } from "jsdom";
 import { datedSamples, monthDays, mountCollectionWorkspace, renderComparison } from "../modarchitect/web/designer/collection-calendar.js";
 import { collectionImport } from "../modarchitect/web/designer/collection-import.js";
 import { fieldLimits, groupedCalendarEvents, openCollectionForm } from "../modarchitect/web/designer/collection-form-dialog.js";
+import { monthGrid } from "../modarchitect/web/designer/calendar-month.js";
+import { mountCollectionSettings } from "../modarchitect/web/designer/collection-settings.js";
+import { readFile } from "node:fs/promises";
+
+test("三天细条的各日入口保留同一任务和所点击日期，跨周跨月仍显示", () => {
+  const dom = new JSDOM("<main></main>"), previous = globalThis.document; globalThis.document = dom.window.document;
+  try {
+    const opened = [], row = { event_id: "one", calendar_date: "2026-10-31", collection_window: { start_date: "2026-10-31", end_date: "2026-11-02" }, rule: { display_name: "人工采集" } };
+    const draw = month => monthGrid(month, [row], { dateOf: row => row.calendar_date, card: (event, day) => {
+      const button = document.createElement("button"); button.textContent = "采集"; button.addEventListener("click", () => opened.push([event.event_id, day])); return button;
+    } });
+    const october = draw("2026-10"), grid = draw("2026-11");
+    document.querySelector("main").append(grid);
+    october.querySelector('[data-window-date="2026-10-31"]').click();
+    for (const day of ["2026-11-01", "2026-11-02"]) grid.querySelector('[data-window-date="' + day + '"]').click();
+    assert.deepEqual(opened, [["one", "2026-10-31"], ["one", "2026-11-01"], ["one", "2026-11-02"]]);
+    assert.equal(grid.querySelectorAll(".calendar-window").length, 2);
+    assert.match(grid.querySelector('[data-window-date="2026-11-02"]').getAttribute("aria-label"), /完成一次/);
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
+
+test("历史窗口补录日期留空，不把点击日或计划日冒充实际采样日", async () => {
+  const dom = new JSDOM("<main></main>"), previous = globalThis.document; globalThis.document = dom.window.document;
+  dom.window.HTMLDialogElement.prototype.showModal = function() { this.open = true; };
+  try {
+    const row = { event_id: "one", business_date: "2025-11-10", selected_date: "2025-11-12", field_ref: "f", collection_window: { start_date: "2025-11-10", end_date: "2025-11-12" }, rule: { display_name: "采集" } };
+    await openCollectionForm({ host: document.querySelector("main"), row, access: "manage", onAccepted() {}, api: async () => ({ members: [], can_submit: true, event_ids: ["one"], form: { fields: {}, validation_rules: [] } }) });
+    const time = document.querySelector('[name="observed_on"]');
+    assert.equal(time.value, ""); assert.equal(time.min, "2025-11-10"); assert.equal(time.max, "2025-11-12"); assert.equal(row.business_date, "2025-11-10");
+    assert.equal(document.querySelector('[name="observed_at"], [name="evidence_refs"]'), null);
+    assert.match(document.querySelector("dialog").textContent, /数据按实际采样日期保存/);
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
+
+test("采样编辑去掉计划时刻，持续天数留空或3天均保存为全天且打开不改旧规则", async () => {
+  const dom = new JSDOM(await readFile(new URL("../modarchitect/web/designer/create.html", import.meta.url), "utf8"));
+  const previous = globalThis.document, oldOption = globalThis.Option; globalThis.document = dom.window.document; globalThis.Option = dom.window.Option;
+  try {
+    let plan = { crop_code: "maize", purpose: "train", variables: [], input_recipes: {}, evaluation: { target_codes: [] }, collection_requirements: [{ code: "height", variable_code: "height", source: "manual", unit_kind: "point", catalog_binding: { kind: "sampling_indicator", code: "height", definition_version: "1", contract_sha256: "x" } }], collection_timing: { version: "1.0", manual_interval_days: 3 }, observation_windows: [{ start_month_day: "11-01", end_month_day: "11-30" }], collection_plan: [{ item_code: "manual", item_version: "1", enabled: true, assignment: "field_manager", local_time: "06:00" }] };
+    const item = { item_code: "manual", item_version: "1", display_name: "人工采集", is_automatic: false, indicators: [], requires_sampling_points: true };
+    let editor;
+    editor = mountCollectionSettings({ getDefinition: () => plan, onEdit: value => { plan = value; editor.render(plan); }, getInputCatalog: () => ({ items: [] }), cropPolicy: () => null, requiresCrop: () => true,
+      request: async path => path.endsWith("crop-types") ? { items: [{ crop_code: "maize", name: "玉米" }] } : path.includes("growth-stages") ? { crop_code: "maize", status: "unavailable", items: [] } : { categories: [{ items: [item] }], unresolved: [] } });
+    editor.render(plan); editor.open(plan); await new Promise(resolve => setImmediate(resolve));
+    const host = document.querySelector("#wizard-collection-editor");
+    assert.equal(host.querySelector('[type="time"]'), null); assert.match(host.textContent, /留空表示仅计划当天/); assert.equal(plan.collection_plan[0].local_time, "06:00");
+    for (const value of ["3", ""]) {
+      const duration = host.querySelector('[name="duration_days"]'); duration.value = value;
+      host.querySelector('[name="collector_ref"]').value = "428";
+      host.querySelector("form").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+      assert.equal(plan.collection_plan[0].local_time, null); assert.equal(plan.collection_plan[0].completion_window.duration_days, value ? 3 : null);
+    }
+  } finally { globalThis.document = previous; globalThis.Option = oldOption; dom.window.close(); }
+});
 
 test("日历按服务端采集组归并，全部测量成员完成才显示完成", () => {
   const grouped = groupedCalendarEvents([{ event_id: "a", collection_group_id: "g", status: "completed" }, { event_id: "b", collection_group_id: "g", status: "pending" }, { event_id: "c", status: "completed" }]);
@@ -42,23 +96,25 @@ test("联合录入弹框展示指标、推算阶段和限制，失败保留输�
       api: async (url, options) => { calls.push([url, options]); if (options) throw Error("范围校验未通过"); return detail; }, onAccepted: () => assert.fail("错误不得验收") });
     const dialog = document.querySelector("dialog"); assert.ok(dialog.open); assert.equal(dialog.querySelectorAll("select").length, 0);
     assert.match(dialog.textContent, /块茎形成期/); assert.match(dialog.textContent, /2026-10-11 至 2026-10-17/); assert.match(dialog.textContent, /2026-08-27/);
-    assert.match(dialog.textContent, /≥ 0，≤ 1/); assert.ok(dialog.querySelector('[name="dm"]')); assert.equal(dialog.querySelector('[name="evidence_refs"]').required, false); assert.equal(dialog.querySelector('[name="area"]'), null);
+    assert.match(dialog.textContent, /≥ 0，≤ 1/); assert.ok(dialog.querySelector('[name="dm"]')); assert.equal(dialog.querySelector('[name="evidence_refs"]'), null); assert.equal(dialog.querySelector('[name="area"]'), null);
+    dialog.querySelector('[name="observed_on"]').value = "2026-10-11";
     for (const [name, value] of [["cover", ".4"], ["dm", "5000"]]) dialog.querySelector('[name="'+name+'"]').value = value;
     const form = dialog.querySelector("form"); form.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
     assert.match(dialog.querySelector("details").textContent, /参考换算/); assert.equal(dialog.querySelector("output"), null);
     form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true })); await new Promise(r => setImmediate(r));
     assert.equal(dialog.querySelector('[name="cover"]').value, ".4"); assert.match(dialog.querySelector('[role="alert"]').textContent, /范围校验/);
-    assert.deepEqual(calls[1][1].body.event_ids, ["a", "b"]); assert.deepEqual(calls[1][1].body.observations[0].measurements.dm, { value: 5000, unit: "kg_ha" }); assert.deepEqual(calls[1][1].body.observations[0].evidence_refs, []); assert.equal(calls[1][1].body.entry_format, "indicator_results_v1");
+    assert.deepEqual(calls[1][1].body.event_ids, ["a", "b"]); assert.deepEqual(calls[1][1].body.observations[0].measurements.dm, { value: 5000, unit: "kg_ha" }); assert.equal("evidence_refs" in calls[1][1].body.observations[0], false); assert.equal(calls[1][1].body.observations[0].observed_on, "2026-10-11"); assert.equal(calls[1][1].body.entry_format, "indicator_results_v1");
     dialog.close(); assert.equal(document.activeElement, trigger);
   } finally { globalThis.document = previous; dom.window.close(); }
 });
 
-test("历史补录不要求重新选择采集项和日期", () => {
+test("历史补录选择采集项，不另猜任务日期；上传按文件识别", () => {
   const dom = new JSDOM("<main></main>"), previous = globalThis.document; globalThis.document = dom.window.document;
   try {
     const panel = collectionImport({ api: async () => {}, onAccepted: () => {} });
-    assert.equal(panel.querySelectorAll('select,input[type="date"]').length, 0);
-    assert.match(panel.textContent, /自动整理截至今天/); assert.match(panel.textContent, /日期、位置、人员与生长阶段已带入/);
+    assert.equal(panel.querySelectorAll('select[name="collection_import_item"]').length, 1);
+    assert.equal(panel.querySelectorAll('input[type="date"]').length, 0);
+    assert.match(panel.textContent, /该项截至今天/); assert.match(panel.textContent, /按文件自动识别采集项/);
   } finally { globalThis.document = previous; dom.window.close(); }
 });
 
@@ -76,7 +132,8 @@ test("Excel补录预检不写入、改变文件使确认失效、确认沿相同
     preview.click(); await settle(); assert.equal(commit.disabled, false); assert.match(panel.textContent, /尚未入库/); assert.equal(accepted.length, 0);
     file.dispatchEvent(new dom.window.Event("change")); assert.equal(commit.disabled, true);
     preview.click(); await settle(); commit.click(); await settle();
-    assert.equal(accepted.length, 1); assert.equal(calls.length, 3); assert.match(calls[0][0], /preview=true/); assert.match(calls[2][0], /preview=false/); assert.equal(calls[2][1].binary, bytes); assert.equal(commit.disabled, true);
+    const uploads = calls.filter(([path]) => path.includes("/groups?"));
+    assert.equal(accepted.length, 1); assert.equal(uploads.length, 3); assert.match(uploads[0][0], /preview=true/); assert.match(uploads[2][0], /preview=false/); assert.equal(uploads[2][1].binary, bytes); assert.equal(commit.disabled, true);
   } finally { globalThis.document = previous; dom.window.close(); }
 });
 

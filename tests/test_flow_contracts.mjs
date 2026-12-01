@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { JSDOM } from "jsdom";
-import { flowOverview } from "../modarchitect/web/designer/flow-overview.js";
+import { flowOverview, applyFlowPresentation } from "../modarchitect/web/designer/flow-overview.js";
+import { expandDataEntry } from "../docs/examples/expand-research-data-entry.mjs";
 import { flowDataset, studySettings } from "../modarchitect/web/designer/modeling.js";
 import { researchFlow } from "../modarchitect/web/designer/research-flow.js";
 
@@ -15,7 +16,10 @@ import json
 from modarchitect.catalog import catalog
 from modarchitect.runtime.service import component_record
 from modarchitect.study_templates import template, template_view
+from modarchitect.inspection import inspect_definition
+plan = template_view(template('soil-weather-satellite-lai'), include_definition=True)['definition']
 print(json.dumps({'template': template_view(template('soil-weather-satellite-lai'), include_definition=True),
+                  'inspection': inspect_definition(plan).model_dump(mode='json'),
                   'records': {code+'@'+str(revision): component_record(row) for (code, revision), row in catalog().items()}}))
 `], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024, env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
 assert.equal(response.status, 0, response.stderr);
@@ -91,5 +95,56 @@ test("真实流程渲染保留五张卡与留出实测分支，未运行时不�
     assert.ok(host.querySelector('[data-flow-kind="partition"]')); assert.ok(host.querySelector('[data-flow-kind="evaluation"]'));
     assert.ok(host.querySelector('[data-from="dataset"][data-to="evaluation"][data-kind="validation"]'));
     assert.doesNotMatch(host.querySelector('[data-flow-kind="evaluation"]').textContent, /已计算|验证通过|独立验证通过/);
+  } finally { globalThis.window = previous.window; globalThis.document = previous.document; dom.window.close(); }
+});
+
+test("平台准确流程合同在内置与业务适配共享六节点，修改API文案无需改前端", () => {
+  const inspection = structuredClone(fixture.inspection), before = JSON.stringify(plan), base = overview();
+  const copy = inspection.flow_presentation;
+  for (const entry of copy.stages) if (["partition", "evaluation", "data_entry"].includes(entry.kind)) {
+    entry.title = "平台新文案：" + entry.title; entry.description = "平台统一说明：" + entry.kind;
+  }
+  const native = overview(plan, { inspection, definitionSha256: copy.definition_sha256 });
+  const business = expandDataEntry(base, inspection, copy.definition_sha256);
+  assert.deepEqual(native, business);
+  assert.equal(native.stages.length, 6); assert.equal(native.edges.length, 6);
+  for (const entry of copy.stages.filter((entry) => ["partition", "evaluation", "data_entry"].includes(entry.kind))) {
+    assert.equal(native.stages.find((stage) => stage.code === entry.code).title, entry.title);
+    assert.equal(native.stages.find((stage) => stage.code === entry.code).description, entry.description);
+  }
+  assert.equal(native.stages.find((stage) => stage.kind === "data_entry").status, "待接入");
+  assert.ok(native.edges.some((edge) => edge.from === "dataset" && edge.to === "evaluation" && edge.kind === "validation"));
+  assert.ok(native.edges.some((edge) => edge.from === "data-entry:observations" && edge.to === "dataset"));
+  assert.equal(applyFlowPresentation(native, inspection), native);
+  assert.equal(base.stages.length, 5); assert.equal(JSON.stringify(plan), before);
+});
+
+test("旧API、未来显示合同及不匹配的准确方案摘要保留原流程，不串接别的资料", () => {
+  const base = overview(), inspection = structuredClone(fixture.inspection);
+  assert.equal(applyFlowPresentation(base, null), base);
+  assert.equal(applyFlowPresentation(base, { ...inspection, flow_presentation: null }), base);
+  assert.equal(applyFlowPresentation(base, inspection, "0".repeat(64)), base);
+  inspection.flow_presentation.schema_version = "2.0";
+  assert.equal(applyFlowPresentation(base, inspection), base);
+  inspection.flow_presentation.schema_version = "1.0";
+  inspection.flow_presentation.stages.find((entry) => entry.kind === "data_entry").input_code = "other_observations";
+  assert.equal(applyFlowPresentation(base, inspection).stages.length, 5);
+  const predicted = overview(plan, { inspection: fixture.inspection, run: { kind: "predict" } });
+  assert.ok(predicted.stages.every((stage) => !["partition", "data_entry"].includes(stage.kind)));
+  assert.equal(JSON.stringify(predicted).includes("平台新文案"), false);
+});
+
+test("平台标题作为安全文本显示，数据接入无回执时不声称实际完成", () => {
+  const dom = new JSDOM('<main id="host"></main>', { url: "http://localhost/designer/" }), previous = { window: globalThis.window, document: globalThis.document };
+  globalThis.window = dom.window; globalThis.document = dom.window.document;
+  try {
+    const inspection = structuredClone(fixture.inspection), entry = inspection.flow_presentation.stages.find((item) => item.kind === "data_entry");
+    entry.title = '<img src=x onerror="alert(1)">'; entry.description = "服务端的接入说明";
+    const host = document.querySelector("#host"); researchFlow(host, plan, records, { inspection });
+    const card = host.querySelector('[data-flow-kind="data_entry"]');
+    assert.equal(card.querySelector("h3").textContent, entry.title);
+    assert.ok(card.textContent.includes(entry.description)); assert.ok(card.textContent.includes("待接入"));
+    assert.equal(host.querySelector("img, script, [onerror]"), null);
+    assert.doesNotMatch(card.textContent, /已完成|0 条|100%/);
   } finally { globalThis.window = previous.window; globalThis.document = previous.document; dom.window.close(); }
 });

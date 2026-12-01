@@ -1,0 +1,164 @@
+[
+  {
+    "case": "overlap",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": 3,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 4
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "missing_interval",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": null,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "event",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": null,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      },
+      "frequency_mode": "event"
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "inherit",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": null,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      },
+      "frequency_mode": "inherit"
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "string_interval",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": "3",
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "bool_interval",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": true,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "float_interval",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": 3.0,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "zero_interval",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": 0,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "large_interval",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": 367,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 3
+      }
+    },
+    "expectation": "reject_new_write"
+  },
+  {
+    "case": "float_duration",
+    "item": {
+      "item_code": "manual_obs_maize",
+      "item_version": "2026-11-24.draft.1",
+      "enabled": true,
+      "interval_days": 3,
+      "local_time": null,
+      "assignment": "specified_collector",
+      "collector_ref": "example-collector",
+      "completion_window": {
+        "duration_days": 2.0
+      }
+    },
+    "expectation": "reject_new_write"
+  }
+]

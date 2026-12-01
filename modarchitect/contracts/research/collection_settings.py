@@ -31,6 +31,12 @@ def require_crop_match(crop_code: str | None, object_crops: Iterable[str]) -> No
         raise ValueError("Applied object crop differs from the research crop")
 
 
+class ManualCompletionWindow(Contract):
+    """人工一次采集的全天完成窗口；天数留空表示仅计划当天。"""
+
+    duration_days: Annotated[int | None, Field(strict=True, ge=1, le=366)] = None
+
+
 class PlannedCollectionItem(Contract):
     """对一项准确版本的采集项确认日程与业务侧分配意图。"""
 
@@ -43,13 +49,14 @@ class PlannedCollectionItem(Contract):
     collector_ref: Text | None = None
     execution_window: "CollectionDateWindow | None" = None
     growth_stages: "GrowthStageSelection | None" = None
-    frequency_mode: Literal["inherit", "interval", "event"] | None = None
+    frequency_mode: Literal["inherit", "interval", "event"] | None = Field(default=None, description="历史频率模式；新人工配置直接填写 interval_days，不再选择事件日期或继承模式。")
+    completion_window: ManualCompletionWindow | None = None
 
     @model_serializer(mode="wrap")
     def keep_original_format(self, handler) -> dict:
         """未配置新约束的旧采样项保留原字段和摘要。"""
         value = handler(self)
-        for key in ("execution_window", "growth_stages", "frequency_mode"):
+        for key in ("execution_window", "growth_stages", "frequency_mode", "completion_window"):
             if getattr(self, key) is None:
                 value.pop(key, None)
         return value
@@ -61,14 +68,41 @@ class PlannedCollectionItem(Contract):
             raise ValueError("Collection assignment does not match the collector reference")
         if self.frequency_mode is not None and ((self.frequency_mode == "interval") != (self.interval_days is not None)):
             raise ValueError("Explicit interval requires interval mode; inherited and event modes must omit interval")
+        if self.completion_window is not None and self.local_time is not None:
+            raise ValueError("All-day manual collection cannot specify a planned time")
         return self
+
+    def validate_fixed_schedule(self) -> None:
+        """仅验证新写入人工计划，历史反序列化及冻结任务不改变原有语义。"""
+        if self.frequency_mode not in {None, "interval"}:
+            raise ValueError("New manual collection plans require a fixed interval, not event or inherited frequency")
+        if self.interval_days is None:
+            raise ValueError("Manual collection requires an explicit sampling interval")
+        duration = (self.completion_window.duration_days or 1) if self.completion_window is not None else 1
+        if duration > self.interval_days:
+            raise ValueError("Manual completion duration must not exceed sampling interval (duration_days=%s, interval_days=%s)" % (duration, self.interval_days))
 
 
 class CollectionTiming(Contract):
-    """统一人工采样网格与平台日取数策略；缺省字段不迁移旧计划。"""
+    """版本化采集策略；新版人工逐项设置，旧版保留统一间隔继承。"""
 
-    version: Literal["1.0"] = "1.0"
-    manual_interval_days: Annotated[int, Field(strict=True, ge=1, le=366)]
+    version: Literal["1.0", "2.0"] = "1.0"
+    manual_interval_days: Annotated[int | None, Field(strict=True, ge=1, le=366)] = None
+
+    @model_validator(mode="after")
+    def valid_policy(self):
+        """旧版必须有统一间隔，新版禁止隐藏的全局人工默认值。"""
+        if (self.version == "1.0") != (self.manual_interval_days is not None):
+            raise ValueError("Only collection timing 1.0 requires a shared manual interval")
+        return self
+
+    @model_serializer(mode="wrap")
+    def serialize_policy(self, handler) -> dict:
+        """保留旧版完整合同，新版仅携带明确版本。"""
+        value = handler(self)
+        if self.manual_interval_days is None:
+            value.pop("manual_interval_days", None)
+        return value
 
 
 class CollectionDateWindow(Contract):

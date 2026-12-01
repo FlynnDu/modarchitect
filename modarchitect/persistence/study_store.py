@@ -12,7 +12,7 @@ from sqlalchemy import insert, select
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import new_uuid7
 from .design_store import DesignConflict, DesignStore
-from .schema import studies
+from .schema import studies, versions
 
 
 class StudyStore:
@@ -55,13 +55,17 @@ class StudyStore:
                 raise LookupError("Research study was not found")
             return dict(row)
 
-    def applications(self, owner: VerifiedPrincipal, workspace: str) -> list[dict]:
-        """企业RLS内只列出当前个人工作区采用的实例，不扫描其他工作区。"""
+    def applications(self, owner: VerifiedPrincipal, workspace: str | None) -> list[dict]:
+        """企业会话沿原 RLS 列实例，个人入口额外限制来源工作区。"""
         from .study_loop_store import applications
 
         query = select(studies, applications.c.status.label("application_status"), applications.c.training_json,
-                       applications.c.model_id).outerjoin(applications, applications.c.study_id == studies.c.study_id).where(
-            studies.c.context_json["application_origin"]["workspace"].as_string() == workspace,
-        ).order_by(studies.c.created_at.desc(), studies.c.study_id).limit(201)
+                       applications.c.model_id, versions.c.version_name.label("source_version_name"),
+                       versions.c.contract_json.label("version_contract")).join(
+            versions, versions.c.design_version_id == studies.c.design_version_id,
+        ).outerjoin(applications, applications.c.study_id == studies.c.study_id)
+        if workspace is not None:
+            query = query.where(studies.c.context_json["application_origin"]["workspace"].as_string() == workspace)
+        query = query.order_by(studies.c.created_at.desc(), studies.c.study_id).limit(201)
         with self.store.transaction(owner) as tx:
             return [dict(row) for row in tx.connection.execute(query).mappings()]

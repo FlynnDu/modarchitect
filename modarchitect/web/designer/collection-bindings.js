@@ -94,7 +94,8 @@ export function bindingEditor(required, purpose, onSubmit, { submitLabel = "确�
       const windows = rule.execution_windows || [{ start_date: rule.window_start, end_date: rule.window_end }];
       section.append(node("p", "有效日期：" + windows.map((row) => row.start_date + " 至 " + row.end_date).join("；"), "caption"));
       const schedule = node("div", "", "form-grid");
-      const clock = rule.local_time ? null : field(schedule, "执行时刻（北京时间）", { type: "time" });
+      if (rule.completion_window) section.append(node("p", rule.completion_window.duration_days ? "全天 · " + rule.completion_window.duration_days + " 天内完成一次" : "计划当天全天；过后可补录当天数据", "caption"));
+      const clock = rule.local_time || rule.completion_window ? null : field(schedule, "执行时刻（北京时间）", { type: "time" });
       const dates = rule.interval_days ? null : field(schedule, "实际事件日期（YYYY-MM-DD，逗号分隔）");
       if (dates) dates.name = "event_dates";
       if (schedule.children.length) section.append(schedule);

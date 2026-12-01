@@ -53,7 +53,7 @@ def test_methods_share_http_response_and_never_claim_execution(method):
         old = client.post("/api/v1/research/configurations/check", headers=headers, json=draft_file(plan)).raise_for_status().json()
     assert checked["check"]["valid"] and old["valid"]
     assert inspected == checked["inspection"] == old["inspection"]
-    assert set(inspected) == {"schema_version", "operation", "materials", "nodes", "outputs", "prediction", "evaluation", "checks"}
+    assert set(inspected) == {"schema_version", "operation", "materials", "nodes", "outputs", "prediction", "evaluation", "flow_presentation", "checks"}
     assert inspected["checks"]["configuration"]["status"] == "passed"
     assert inspected["checks"]["execution"] == {"status": "not_checked", "issues": []}
     assert inspected["materials"][0]["sources"][0]["data_available"] is None

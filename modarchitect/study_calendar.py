@@ -16,7 +16,7 @@ from .collection_catalog import CollectionResolutionRequest, IndicatorSelection,
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Code, Contract, Text
 from .persistence.design_store import DesignConflict
-from .collection_schedule import collection_dates, schedule_windows
+from .collection_schedule import collection_dates, schedule_windows, manual_collection_window
 
 
 class CalendarBinding(Contract):
@@ -115,6 +115,8 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
     for category in resolved.categories:
         for item in category.items:
             setting = settings.get(item.item_code, {})
+            if setting.get("completion_window") is not None:
+                raise ValueError("Automatic collection does not accept a manual completion window")
             if setting.get("enabled") is False:
                 continue
             if not item.is_automatic or ((setting.get("growth_stages") or {}).get("mode") == "selected" and definition.get("observation_windows") is None):
@@ -187,7 +189,10 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
             if key[0] != rule["rule_code"]:
                 continue
             binding = bindings[key]
-            clock = rule.get("local_time") or binding.local_time
+            all_day = rule.get("completion_window") is not None
+            if all_day and binding.local_time is not None:
+                raise ValueError("All-day manual collection does not accept an execution time")
+            clock = "00:00" if all_day else rule.get("local_time") or binding.local_time
             if clock is None or (rule.get("local_time") and binding.local_time and binding.local_time != clock):
                 raise ValueError("Collection requires a time consistent with the frozen plan")
             if not context.get("business_binding") and rule.get("collector_ref") and binding.collector_ref != rule["collector_ref"]:
@@ -209,6 +214,7 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
                     result.append({"kind": "manual", "business_date": day,
                                    "scheduled_at": datetime.combine(day, time.fromisoformat(clock), BUSINESS_ZONE),
                                    "spec": {"rule": rule, "request": request.model_dump(mode="json"),
+                                            **({"collection_window": manual_collection_window(rule, day)} if all_day else {}),
                                             "collector_ref": binding.collector_ref}})
                     if len(result) > 20000:
                         raise ValueError("Collection application exceeds 20000 occurrences; reduce the applied period or objects")

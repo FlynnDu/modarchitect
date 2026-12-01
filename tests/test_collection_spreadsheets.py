@@ -48,7 +48,7 @@ def workbook_case(direct):
         actual.update(object=task["object"], business_date=task["business_date"])
         actual["sample"].update(point_ref=task["point_ref"], sample_ref=task.get("sample_ref") or task["point_ref"], variety_no=task["variety_no"])
         observation = submission(actual, task["rule"])["observations"][0]
-        values = {**observation, "evidence_refs": "\n".join(observation["evidence_refs"]),
+        values = {**observation, "observed_on": task["business_date"],
                   **{"value:" + key: value["value"] for key, value in observation["measurements"].items()},
                   **{"value:" + key: value for key, value in observation["context"].items()}}
         for key, cell in zip(keys, row):
@@ -99,9 +99,9 @@ def test_bad_excel_rejects_whole_batch(workbook_case, failure):
     elif failure == "negative":
         cells[measurement].value = -100
     elif failure == "date":
-        cells["observed_at"].value = "2025-04-01T09:00:00+08:00"
+        cells["observed_on"].value = "2025-04-01"
     elif failure == "future":
-        cells["observed_at"].value = "2099-04-02T09:00:00+08:00"
+        cells["observed_on"].value = "2099-04-02"
     elif failure in {"point", "crop", "variety", "collector"}:
         cells[{"point": "point_ref", "crop": "crop_code", "variety": "variety_no", "collector": "collector_ref"}[failure]].value = "wrong"
     elif failure == "unknown_task":
@@ -116,8 +116,6 @@ def test_bad_excel_rejects_whole_batch(workbook_case, failure):
         cells[measurement].value = "=1+1"
     elif failure == "record":
         cells["record_ref"].value = None
-    elif failure == "evidence":
-        cells["evidence_refs"].value = None
     elif failure == "duplicate":
         sheet.append([cell.value for cell in sheet[4]])
     result = upload(workbook_case, preview=False)
@@ -130,13 +128,16 @@ def test_blank_measurements_skip_and_conflicting_receipt_rolls_back(workbook_cas
     book = workbook_case[-1]
     sheet = book["采集填报"]
     saved = [cell.value for cell in sheet[4]]
-    for cell in sheet[4][12:]:
-        cell.value = None
+    keys = [cell.value for cell in sheet[1]]
+    for key, cell in zip(keys, sheet[4]):
+        if key.startswith("value:"):
+            cell.value = None
     assert upload(workbook_case).json()["blank_rows"] == 1
     # 先只验收首行，随后整本补录必须因旧首行内容冲突而失败。
     last = [cell.value for cell in sheet[5]]
-    for cell in sheet[5][12:]:
-        cell.value = None
+    for key, cell in zip(keys, sheet[5]):
+        if key.startswith("value:"):
+            cell.value = None
     assert upload(workbook_case, preview=False).raise_for_status().json()["tasks"] == 1
     for row, values in [(sheet[4], saved), (sheet[5], last)]:
         for cell, value in zip(row, values):

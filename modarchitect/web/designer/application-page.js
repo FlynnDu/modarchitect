@@ -24,7 +24,7 @@ export function fieldMap(field) {
 }
 
 export async function mountApplication(main, { designId, request = api, access, source, workspace, navigate = openApplied, storage = sessionStorage }) {
-  if (["local_simulation", "workspace_direct"].includes(access.mode)) return mountDirectBinding(main, { designId, request, source, workspace, navigate, storage, renderMap: fieldMap, simulation: access.mode === "local_simulation" });
+  if (["local_simulation", "workspace_direct", "business_direct"].includes(access.mode)) return mountDirectBinding(main, { designId, request, source, workspace, navigate, storage, renderMap: fieldMap, simulation: access.mode === "local_simulation" });
   const plan = source.definition, reportError = createErrorDialog(main);
   const steps = node("ol", "", "stepbar"); ["绑定研究对象", "确认采集与下达"].forEach((text, index) => { const li = node("li"); li.append(node("span", String(index + 1)), document.createTextNode(text)); if (!index) { li.className = "current"; li.setAttribute("aria-current", "step"); } steps.append(li); }); main.append(steps);
   if (!access.authorized) main.append(node("p", "尚未获得业务端实施授权。可核对本方案的版本与计划；接通企业、地块和采样区域授权后才能下达任务。", "notice warning"));

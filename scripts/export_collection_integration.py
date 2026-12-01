@@ -72,15 +72,15 @@ def business_tables():
         ("study_id", "CHAR(36)", False, "平台实例 UUID"),
         ("study_json", "JSON", False, "完整实例响应，含版本、对象、授权单元与观察日期")],
         ["PRIMARY KEY(provider_name,company_id,study_id)", "CHECK(company_id>0)"])
-    table("mc_collection_plan", "应用实例冻结人工计划镜像", SCOPE + [
-        ("study_id", "CHAR(36)", False, "应用实例 UUID"), ("design_id", "CHAR(36)", False, "方案 UUID"),
+    table("mc_collection_plan", "实施实例冻结人工计划镜像", SCOPE + [
+        ("study_id", "CHAR(36)", False, "实施实例 UUID"), ("design_id", "CHAR(36)", False, "方案 UUID"),
         ("design_version_id", "CHAR(36)", False, "固定版本 UUID"),
         ("plan_json", "JSON", False, "确认计划接口完整响应；不可改写 rules"),
         ("created_at", "DATETIME(6)", False, "UTC 时间")],
         ["PRIMARY KEY(provider_name,company_id,study_id)",
          "FOREIGN KEY(provider_name,company_id,study_id) REFERENCES mc_study_binding(provider_name,company_id,study_id)"])
     table("mc_collection_task", "业务待办与平台任务关联", SCOPE + [
-        ("task_id", "CHAR(36)", False, "平台任务 UUID"), ("study_id", "CHAR(36)", False, "应用实例 UUID"),
+        ("task_id", "CHAR(36)", False, "平台任务 UUID"), ("study_id", "CHAR(36)", False, "实施实例 UUID"),
         ("rule_code", "VARCHAR(96)", False, "冻结规则代码"),
         ("crop_code", "VARCHAR(96)", False, "任务 object.crop_code"),
         ("field_ref", "TEXT", False, "准确地块引用"), ("season_ref", "TEXT", False, "种植季引用"),
@@ -126,16 +126,18 @@ def business_tables():
         ("record_ref", "TEXT", False, "原始业务记录引用；同批不能重复"),
         ("unit_kind", "VARCHAR(16)", False, "与任务相同"),
         ("crop_code", "VARCHAR(96)", False, "与任务的作物相同，由复合外键约束"),
-        ("observed_at", "DATETIME(6)", False, "ISO8601 转 UTC 后保存，按北京时间核验业务日"),
-        ("observation_json", "JSON", False, "原始 measurements/context/evidence_refs，派生结果从已验收日值另读")],
+        ("observed_on", "DATE", True, "新最终值协议的实际采集日期；不伪造时刻"),
+        ("observed_at", "DATETIME(6)", True, "旧时刻协议转 UTC 保存；与 observed_on 必须且只能填写一个"),
+        ("observation_json", "JSON", False, "保持成功观测原文；新日期协议不含补充记录，旧回执不重写")],
         ["PRIMARY KEY(provider_name,company_id,task_id,record_key)",
          "UNIQUE(provider_name,company_id,task_id,record_key,unit_kind,crop_code)",
          "FOREIGN KEY(provider_name,company_id,task_id) REFERENCES mc_collection_receipt(provider_name,company_id,task_id)",
          "FOREIGN KEY(provider_name,company_id,task_id,unit_kind,crop_code) REFERENCES mc_collection_task(provider_name,company_id,task_id,unit_kind,crop_code)",
-         "CHECK(CHAR_LENGTH(TRIM(record_ref))>0)"])
+         "CHECK(CHAR_LENGTH(TRIM(record_ref))>0)",
+         "CONSTRAINT mc_observation_actual_date_ck CHECK((observed_on IS NOT NULL AND observed_at IS NULL) OR (observed_on IS NULL AND observed_at IS NOT NULL))"])
     table("mc_source_acquisition", "第三方采集请求和快照引用，不能用人工任务替代", SCOPE + [
         ("acquisition_id", "CHAR(36)", False, "平台采集 UUID"),
-        ("study_id", "CHAR(36)", False, "应用实例 UUID"),
+        ("study_id", "CHAR(36)", False, "实施实例 UUID"),
         ("request_id", "CHAR(36)", False, "Idempotency-Key"),
         ("request_json", "JSON", False, "原始范围、对象及需求代码"),
         ("response_json", "JSON", False, "原始 status/snapshot_ids/error，空快照不代表成功")],
@@ -192,7 +194,8 @@ def write_mysql():
            "SET NAMES utf8mb4;\n"]
     md = ["# MySQL 表词典", "", "MySQL 8.4；业务端接入建议结构。模型中心仍使用 PostgreSQL。",
           "所有业务关联含 provider_name/company_id；标识符区分大小写。时间保存 UTC，业务日期按 Asia/Shanghai。",
-          "表单宽表可选列均允许 NULL；冻结任务的必填项、原始依赖、单位及跨字段规则在平台提交接口验证。",
+          "表单宽表可选列均允许 NULL；当前最终值录入按任务 entry_form 验证必填、单位及质量规则，旧原始测量合同保留。",
+          "启用严格 SQL 模式（含 STRICT_TRANS_TABLES、NO_ZERO_DATE、NO_ZERO_IN_DATE），保持外键与 CHECK 生效；禁止用宽松日期转换绕过校验。",
           "回执和观测在同一业务事务写入；未收到成功回执只保存 mc_submission_attempt，不写已验收表。",
           "字段全目录见 [form-fields.md](form-fields.md)。DDL：[mysql-schema.sql](mysql-schema.sql)。", ""]
     for name, description, columns, constraints in TABLES:
@@ -205,9 +208,10 @@ def write_mysql():
         md.extend("|%s|%s|%s|%s|" % (code, kind, "是" if nullable else "否", note) for code, kind, nullable, note in columns)
         md.extend(["", "约束：", "", *["- `%s`" % value for value in constraints], ""])
     md.extend(["## 动态检查及数据库边界", "",
-               "- 先核对可信企业、任务/实例及地块/作物/种植季/品种/单元；再核对冻结原始字段集合、类型、单位、范围、面积和配对证据。",
+               "- 先核对可信企业、任务/实例及地块/作物/种植季/品种/单元；再按任务 entry_form 核对实际录入字段、类型、单位、范围和配对依据。",
                "- 任一记录不合法，整批拒绝；HTTP200 completed 后才能写 receipt/observation/作物表。HTTP409 不覆盖旧记录。",
-               "- 只读派生列禁止由客户端填写；原始称量和面积交平台计算，业务宽表派生列只从已验收平台结果镜像。",
+               "- 当前 indicator_results_v1 直接提交已测定或核算的最终指标，平台校验任务合同；legacy_raw_v1 仅按历史原始字段及只读计算规则执行。宽表只镜像平台已验收值，不根据历史 read_only 推测当前录入字段。",
+               "- 新冻结全天规则 entry_protocol=date_results_v1 只接受 observed_on 和显式最终值协议；无标记历史规则保留 observed_at/原证据及摘要。MySQL 日期列互斥只约束日期形态，不能替代平台任务协议校验。",
                "- MySQL CHECK 不跨表检查任务 JSON；业务服务必须执行上述流程。外键只保证企业及记录归属，不能替代字段必填/授权/质量规则。",
                "- 表单缓存同时保留准确历史字段；当前是否可采用以 API selectable_keys 和 planning_status 为准。种子 SQL 不批准待审核关系。",
                "- company/用户/地块/采样区域/品种表复用业务系统；其真实主键未知，本交付不伪造外键。", "",

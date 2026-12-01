@@ -148,7 +148,8 @@ def test_automatic_unapproved_mapping_cannot_generate_tasks(qualified_catalog):
         automatic_rules(catalog, study, plan)
 
 
-def test_static_soil_and_daily_weather_keep_distinct_tasks_and_coverage(qualified_catalog):
+@pytest.mark.parametrize("policy", ["1.0", "2.0"])
+def test_static_soil_and_daily_weather_keep_distinct_tasks_and_coverage(qualified_catalog, policy):
     """真实审核目录：123天双地块仅2个静态任务，天气仍246次逐日采集。"""
     from modarchitect.study_calendar import expand_calendar, ActivateCollection
 
@@ -156,6 +157,9 @@ def test_static_soil_and_daily_weather_keep_distinct_tasks_and_coverage(qualifie
     selected = [next(row for row in rows if row["catalog_key"] == "variable_source:" + code + "@1.0.0") for code in ("soil_clay", "soil_soc", "temperature_mean_daily")]
     studies_plans = [case(row, {"depth": "0-5cm", "statistic": "mean"} if index < 2 else {}) for index, row in enumerate(selected)]
     study, plan = studies_plans[0]
+    plan["observation_windows"] = [{"start_month_day": "04-01", "end_month_day": "08-01"}]
+    if policy == "2.0":
+        plan["collection_timing"] = {"version": "2.0"}
     plan["variables"] = [data[1]["variables"][0] for data in studies_plans]
     plan["collection_requirements"] = [data[1]["collection_requirements"][0] for data in studies_plans]
     plan["collection_plan"] = list({data[1]["collection_plan"][0]["item_code"]: data[1]["collection_plan"][0] for data in studies_plans}.values())
@@ -164,6 +168,8 @@ def test_static_soil_and_daily_weather_keep_distinct_tasks_and_coverage(qualifie
     study["context_json"]["business_binding"]["harvest_date"] = "2025-08-01"
     study["context_json"]["objects"] = [{"object": {"field_ref": field, "crop_code": "potato", "season_ref": "isolated"}} for field in ("A", "B")]
     rules = automatic_rules(CollectionCatalogStore(engine), study, plan)
+    assert all(rule["local_time"] == "02:00" for rule in rules)
+    assert all(rule["interval_days"] == (None if rule.get("acquisition_mode") == "static_reference_v2" else 1) for rule in rules)
     events = expand_calendar(study, [], rules, ActivateCollection(bindings=()))
     static = [row for row in events if row["spec"]["rule"].get("acquisition_mode") == "static_reference_v2"]
     assert len(static) == 2 and len(events) - len(static) == 246

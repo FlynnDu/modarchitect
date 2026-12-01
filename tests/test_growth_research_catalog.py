@@ -247,7 +247,8 @@ def confirm_template_collection(client, plan):
     selection = plan_selection(plan)
     preview = client.post("/api/v1/model-center/collection-items/resolve", json=selection.model_dump(mode="json")).raise_for_status().json()
     assert preview["unresolved"] == []
-    plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
+    plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],
+                                **({"interval_days": 3} if not item["is_automatic"] else {})}
                                for category in preview["categories"] for item in category["items"]]
 
 

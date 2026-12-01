@@ -1,0 +1,18 @@
+{
+  "event_ids": [
+    "33333333-3333-4333-8333-333333333333"
+  ],
+  "entry_format": "indicator_results_v1",
+  "observations": [
+    {
+      "record_ref": "example-observation-001",
+      "observed_on": "2026-11-12",
+      "measurements": {
+        "lai_point": {
+          "value": 2.3,
+          "unit": "m2_m2"
+        }
+      }
+    }
+  ]
+}

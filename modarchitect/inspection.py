@@ -8,10 +8,11 @@ from pydantic import ValidationError
 from sqlalchemy.engine import Engine
 
 from .catalog import catalog, research_request_schema
+from .contracts.identifiers import identity_sha256
 from .contracts.research.evaluation import DEFAULT_TRAINING_PERCENT, PREDICTION_METRICS
 from .contracts.research.inspection import (
     InspectionEvaluation, InspectionEvaluationMetric, InspectionMaterial, InspectionNode,
-    InspectionOutput, InspectionPrediction, ResearchInspection,
+    InspectionOutput, InspectionPrediction, ResearchInspection, FlowPresentation, FlowStagePresentation,
     ResearchChecks, RuleCheck, normalize_issue,
 )
 from .contracts.research.plans import TRAINING_CUTOFF, ResearchPlan
@@ -22,6 +23,7 @@ from .execution_contracts import execution_capability, external_input_codes, inp
 from .study_templates import check_study_methods, matches_template, native_input_requirements, template
 from .system_inputs import input_readiness
 from .research_methods import method_declarations
+from .method_presentations import presentation_for
 from .validation import _requests, check_definition, compile_graph
 
 
@@ -41,6 +43,50 @@ def inspect_configuration(configuration: dict, engine: Engine | None) -> dict:
     definition = import_draft(configuration)["definition"]
     check = check_adoptable_definition(definition, engine)
     return {**check, "inspection": inspect_definition(definition, check).model_dump(mode="json")}
+
+
+def _flow_presentation(definition: dict, plan: ResearchPlan, materials: tuple, nodes: list,
+                       outputs: list, evaluation: InspectionEvaluation | None) -> FlowPresentation:
+    """沿真实端口声明显示文案，资料细节复用materials，不产生运行状态或图坐标。"""
+    stages = []
+    inputs = [port for port in plan.composition.inputs if plan.input_recipes[port.code].kind != "configuration"]
+    for port in inputs:
+        stages.append(FlowStagePresentation(
+            code="inputs" if len(inputs) == 1 else "input:" + port.code, kind="input",
+            title="研究资料" if len(inputs) == 1 and plan.input_recipes[port.code].kind == "observations" else port.name,
+            input_code=port.code,
+        ))
+    labels = plan.layout.get("node_labels")
+    labels = labels if isinstance(labels, dict) else {}
+    for node in nodes:
+        label = labels.get(node.code)
+        stages.append(FlowStagePresentation(code="node:" + node.code, kind="calculation",
+            title=label if isinstance(label, str) and label.strip() and len(label) <= 2000 else node.name))
+    groups = {}
+    names = {output.code: output.definition.name for output in outputs}
+    for output in plan.composition.outputs:
+        origin = output.source.node or "input:" + output.source.port
+        groups.setdefault(origin, []).append(output)
+    for origin, ports in groups.items():
+        stages.append(FlowStagePresentation(code="products" if len(groups) == 1 else "products:" + origin,
+            kind="product", title="研究成果" if len(groups) == 1 else
+            names.get(ports[0].code, ports[0].code) if len(ports) == 1 else "步骤成果"))
+    if evaluation is not None and plan.evaluation.split_unit == "time":
+        stages.extend((
+            FlowStagePresentation(code="dataset", kind="partition", title="训练与验证数据",
+                                  description="前期数据用于训练，后期数据保留用于检验预测效果。"),
+            FlowStagePresentation(code="evaluation", kind="evaluation", title="预测效果检验",
+                                  description="将未参与训练的实测值与预测值对比，查看预测误差。"),
+        ))
+        if len(nodes) == 1:
+            observed = {binding.source.port for binding in nodes[0].bindings
+                        if binding.port == "observations" and binding.source.node is None}
+            for material in materials:
+                if material.kind == "observations" and material.code in observed:
+                    stages.append(FlowStagePresentation(code="data-entry:" + material.code, kind="data_entry",
+                        input_code=material.code, title="数据接入与样本构建",
+                        description="按准确来源取数或录入，经字段、单位、范围与质量验收，按实际采样身份和时间合同配对构表。"))
+    return FlowPresentation(definition_sha256=identity_sha256(definition), stages=tuple(stages))
 
 
 def inspect_definition(definition: dict, check: dict | None = None) -> ResearchInspection:
@@ -124,6 +170,7 @@ def inspect_definition(definition: dict, check: dict | None = None) -> ResearchI
             method_name=method.name if method else None,
             relationship=method.relationship if method else None,
             settings=method.settings if method else (),
+            presentation=presentation_for(node.component),
             operations=capability.operations if capability else (), inputs=component.inputs, bindings=node.bindings,
             request_input=binding.source.port if binding else None,
             parameter_schema=research_request_schema(component),
@@ -174,5 +221,7 @@ def inspect_definition(definition: dict, check: dict | None = None) -> ResearchI
                 input_codes=tuple(variable.code for variable in plan.variables if variable.code in inputs),
                 target_codes=targets or plan.evaluation.target_codes,
             )
+    flow = _flow_presentation(definition, plan, materials, nodes, outputs, evaluation) if check["valid"] and compatibility.status == "passed" else None
     return ResearchInspection(operation=operation, materials=materials, nodes=tuple(nodes),
-                              outputs=tuple(outputs), prediction=prediction, evaluation=evaluation, checks=checks)
+                              outputs=tuple(outputs), prediction=prediction, evaluation=evaluation,
+                              flow_presentation=flow, checks=checks)

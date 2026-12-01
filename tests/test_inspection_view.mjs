@@ -41,6 +41,77 @@ function environment() {
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 
+function inspectCurrentPlan(plan) {
+  const inspected = spawnSync(python, ["-c", "import json,sys; from modarchitect.inspection import inspect_definition; print(inspect_definition(json.load(sys.stdin)).model_dump_json())"],
+    { input: JSON.stringify(plan), encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+  assert.equal(inspected.status, 0, inspected.stderr);
+  return JSON.parse(inspected.stdout);
+}
+
+test("真实目录的原理图随方法选择和实施同步进入03步骤，不写入方案", async () => {
+  const dom = environment(); let plan = structuredClone(fixtures[0].definition), completeInspection;
+  const initial = structuredClone(plan), methods = directory.items;
+  assert.ok(methods.length > 1);
+  assert.ok(methods.every((method) => method.presentation?.steps.length >= 3), "真实当前目录均提供平台原理说明");
+  try {
+    const inspection = mountInspection({ getDefinition: () => plan, inspect: (definition) => new Promise((resolve) => {
+      completeInspection = () => resolve(inspectCurrentPlan(definition));
+    }), onChange() {}, delay: 0 });
+    const picker = mountMethodPicker({ getDefinition: () => plan, getRecords: () => new Map(Object.entries(catalog)), loadMethods: async () => directory,
+      onEdit(value) { plan = value; inspection.schedule(); }, validate: async () => ({ valid: true }), notify() {} });
+    await picker.open();
+    const method = methods.find((entry) => entry.component.code === "random_forest_training");
+    document.querySelector('[data-method="' + method.component.code + '@' + method.component.revision + '"]').click();
+    const detail = document.getElementById("method-detail");
+    assert.equal(detail.querySelector(".method-principle-title").textContent, method.presentation.title);
+    assert.equal(detail.querySelectorAll(".method-principle-step").length, method.presentation.steps.length);
+    assert.equal(detail.querySelectorAll("svg").length, method.presentation.steps.length);
+    assert.deepEqual(plan, initial, "浏览原理图不改变当前研究");
+    document.getElementById("back-to-methods").click();
+    const other = methods.find((entry) => entry.component.code === "multivariate_linear_training");
+    document.querySelector('[data-method="' + other.component.code + '@' + other.component.revision + '"]').click();
+    assert.equal(detail.querySelectorAll(".method-principle").length, 1);
+    assert.equal(detail.querySelector(".method-principle-title").textContent, other.presentation.title);
+    document.getElementById("back-to-methods").click();
+    document.querySelector('[data-method="' + method.component.code + '@' + method.component.revision + '"]').click();
+    document.getElementById("apply-method").click(); await new Promise(setImmediate);
+    assert.ok(plan.composition.nodes.some((node) => node.component.code === method.component.code));
+    assert.equal(document.querySelector("#research-inspection .method-principle"), null, "异步检查前不残留旧原理图");
+    await tick();
+    completeInspection(); await tick();
+    const main = document.getElementById("research-inspection");
+    assert.equal(main.querySelector(".method-principle-title").textContent, method.presentation.title);
+    assert.equal(main.querySelectorAll(".method-principle-step").length, method.presentation.steps.length);
+    assert.equal(main.querySelector(".method-principle").previousElementSibling.className, "calculation-overview", "原理图独立占全宽，不挤进配置卡片");
+    assert.equal(JSON.stringify(plan).includes('"presentation"'), false, "展示附件不进入研究配置");
+    assert.deepEqual(plan.collection_requirements, initial.collection_requirements);
+  } finally { dom.window.close(); }
+});
+
+for (const compatibility of ["missing", "future", "broken"]) test(`旧或异常展示附件不阻止方法参数配置与实施：${compatibility}`, async () => {
+  const dom = environment(); let plan = structuredClone(fixtures[0].definition), edits = 0;
+  const currentDirectory = structuredClone(directory);
+  const method = currentDirectory.items.find((entry) => entry.component.code === "random_forest_training");
+  if (compatibility === "missing") delete method.presentation;
+  if (compatibility === "future") method.presentation.schema_version = "2.0";
+  if (compatibility === "broken") method.presentation.steps[0].diagram.marks = [{ type: "script", text: "alert(1)" }];
+  try {
+    const picker = mountMethodPicker({ getDefinition: () => plan, getRecords: () => new Map(Object.entries(catalog)), loadMethods: async () => currentDirectory,
+      onEdit(value) { plan = value; edits++; }, validate: async () => ({ valid: true }), notify() {} });
+    await picker.open();
+    document.querySelector('[data-method="' + method.component.code + '@' + method.component.revision + '"]').click();
+    const detail = document.getElementById("method-detail");
+    assert.equal(document.getElementById("apply-method").disabled, false);
+    if (compatibility === "missing") assert.equal(detail.querySelector(".method-principle"), null);
+    if (compatibility === "future") { assert.equal(detail.querySelector("svg"), null); assert.ok(detail.textContent.includes(method.presentation.title)); }
+    if (compatibility === "broken") assert.equal(detail.querySelectorAll("svg").length, method.presentation.steps.length - 1);
+    assert.ok(detail.querySelector(".method-advanced"), "降级仍可编辑原参数");
+    document.getElementById("apply-method").click(); await new Promise(setImmediate);
+    assert.equal(edits, 1);
+    assert.equal(JSON.stringify(plan).includes('"presentation"'), false);
+  } finally { dom.window.close(); }
+});
+
 test("新增表格方法均可从真实选择器采用并保留原采集义务", async () => {
   const added = directory.items.filter((method) => catalog[method.component.code + "@" + method.component.revision]
     .definition.implementation.module === "components.extended_tabular.component");
@@ -79,7 +150,7 @@ test("当前方法的参数和真实训练评价设置位于同一配置步骤",
       assert.equal(document.querySelector(".modeling-workspace").closest("#technical-workspace").hidden, true);
       assert.equal(host.querySelector(".method-preview-flow, .method-prediction, input[type=date]"), null);
       assert.match(host.querySelector(".calculation-overview").textContent, /数据资源.*计算配置/);
-      assert.doesNotMatch(host.textContent, /观测数据|训练策略|评价指标/);
+      assert.doesNotMatch(host.querySelector(".calculation-overview").textContent, /观测数据|训练策略|评价指标/);
       const cards = host.querySelectorAll(".calculation-resources");
       if (fixture.inspection.operation === "analyze") {
         assert.equal(cards.length, 1);
@@ -180,10 +251,12 @@ test("方案变更和请求乱序不会复用上次通过结果，失败后清�
     pending[1].resolve(fixtures[1].inspection); await tick();
     pending[0].resolve(fixtures[0].inspection); await tick();
     assert.equal(view.get().operation, "analyze");
+    assert.equal(document.querySelector("#research-inspection .method-principle"), null, "迟到的训练说明不能覆盖当前分析方法");
     assert.equal(view.get().checks.execution.status, "not_checked");
     plan.question = "修改后的问题"; view.schedule();
     assert.equal(view.get(), null);
     assert.equal(document.querySelector(".calculation-overview"), null);
+    assert.equal(document.querySelector(".method-principle"), null, "检查新方案前同步清空旧方法原理");
     await tick(); pending[2].reject(new Error("offline")); await tick();
     assert.equal(document.getElementById("research-inspection").textContent, "");
     assert.equal(document.getElementById("research-evaluation").textContent, "");
@@ -193,6 +266,7 @@ test("方案变更和请求乱序不会复用上次通过结果，失败后清�
     pending[3].resolve(fixtures[0].inspection); await tick();
     assert.equal(document.getElementById("inspection-retry").hidden, true);
     assert.equal(view.get().operation, "train");
+    assert.equal(document.querySelectorAll("#research-inspection .method-principle").length, fixtures[0].inspection.nodes.filter((node) => node.presentation).length);
   } finally { dom.window.close(); }
 });
 

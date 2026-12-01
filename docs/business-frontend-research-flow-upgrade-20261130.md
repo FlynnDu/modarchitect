@@ -1,5 +1,7 @@
 # 业务前端研究流程图改造说明
 
+> 2026-12-02 更新：平台新增 `inspection.flow_presentation`，节点标题及必要数据接入说明已由 API 返回。已经接入本说明的业务前端，请按 [流程标题 API 对接](business-frontend-research-flow-api-20261202.md) 更新共享 consumer。本页保留原交付背景，其中“标题仅在 JS、API 没有标题”的旧结论以新说明为准；原 ZIP 保留作为历史证据。
+
 日期：2026-11-30。适用对象：业务端独立研究设计器。展示文案基线：modarchitect v0.5.21；接口结构保持 `inspection.schema_version=1.0`。
 
 ## 0. 已完成六环节的业务端：本次只需统一文案

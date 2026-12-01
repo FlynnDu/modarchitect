@@ -44,6 +44,14 @@ def _report(name: str, content: dict) -> None:
         path.write_text(json.dumps(content, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def _checkpoint(item: dict) -> None:
+    """显式验收时逐组合保存结果，长矩阵中断仍保留准确完成证据。"""
+    output = os.getenv("MODARCHITECT_ACCEPTANCE_REPORT_DIR")
+    if output:
+        with Path(output, "template-method-checkpoints.jsonl").open("a", encoding="utf-8") as target:
+            target.write(json.dumps(item, ensure_ascii=False) + "\n")
+
+
 def _profiles(client) -> list[dict]:
     """登记本地真实算法的测试传输制品，明确与生产镜像验收分开。"""
     path = Path(os.environ["MODARCHITECT_RUNTIME_PROFILES"])
@@ -177,6 +185,10 @@ def test_every_template_method_and_crop_uses_real_configuration_and_algorithms(r
     methods = _profiles(client)
     records = client.get("/api/v1/model-center/components", params={"page_size": 100}).raise_for_status().json()["items"]
     listing = client.get(BASE + "/study-templates").raise_for_status().json()["items"]
+    if selected := os.getenv("MODARCHITECT_ACCEPTANCE_TEMPLATE_IDS"):
+        identifiers = json.loads(selected)
+        assert identifiers and set(identifiers) <= {row["id"] for row in listing}
+        listing = [row for row in listing if row["id"] in identifiers]
     details, scopes, crops = [], {}, {}
     for summary in listing:
         detail = client.get(BASE + "/study-templates/" + summary["id"],
@@ -204,6 +216,7 @@ def test_every_template_method_and_crop_uses_real_configuration_and_algorithms(r
             item.update(status="blocked_by_contract", reason=candidate["configuration_error"])
             if "一个预测目标" not in item["reason"] and "最多支持" not in item["reason"]:
                 failures.append(item)
+            _checkpoint(item)
             continue
         plan = candidate["definition"]
         try:
@@ -229,6 +242,8 @@ def test_every_template_method_and_crop_uses_real_configuration_and_algorithms(r
         except (AssertionError, ValueError, RuntimeError, httpx.HTTPStatusError) as exc:
             item.update(status="failed", reason=str(exc))
             failures.append(item)
+        finally:
+            _checkpoint(item)
     _report("template-matrix", {"evidence_kind": "synthetic_engineering_acceptance",
                                 "template_count": len(listing), "method_count": len(methods), "results": results})
     assert not failures, json.dumps(failures, ensure_ascii=False, indent=2)

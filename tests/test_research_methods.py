@@ -39,7 +39,7 @@ def test_method_directory_uses_exact_contracts_and_reports_missing_artifacts(run
     assert {item["component"]["code"] for item in body["items"]} == {name + "_training" for name in (*METHODS, *EXTENDED_METHODS)} | {"gompertz_curve_training", "richards_curve_training"}
     for item in body["items"]:
         code, revision = item["component"]["code"], item["component"]["revision"]
-        assert set(item) == {"component", "name", "relationship", "operation", "execution", "configuration", "settings", "outputs"}
+        assert set(item) == {"component", "name", "relationship", "operation", "execution", "configuration", "settings", "outputs", "presentation"}
         assert item["operation"] == "train"
         assert item["execution"] == "design_only"
         record = client.get(f"/api/v1/model-center/components/{code}", params={"revision": revision}).raise_for_status().json()
@@ -79,7 +79,8 @@ def test_reviewed_method_publishes_without_dates_and_reuses_the_trained_model(ru
         collection = client.post("/api/v1/model-center/collection-items/resolve",
                                  json=plan_selection(definition).model_dump(mode="json")).raise_for_status().json()
         assert collection["unresolved"] == []
-        definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"]}
+        definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],
+                                          **({"interval_days": 1} if not item["is_automatic"] else {})}
                                          for category in collection["categories"] for item in category["items"]]
     node = definition["composition"]["nodes"][-1]
     node["component"] = selection

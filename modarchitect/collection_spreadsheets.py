@@ -26,6 +26,7 @@ FIXED = {"task_id": "任务UUID（勿改）", "business_date": "观测业务日�
          "field_ref": "地块（勿改）", "season_ref": "种植季（勿改）", "point_ref": "采样单元（勿改）",
          "sample_ref": "子样（勿改）", "variety_no": "品种编号（勿改）", "collector_ref": "采集人员（勿改）"}
 RECORD = {"record_ref": "实际记录编号（必填）", "observed_at": "实际观测时刻（北京时间，必填）", "evidence_refs": "测量证据引用（多项用换行分隔）"}
+DATE_RECORD = {"record_ref": "实际记录编号（必填）", "observed_on": "实际采集日期（北京时间，必填）"}
 
 
 def _fields(rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
@@ -40,30 +41,41 @@ def _fixed(task: dict) -> list[str]:
     return [str(values[key]) if values.get(key) is not None else "" for key in FIXED]
 
 
-def _headers(rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> tuple[list[str], list[str]]:
+def _headers(rule: dict, entry_format: EntryFormat = RESULT_ENTRY, *, date_only: bool = False) -> tuple[list[str], list[str]]:
     """机器字段与中文单位分两行，上传时同时验证，避免移列或改单位。"""
     fields = _fields(rule, entry_format)
     record = {**RECORD, "evidence_refs": "测量记录引用（选填）"} if entry_format == RESULT_ENTRY else RECORD
-    return ([*FIXED, *RECORD, *("value:" + key for key in fields)],
+    if date_only:
+        record = DATE_RECORD
+    return ([*FIXED, *record, *("value:" + key for key in fields)],
             [*FIXED.values(), *record.values(), *(value["name"] + (" · " + value["unit"] if value["unit"] else "") + "（必填）" for value in fields.values())])
 
 
-def _metadata(study_id: UUID, rule: dict, entry_format: EntryFormat = RESULT_ENTRY) -> list[str]:
+def _metadata(study_id: UUID, rule: dict, entry_format: EntryFormat = RESULT_ENTRY, *, date_only: bool = False) -> list[str]:
     """格式版本和准确规则摘要可核对，但不作为客户端授权凭证。"""
-    return ["manual-task-excel-v2" if entry_format == RESULT_ENTRY else "manual-task-excel-v1", str(study_id), rule["rule_code"], identity_sha256(rule)]
+    version = "manual-task-excel-v3" if date_only else "manual-task-excel-v2" if entry_format == RESULT_ENTRY else "manual-task-excel-v1"
+    return [version, str(study_id), rule["rule_code"], identity_sha256(rule)]
 
 
-def template_bytes(study_id: UUID, rule: dict, tasks: list[dict], entry_format: EntryFormat = RESULT_ENTRY) -> bytes:
-    """生成任务行及字段说明，实际数值、时刻和证据留空。"""
+def template_bytes(study_id: UUID, rule: dict, tasks: list[dict], entry_format: EntryFormat = RESULT_ENTRY, *, date_only: bool | None = None) -> bytes:
+    """默认导出日期协议；今天不在任务允许窗口时不代填历史日期。"""
+    date_only = entry_format == RESULT_ENTRY if date_only is None else date_only
+    if date_only and entry_format != RESULT_ENTRY:
+        raise ValueError("Date-only observations require indicator_results_v1")
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "采集填报"
-    keys, labels = _headers(rule, entry_format)
+    keys, labels = _headers(rule, entry_format, date_only=date_only)
     sheet.append(keys)
     sheet.append(labels)
-    sheet.freeze_panes = "M3"
+    sheet.freeze_panes = "L3" if date_only else "M3"
+    today = datetime.now(BUSINESS_ZONE).date().isoformat()
     for task in tasks:
         sheet.append([*_fixed(task), *([None] * (len(keys) - len(FIXED)))])
+        if date_only:
+            window = task.get("collection_window") or {"start_date": str(task["business_date"]), "end_date": str(task["business_date"])}
+            if window["start_date"] <= today <= window["end_date"]:
+                sheet.cell(sheet.max_row, keys.index("observed_on") + 1, today)
     for row in sheet:
         for cell in row:
             if isinstance(cell.value, str):
@@ -82,10 +94,11 @@ def template_bytes(study_id: UUID, rule: dict, tasks: list[dict], entry_format: 
     for row in [
         ["采集项", rule["display_name"]], ["范围", "仅已下达的人工任务；不得补造没有任务、错误对象或未来日期的观测。"],
         ["填写", "黄色列填真实资料；完全空白的测量行保留待补，填写任一测量后该行所有必填项都要齐全。"],
+        ["日期", "YYYY-MM-DD，按北京时间解释；必须在任务允许窗口内且不晚于今天。今天不在窗口内时留空，请填写真实采集日期。"] if date_only else
         ["时刻", "YYYY-MM-DD HH:MM:SS，按北京时间解释；必须属于固定业务日且不能在未来。"],
         ["多记录", "同一天同一任务多条真实观测可复制该任务行，每条记录编号必须不同；不可改任务身份。"],
         ["上传", "先预检再确认。任何错误整批不入库，成功回执不可覆盖；相同内容重传复用回执。"],
-        ["测量", "填写已测定/核算的最终指标，记录引用选填。平台不复算外部测量过程。" if entry_format == RESULT_ENTRY else "旧原始协议要求的测量证据须保留可回查引用。"],
+        ["测量", ("填写已测定/核算的最终指标。平台不复算外部测量过程。" if date_only else "填写已测定/核算的最终指标，记录引用选填。平台不复算外部测量过程。") if entry_format == RESULT_ENTRY else "旧原始协议要求的测量证据须保留可回查引用。"],
         ["训练", "导入成功不代表训练成功，仍须满足配对、完整性、训练/留出数量和可辨识性要求。"],
     ]:
         notes.append(row)
@@ -101,7 +114,7 @@ def template_bytes(study_id: UUID, rule: dict, tasks: list[dict], entry_format: 
     notes.column_dimensions["A"].width = 30
     notes.column_dimensions["B"].width = 100
     meta = workbook.create_sheet("_合同")
-    for value in _metadata(study_id, rule, entry_format):
+    for value in _metadata(study_id, rule, entry_format, date_only=date_only):
         meta.append([value])
     meta.sheet_state = "hidden"
     output = BytesIO()
@@ -172,15 +185,31 @@ def _text(value) -> str:
     return "" if value is None else str(value)
 
 
-def parse_observation(row: dict, fields: dict) -> dict:
-    """旧单任务与联合表单Excel共用严格字段类型、实际时刻及证据解析。"""
-    moment = row["observed_at"]
-    if isinstance(moment, str):
-        moment = datetime.fromisoformat(moment)
-    if not isinstance(moment, datetime):
-        raise ValueError("Actual observation timestamp is required")
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=BUSINESS_ZONE)
+def parse_observation(row: dict, fields: dict, *, date_only: bool = False) -> dict:
+    """v3只解析真实日期，旧单任务和联合表单保留原时刻及证据解释。"""
+    if date_only:
+        day = row["observed_on"]
+        if isinstance(day, datetime):
+            if day.tzinfo is not None or any((day.hour, day.minute, day.second, day.microsecond)):
+                raise ValueError("Actual collection date must not contain a timestamp")
+            day = day.date()  # Excel日期单元格由openpyxl回读为午夜datetime。
+        if isinstance(day, str):
+            parsed = date.fromisoformat(day)
+            if parsed.isoformat() != day:
+                raise ValueError("Actual collection date must use YYYY-MM-DD")
+            day = parsed
+        if type(day) is not date:
+            raise ValueError("Actual collection date is required")
+        timing = {"observed_on": day.isoformat()}
+    else:
+        moment = row["observed_at"]
+        if isinstance(moment, str):
+            moment = datetime.fromisoformat(moment)
+        if not isinstance(moment, datetime):
+            raise ValueError("Actual observation timestamp is required")
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=BUSINESS_ZONE)
+        timing = {"observed_at": moment.isoformat(), "evidence_refs": [value.strip() for value in _text(row["evidence_refs"]).splitlines() if value.strip()]}
     measurements, context = {}, {}
     for code, field in fields.items():
         value = row.get("value:" + code)
@@ -194,9 +223,7 @@ def parse_observation(row: dict, fields: dict) -> dict:
             if not isinstance(value, str):
                 raise ValueError("Text field requires a value: %s" % code)
             context[code] = value
-    return {"record_ref": row["record_ref"], "observed_at": moment.isoformat(),
-                   "evidence_refs": [value.strip() for value in _text(row["evidence_refs"]).splitlines() if value.strip()],
-                   "measurements": measurements, "context": context}
+    return {"record_ref": row["record_ref"], **timing, "measurements": measurements, "context": context}
 
 
 def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, list[tuple[int, dict, list[str]]]], int, EntryFormat]:
@@ -204,11 +231,12 @@ def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, l
     workbook = _open(content)
     try:
         meta = [row[0] for row in workbook["_合同"].iter_rows(values_only=True)]
-        entry_format = RESULT_ENTRY if meta and meta[0] == "manual-task-excel-v2" else LEGACY_ENTRY
-        if meta != _metadata(study_id, rule, entry_format):
+        date_only = bool(meta and meta[0] == "manual-task-excel-v3")
+        entry_format = RESULT_ENTRY if meta and meta[0] in {"manual-task-excel-v2", "manual-task-excel-v3"} else LEGACY_ENTRY
+        if meta != _metadata(study_id, rule, entry_format, date_only=date_only):
             raise ValueError("Excel study, collection rule or frozen contract differs")
         rows = iter(workbook["采集填报"].iter_rows(values_only=True))
-        keys, labels = _headers(rule, entry_format)
+        keys, labels = _headers(rule, entry_format, date_only=date_only)
         if list(next(rows, ())) != keys or list(next(rows, ())) != labels:
             raise ValueError("Excel columns or units differ from the frozen template")
         grouped, skipped = {}, 0
@@ -220,7 +248,7 @@ def parse_rows(content: bytes, study_id: UUID, rule: dict) -> tuple[dict[UUID, l
                 continue
             try:
                 identity = UUID(_text(row["task_id"]))
-                observation = parse_observation(row, fields)
+                observation = parse_observation(row, fields, date_only=date_only)
                 grouped.setdefault(identity, []).append((number, observation, [_text(row[key]) for key in FIXED]))
             except (KeyError, TypeError, ValueError) as exc:
                 raise ValueError("Excel row %s: %s" % (number, exc)) from exc

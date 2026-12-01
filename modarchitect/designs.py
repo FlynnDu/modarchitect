@@ -212,6 +212,16 @@ class ResearchDesigns:
         self, principal: VerifiedPrincipal, key: str, configuration: dict, *, version_name: str | None = None,
     ) -> tuple[dict, bool]:
         """核验合同及已有显式对象绑定后幂等创建或重开可复用草稿。"""
+        configuration = import_draft(configuration)
+        bind_business_context(configuration["definition"], None, principal)
+        with self.store.transaction(principal) as tx:
+            previous = tx.find_creation(key)
+            if previous is not None:
+                if (previous["initial_sha256"] != identity_sha256(configuration)
+                        or previous["initial_version_name"] != version_name):
+                    raise DesignConflict("Research draft creation content differs")
+                # 准确旧请求只回读当前草稿，不将历史配置重新授予新写入资格。
+                return draft_view(tx.get_draft(previous["design_id"])), False
         configuration = self.prepare_draft(principal, configuration)
         self.check_adoption(configuration["definition"], self.creation_definition(principal, key, configuration), owner=principal)
         with self.store.transaction(principal) as tx:
@@ -368,6 +378,21 @@ class ResearchDesigns:
         design_id: UUID | None = None,
     ) -> tuple[dict, bool]:
         """兼容旧版直接发布入口，保留其准确发布载荷。"""
+        if design_id is None and publication.revision != 1:
+            raise DesignConflict("A new research design must start at revision one")
+        with self.store.transaction(principal) as tx:
+            previous = None
+            if design_id is not None:
+                latest = tx.latest_version(design_id)
+                if latest is not None and publication.revision <= latest["revision"]:
+                    previous = tx.get_version(design_id=design_id, revision=publication.revision)
+            elif key is not None:
+                previous = tx.find_published_creation(key)
+            if previous is not None:
+                if (previous["revision"] != publication.revision
+                        or previous["contract_sha256"] != identity_sha256(publication.publication_payload())):
+                    raise DesignConflict("Published research design version has changed")
+                return _version_view(tx, previous), False
         if publication.research_plan is None:
             compile_graph(publication.composition, adopted=True)
         else:
@@ -387,8 +412,6 @@ class ResearchDesigns:
                     if previous is not None and previous["contract_sha256"] == identity_sha256(publication.publication_payload()):
                         retained = publication.research_plan
             self.check_adoption(publication.research_plan, retained, owner=principal)
-        if design_id is None and publication.revision != 1:
-            raise DesignConflict("A new research design must start at revision one")
         with self.store.transaction(principal) as tx:
             if design_id is None:
                 if key is None:

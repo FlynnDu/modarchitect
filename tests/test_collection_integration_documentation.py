@@ -110,7 +110,7 @@ def test_document_package_matches_current_contracts():
 
 def test_documented_payloads_work_through_real_curl(maize, monkeypatch, tmp_path):  # noqa: F811
     """使用文档正文经过真实 TCP/cURL 完成下单、拒绝漏填、验收及回读。"""
-    executable = shutil.which("curl.exe") or shutil.which("curl")
+    executable = shutil.which("curl.exe" if os.name == "nt" else "curl")
     assert executable, "curl is required for the documented integration acceptance"
     study = _study(maize, ["canopy_cover"], ["lai"], points=["field-a-point", "field-b-point"],
                    indicator_versions={"canopy_cover": "1.1.0", "lai": "1.1.0"}, component_revision=2)

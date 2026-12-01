@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-12-01T17:28:30.861794+00:00",
+  "installed_version": "0.5.23",
+  "openapi_paths": 200,
+  "openapi_operations": 218,
+  "json_examples": 16,
+  "documented_changed_operations_verified": 22,
+  "valid_manual_boundaries": [
+    {
+      "interval_days": 3,
+      "duration_days": null
+    },
+    {
+      "interval_days": 3,
+      "duration_days": 1
+    },
+    {
+      "interval_days": 3,
+      "duration_days": 3
+    }
+  ],
+  "rejected_new_manual_items": 10,
+  "rejected_date_shapes": 3,
+  "configuration_check": "passed",
+  "configuration_roundtrip": "unchanged",
+  "pydantic_request_validation": "passed",
+  "provenance": "Public template and installed 0.5.23 contracts; inspection is a local pure-function response, not production HTTP.",
+  "limits": [
+    "No database, catalog SQL resolution, real business scope, frozen event window, ingestion, HTTP or DolphinScheduler was exercised by this exporter.",
+    "Replace UUIDs, preview hash, actual variety, fields, rules, people and selected form measurements from the preceding real API responses.",
+    "OpenAPI compatibility unions do not replace write-time domain validation or date_results_v1 frozen-task enforcement."
+  ]
+}

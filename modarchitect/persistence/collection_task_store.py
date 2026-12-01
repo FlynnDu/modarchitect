@@ -4,7 +4,7 @@
 # @File    : collection_task_store.py
 """持久化研究实例的冻结采样计划、任务和人工观测验收回执。"""
 
-from datetime import date
+from datetime import date, timedelta
 from uuid import UUID
 
 from sqlalchemy import Column, Date, DateTime, ForeignKeyConstraint, String, Table, UniqueConstraint, Uuid, func, insert, or_, select
@@ -13,7 +13,7 @@ from sqlalchemy.exc import ProgrammingError
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
-from ..collection_schedule import planned_growth_stage
+from ..collection_schedule import planned_growth_stage, manual_collection_window, record_business_date
 from .collection_catalog_store import CollectionCatalogUnavailable
 from .design_store import DesignConflict, DesignStore
 from .schema import metadata
@@ -142,12 +142,41 @@ class CollectionTaskStore:
             receipt = {key: data.pop(key) for key in ("submission_id", "submitted_at")}
             return data, receipt if receipt["submission_id"] is not None else None
 
+    def submission(self, owner: VerifiedPrincipal, study_id: UUID, submission_id: UUID) -> dict:
+        """同一受权事务核对原回执和任务身份，返回最小可追溯记录并检查摘要。"""
+        query = select(submissions.c.submission_id, submissions.c.study_id, submissions.c.task_id,
+                       submissions.c.records, submissions.c.request_sha256, submissions.c.created_at,
+                       tasks.c.rule_code, tasks.c.business_date, tasks.c.scope, tasks.c.window_sha256).join(
+            tasks, (tasks.c.study_id == submissions.c.study_id) & (tasks.c.task_id == submissions.c.task_id),
+        ).where(submissions.c.study_id == study_id, submissions.c.submission_id == submission_id)
+        with self.store.transaction(owner) as tx:
+            row = tx.connection.execute(query).mappings().one_or_none()
+            if row is None:
+                raise LookupError("Collection submission was not found")
+            if identity_sha256(row["records"]) != row["request_sha256"]:
+                raise DesignConflict("Persisted collection submission checksum differs")
+            identity = [row["rule_code"], row["scope"]["object"], row["scope"]["point_ref"], row["business_date"].isoformat()]
+            if "sample_ref" in row["scope"]:
+                identity.append(row["scope"]["sample_ref"])
+            if identity_sha256(identity) != row["window_sha256"]:
+                raise DesignConflict("Persisted collection task window checksum differs")
+            return {"submission_id": row["submission_id"], "study_id": row["study_id"],
+                    "records": row["records"], "sha256": row["request_sha256"], "created_at": row["created_at"],
+                    "task": {"task_id": row["task_id"], "rule_code": row["rule_code"], "business_date": row["business_date"],
+                             **{key: row["scope"][key] for key in ("object", "point_ref", "sample_ref", "variety_no",
+                                                                   "sampling_geometry", "growth_stage", "planned_growth_stage")
+                                if key in row["scope"]}}}
+
     def accepted(self, owner: VerifiedPrincipal, study_id: UUID, start: date, end: date,
                  *, require_complete_rules: tuple[str, ...] = ()) -> list[dict]:
         """一次查询核对必需任务与回执，避免未完成样本被内连接静默排除。"""
+        plan = self.plan(owner, study_id)
+        rules = {rule["rule_code"]: rule for rule in (plan or {}).get("rules", ())}
+        lookback = max(((rule.get("completion_window") or {}).get("duration_days") or 1 for rule in rules.values()), default=1) - 1
+        lower = start - timedelta(days=min(lookback, (start - date.min).days))
         query = select(tasks, submissions.c.submission_id, submissions.c.records).outerjoin(
             submissions, tasks.c.task_id == submissions.c.task_id,
-        ).where(tasks.c.study_id == study_id, tasks.c.business_date.between(start, end),
+        ).where(tasks.c.study_id == study_id, tasks.c.business_date.between(lower, end),
                 or_(submissions.c.submission_id.is_not(None), tasks.c.rule_code.in_(require_complete_rules))).order_by(
             tasks.c.business_date, tasks.c.task_id,
         ).limit(1001)
@@ -155,9 +184,21 @@ class CollectionTaskStore:
             rows = list(tx.connection.execute(query).mappings())
         if len(rows) > 1000:
             raise ValueError("Select a smaller collection data window")
-        if any(row["submission_id"] is None for row in rows):
+        result = []
+        for raw in rows:
+            row = dict(raw)
+            rule = rules[row["rule_code"]]
+            window = manual_collection_window(rule, row["business_date"])
+            if row["business_date"] < start and (not window or window["end_date"] < start.isoformat()):
+                continue
+            if row["records"] is not None:
+                row["records"] = [record for record in row["records"] if start <= record_business_date(rule, row["business_date"], record) <= end]
+                if not row["records"]:
+                    continue
+            result.append(row)
+        if any(row["submission_id"] is None for row in result):
             raise ValueError("Issued model collection tasks must be accepted before freezing the dataset")
-        return [dict(row) for row in rows]
+        return result
 
     def submit(self, owner: VerifiedPrincipal, plan: dict, task: dict, key: str, records: list[dict]) -> dict:
         """保存唯一完整回执，重复提交不会覆盖已验收的原始证据。"""

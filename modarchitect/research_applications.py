@@ -146,22 +146,29 @@ class ResearchApplications:
 
     def listing(self, owner, business) -> dict:
         """独立实施列表使用原研究及日历状态，不按页面点击推算执行进度。"""
-        rows = self.studies.store.applications(business, owner.subject)
+        rows = self.studies.store.applications(business, None if owner.audience == "modarchitect_business_ui" else owner.subject)
         result = []
         for row in rows[:200]:
-            origin = row["context_json"]["application_origin"]
+            origin = row["context_json"].get("application_origin") or {
+                "source_design_id": row["design_id"],
+                "source_name": row["version_contract"]["research_plan"]["name"],
+                "source_version_name": row["source_version_name"],
+                "evidence_kind": row["context_json"].get("evidence_kind", "unknown"),
+            }
             result.append({"study_id": row["study_id"], "source_design_id": origin["source_design_id"], "name": row["context_json"].get("business_context", {}).get("name", origin["source_name"]),
                            "business_context": row["context_json"].get("business_context"),
                            "version_name": origin["source_version_name"], "created_at": row["created_at"],
                            "observation_start": row["observation_start"], "observation_end": row["observation_end"],
                            "objects": [item["object"] for item in row["context_json"]["objects"]],
-                           "sampling_points": row["context_json"]["sampling_points"], "application_status": row["application_status"],
+                           "sampling_points": row["context_json"].get("sampling_points", []), "application_status": row["application_status"],
                            "training": row["training_json"], "model_id": row["model_id"], "evidence_kind": origin["evidence_kind"]})
         return {"items": result, "has_more": len(rows) > 200}
 
     def viewer(self, owner, business, study_id: UUID, view: str) -> dict:
         """只打开当前工作区自己采用的实例，不能借企业会话横向读取其他研究。"""
         study, _ = self.studies.applied(business, study_id)
+        if owner.audience == "modarchitect_business_ui":
+            return {**issue_ticket(business, study_id, "manage"), "viewer_path": "/designer/" + view + ".html"}
         origin = study["context_json"].get("application_origin")
         if origin is None or origin["workspace"] != owner.subject:
             raise LookupError("Applied research was not found in this workspace")

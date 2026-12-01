@@ -121,11 +121,6 @@ def study_actions(owner_dependency) -> APIRouter:
         return studies.dataset(owner, study_id, body.source_snapshot_ids, body.observations, body.data_kind,
                                use_collection_tasks=body.use_collection_tasks, through_date=body.through_date)
 
-    @router.get("/datasets/{dataset_id}")
-    def read_dataset(study_id: UUID, dataset_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
-        """查询本实例的封存样本和来源快照引用。"""
-        return studies.read_dataset(owner, study_id, dataset_id)
-
     @router.post("/runs", status_code=202, response_model=RunView)
     def run(study_id: UUID, body: StudyExecution, owner: owner_dependency, studies: Studies, key: RequestKey) -> dict:
         """按固定方案及本实例封存数据提交运行。"""
@@ -149,6 +144,40 @@ def study_actions(owner_dependency) -> APIRouter:
     return router
 
 
+def lineage_actions(owner_dependency) -> APIRouter:
+    """三类主体共用准确历史查询，只挂只读接口而不扩充单研究会话写权限。"""
+    router = APIRouter(prefix="/studies/{study_id}", tags=["研究历史与证据"])
+
+    @router.get("/datasets/{dataset_id}")
+    def read_dataset(study_id: UUID, dataset_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
+        """复用已有数据集回读，单研究会话仍核验准确实例与范围成员。"""
+        return studies.read_dataset(owner, study_id, dataset_id)
+
+    @router.get("/plan")
+    def frozen_plan(study_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
+        """读取实施所固定版本，不从当前草稿推测历史方案。"""
+        return studies.frozen_plan(owner, study_id)
+
+    @router.get("/runs/{run_id}/plan")
+    def run_plan(study_id: UUID, run_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
+        """读取准确运行合同，保留多实施训练所采用的实际组件。"""
+        return studies.run_plan(owner, study_id, run_id)
+
+    @router.get("/collection-submissions/{submission_id}")
+    def submission(study_id: UUID, submission_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
+        """读取同研究的原采集记录和可核验摘要。"""
+        return studies.collection_submission(owner, study_id, submission_id)
+
+    @router.get("/input-snapshots/{snapshot_id}/evidence")
+    def input_evidence(study_id: UUID, snapshot_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
+        """读取本研究准确来源快照，拒绝跨研究套用快照编号。"""
+        return studies.input_evidence(owner, study_id, snapshot_id)
+
+    return router
+
+
 workspace.include_router(study_actions(Owner))
 business.include_router(study_actions(Principal))
+workspace.include_router(lineage_actions(Owner))
+business.include_router(lineage_actions(Principal))
 business.include_router(manual)

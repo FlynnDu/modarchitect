@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, JSON, String, Table, UniqueConstraint, Uuid, func, insert, select, text, update
+from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, JSON, String, Table, UniqueConstraint, Uuid, and_, cast, func, insert, or_, select, text, update
 
 from ..contracts.identifiers import new_uuid7
 from ..runtime.store import internal_principal, now
@@ -219,7 +219,8 @@ class StudyLoopStore:
         zone = ZoneInfo("Asia/Shanghai")
         lower = datetime.combine(start, time.min, zone)
         upper = datetime.combine(end + timedelta(days=1), time.min, zone)
-        query = event_query().where(events.c.study_id == study_id, events.c.scheduled_at >= lower, events.c.scheduled_at < upper)
+        overlap = and_(events.c.kind == "manual", cast(events.c.spec["collection_window"]["end_date"].as_string(), Date) >= start)
+        query = event_query().where(events.c.study_id == study_id, or_(events.c.scheduled_at >= lower, overlap), events.c.scheduled_at < upper)
         if kind:
             query = query.where(events.c.kind == kind)
         with self.store.transaction(owner) as tx:

@@ -5,19 +5,25 @@
 """人工和自动采集共用的年度观察窗口、预计物候交集和冻结日期校验。"""
 
 from calendar import isleap
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from .contracts.research.collection_settings import AnnualObservationWindow, validate_observation_windows
 from .contracts.research.business_context import collection_season
 
 
 def manual_interval(definition: dict, setting: dict, fallback: int | None) -> int | None:
-    """统一间隔只作用于新版计划，显式事件和独立间隔保持原意。"""
+    """新版严格采用单项频率，旧版继承和原指标频率保留原意。"""
     timing = definition.get("collection_timing")
-    if timing is None:
-        return setting.get("interval_days") or fallback
+    if timing and timing.get("version") == "2.0" and setting.get("frequency_mode") not in {None, "interval", "event"}:
+        raise ValueError("Manual collection requires an explicit per-item frequency")
     if setting.get("frequency_mode") == "event":
         return None
+    if timing is None or timing.get("version") == "2.0":
+        interval = setting.get("interval_days")
+        if timing and interval is None:
+            raise ValueError("Manual interval collection requires a per-item interval")
+        return interval or fallback
     return setting.get("interval_days") or timing["manual_interval_days"]
 
 
@@ -72,6 +78,8 @@ def merge_windows(windows: list[tuple[date, date]]) -> list[tuple[date, date]]:
 def schedule_windows(definition: dict, context: dict, setting: dict, start: date, end: date, *, align_manual: bool = False) -> dict:
     """新年度计划求交并封存；旧规则不增字段，保持既有摘要与频率相位。"""
     if definition.get("observation_windows") is None:
+        if (definition.get("collection_timing") or {}).get("version") == "2.0":
+            raise ValueError("Save annual observation windows before scheduling collection")
         return {}
     windows = annual_windows(definition["observation_windows"], start, end)
     stages = setting.get("growth_stages") or {}
@@ -103,6 +111,33 @@ def date_allowed(rule: dict, day: date) -> bool:
     return any(date.fromisoformat(row["start_date"]) <= day <= date.fromisoformat(row["end_date"])
                and (not rule["interval_days"] or (day - date.fromisoformat(row.get("sampling_anchor", row["start_date"]))).days % rule["interval_days"] == 0)
                for row in windows)
+
+
+def manual_collection_window(rule: dict, day: date) -> dict | None:
+    """推导一次全天采集的含首尾窗口，在允许日段末尾截断，不越过阶段或季节。"""
+    policy = rule.get("completion_window")
+    if policy is None:
+        return None
+    windows = rule.get("execution_windows") or [{"start_date": rule["window_start"], "end_date": rule["window_end"]}]
+    end = next(date.fromisoformat(row["end_date"]) for row in windows
+               if date.fromisoformat(row["start_date"]) <= day <= date.fromisoformat(row["end_date"]))
+    length = policy.get("duration_days") or 1
+    end = day + timedelta(days=min(length - 1, (end - day).days))
+    return {"start_date": day.isoformat(), "end_date": end.isoformat()}
+
+
+def observation_business_date(record: dict) -> date:
+    """真实日期直接归日；旧观测时刻仍按北京时间解释，不补造新时刻。"""
+    if "observed_on" in record:
+        return date.fromisoformat(record["observed_on"])
+    return datetime.fromisoformat(record["observed_at"]).astimezone(ZoneInfo("Asia/Shanghai")).date()
+
+
+def record_business_date(rule: dict, planned_day: date, record: dict) -> date:
+    """新全天合同按实际北京时间归日，历史回执保持原任务日期解释。"""
+    if "observed_on" not in record and rule.get("completion_window") is None:
+        return planned_day
+    return observation_business_date(record)
 
 
 def collection_dates(rule: dict, events: tuple[date, ...] = ()) -> list[date]:

@@ -210,6 +210,38 @@ class ResearchStudies:
             require_study_variety(context, version["definition"]["research_plan"].get("crop_code"))
         return study, version
 
+    def frozen_plan(self, owner: VerifiedPrincipal, study_id: UUID) -> dict:
+        """按实例准确版本回读历史方案，只公开来源身份而不授予原工作区访问权。"""
+        study = self.store.read(owner, study_id)
+        version = self.runtime.designs.version(owner, version_id=study["design_version_id"])
+        origin = study["context_json"].get("application_origin") or {}
+        return {
+            "study": {**study_view(study), "created_at": study["created_at"]},
+            "version": {key: version[key] for key in ("design_id", "design_version_id", "version_name", "revision",
+                                                       "contract_sha256", "published_at", "definition")},
+            "source_origin": {key: origin[key] for key in ("source_design_id", "source_version_id", "source_sha256",
+                                                            "source_name", "source_version_name", "evidence_kind") if key in origin},
+        }
+
+    def run_plan(self, owner: VerifiedPrincipal, study_id: UUID, run_id: UUID) -> dict:
+        """先验证本实例和训练范围成员，再返回本次实际运行的冻结合同。"""
+        run = self.read_run(owner, study_id, run_id)
+        plan = self.runtime.store.run_plan(owner, run_id)
+        return {**{key: run[key] for key in ("run_id", "study_id", "design_id", "design_version_id", "dataset_snapshot_id",
+                                            "kind", "status", "input_sha256", "created_at")},
+                "plan": plan, "plan_sha256": identity_sha256(plan)}
+
+    def collection_submission(self, owner: VerifiedPrincipal, study_id: UUID, submission_id: UUID) -> dict:
+        """回读本研究原始采集证据，保持实际采样日和原任务位置。"""
+        self.store.read(owner, study_id)
+        return CollectionTaskStore(self.runtime.designs.store).submission(owner, study_id, submission_id)
+
+    def input_evidence(self, owner: VerifiedPrincipal, study_id: UUID, snapshot_id: UUID) -> dict:
+        """准确实例及原快照双重限定，不借同企业权限读取另一研究的证据。"""
+        self.store.read(owner, study_id)
+        self.runtime.sources.resolve(owner, (snapshot_id,), study_id=study_id)
+        return self.runtime.sources.read_snapshot(owner, snapshot_id, study_ids=(study_id,))
+
     def acquire(self, owner: VerifiedPrincipal, study_id: UUID, body: AcquisitionWindow, key: str) -> dict:
         """采集使用实例固定的参考点、日期边界和来源合同。"""
         study, version = self.applied(owner, study_id, for_execution=True)

@@ -337,10 +337,10 @@ class ResearchPlan(Contract):
             validate_observation_windows(self.observation_windows)
             if any(item.execution_window is not None for item in self.collection_plan or ()):
                 raise ValueError("Shared observation windows cannot coexist with item execution dates")
-        if self.collection_timing is not None and self.observation_windows is None:
+        if self.collection_timing is not None and self.collection_timing.version == "1.0" and self.observation_windows is None:
             raise ValueError("Shared collection timing requires annual observation windows")
-        if self.collection_timing is None and any(item.frequency_mode is not None for item in self.collection_plan or ()):
-            raise ValueError("Collection frequency mode requires shared collection timing")
+        if self.collection_timing is None and any(item.frequency_mode == "inherit" for item in self.collection_plan or ()):
+            raise ValueError("Inherited collection frequency requires a shared collection timing policy")
         summaries = self.report.summaries if self.report else None
         summary_codes = {summary.variable_code for summary in summaries or ()}
         bound = {item.variable_code for item in self.collection_requirements if item.catalog_binding is not None}
