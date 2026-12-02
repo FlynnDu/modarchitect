@@ -1,0 +1,349 @@
+{
+  "version": "2026-12-02.2",
+  "reviewed_profiles": 53,
+  "groups": [
+    {
+      "code": "soil_testing",
+      "name": "土壤检测",
+      "members": [
+        "soil_exchangeable_k",
+        "soil_nitrate",
+        "soil_olsen_p"
+      ],
+      "process": "soil_sampling_and_lab",
+      "sampling_impact": "soil_core_removal",
+      "reason": "同一土层与采样单元的一次取样检测安排；各化验保留浸提方法、样本处理及单位，不因试剂不同拆三项。",
+      "decision": "merge"
+    },
+    {
+      "code": "plant_growth_survey",
+      "name": "植株生长调查",
+      "members": [
+        "plant_stem_dimensions",
+        "plant_leaf_morphology",
+        "plant_fruit_set",
+        "plant_pod_count",
+        "cotton_plant_reproduction",
+        "vine_node_position",
+        "raceme_order",
+        "ear_position",
+        "head_dimensions",
+        "selected_fruit_dimensions",
+        "bulb_dimensions"
+      ],
+      "process": "plant_observation",
+      "sampling_impact": "method_dependent",
+      "reason": "同一指定样株的形态、生殖器官与位置调查可同次配置；部位、样株及各指标判定规程仍独立，不能将同点不同样株合并。 同株穗位、花盘/果实/鳞茎尺寸可作为本次调查的不同部位字段；原规程未要求脱粒或烘干，确需独立日程时沿准确成员分开安排。",
+      "decision": "merge"
+    },
+    {
+      "code": "canopy_survey",
+      "name": "冠层生长观测",
+      "members": [
+        "canopy_cover",
+        "leaf_area_index",
+        "location_height"
+      ],
+      "process": "instrument_or_direct_measurement",
+      "sampling_impact": "method_dependent",
+      "reason": "同一采样单元的冠层/群体高度、覆盖度与LAI可共同安排；准确方法、地表范围和独立成员任务保留，不能等同单株高度。",
+      "decision": "merge"
+    },
+    {
+      "code": "canopy_environment",
+      "name": "冠层环境观测",
+      "members": [
+        "canopy_ppfd",
+        "canopy_co2"
+      ],
+      "process": "in_situ_instrument",
+      "sampling_impact": "non_destructive",
+      "reason": "一次冠层环境巡视包含光合光子通量和CO2；探头和瞬时条件按原方法，全天录入不代表测量时刻任意等价。",
+      "decision": "merge"
+    },
+    {
+      "code": "grain_sample_testing",
+      "name": "籽粒收获与样品检测",
+      "members": [
+        "grain_count_mass",
+        "grain_moisture",
+        "grain_filling",
+        "grain_mass_processing"
+      ],
+      "process": "sample_grain_classification",
+      "sampling_impact": "method_dependent",
+      "reason": "同次收获对应粒样的计数称量、水分和充实判定可合表安排；分母、水分口径和样品范围独立保留。 同样方整批脱粒质量与对应代表粒样保持各自口径，默认采收/结果链共用安排，需不同完成人员时显式独立。",
+      "decision": "merge"
+    },
+    {
+      "code": "storage_root_harvest",
+      "name": "储藏根采收与样品检测",
+      "members": [
+        "root_harvest_sample",
+        "root_representative_sample",
+        "root_soluble_solids"
+      ],
+      "process": "same_sample_final_result_chain",
+      "sampling_impact": "retain_exact_harvest_sample_and_subsample_pairing",
+      "reason": "同次储藏根采收及对应代表样结果共用安排；全样/代表样、鲜干重、汁液样和有效面积不互换，单独保留每个测量字段。",
+      "decision": "merge"
+    },
+    {
+      "code": "tuber_harvest",
+      "name": "块茎采收测定",
+      "members": [
+        "tuber_sample_chain",
+        "tuber_total_dry_mass"
+      ],
+      "process": "same_sample_final_result_chain",
+      "sampling_impact": "retain_exact_harvest_sample_and_subsample_pairing",
+      "reason": "同次块茎采收计数、称鲜和对应干重结果合表；标题不承诺未选择的干物质检测，全样干重与代表样干重分别保留。",
+      "decision": "merge"
+    },
+    {
+      "code": "rhizome_harvest",
+      "name": "根茎采收测定",
+      "members": [
+        "rhizome_fresh",
+        "rhizome_dry"
+      ],
+      "process": "same_sample_final_result_chain",
+      "sampling_impact": "retain_exact_harvest_sample_and_subsample_pairing",
+      "reason": "同次独立样方根茎采收及其鲜干重结果共用安排；器官与采收日保留，处理或录入日不替代采样日。",
+      "decision": "merge"
+    },
+    {
+      "code": "medicinal_harvest",
+      "name": "药用器官采收测定",
+      "members": [
+        "medicinal_fresh",
+        "medicinal_dry"
+      ],
+      "process": "same_sample_final_result_chain",
+      "sampling_impact": "retain_exact_harvest_sample_and_subsample_pairing",
+      "reason": "同次已确认物种及药用器官采收的鲜干重共用安排；不将宽泛药材分类授予未确认物种资格。",
+      "decision": "merge"
+    },
+    {
+      "code": "aboveground_dry_biomass",
+      "name": "样方地上干物质测定",
+      "members": [
+        "aboveground_dry_biomass"
+      ],
+      "decision": "retain",
+      "process": "destructive_sample_and_drying",
+      "sampling_impact": "destructive",
+      "reason": "独立样方破坏性采收与干燥，不与同一标记样株的连续生长调查混成一次任务。"
+    },
+    {
+      "code": "bulb_fresh",
+      "name": "样方鳞茎采收称鲜",
+      "members": [
+        "bulb_fresh"
+      ],
+      "decision": "retain",
+      "process": "harvest_and_fresh_weighing",
+      "sampling_impact": "destructive",
+      "reason": "seed_onion的完整样方商品鳞茎采收称鲜，须去泥土及非商品部分；采收整方、商品器官范围和kg总量，与单株最大横径的plant记录不同。 边界：若测单株直径同时称整个样方，仍保存两个准确尺度和独立记录，不合并成一个样本；不可用单株重推测整方重。"
+    },
+    {
+      "code": "cotton_ginning",
+      "name": "轧花后皮棉称重",
+      "members": [
+        "cotton_ginning"
+      ],
+      "decision": "retain",
+      "process": "ginning",
+      "sampling_impact": "harvest_processing",
+      "reason": "轧花后皮棉称量需要独立处理批次，不能与田间籽棉采收合并完成。"
+    },
+    {
+      "code": "cotton_harvest",
+      "name": "籽棉采收称重",
+      "members": [
+        "cotton_harvest"
+      ],
+      "decision": "retain",
+      "process": "seed_cotton_harvest",
+      "sampling_impact": "harvest",
+      "reason": "cotton样方本批未轧花籽棉称量，是田间采摘批次，可分次采收；轧花后皮棉则为后处理产品及处理批次，当前合同未建立两者一一对应的样品转换关系。 边界：仅在另有准确的同批轧花投入/产出引用时才讨论同表作业；不同采摘批次混合轧花不可把结果回填某一次田间采摘。"
+    },
+    {
+      "code": "forage_sample_chain",
+      "name": "同次刈割样本鲜干重与干物质结果",
+      "members": [
+        "forage_sample_chain"
+      ],
+      "decision": "retain",
+      "process": "same_sample_final_result_chain",
+      "sampling_impact": "retain_exact_harvest_sample_and_subsample_pairing",
+      "reason": "alfalfa/forage/melilotoides的一次刈割含样方总鲜/干重，alfalfa另需代表样干物质比例与实际面积；原freeze_form已闭合鲜干重、面积和干物质产量关系，现有类已是一整次工作。 边界：不同刈割期次、留茬处理或不同代表样不能合为同批；不能并入持续非破坏性冠层调查后要求同样株保持完整。"
+    },
+    {
+      "code": "fresh_pod_harvest",
+      "name": "商品鲜荚采收称重",
+      "members": [
+        "fresh_pod_harvest"
+      ],
+      "decision": "retain",
+      "process": "marketable_pod_harvest",
+      "sampling_impact": "harvest",
+      "reason": "cowpea商品鲜荚按同次采收批次计数和称鲜，重量包含可食荚壁，原项已把两结果合并；与去荚籽粒/干种子目标产品及成熟状态不同。 边界：同一豇豆品种也可鲜荚和干籽两种用途，但商品鲜荚重不能代替脱粒种子重；不同次采收不能静默累积到一日批次。"
+    },
+    {
+      "code": "fresh_seed_harvest",
+      "name": "鲜籽粒剥荚称重",
+      "members": [
+        "fresh_seed_harvest"
+      ],
+      "decision": "retain",
+      "process": "fresh_seed_harvest_processing",
+      "sampling_impact": "harvest",
+      "reason": "fababean鲜蚕豆剥荚籽粒称量，保留鲜采阶段；与同crop干燥去荚籽粒不是同一生产用途/成熟状态的重复测量，不能默认同一次最终收获。 边界：若研究显式取同一鲜籽粒批次再干燥，可以保留样本链后共表；当前不可仅因同quadrat就视为鲜干配对。"
+    },
+    {
+      "code": "fruit_harvest",
+      "name": "样方果实批次采收称重",
+      "members": [
+        "fruit_harvest"
+      ],
+      "decision": "retain",
+      "process": "fruit_harvest",
+      "sampling_impact": "harvest",
+      "reason": "cucumber/tomato的一次样方商品果采收数量和鲜重已合为一项；watermelon采用相应成熟果鲜重；同次产品分级与批次必须固定。 边界：不是番茄一周/整季累计商品果产量，也不是某株指定一个果的长度；多批果按独立批次记录，不与fruit_period_yield直接共用一个值。"
+    },
+    {
+      "code": "fruit_period_yield",
+      "name": "明确统计期商品果产量登记",
+      "members": [
+        "fruit_period_yield"
+      ],
+      "decision": "retain",
+      "process": "period_yield_result",
+      "sampling_impact": "period_aggregation",
+      "reason": "有明确统计期的面积产量，与一次采收批次质量不同，不能与单次果实采收强并。"
+    },
+    {
+      "code": "irrigation_daily",
+      "name": "整地块日灌溉记录",
+      "members": [
+        "irrigation_daily"
+      ],
+      "decision": "retain",
+      "process": "daily_operation_record",
+      "sampling_impact": "not_a_sample_removal",
+      "reason": "整地块完整业务日日灌溉记录；与点位测量/多日总量不同，保留每日值语义。"
+    },
+    {
+      "code": "leafy_harvest",
+      "name": "样方商品叶菜采收称鲜",
+      "members": [
+        "leafy_harvest"
+      ],
+      "decision": "retain",
+      "process": "marketable_organ_harvest",
+      "sampling_impact": "harvest",
+      "reason": "leafy_vegetable按实际物种和商品可食器官采收整个样方称鲜；与单株叶片/茎鲜重的器官分离、plant采样以及非商品部分去留不同。 边界：不能以番茄或烟草单株茎叶鲜重替代叶菜商品产量；宽泛leafy_vegetable必须核对实际物种/商品器官，不推定所有叶片均可出售。"
+    },
+    {
+      "code": "plant_fresh_biomass",
+      "name": "单株茎叶鲜重测定",
+      "members": [
+        "plant_fresh_biomass"
+      ],
+      "decision": "retain",
+      "process": "destructive_fresh_weighing",
+      "sampling_impact": "destructive",
+      "reason": "leafy_vegetable/tobacco/tomato需分离单株茎或叶并及时直接称鲜，具有破坏性且鲜重受采后失水影响；原茎、叶、茎叶合计已有同次取样含义，不能并入保留活样株的连续形态调查。 边界：不同植株的茎重与叶重不可相加成同株总鲜重；与样方地上干物质、商品器官鲜重也不互代。若同株另测叶面积，应显式标记牺牲样本。"
+    },
+    {
+      "code": "plant_leaf_area",
+      "name": "单株总叶面积测定",
+      "members": [
+        "plant_leaf_area"
+      ],
+      "decision": "retain",
+      "process": "direct_leaf_area_measurement",
+      "sampling_impact": "method_dependent",
+      "reason": "直接叶面积测定可能需摘叶，工作过程及取样影响不同于非破坏性形态调查，保留可独立安排。"
+    },
+    {
+      "code": "pod_seed_count",
+      "name": "单株指定荚籽粒测定",
+      "members": [
+        "pod_seed_count"
+      ],
+      "decision": "retain",
+      "process": "selected_organ_measurement",
+      "sampling_impact": "subsample_extraction",
+      "reason": "cowpea/fababean/mungbean/rapeseed/soybean需从指定单株取代表荚并打开计数籽粒，涉及子样提取和固定成熟度；与活样株叶数/主蔓的非破坏性巡查相比，独立取样安排有实际依据。 边界：seeds_per_pod/seeds_per_silique不是全株荚数或整方总籽粒数；不同代表荚不能默并。若选择独立样株进行同次成熟期收获调查，可显式合次，但不默认破坏长期标记样株。"
+    },
+    {
+      "code": "quadrat_reproductive_count",
+      "name": "样方生殖器官计数",
+      "members": [
+        "quadrat_reproductive_count"
+      ],
+      "decision": "retain",
+      "process": "quadrat_counting",
+      "sampling_impact": "method_dependent",
+      "reason": "barley/wheat有效穗、maize果穗、rice有效稻穗、castor蒴果在完整有效样方范围计数，并有各自可育/成熟判据；与指定单株一个代表穗/荚的计数及样品脱粒后质量不同。 边界：未成熟时已可调查群体有效器官数，而脱粒重需成熟采收；不能为合并而强制提前收获。每平方米穗数需实际面积，不能用plant穗数代入。"
+    },
+    {
+      "code": "root_zone_temperature",
+      "name": "根区温度测定",
+      "members": [
+        "root_zone_temperature"
+      ],
+      "decision": "retain",
+      "process": "in_situ_instrument",
+      "sampling_impact": "probe_installation",
+      "reason": "明确10cm原位土温；与取土化验的土层及样本支持不同，保留现场测量安排。"
+    },
+    {
+      "code": "spike_grain_count",
+      "name": "单株指定穗粒数测定",
+      "members": [
+        "spike_grain_count"
+      ],
+      "decision": "retain",
+      "process": "selected_organ_measurement",
+      "sampling_impact": "subsample_extraction",
+      "reason": "barley/wheat/rice从指定单株选一代表穗数粒，涉及取下子样/脱粒及成熟度判据；它既不是样方有效穗数，也不是粒样充实比例，适合独立代表穗采样。 边界：水稻grains_per_panicle包括已形成的充实和瘪粒，空颖花另计；不能用充实率直接替代穗粒数，不可把不同植株代表穗合并成同一个样本。"
+    },
+    {
+      "code": "substrate_water",
+      "name": "基质含水率测定",
+      "members": [
+        "substrate_water"
+      ],
+      "decision": "retain",
+      "process": "in_situ_instrument",
+      "sampling_impact": "probe_installation",
+      "reason": "容器基质含水量与田间土样/网格估计不同，保留准确对象和方法。"
+    },
+    {
+      "code": "tobacco_curing",
+      "name": "烟叶烤调后称重",
+      "members": [
+        "tobacco_curing"
+      ],
+      "decision": "retain",
+      "process": "curing",
+      "sampling_impact": "harvest_processing",
+      "reason": "烤调后质量来自后处理批次，不能与田间采收同时验收。"
+    },
+    {
+      "code": "groundnut_harvest",
+      "name": "花生荚果采收与样品检测",
+      "members": [
+        "groundnut_pod_count",
+        "groundnut_processed_sample"
+      ],
+      "process": "same_sample_final_result_chain",
+      "sampling_impact": "retain_exact_harvest_sample_and_subsample_pairing",
+      "reason": "同一样方挖取荚果的计数及对应干燥、脱壳结果可共同安排；成熟判据、全样干重、籽仁及代表样关系保留，不能以点位相同替代实际同批。",
+      "decision": "merge"
+    }
+  ]
+}

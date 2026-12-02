@@ -22,7 +22,8 @@ def qualifications() -> dict:
 
 def execution_rows(rows, context: dict) -> list[dict]:
     """仅显式本地工作区模拟可使用已核验指纹，其他来源沿正式资格。"""
-    result = CollectionCatalogRows((dict(row) for row in rows), archive_installed=getattr(rows, "archive_installed", False))
+    result = CollectionCatalogRows((dict(row) for row in rows), archive_installed=getattr(rows, "archive_installed", False),
+                                   installed_versions=getattr(rows, "installed_versions", ()))
     if not (os.getenv("MODARCHITECT_LOCAL_BUSINESS_SIMULATION") == "1"
             and context.get("evidence_kind") == "engineering_simulation" and context.get("business_binding")):
         return result

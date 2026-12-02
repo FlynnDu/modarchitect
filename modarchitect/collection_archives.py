@@ -13,19 +13,26 @@ import re
 from .contracts.research.business_context import BusinessContext
 
 
+ARCHIVE_VERSIONS = ("2026-12-02.1", "2026-12-02.2")
+
+
 class CollectionCatalogRows(list):
     """目录关系及其已登记标记共用一个只读快照，系统标记不进入映射摘要。"""
 
-    def __init__(self, rows, *, archive_installed: bool = False):
+    def __init__(self, rows, *, archive_installed: bool = False, installed_versions=()):
         """标记不依赖新项是否被撤销或删除，不允许回退父目录。"""
         super().__init__(rows)
         self.archive_installed = archive_installed
+        self.installed_versions = frozenset(installed_versions)
 
 
 @cache
-def archive_manifest() -> dict:
+def archive_manifest(version: str = "2026-12-02.2") -> dict:
     """读取随包归档定义；字段和表标识必须是有限、无歧义的受控名称。"""
-    manifest = json.loads(files("modarchitect.contracts").joinpath("collection-activity-archives-v1.json").read_bytes())
+    if version not in ARCHIVE_VERSIONS:
+        raise ValueError("Unknown exact collection archive version")
+    filename = "collection-activity-archives-v%s.json" % (ARCHIVE_VERSIONS.index(version) + 1)
+    manifest = json.loads(files("modarchitect.contracts").joinpath(filename).read_bytes())
     profiles = manifest["profiles"] + manifest["automatic_profiles"]
     items = manifest["items"] + manifest["automatic_items"]
     if len({row["code"] for row in profiles}) != len(profiles):
@@ -51,8 +58,15 @@ def archive_manifest() -> dict:
 @cache
 def _items() -> dict:
     """建立准确项索引，不为未知或旧项猜测归档类别。"""
-    manifest = archive_manifest()
-    return {(row["item_code"], row["item_version"]): row for row in manifest["items"] + manifest["automatic_items"]}
+    result = {}
+    for version in ARCHIVE_VERSIONS:
+        manifest = archive_manifest(version)
+        for row in manifest["items"] + manifest["automatic_items"]:
+            key = (row["item_code"], row["item_version"])
+            if key in result and result[key] != row:
+                raise ValueError("An exact historical archive item changed")
+            result[key] = row
+    return result
 
 
 def archive_item(item_code: str, item_version: str) -> dict | None:
@@ -63,8 +77,11 @@ def archive_item(item_code: str, item_version: str) -> dict | None:
 @cache
 def archive_profile(code: str) -> dict:
     """返回受控的结构化记录类别，拒绝未知类别。"""
-    manifest = archive_manifest()
-    profile = next((row for row in manifest["profiles"] + manifest["automatic_profiles"] if row["code"] == code), None)
+    profiles = [row for version in ARCHIVE_VERSIONS for row in
+                (archive_manifest(version)["profiles"] + archive_manifest(version)["automatic_profiles"]) if row["code"] == code]
+    if any(row != profiles[0] for row in profiles):
+        raise ValueError("An exact historical archive profile changed")
+    profile = profiles[0] if profiles else None
     if profile is None:
         raise ValueError("Collection archive profile was not found")
     return profile
@@ -73,12 +90,21 @@ def archive_profile(code: str) -> dict:
 def select_archive_rows(rows: Iterable[Mapping], item_refs: Iterable[Mapping] | None = None) -> list[Mapping]:
     """优先准确引用；登记新人工目录后仅新项可默认采用，撤销不回退父项。"""
     registered = getattr(rows, "archive_installed", False)
+    installed_versions = getattr(rows, "installed_versions", frozenset())
     rows = list(rows)
     if item_refs is not None:
         expected = {(row["item_code"], row["item_version"]) for row in item_refs}
         return [row for row in rows if (row["item_code"], row["item_version"]) in expected and row["state"] != "retired"]
-    current = {(row["item_code"], row["item_version"]) for row in archive_manifest()["items"]}
-    installed = registered or any((row["item_code"], row["item_version"]) in current for row in rows)
+    refs_by_version = {version: {(row["item_code"], row["item_version"]) for row in archive_manifest(version)["items"]}
+                       for version in ARCHIVE_VERSIONS}
+    # 正式数据库以登记版本为准；目录读取夹具根据新增准确身份推断，不能由保留项误判新版本。
+    present = {(row["item_code"], row["item_version"]) for row in rows}
+    installed_version = next((version for version in reversed(ARCHIVE_VERSIONS) if version in installed_versions), None)
+    if installed_version is None:
+        installed_version = next((version for index, version in reversed(list(enumerate(ARCHIVE_VERSIONS)))
+            if present & (refs_by_version[version] - set().union(*(refs_by_version[v] for v in ARCHIVE_VERSIONS[:index])))), None)
+    current = refs_by_version[installed_version or ARCHIVE_VERSIONS[0]]
+    installed = registered or installed_version is not None
     return [row for row in rows if row["state"] != "retired" and (not installed or row["collection_kind"] != "manual"
             or (row["item_code"], row["item_version"]) in current)]
 

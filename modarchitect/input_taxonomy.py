@@ -38,4 +38,6 @@ def classified_catalog(catalog: dict) -> dict:
         category["children"] = [{"code": group["code"], "name": group["name"],
                                  "count": sum(item["subcategory"] == group["code"] for item in catalog["items"])}
                                 for group in value["groups"] if group["parent"] == category["code"]]
-    return catalog
+    from .research_data_dimensions import attach_research_dimensions
+
+    return attach_research_dimensions(catalog)

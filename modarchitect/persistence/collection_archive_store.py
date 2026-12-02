@@ -12,7 +12,7 @@ import re
 from sqlalchemy import BigInteger, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Table, Text, UniqueConstraint, Uuid, insert, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ..collection_archives import archive_item, archive_manifest, archive_profile, require_archive_context
+from ..collection_archives import ARCHIVE_VERSIONS, archive_item, archive_manifest, archive_profile, require_archive_context
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from .design_store import DesignConflict
 from .schema import metadata, studies
@@ -53,8 +53,9 @@ def _columns() -> list:
 def _build_tables() -> dict[str, Table]:
     """只从随包准确清单建立56种类型元数据，字段保持可选子集。"""
     result = {}
-    manifest = archive_manifest()
-    for profile in (*manifest["profiles"], *manifest["automatic_profiles"]):
+    profiles = {profile["code"]: profile for version in ARCHIVE_VERSIONS for profile in
+                (*archive_manifest(version)["profiles"], *archive_manifest(version)["automatic_profiles"])}
+    for profile in profiles.values():
         name = profile["storage_table"]
         if not re.fullmatch(r"research_obs_[a-z][a-z0-9_]{0,49}", name):
             raise ValueError("Invalid registered archive relation")
@@ -88,9 +89,12 @@ COMMON_COLUMNS = frozenset(c.name for c in next(iter(TABLES.values())).c if c.na
     field["code"] for field in archive_manifest()["profiles"][0]["columns"]})
 
 
-def archive_tables() -> dict[str, Table]:
+def archive_tables(version: str | None = None) -> dict[str, Table]:
     """迁移、写入和验收共享同一类型表元数据。"""
-    return TABLES
+    if version is None:
+        return TABLES
+    manifest = archive_manifest(version)
+    return {profile["code"]: TABLES[profile["code"]] for profile in (*manifest["profiles"], *manifest["automatic_profiles"])}
 
 
 def verify_archive_runtime_role(engine) -> None:

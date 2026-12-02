@@ -111,6 +111,8 @@ class CollectionItem(Contract):
     form_version: str
     state: Literal["draft", "published"]
     archive: CollectionArchive | None = None
+    current_for_new_plan: bool = True
+    independent_item_refs: tuple["CollectionItemReference", ...] = ()
 
 
 class CollectionValueRange(Contract):
@@ -327,12 +329,18 @@ def _archive_view(row: Mapping) -> CollectionArchive | None:
 
 def _items(rows: Iterable[Mapping], crop_code: str | None) -> dict[tuple[str, str], CollectionItem]:
     """从一次数据库读取中提取当前版本，选择作物时仅保留适用项。"""
-    stored_fields = CollectionItem.model_fields.keys() - {"is_automatic", "archive"}
+    stored_fields = CollectionItem.model_fields.keys() - {"is_automatic", "archive", "current_for_new_plan", "independent_item_refs"}
+    from .collection_archives import archive_manifest
+    current = {(item["item_code"], item["item_version"]) for item in archive_manifest()["items"]}
     items = {
         (row["item_code"], row["item_version"]): CollectionItem(
             **{field: row[field] for field in stored_fields},
             is_automatic=_is_automatic("manual" if row["collection_kind"] == "manual" else "third_party"),
             archive=_archive_view(row),
+            independent_item_refs=tuple(CollectionItemReference(**ref) for ref in
+                (archive_item(row["item_code"], row["item_version"]) or {}).get("replaces", [])),
+            current_for_new_plan=archive_item(row["item_code"], row["item_version"]) is None
+                or row["collection_kind"] != "manual" or (row["item_code"], row["item_version"]) in current,
         )
         for row in rows
     }

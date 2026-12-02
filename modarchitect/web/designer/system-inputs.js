@@ -2,7 +2,7 @@ import { element } from "./visuals.js?v=continuous1";
 import { addModel, addObservationInput, connectInput, recordKey, requestInput, setOutput, sourceFor } from "./editor.js?v=pending-inputs1";
 import { editStudy, formatUnit, inputUsageRows, studySettings } from "./modeling.js?v=flow-contracts1";
 import { canAddInput, collectionScopeLabel, inputGroup, inputProvision, observationScopes, spatialAggregations } from "./input-provision.js?v=fixed-sampling1";
-import { dailyAggregationField } from "./collection-settings.js?v=static-training1";
+import { dailyAggregationField } from "./collection-settings.js?v=work-groups2";
 
 export const reportSummaryEligible = (entry) => entry?.variable.value_type === "number" && (
   entry.category === "manual" && ["point", "field_season"].includes(entry.unit_kind) ||
@@ -148,10 +148,16 @@ export function buildInputModel(definition, records, trainingEnd) {
 }
 
 export function mountSystemInputs({ catalog, getDefinition, getRecords, onEdit, configure, notify, getCropIndicators }) {
-  let category = "manual", subcategory = "", query = "", adoptionRole = null;
+  let category = "manual", subcategory = "", query = "", adoptionRole = null, researchTopic = "";
   const host = document.getElementById("input-catalog-list");
   const subtabs = element("div", "input-subcategories"); subtabs.setAttribute("role", "group"); subtabs.setAttribute("aria-label", "细分输入类别");
   document.getElementById("input-categories").after(subtabs);
+  const topicLabel = element("label", "", "研究内容"), topicSelect = element("select");
+  topicSelect.add(new Option("全部研究内容", ""));
+  for (const topic of catalog.research_topics || []) topicSelect.add(new Option(topic.name, topic.code));
+  topicLabel.append(topicSelect); topicLabel.hidden = !catalog.research_topics?.length; subtabs.after(topicLabel);
+  topicSelect.addEventListener("change", () => { researchTopic = topicSelect.value; render(); });
+  const topicName = code => catalog.research_topics?.find(topic => topic.code === code)?.name || code;
   const groupName = (entry) => inputGroup(catalog, entry);
   const selectedVariable = (entry) => getDefinition().variables.find((variable) => variable.code === entry.variable.code);
   const applicable = (entry) => {
@@ -183,7 +189,9 @@ export function mountSystemInputs({ catalog, getDefinition, getRecords, onEdit, 
       if (child.count === 0) button.title = "暂无已登记指标，分类不代表来源已接通";
       button.addEventListener("click", () => { subcategory = child.code; render(); }); subtabs.append(button);
     }
-    const filtered = catalog.items.filter((entry) => visible(entry) && entry.category === category && (!subcategory || entry.subcategory === subcategory) && (entry.variable.name + entry.variable.code + entry.source.name + groupName(entry)).toLowerCase().includes(query));
+    const filtered = catalog.items.filter((entry) => visible(entry) && entry.category === category && (!subcategory || entry.subcategory === subcategory)
+      && (!researchTopic || entry.research_topics?.includes(researchTopic))
+      && (entry.variable.name + entry.variable.code + entry.source.name + groupName(entry) + (entry.research_topics || []).map(topicName).join(" ")).toLowerCase().includes(query));
     for (const entry of filtered) {
       const card = element("article", "input-catalog-card"), variable = entry.variable;
       const observationScope = observationScopes[entry.unit_kind] || "报告覆盖范围";
@@ -193,6 +201,7 @@ export function mountSystemInputs({ catalog, getDefinition, getRecords, onEdit, 
       const note = element("p", entry.execution.available ? "input-channel-ready" : "input-channel-pending", entry.execution.available
         ? entry.execution.channel === "source_snapshot" ? "由平台采集并引用来源快照。" : "按采样计划提供已验收的实测记录，运行前核对实际资料。" : entry.execution.reason);
       card.append(note);
+      if (entry.research_topics?.length) card.append(element("small", "modeling-muted", "研究内容：" + entry.research_topics.map(topicName).join(" · ")));
       if (entry.status === "disabled") {
         const unavailable = element("button", "button button-secondary", "已禁用");
         unavailable.type = "button"; unavailable.disabled = true;

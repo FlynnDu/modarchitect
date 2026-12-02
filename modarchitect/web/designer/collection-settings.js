@@ -8,6 +8,15 @@ const dailyAggregationNames = { mean: "平均数", max: "最大数", min: "最�
 const byId = (id) => document.getElementById(id);
 const itemKey = (item) => `${item.item_code}@${item.item_version}`;
 const isEnabled = (item) => item.enabled !== false;
+function arrangementValue(field, value) {
+  if (value == null) return "未设置";
+  if (field === "growth_stages") return value.mode === "all" ? "全周期" : "阶段 " + (value.stage_codes || []).join("、");
+  if (field === "execution_window") return `${value.start_date} 至 ${value.end_date}`;
+  if (field === "completion_window") return `${value.duration_days || 1} 天`;
+  if (field === "assignment") return value === "specified_collector" ? "指定采集人员" : "地块负责人";
+  if (field === "enabled") return value ? "启用" : "停用";
+  return String(value);
+}
 const issueText = {
   no_mapping_for_crop: "当前作物与已确认采集项中未找到映射，可先更新采集项再核对来源",
   ambiguous_mapping: "存在多条采集映射，请核对来源",
@@ -57,6 +66,10 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
   let stages = null, stageRequest = 0;
   const pendingRules = new Map();
   let windowsDirty = false, alignmentDirty = false;
+  let regroupSession = null;
+  const conflictHost = element("section", "sampling-panel");
+  conflictHost.hidden = true;
+  status.after(conflictHost);
   const windows = mountObservationWindows(byId("wizard-observation-windows"), { getDefinition,
     onEdit(plan) { pendingRules.clear(); onEdit(plan); },
     onDirty(value) { windowsDirty = value; updateControls(getDefinition()); } });
@@ -120,14 +133,49 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     pending = true; error = ""; render(plan);
     try {
       const itemRefs = !currentArchive && plan.collection_plan?.map(({ item_code, item_version }) => ({ item_code, item_version }));
-      const result = indicators.length ? await request("/api/v1/model-center/collection-items/resolve", {
+      const regrouping = currentArchive && plan.collection_plan?.length;
+      const response = indicators.length ? await request("/api/v1/model-center/collection-items/" + (regrouping ? "regroup" : "resolve"), {
         crop_code: plan.crop_code, indicators, ...(itemRefs ? { item_refs: itemRefs } : {}),
-      })
-        : { categories: [], unresolved: [] };
+        ...(regrouping ? { previous_rules: regroupSession?.previousRules || plan.collection_plan.map(rule => pendingRules.get(itemKey(rule)) || rule), choices: regroupSession?.choices || [], keep_separate: regroupSession?.keepSeparate || [] } : {}),
+      }) : { categories: [], unresolved: [] };
+      const result = regrouping ? response.resolution : response;
       if (requestGeneration !== generation || signature !== collectionSignature(getDefinition())) return;
       selectedSignature = signature;
       resolvedItems = result.categories.flatMap((category) => category.items);
       unresolved = result.unresolved.map(({ key, reason }) => ({ name: entries.find((item) => item.key === key)?.variable.name || key, reason }));
+      if (regrouping && response.conflicts.length) {
+        regroupSession ||= { previousRules: structuredClone(plan.collection_plan), choices: [] };
+        conflictHost.replaceChildren(element("h3", "", "合并后的采集安排有冲突"), element("p", "field-note", "原计划保持原样。请为下列作业明确采用一份安排，再核对并保存。"));
+        for (const conflict of response.conflicts) {
+          const group = element("div", "collection-rule");
+          group.append(element("strong", "", conflict.display_name));
+          const names = { interval_days: "采样间隔", completion_window: "完成窗口", collector_ref: "采集人员", assignment: "分配方式", enabled: "启停", growth_stages: "生育阶段", execution_window: "执行日期范围", local_time: "历史时刻", frequency_mode: "历史频率模式" };
+          group.append(element("p", "field-note", "存在差异：" + conflict.fields.map(field => names[field] || field).join("、")));
+          for (const [index, rule] of conflict.choices.entries()) {
+            const details = element("p", "field-note", conflict.fields.map(field => `${names[field] || field}：${arrangementValue(field, rule[field])}`).join("；"));
+            const button = element("button", "button button-secondary", `采用安排 ${index + 1} · ${rule.enabled === false ? "停用" : "启用"} · ${rule.collector_ref || "地块负责人"} · 每 ${rule.interval_days || "未定"} 天 · 完成窗口 ${rule.completion_window?.duration_days || 1} 天`);
+            button.type = "button";
+            button.addEventListener("click", () => {
+              regroupSession.choices = [...regroupSession.choices.filter(choice => itemKey(choice) !== itemKey(conflict)),
+                { item_code: conflict.item_code, item_version: conflict.item_version, rule }];
+              resolve(getDefinition(), true, true);
+            });
+            group.append(details, button);
+          }
+          const keep = element("button", "button button-secondary", "保留这些项目各自的安排");
+          keep.type = "button";
+          keep.addEventListener("click", () => {
+            regroupSession.keepSeparate = [...(regroupSession.keepSeparate || []), { item_code: conflict.item_code, item_version: conflict.item_version }];
+            resolve(getDefinition(), true, true);
+          });
+          group.append(keep);
+          conflictHost.append(group);
+        }
+        conflictHost.hidden = false;
+        error = "请先处理采集项合并后的人员、频率或窗口冲突。";
+        return;
+      }
+      conflictHost.hidden = true;
       if (currentArchive && resolvedItems.some((item) => !item.is_automatic && !item.archive)) {
         error = "当前目录尚未开放新的人工采集分类，原计划保持原样。";
         return;
@@ -135,8 +183,9 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       if (save && !unresolved.length) edit((draft) => {
         if (!draft.collection_plan && !draft.collection_timing) draft.collection_timing = { version: "2.0" };
         if (currentArchive && draft.collection_timing?.version === "1.0") draft.collection_timing = { version: "2.0" };
-        draft.collection_plan = activeRules(draft);
+        draft.collection_plan = regrouping ? response.collection_plan : activeRules(draft);
       });
+      if (regrouping && !unresolved.length) regroupSession = null;
     } catch (exc) {
       if (requestGeneration === generation && signature === collectionSignature(getDefinition())) error = exc.message;
     } finally {
@@ -179,11 +228,24 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     const staticReference = platform && detail.indicators.length > 0 && detail.indicators.every((entry) => entry.temporal_support === "static");
     const mixedReferences = platform && !staticReference && detail.indicators.some((entry) => entry.temporal_support === "static");
     const editable = Boolean(detail), manual = editable && !platform;
+    if (detail?.independent_item_refs?.length > 1) {
+      const separate = element("button", "button button-secondary", "需要不同频率或人员？分别安排成员项目");
+      separate.type = "button";
+      separate.dataset.splitWork = "";
+      separate.disabled = pending;
+      separate.addEventListener("click", () => {
+        regroupSession = { previousRules: structuredClone(getDefinition().collection_plan), choices: [],
+          keepSeparate: [{ item_code: item.item_code, item_version: item.item_version }] };
+        resolve(getDefinition(), true, true);
+      });
+      row.append(separate);
+    }
     const cadence = element("div", "collection-cadence-summary");
     cadence.append(element("strong", "", platform ? "平台自动采集" : "人工采样频率"));
     cadence.append(element("p", "", staticReference ? "实施时获取一次 · 观察周期内复用" : platform && !timing ? "沿用历史方案的自动采集安排" : mixedReferences ? "静态资料一次获取 · 日值资料每日 02:00 获取" : platform ? "每天 02:00 · 获取前一天资料" :
       item.frequency_mode === "event" ? "历史事件日期安排；填写间隔并保存后改为固定采样" : interval.value ? `本项每 ${interval.value} 天采集一次` : "请为本项填写采样间隔"));
     if (platform) cadence.append(element("small", "field-note", staticReference ? "保存准确土层和参考像元的来源记录，按采用窗口用于构表；不表示每日实测。失败可补采。" : !timing ? "保留已存频率与时刻，实施前核对展开的日历；修改人工项不会改变自动项安排。" : "北京时间，由系统调度；频率和时刻不可修改。来源尚未发布时按规则补采。"));
+    if (manual && detail.indicators.some(indicator => indicator.code === "irrigation_depth_daily")) cadence.append(element("small", "field-note", "每条日灌溉值只代表所选业务日。间隔多天会缺少中间日期，不代表多日累计；需要连续每日资料时请设为每天，补录时选择灌溉所属日期。"));
     if (manual && !detail?.archive && timing?.manual_interval_days && !item.interval_days && item.frequency_mode !== "event") cadence.append(element("small", "field-note", "当前显示原方案继承的间隔。保存本项后按单项设置，其他采集项保持不变。"));
     if (!detail) cadence.append(element("small", "field-note", "采集项来源核对完成后才能编辑。"));
     group.append(cadence);
@@ -368,9 +430,10 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
   }
 
   function updateControls(plan, state = audit(plan)) {
+    for (const button of editor.querySelectorAll("[data-split-work]")) button.disabled = pending || dirty || windowsDirty || alignmentDirty;
     prepare.disabled = pending || !plan.crop_code || dirty;
     if (regroup) {
-      const legacyManual = resolvedItems.some((item) => !item.is_automatic && !item.archive);
+      const legacyManual = resolvedItems.some((item) => !item.is_automatic && (!item.archive || item.current_for_new_plan === false));
       regroup.hidden = !plan.collection_plan || !legacyManual && !state.issues.length && !state.stale;
       regroup.textContent = legacyManual ? "按作业重新分组" : "按当前指标更新采集项";
       regroup.disabled = pending || dirty || windowsDirty || alignmentDirty;
@@ -513,6 +576,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
   });
   regroup?.addEventListener("click", () => {
     generation++;
+    regroupSession = null;
     resolve(getDefinition(), true, true);
   });
   loadCrops();
@@ -520,6 +584,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     render,
     blocked: () => advance.disabled,
     reset() {
+      regroupSession = null; conflictHost.hidden = true;
       windows.reset();
       alignment.reset();
       generation++; stageRequest++; stages = null;

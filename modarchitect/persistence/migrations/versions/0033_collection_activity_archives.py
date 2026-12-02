@@ -4,16 +4,20 @@
 # @File    : 0033_collection_activity_archives.py
 """增加按准确作业分类的结构化观测表并在数据库核对原始冻结来源。"""
 
-import json
+from functools import partial
 
 from alembic import op
 from sqlalchemy import text
 import sqlalchemy as sa
 
-from modarchitect.collection_archives import archive_manifest, archive_profile
-from modarchitect.contracts.identifiers import identity_sha256
-from modarchitect.persistence.collection_archive_store import archive_tables, COMMON_COLUMNS
+from modarchitect.collection_archives import archive_manifest
+from modarchitect.persistence.collection_archive_ddl import install_archive_tables
+from modarchitect.persistence.collection_archive_store import archive_tables
 from modarchitect.persistence.register_collection_archives import registrations
+
+# 固定历史迁移的输入；后续版本只能在新增迁移安装，不改变0033重放的56张表。
+archive_manifest = partial(archive_manifest, "2026-12-02.1")
+archive_tables = partial(archive_tables, "2026-12-02.1")
 
 
 revision = "0033"
@@ -150,11 +154,6 @@ END $$
 """
 
 
-def _literal(value: str) -> str:
-    """只为受管DDL中的清单常量生成SQL字面量，不接受用户输入。"""
-    return "'" + value.replace("'", "''") + "'"
-
-
 def upgrade() -> None:
     """从同一元数据创建实际类型表并安装来源核验、强制RLS及最小授权。"""
     connection = op.get_bind()
@@ -169,27 +168,7 @@ def upgrade() -> None:
           AND privilege_type='SELECT' AND grantee<>'PUBLIC'
         LOOP EXECUTE format('GRANT SELECT ON public.research_collection_archive_registrations TO %I',entry.grantee); END LOOP;
         END $$""")
-    manifest = archive_manifest()
-    for code, table in archive_tables().items():
-        table.create(connection)
-        relation = "public." + table.name
-        definitions = {}
-        for item in (*manifest["items"], *manifest["automatic_items"]):
-            if item["profile_code"] == code:
-                definitions[item["item_code"] + "@" + item["item_version"]] = {
-                    **item, "archive_contract_sha256": identity_sha256({"item": item, "profile": archive_profile(code)})}
-        op.execute("ALTER TABLE %s ENABLE ROW LEVEL SECURITY" % relation)
-        op.execute("ALTER TABLE %s FORCE ROW LEVEL SECURITY" % relation)
-        op.execute("CREATE POLICY ownership ON %s USING (study_id IN (SELECT study_id FROM public.research_studies)) WITH CHECK (study_id IN (SELECT study_id FROM public.research_studies))" % relation)
-        op.execute("CREATE TRIGGER immutable_research BEFORE UPDATE OR DELETE ON %s FOR EACH ROW EXECUTE FUNCTION public.reject_frozen_research_change()" % relation)
-        arguments = ",".join(_literal(v) for v in (code, json.dumps(definitions, ensure_ascii=False), json.dumps(sorted(COMMON_COLUMNS))))
-        op.execute("CREATE TRIGGER validate_archive BEFORE INSERT ON %s FOR EACH ROW EXECUTE FUNCTION public.validate_collection_archive(%s)" % (relation, arguments))
-        op.execute("""DO $$ DECLARE entry record; BEGIN
-            FOR entry IN SELECT DISTINCT grantee FROM information_schema.table_privileges
-            WHERE table_schema='public' AND table_name='research_collection_submissions'
-              AND privilege_type='INSERT' AND grantee<>'PUBLIC'
-            LOOP EXECUTE format('GRANT SELECT, INSERT ON %s TO %%I',entry.grantee); END LOOP;
-            END $$""" % relation)
+    install_archive_tables(connection, archive_manifest(), archive_tables())
 
 
 def downgrade() -> None:

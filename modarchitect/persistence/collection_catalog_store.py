@@ -45,11 +45,13 @@ class CollectionCatalogStore:
         with self.engine.connect() as connection:
             try:
                 installed = False
+                installed_versions = []
                 if connection.scalar(text("SELECT to_regclass('public.research_collection_archive_registrations')")) is not None:
-                    installed = connection.scalar(text("SELECT EXISTS (SELECT 1 FROM public.research_collection_archive_registrations)"))
+                    installed_versions = list(connection.scalars(text("SELECT version FROM public.research_collection_archive_registrations")))
+                    installed = bool(installed_versions)
                 return CollectionCatalogRows(connection.execute(
                     _READ, {"list_details": keys is None, "keys": list(keys or ())}
-                ).mappings(), archive_installed=installed)
+                ).mappings(), archive_installed=installed, installed_versions=installed_versions)
             except ProgrammingError as exc:
                 if getattr(exc.orig, "sqlstate", None) in {"42P01", "3F000", "42501"}:
                     raise CollectionCatalogUnavailable("Collection catalog is unavailable") from exc

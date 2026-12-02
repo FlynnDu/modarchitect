@@ -73,13 +73,13 @@ def test_stage_is_idempotent_preserves_parents_and_requires_explicit_evidence(ca
     old = connection.scalar(text("SELECT md5(string_agg(row_to_json(i)::text,'' ORDER BY i.item_code,i.item_version)) "
         "FROM business_collection_draft.collection_item_versions i"))
     first = register_collection_archives(engine)
-    assert first["state"] == "staged" and first["inserted_items"] == 318 and first["inserted_mappings"] == 349
+    assert first["state"] == "staged" and first["inserted_items"] == 223 and first["inserted_mappings"] == 349
     second = register_collection_archives(engine)
     assert second["state"] == "staged" and second["inserted_items"] == 0 and second["inserted_mappings"] == 0
     assert first["qualification_requirements"] == second["qualification_requirements"]
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version='2026-12-02.1' AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2') AND binding_state='approved'")) == 0
     current = connection.scalar(text("SELECT md5(string_agg(row_to_json(i)::text,'' ORDER BY i.item_code,i.item_version)) "
-        "FROM business_collection_draft.collection_item_versions i WHERE item_version<>'2026-12-02.1'"))
+        "FROM business_collection_draft.collection_item_versions i WHERE item_version NOT IN ('2026-12-02.1','2026-12-02.2')"))
     assert old == current
 
 
@@ -104,7 +104,7 @@ def test_incomplete_or_different_evidence_never_promotes_partial_catalog(catalog
     with pytest.raises(ValueError):
         register_collection_archives(engine, qualification_evidence=evidence)
     assert connection.scalar(select(registrations.c.state)) == "staged"
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version='2026-12-02.1' AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2') AND binding_state='approved'")) == 0
 
 
 def test_registered_marker_survives_missing_children_and_execution_adaptation(catalog_registration):
@@ -116,12 +116,12 @@ def test_registered_marker_survives_missing_children_and_execution_adaptation(ca
     engine, connection = catalog_registration
     register_collection_archives(engine)
     for table in ("collection_item_indicators", "collection_item_fields", "collection_item_versions"):
-        connection.execute(text("DELETE FROM business_collection_draft.%s WHERE item_version='2026-12-02.1'" % table))
+        connection.execute(text("DELETE FROM business_collection_draft.%s WHERE item_version IN ('2026-12-02.1','2026-12-02.2')" % table))
     rows = execution_rows(CollectionCatalogStore(engine).read(), {})
     assert rows.archive_installed is True
     result = resolve_collection_items(rows, CollectionResolutionRequest(crop_code="potato", indicators=[{"key": "sampling_indicator:lai@1.1.0"}]))
     assert not result.categories and result.unresolved[0].reason == "no_mapping_for_crop"
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version='2026-12-02.1' AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2') AND binding_state='approved'")) == 0
 
 
 def test_successful_exact_engineering_evidence_promotes_once(catalog_registration):
@@ -132,7 +132,7 @@ def test_successful_exact_engineering_evidence_promotes_once(catalog_registratio
     promoted = register_collection_archives(engine, qualification_evidence=evidence)
     assert promoted["state"] == "approved"
     assert register_collection_archives(engine, qualification_evidence=evidence)["inserted_mappings"] == 0
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version='2026-12-02.1' AND binding_state='approved'")) == 349
+    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2') AND binding_state='approved'")) == 349
     assert connection.scalar(select(registrations.c.evidence_json))["kind"] == "engineering_acceptance"
     changed = deepcopy(evidence)
     changed["mappings"][0]["evidence_sha256"] = "f" * 64
@@ -150,7 +150,7 @@ def test_trigger_function_body_change_invalidates_schema_bound_qualification(cat
     with pytest.raises(ValueError, match="does not match current contracts"):
         register_collection_archives(engine, qualification_evidence=evidence)
     assert connection.scalar(select(registrations.c.state)) == "staged"
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version='2026-12-02.1' AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2') AND binding_state='approved'")) == 0
 
 
 def test_archive_privilege_change_invalidates_schema_bound_qualification(catalog_registration):

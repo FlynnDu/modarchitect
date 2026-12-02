@@ -310,6 +310,15 @@ def preview_collection_items(body: CollectionResolutionRequest, store: Collectio
     return resolve_collection_items(store.read(indicator.key for indicator in body.indicators), body)
 
 
+from .collection_regroup import CollectionRegroupRequest, regroup_collection_items  # noqa: E402
+
+
+@directory.post("/collection-items/regroup", responses=_COLLECTION_UNAVAILABLE)
+def regroup_collection_plan(body: CollectionRegroupRequest, store: CollectionStore) -> dict:
+    """显式重新归组的只读预览，原安排冲突时必须先解决再保存。"""
+    return regroup_collection_items(store.read(indicator.key for indicator in body.indicators), body)
+
+
 @directory.get("/components")
 def list_components(
     page: Annotated[int, Query(ge=1)] = 1,
