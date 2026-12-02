@@ -12,6 +12,21 @@ GRANT SELECT, INSERT ON research_draft_versions TO modarchitect_app;
 GRANT SELECT, INSERT ON research_studies TO modarchitect_app;
 GRANT SELECT, INSERT ON research_collection_plans, research_collection_tasks,
     research_collection_submissions TO modarchitect_app;
+-- 归档表仅授读写追加，触发器标识限定为本项目受管类型表；不开放旧业务候选宽表。
+DO $archive_permissions$
+DECLARE relation record;
+BEGIN
+    FOR relation IN SELECT DISTINCT c.oid::regclass AS name
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        JOIN pg_trigger t ON t.tgrelid=c.oid
+        WHERE n.nspname='public' AND t.tgname='validate_archive'
+          AND t.tgfoid=to_regprocedure('public.validate_collection_archive()')
+    LOOP EXECUTE format('GRANT SELECT, INSERT ON %s TO modarchitect_app',relation.name); END LOOP;
+    IF to_regclass('public.research_collection_archive_registrations') IS NOT NULL THEN
+        GRANT SELECT ON public.research_collection_archive_registrations TO modarchitect_app;
+    END IF;
+END
+$archive_permissions$;
 GRANT SELECT, INSERT ON research_design_draft_sessions TO modarchitect_app;
 GRANT UPDATE (published_version_id, closed_at) ON research_design_draft_sessions TO modarchitect_app;
 

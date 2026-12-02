@@ -12,7 +12,7 @@ import json
 from typing import Annotated, Literal
 
 from jsonschema import Draft202012Validator
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .contracts.model_center.components import Code, Contract
 from .contracts.research.catalog_bindings import CatalogBinding
@@ -22,6 +22,8 @@ from .contracts.research.variables import Finite, UnitKind
 from .input_taxonomy import category_names
 from .crop_growth_stages import read_crop_growth_stages
 from .system_inputs import input_catalog, resolve_input
+from .collection_archives import archive_item, archive_profile, select_archive_rows
+from .contracts.identifiers import identity_sha256
 
 
 CatalogKey = Annotated[str, Field(min_length=1, max_length=128)]
@@ -46,11 +48,37 @@ class IndicatorSelection(Contract):
     source_binding: CatalogBinding | None = None
 
 
+class CollectionItemReference(Contract):
+    """只指定准确采集项版本，不接受客户端声明映射或资格。"""
+
+    item_code: Code
+    item_version: Annotated[str, Field(min_length=1, max_length=128)]
+
+
 class CollectionResolutionRequest(Contract):
     """在确定的作物范围内预览多项外部观测。"""
 
     crop_code: Code
     indicators: Annotated[tuple[IndicatorSelection, ...], Field(min_length=1, max_length=100)]
+    item_refs: Annotated[tuple[CollectionItemReference, ...] | None, Field(max_length=100)] = None
+
+    @model_validator(mode="after")
+    def unique_item_refs(self):
+        """准确引用只出现一次，空集合不等于改用默认目录。"""
+        if self.item_refs is not None and len({(row.item_code, row.item_version) for row in self.item_refs}) != len(self.item_refs):
+            raise ValueError("Collection item references must be unique")
+        return self
+
+
+class CollectionArchive(Contract):
+    """作业类别与受控实体归档的只读描述，不代表已完成数据采集。"""
+
+    profile_code: str
+    profile_name: str
+    process: str
+    sampling_impact: str
+    storage_table: str
+    contract_sha256: str
 
 
 class CollectionIndicator(Contract):
@@ -82,6 +110,7 @@ class CollectionItem(Contract):
     form_code: str
     form_version: str
     state: Literal["draft", "published"]
+    archive: CollectionArchive | None = None
 
 
 class CollectionValueRange(Contract):
@@ -182,6 +211,13 @@ def crop_types() -> dict:
     return json.loads(files("modarchitect.contracts").joinpath("crop-types-20261124.json").read_text(encoding="utf-8"))
 
 
+def plan_item_refs(definition: dict) -> tuple[CollectionItemReference, ...] | None:
+    """投影已确认准确项，不因旧定义缺作物或默认字段而改变历史合同。"""
+    configured = definition.get("collection_plan")
+    return tuple(CollectionItemReference(item_code=row["item_code"], item_version=row["item_version"])
+                 for row in configured) if configured is not None else None
+
+
 def plan_selection(definition: dict) -> CollectionResolutionRequest | None:
     """从正式方案的准确来源取归组键，平台待接入来源保留在方案中。"""
     crop = definition.get("crop_code")
@@ -196,7 +232,8 @@ def plan_selection(definition: dict) -> CollectionResolutionRequest | None:
             raise ValueError("Bind indicator %s to the catalog before confirming the selected crop" % requirement["variable_code"])
         entry = resolve_input(binding, requirement["method"])
         indicators.append(IndicatorSelection(key=entry["key"], source_binding=binding))
-    return CollectionResolutionRequest(crop_code=crop, indicators=tuple(indicators)) if indicators else None
+    return CollectionResolutionRequest(crop_code=crop, indicators=tuple(indicators),
+        item_refs=plan_item_refs(definition)) if indicators else None
 
 
 def validate_collection_locations(catalog, definition: dict, assignments) -> None:
@@ -224,6 +261,12 @@ def check_plan_items(rows: list[Mapping], selection: CollectionResolutionRequest
     """验证客户端保存的采样分组与目录中的作物、指标及版本一致。"""
     expected = {}
     if selection is not None:
+        available = {(row["item_code"], row["item_version"]) for row in rows
+                     if row["state"] != "retired" and row["crop_code"] in {None, selection.crop_code}}
+        configured_refs = {(row["item_code"], row["item_version"]) for row in configured}
+        if not configured_refs <= available:
+            raise ValueError("Collection plan differs from the selected crop and indicators; confirm it again")
+        selection = selection.model_copy(update={"item_refs": plan_item_refs({"collection_plan": configured})})
         result = resolve_collection_items(rows, selection)
         if result.unresolved:
             issue = result.unresolved[0]
@@ -238,6 +281,8 @@ def check_plan_items(rows: list[Mapping], selection: CollectionResolutionRequest
         item = expected[setting.item_code, setting.item_version]
         if not item.is_automatic:
             setting.validate_fixed_schedule()
+            if item.archive is not None and setting.completion_window is None:
+                raise ValueError("Structured manual collection requires an all-day completion window")
         period = setting.growth_stages
         if item.legacy_field_scope and (setting.execution_window or period):
             raise ValueError("Potato field sampling requires point canopy cover and quadrat tuber dry matter; adopt the site observation versions")
@@ -269,13 +314,25 @@ def _source_categories() -> tuple[CollectionSourceCategory, ...]:
     )
 
 
+def _archive_view(row: Mapping) -> CollectionArchive | None:
+    """仅展示随包准确项声明的归档类别，路由不来自请求或任意目录字符串。"""
+    item = archive_item(row["item_code"], row["item_version"])
+    if item is None:
+        return None
+    profile = archive_profile(item["profile_code"])
+    return CollectionArchive(profile_code=profile["code"], profile_name=profile["name"], process=profile["process"],
+        sampling_impact=profile["sampling_impact"], storage_table=profile["storage_table"],
+        contract_sha256=identity_sha256({"item": item, "profile": profile}))
+
+
 def _items(rows: Iterable[Mapping], crop_code: str | None) -> dict[tuple[str, str], CollectionItem]:
     """从一次数据库读取中提取当前版本，选择作物时仅保留适用项。"""
-    stored_fields = CollectionItem.model_fields.keys() - {"is_automatic"}
+    stored_fields = CollectionItem.model_fields.keys() - {"is_automatic", "archive"}
     items = {
         (row["item_code"], row["item_version"]): CollectionItem(
             **{field: row[field] for field in stored_fields},
             is_automatic=_is_automatic("manual" if row["collection_kind"] == "manual" else "third_party"),
+            archive=_archive_view(row),
         )
         for row in rows
     }
@@ -351,6 +408,7 @@ def _listed_indicator(rows: list[Mapping], entries: dict) -> ListedCollectionInd
 
 def collection_directory(rows: list[Mapping], crop_code: str | None) -> CollectionDirectory:
     """返回采集项和指标字段，不把证据、配置或多来源重复行计入指标数。"""
+    rows = select_archive_rows(rows)
     items = _items(rows, crop_code)
     entries = {entry["key"]: entry for entry in input_catalog()["items"]}
     grouped_fields = defaultdict(lambda: defaultdict(list))
@@ -418,6 +476,8 @@ def resolve_collection_items(
     rows: list[Mapping], request: CollectionResolutionRequest,
 ) -> CollectionResolution:
     """为当前作物查找准确指标关系，保留未匹配项和同一指标的不同取数属性。"""
+    refs = [row.model_dump() for row in request.item_refs] if request.item_refs is not None else None
+    rows = select_archive_rows(rows, refs)
     items = _items(rows, request.crop_code)
     entries = {entry["key"]: entry for entry in input_catalog()["items"]}
     by_indicator = defaultdict(list)

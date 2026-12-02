@@ -10,6 +10,7 @@ import json
 import os
 
 from .collection_forms import freeze_form
+from .collection_archives import CollectionCatalogRows
 from .contracts.identifiers import identity_sha256
 
 
@@ -21,7 +22,7 @@ def qualifications() -> dict:
 
 def execution_rows(rows, context: dict) -> list[dict]:
     """仅显式本地工作区模拟可使用已核验指纹，其他来源沿正式资格。"""
-    result = [dict(row) for row in rows]
+    result = CollectionCatalogRows((dict(row) for row in rows), archive_installed=getattr(rows, "archive_installed", False))
     if not (os.getenv("MODARCHITECT_LOCAL_BUSINESS_SIMULATION") == "1"
             and context.get("evidence_kind") == "engineering_simulation" and context.get("business_binding")):
         return result

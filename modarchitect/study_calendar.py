@@ -12,7 +12,7 @@ from pydantic import Field, model_validator
 
 from .contracts.research.business_context import BusinessName, aligned_collection_start, collection_points, collection_season
 from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, _scope
-from .collection_catalog import CollectionResolutionRequest, IndicatorSelection, resolve_collection_items
+from .collection_catalog import CollectionResolutionRequest, IndicatorSelection, plan_item_refs, resolve_collection_items
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Code, Contract, Text
 from .persistence.design_store import DesignConflict
@@ -103,7 +103,7 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
         raise ValueError("Automatic collection inputs must identify unique sources")
     request = CollectionResolutionRequest(crop_code=definition["crop_code"], indicators=tuple(
         IndicatorSelection(key=key, source_binding=row["catalog_binding"]) for key, row in entries.items()
-    ))
+    ), item_refs=plan_item_refs(definition))
     resolved = resolve_collection_items(catalog.read(entries), request)
     if resolved.unresolved:
         raise ValueError("Automatic collection mapping is unavailable")

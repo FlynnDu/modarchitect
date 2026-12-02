@@ -8,6 +8,112 @@ import { monthGrid } from "../modarchitect/web/designer/calendar-month.js";
 import { mountCollectionSettings } from "../modarchitect/web/designer/collection-settings.js";
 import { readFile } from "node:fs/promises";
 
+test("旧采集计划按准确项回读，明确重新分组才采用当前作业目录", async () => {
+  const dom = new JSDOM(await readFile(new URL("../modarchitect/web/designer/create.html", import.meta.url), "utf8"));
+  const previous = globalThis.document, previousOption = globalThis.Option;
+  globalThis.document = dom.window.document; globalThis.Option = dom.window.Option;
+  try {
+    let plan = { crop_code: "potato", purpose: "train", variables: [], input_recipes: {}, evaluation: { target_codes: [] },
+      collection_requirements: [{ code: "lai", variable_code: "lai", source: "manual", unit_kind: "point", catalog_binding: { kind: "sampling_indicator", code: "lai", definition_version: "1.1.0", contract_sha256: "a".repeat(64) } }],
+      collection_timing: { version: "1.0", manual_interval_days: 7 }, observation_windows: [{ start_month_day: "04-01", end_month_day: "09-30" }],
+      collection_plan: [{ item_code: "manual_obs_potato", item_version: "old", enabled: true, interval_days: 3,
+        completion_window: { duration_days: 2 }, assignment: "specified_collector", collector_ref: "428" }] };
+    const original = structuredClone(plan), calls = [];
+    const oldItem = { item_code: "manual_obs_potato", item_version: "old", display_name: "原作物表单", is_automatic: false, indicators: [], requires_sampling_points: true };
+    const newItems = ["lai", "soil", "irrigation"].map((code) => ({ item_code: "manual_potato_" + code, item_version: "new",
+      display_name: code, is_automatic: false, indicators: [], requires_sampling_points: code !== "irrigation",
+      archive: { profile_code: code, profile_name: code, process: "field_observation", sampling_impact: "non_destructive" } }));
+    let editor;
+    editor = mountCollectionSettings({ getDefinition: () => plan, onEdit: value => { plan = value; editor.render(plan); },
+      getInputCatalog: () => ({ items: [] }), cropPolicy: () => null, requiresCrop: () => true,
+      request: async (path, body) => {
+        if (path.endsWith("crop-types")) return { items: [{ crop_code: "potato", name: "马铃薯" }] };
+        if (path.includes("growth-stages")) return { crop_code: "potato", status: "unavailable", items: [] };
+        calls.push(structuredClone(body));
+        return { categories: [{ items: body.item_refs ? [oldItem] : newItems }], unresolved: [] };
+      } });
+    editor.render(plan); editor.open(plan); await new Promise(setImmediate);
+    assert.deepEqual(calls[0].item_refs, [{ item_code: "manual_obs_potato", item_version: "old" }]);
+    assert.deepEqual(plan, original, "打开历史项不得静默换类或改变原配置");
+    document.getElementById("wizard-prepare-collection").click(); await new Promise(setImmediate);
+    assert.deepEqual(calls.at(-1).item_refs, calls[0].item_refs, "重新核对仍沿原准确归组");
+    const regroup = document.getElementById("wizard-regroup-collection");
+    assert.ok(regroup && !regroup.hidden);
+    regroup.click(); await new Promise(setImmediate);
+    assert.equal(calls.at(-1).item_refs, undefined, "明确动作才请求当前归档");
+    assert.equal(plan.collection_plan.length, 3);
+    assert.ok(plan.collection_plan.every((item) => item.interval_days === null && item.collector_ref === null), "新分类不能复制旧安排假装已确认");
+    assert.deepEqual(plan.collection_timing, { version: "2.0" });
+    assert.equal(document.querySelector('#wizard-collection-editor [name="interval_days"]').value, "", "新归档项不得显示旧统一间隔");
+    assert.ok(document.getElementById("wizard-next-initialize").disabled);
+    assert.deepEqual(plan.observation_windows, original.observation_windows);
+  } finally { globalThis.document = previous; globalThis.Option = previousOption; dom.window.close(); }
+});
+
+for (const [label, oldAutomatic, newAutomatic] of [["新增人工作业", false, false], ["新增自动来源", false, true], ["纯自动方案新增来源", true, true]]) {
+  test(`准确回读后${label}，明确更新才补新项并保留原安排`, async () => {
+    const dom = new JSDOM(await readFile(new URL("../modarchitect/web/designer/create.html", import.meta.url), "utf8"));
+    const previous = globalThis.document, previousOption = globalThis.Option;
+    globalThis.document = dom.window.document; globalThis.Option = dom.window.Option;
+    try {
+      const requirement = (code, automatic) => ({ code, variable_code: code, source: automatic ? "third_party" : "manual", unit_kind: "point",
+        catalog_binding: { kind: "sampling_indicator", code, definition_version: "1", contract_sha256: code.repeat(64).slice(0, 64) } });
+      const item = (code, automatic) => ({ item_code: code, item_version: "1", display_name: code, is_automatic: automatic, indicators: [],
+        requires_sampling_points: !automatic, ...(!automatic ? { archive: { profile_code: code, profile_name: code, process: "field_observation", sampling_impact: "non_destructive" } } : {}) });
+      const originalRule = { item_code: "first", item_version: "1", interval_days: 3,
+        ...(oldAutomatic ? { local_time: "09:00", assignment: "field_manager" }
+          : { completion_window: { duration_days: 2 }, assignment: "specified_collector", collector_ref: "428" }) };
+      let plan = { crop_code: "potato", purpose: "train", variables: [], input_recipes: {}, evaluation: { target_codes: [] },
+        collection_requirements: [requirement("first", oldAutomatic)], ...(!oldAutomatic ? { collection_timing: { version: "2.0" } } : {}),
+        observation_windows: [{ start_month_day: "04-01", end_month_day: "09-30" }], collection_plan: [structuredClone(originalRule)] };
+      const calls = [], first = item("first", oldAutomatic), second = item("second", newAutomatic);
+      let editor;
+      editor = mountCollectionSettings({ getDefinition: () => plan, onEdit: value => { plan = value; editor.render(plan); },
+        getInputCatalog: () => ({ items: [] }), cropPolicy: () => null, requiresCrop: () => true,
+        request: async (path, body) => {
+          if (path.endsWith("crop-types")) return { items: [{ crop_code: "potato", name: "马铃薯" }] };
+          if (path.includes("growth-stages")) return { crop_code: "potato", status: "unavailable", items: [] };
+          calls.push(structuredClone(body));
+          return { categories: [{ items: body.item_refs ? [first] : [first, second] }],
+            unresolved: body.item_refs && body.indicators.length === 2 ? [{ key: "sampling_indicator:second@1", reason: "no_mapping_for_crop" }] : [] };
+        } });
+      editor.render(plan); editor.open(plan); await new Promise(setImmediate);
+      assert.match(document.querySelector('#wizard-collection-status').textContent, /1 个启用/, "API省略enabled时沿合同默认启用");
+      assert.equal(document.querySelector('#wizard-collection-editor input[type="checkbox"]').checked, true);
+      plan.collection_requirements.push(requirement("second", newAutomatic));
+      editor.render(plan); editor.open(plan); await new Promise(setImmediate);
+      assert.deepEqual(calls.at(-1).item_refs, [{ item_code: "first", item_version: "1" }]);
+      assert.deepEqual(plan.collection_plan, [originalRule], "新增指标不应静默重写旧计划");
+      const refresh = document.getElementById("wizard-regroup-collection");
+      assert.equal(refresh.hidden, false, "必须有明确补齐当前采集项的入口");
+      let expectedRule = originalRule;
+      if (!oldAutomatic && !newAutomatic) {
+        const form = document.querySelector("#wizard-collection-editor form");
+        form.querySelector('[name="interval_days"]').value = "8";
+        form.querySelector('[name="collector_ref"]').value = "429";
+        form.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+        form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+        expectedRule = { ...originalRule, enabled: true, interval_days: 8, local_time: null, collector_ref: "429", growth_stages: { mode: "all" } };
+        assert.deepEqual(plan.collection_plan, [originalRule], "缺项时先暂存本项有效安排");
+      }
+      refresh.click(); await new Promise(setImmediate);
+      assert.equal(calls.at(-1).item_refs, undefined);
+      assert.equal(plan.collection_plan.length, 2);
+      assert.deepEqual(plan.collection_plan[0], expectedRule, "原准确项及已经保存的本项修改均保留");
+      if (oldAutomatic) assert.equal(plan.collection_timing, undefined, "旧自动调度不能随补项变成平台每日策略");
+      if (newAutomatic) {
+        assert.equal(plan.collection_plan[1].interval_days, 1, "新增自动来源使用平台每日策略");
+        assert.equal(plan.collection_plan[1].local_time, "02:00", "没有历史全局策略也必须能生成新自动任务");
+      }
+      if (!newAutomatic) {
+        assert.equal(plan.collection_plan[1].interval_days, null);
+        assert.equal(plan.collection_plan[1].collector_ref, null);
+        assert.equal(document.getElementById("wizard-next-initialize").disabled, true);
+      }
+    } finally { globalThis.document = previous; globalThis.Option = previousOption; dom.window.close(); }
+  });
+}
+
 test("三天细条的各日入口保留同一任务和所点击日期，跨周跨月仍显示", () => {
   const dom = new JSDOM("<main></main>"), previous = globalThis.document; globalThis.document = dom.window.document;
   try {

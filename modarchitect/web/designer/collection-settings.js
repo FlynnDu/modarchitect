@@ -7,8 +7,9 @@ const reportAggregations = [["mean", "平均值"], ["median", "中位数"]];
 const dailyAggregationNames = { mean: "平均数", max: "最大数", min: "最小数", median: "中位数", std: "标准差" };
 const byId = (id) => document.getElementById(id);
 const itemKey = (item) => `${item.item_code}@${item.item_version}`;
+const isEnabled = (item) => item.enabled !== false;
 const issueText = {
-  no_mapping_for_crop: "当前作物没有可用采集映射",
+  no_mapping_for_crop: "当前作物与已确认采集项中未找到映射，可先更新采集项再核对来源",
   ambiguous_mapping: "存在多条采集映射，请核对来源",
   missing_source_selectors: "缺少必要的取数属性",
   invalid_source_selectors: "取数属性无法使用",
@@ -47,6 +48,7 @@ export function collectionSignature(plan) {
 export function mountCollectionSettings({ getDefinition, onEdit, request, getInputCatalog, onCropChange, onIssue, requiresCrop, cropPolicy, removeTarget, promoteTarget }) {
   const crop = byId("wizard-crop"), cropStatus = byId("wizard-crop-status"), status = byId("wizard-collection-status");
   const prepare = byId("wizard-prepare-collection");
+  const regroup = byId("wizard-regroup-collection");
   const editor = byId("wizard-collection-editor"), itemsHost = byId("wizard-collection-items");
   const issueHost = byId("wizard-collection-issues");
   const advance = byId("wizard-next-initialize");
@@ -105,7 +107,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     render(getDefinition());
   }
 
-  async function resolve(plan, save) {
+  async function resolve(plan, save, currentArchive = false) {
     if (pending || !plan?.crop_code || !request) return;
     const signature = collectionSignature(plan), requestGeneration = generation;
     if (selectedSignature !== null && selectedSignature !== signature) pendingRules.clear();
@@ -117,14 +119,22 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     });
     pending = true; error = ""; render(plan);
     try {
-      const result = indicators.length ? await request("/api/v1/model-center/collection-items/resolve", { crop_code: plan.crop_code, indicators })
+      const itemRefs = !currentArchive && plan.collection_plan?.map(({ item_code, item_version }) => ({ item_code, item_version }));
+      const result = indicators.length ? await request("/api/v1/model-center/collection-items/resolve", {
+        crop_code: plan.crop_code, indicators, ...(itemRefs ? { item_refs: itemRefs } : {}),
+      })
         : { categories: [], unresolved: [] };
       if (requestGeneration !== generation || signature !== collectionSignature(getDefinition())) return;
       selectedSignature = signature;
       resolvedItems = result.categories.flatMap((category) => category.items);
       unresolved = result.unresolved.map(({ key, reason }) => ({ name: entries.find((item) => item.key === key)?.variable.name || key, reason }));
+      if (currentArchive && resolvedItems.some((item) => !item.is_automatic && !item.archive)) {
+        error = "当前目录尚未开放新的人工采集分类，原计划保持原样。";
+        return;
+      }
       if (save && !unresolved.length) edit((draft) => {
         if (!draft.collection_plan && !draft.collection_timing) draft.collection_timing = { version: "2.0" };
+        if (currentArchive && draft.collection_timing?.version === "1.0") draft.collection_timing = { version: "2.0" };
         draft.collection_plan = activeRules(draft);
       });
     } catch (exc) {
@@ -137,7 +147,8 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
   function activeRules(plan) {
     return resolvedItems.map((item) => pendingRules.get(itemKey(item)) || plan.collection_plan?.find((rule) => itemKey(rule) === itemKey(item)) || {
       item_code: item.item_code, item_version: item.item_version, enabled: true, assignment: "field_manager",
-      ...(!item.is_automatic ? { interval_days: 3, completion_window: { duration_days: null } } : {}),
+      ...(item.is_automatic ? { interval_days: 1, local_time: "02:00" } : { interval_days: item.archive ? null : 3, completion_window: { duration_days: null },
+        ...(item.archive ? { assignment: "specified_collector", collector_ref: null } : {}) }),
     });
   }
 
@@ -148,11 +159,15 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       const summary = element("div", "sampling-source");
       summary.append(element("strong", "", detail.is_automatic ? "第三方自动" : "人工采集"), element("span", "", detail.indicators.map((indicator) => indicator.name).join("、")));
       row.append(summary);
+      if (detail.archive && !detail.is_automatic) {
+        row.append(element("p", "field-note", "本项独立设置采集人员、采样间隔和完成窗口；同一采样位置中的不同样株、样方仍分别记录。"));
+        if (detail.archive.sampling_impact === "destructive") row.append(element("p", "field-note", "本项涉及破坏性取样或后续处理，请按测量规程保留真实样本及配对关系。"));
+      }
     }
     const group = element("div", "wizard-fields"), enable = element("input"), interval = element("input"), duration = element("input"), who = element("input");
-    enable.type = "checkbox"; enable.checked = item.enabled;
+    enable.type = "checkbox"; enable.checked = isEnabled(item);
     interval.type = "number"; interval.name = "interval_days"; interval.min = "1"; interval.max = "366"; interval.step = "1";
-    interval.value = item.frequency_mode === "event" ? "" : item.interval_days ?? getDefinition().collection_timing?.manual_interval_days ?? "";
+    interval.value = item.frequency_mode === "event" ? "" : item.interval_days ?? (detail?.archive ? "" : getDefinition().collection_timing?.manual_interval_days) ?? "";
     duration.type = "number"; duration.name = "duration_days"; duration.min = "1"; duration.max = "366"; duration.step = "1";
     duration.value = item.completion_window?.duration_days ?? "";
     who.type = "text"; who.name = "collector_ref"; who.maxLength = 128; who.value = item.collector_ref ?? "";
@@ -169,7 +184,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     cadence.append(element("p", "", staticReference ? "实施时获取一次 · 观察周期内复用" : platform && !timing ? "沿用历史方案的自动采集安排" : mixedReferences ? "静态资料一次获取 · 日值资料每日 02:00 获取" : platform ? "每天 02:00 · 获取前一天资料" :
       item.frequency_mode === "event" ? "历史事件日期安排；填写间隔并保存后改为固定采样" : interval.value ? `本项每 ${interval.value} 天采集一次` : "请为本项填写采样间隔"));
     if (platform) cadence.append(element("small", "field-note", staticReference ? "保存准确土层和参考像元的来源记录，按采用窗口用于构表；不表示每日实测。失败可补采。" : !timing ? "保留已存频率与时刻，实施前核对展开的日历；修改人工项不会改变自动项安排。" : "北京时间，由系统调度；频率和时刻不可修改。来源尚未发布时按规则补采。"));
-    if (manual && timing?.manual_interval_days && !item.interval_days && item.frequency_mode !== "event") cadence.append(element("small", "field-note", "当前显示原方案继承的间隔。保存本项后按单项设置，其他采集项保持不变。"));
+    if (manual && !detail?.archive && timing?.manual_interval_days && !item.interval_days && item.frequency_mode !== "event") cadence.append(element("small", "field-note", "当前显示原方案继承的间隔。保存本项后按单项设置，其他采集项保持不变。"));
     if (!detail) cadence.append(element("small", "field-note", "采集项来源核对完成后才能编辑。"));
     group.append(cadence);
     const frequency = element("div", "collection-item-frequency");
@@ -330,7 +345,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
         stages?.items?.find((stage) => stage.code === code)?.name || code).join("、")));
       const scope = element("td", "", detail ? samplingSubject(detail) : "—");
       if (detail && !detail.is_automatic) scope.append(element("small", "", item.collector_ref ? `采集人 ${item.collector_ref}` : "待指定采集人员"));
-      const state = element("td"); state.append(element("span", item.enabled ? "sampling-state is-enabled" : "sampling-state", item.enabled ? "启用" : "停用"));
+      const state = element("td"); state.append(element("span", isEnabled(item) ? "sampling-state is-enabled" : "sampling-state", isEnabled(item) ? "启用" : "停用"));
       const actions = element("td"), button = element("button", "button button-secondary", automatic ? "配置范围" : "编辑"); button.type = "button";
       for (const [cell, label] of [[mode, "方式"], [period, "频率 / 时间"], [scope, "采样对象"], [state, "状态"]]) cell.dataset.label = label;
       button.dataset.collectionEdit = item.item_code;
@@ -354,6 +369,12 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
 
   function updateControls(plan, state = audit(plan)) {
     prepare.disabled = pending || !plan.crop_code || dirty;
+    if (regroup) {
+      const legacyManual = resolvedItems.some((item) => !item.is_automatic && !item.archive);
+      regroup.hidden = !plan.collection_plan || !legacyManual && !state.issues.length && !state.stale;
+      regroup.textContent = legacyManual ? "按作业重新分组" : "按当前指标更新采集项";
+      regroup.disabled = pending || dirty || windowsDirty || alignmentDirty;
+    }
     const missingFrequency = state.matched && (plan.collection_plan || []).some((item) => {
       const detail = resolvedItems.find((row) => itemKey(row) === itemKey(item));
       return detail && !detail.is_automatic && (!item.interval_days || ["event", "inherit"].includes(item.frequency_mode));
@@ -364,7 +385,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     });
     const missingCollector = state.matched && (plan.collection_plan || []).some((item) => {
       const detail = resolvedItems.find((row) => itemKey(row) === itemKey(item));
-      return item.enabled && detail && !detail.is_automatic && !item.collector_ref?.trim();
+      return isEnabled(item) && detail && !detail.is_automatic && !item.collector_ref?.trim();
     });
     advance.disabled = windowsDirty || alignmentDirty || missingFrequency || overlappingWindow || missingCollector || Boolean(plan.crop_code && !plan.observation_windows) || Boolean(plan.pending_input_bindings?.length) || (plan.crop_code
       ? pending || dirty || !plan.collection_plan || Boolean(error || state.stale || state.issues.length) : requiresCrop(plan));
@@ -465,7 +486,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     const items = partial ? activeRules(plan) : plan.collection_plan || [];
     if (!items.some((item) => itemKey(item) === selectedItem)) { selectedItem = items[0] && itemKey(items[0]); dirty = false; }
     status.dataset.state = error || stale ? "error" : "";
-    status.textContent = error || (pending ? "正在按已选指标归组…" : !plan.crop_code ? "请先为研究方案选择作物，再生成采集项。" : stale ? "采集项版本已变化，请重新核对指标。" : items.length ? `共 ${items.length} 个采集项，${items.filter((item) => item.enabled).length} 个启用` : matched && !partial ? "已选指标无需生成独立采集项。" : "根据已选指标生成采集项。");
+    status.textContent = error || (pending ? "正在按已选指标归组…" : !plan.crop_code ? "请先为研究方案选择作物，再生成采集项。" : stale ? "采集项版本已变化，请重新核对指标。" : items.length ? `共 ${items.length} 个采集项，${items.filter(isEnabled).length} 个启用` : matched && !partial ? "已选指标无需生成独立采集项。" : "根据已选指标生成采集项。");
     showIssues(issues);
     const pickCrop = byId("wizard-select-crop");
     pickCrop.hidden = Boolean(plan.crop_code) && !outsideScope;
@@ -489,6 +510,10 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     const plan = getDefinition();
     if (plan?.crop_code) loadStages(plan.crop_code, true);
     resolve(plan, true);
+  });
+  regroup?.addEventListener("click", () => {
+    generation++;
+    resolve(getDefinition(), true, true);
   });
   loadCrops();
   return {

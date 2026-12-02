@@ -243,8 +243,8 @@ def test_featured_templates_require_a_crop_from_their_own_scope():
 
 
 def confirm_template_collection(client, plan):
-    """使用预览接口确认采用模板的准确采集项版本。"""
-    selection = plan_selection(plan)
+    """显式重新确认当前作物与指标，不携带上一次配置的准确引用白名单。"""
+    selection = plan_selection({key: value for key, value in plan.items() if key != "collection_plan"})
     preview = client.post("/api/v1/model-center/collection-items/resolve", json=selection.model_dump(mode="json")).raise_for_status().json()
     assert preview["unresolved"] == []
     plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],

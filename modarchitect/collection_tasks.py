@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 from jsonschema import Draft202012Validator
 from pydantic import AwareDatetime, Field, field_validator, model_serializer, model_validator
 
-from .collection_catalog import CollectionIndicator, CollectionResolutionRequest, IndicatorSelection, resolve_collection_items
+from .collection_catalog import CollectionIndicator, CollectionResolutionRequest, IndicatorSelection, plan_item_refs, resolve_collection_items
+from .collection_archives import archive_item, require_archive_context
 from .collection_quality import validate_record_fields
 from .collection_forms import EntryFormat, LEGACY_ENTRY, RESULT_ENTRY, entry_form, freeze_form, validate_form_record
 from .collection_execution import execution_rows
@@ -297,7 +298,7 @@ def _freeze_rules(catalog: CollectionCatalogStore, study: dict, definition: dict
     request = CollectionResolutionRequest(crop_code=crop_code, indicators=tuple(
         IndicatorSelection(key=key, source_binding=requirement.catalog_binding)
         for key, (requirement, _) in requirements.items()
-    ))
+    ), item_refs=plan_item_refs(definition))
     resolution = resolve_collection_items(rows, request)
     if resolution.unresolved:
         raise ValueError("Manual collection mapping is unavailable for %s" % resolution.unresolved[0].key)
@@ -314,11 +315,15 @@ def _freeze_rules(catalog: CollectionCatalogStore, study: dict, definition: dict
             settings = settings_by_item.get(item.item_code, {})
             if settings.get("enabled") is False:
                 continue
+            if archive_item(item.item_code, item.item_version) is not None:
+                require_archive_context(study["context_json"])
             if item.legacy_field_scope:
                 raise ValueError("Potato field sampling requires the supported point and quadrat observation versions")
             configured_rule = PlannedCollectionItem.model_validate({
                 "item_code": item.item_code, "item_version": item.item_version, **settings,
             })
+            if item.archive is not None and configured_rule.completion_window is None:
+                raise ValueError("Structured manual collection requires an all-day completion window")
             window = configured_rule.execution_window
             stages = configured_rule.growth_stages
             selected_stages = stages if isinstance(stages, StageSubset) else None
@@ -361,6 +366,8 @@ def _freeze_rules(catalog: CollectionCatalogStore, study: dict, definition: dict
                     **{key: settings[key] for key in ("local_time", "assignment", "collector_ref", "completion_window") if key in settings},
                     **({"entry_protocol": "date_results_v1"} if settings.get("completion_window") is not None else {}),
                 }
+                if item.archive is not None:
+                    schedule["archive"] = item.archive.model_dump(mode="json")
                 if form.get("execution_evidence"):
                     schedule["execution_evidence"] = form["execution_evidence"]
                 if interval is not None:
@@ -495,6 +502,11 @@ def _validate_records(rule: dict, business_date: date, body: CollectionSubmissio
                 raise ValueError("Collection field %s violates its frozen form validation" % field)
             if body.entry_format == LEGACY_ENTRY and indicators[field]["requirement"]["method"]["evidence_required"] and not row.evidence_refs:
                 raise ValueError("Collection field %s requires measurement evidence" % field)
+        if rule.get("archive") is not None and rule.get("entry_protocol") == "date_results_v1":
+            # PostgreSQL JSONB与NUMERIC均不保留负零；仅新实体协议在封存前规范化，旧回执不重算。
+            for measurement in record["measurements"].values():
+                if isinstance(measurement["value"], float) and measurement["value"] == 0:
+                    measurement["value"] = 0.0
         records.append(record)
     return records
 

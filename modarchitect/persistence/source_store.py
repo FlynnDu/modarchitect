@@ -79,10 +79,12 @@ snapshots = Table(
     Column("variable_code", String(96), nullable=False),
     Column("snapshot_json", JSON, nullable=False),
     Column("snapshot_sha256", String(64), nullable=False),
+    Column("archive_contract_sha256", String(64)),
     UniqueConstraint(
         "acquisition_id", "variable_code", name="uq_acquisition_source_variable"
     ),
     CheckConstraint("snapshot_sha256 ~ '^[a-f0-9]{64}$'", name="ck_input_snapshot_sha"),
+    CheckConstraint("archive_contract_sha256 IS NULL OR archive_contract_sha256 ~ '^[a-f0-9]{64}$'", name="ck_source_archive_sha"),
 )
 dispatch = Table(
     "input_acquisition_dispatch",
@@ -262,7 +264,9 @@ class SourceStore:
             )
             if row is None:
                 raise LookupError("Input source snapshot was not found")
-            return self._snapshot_evidence(row)
+            from .collection_archive_store import read_source_archive
+
+            return self._snapshot_evidence({**row, "snapshot_json": read_source_archive(tx.connection, row)})
 
     @staticmethod
     def _snapshot_evidence(row: Mapping) -> dict:
@@ -285,9 +289,12 @@ class SourceStore:
         ).limit(1001)
         with self.store.transaction(owner) as tx:
             rows = tx.connection.execute(query).mappings().all()
-        if len(rows) > 1000:
-            raise ValueError("Select a smaller collection data window")
-        return [self._snapshot_evidence(row) for row in rows]
+            if len(rows) > 1000:
+                raise ValueError("Select a smaller collection data window")
+            from .collection_archive_store import read_source_archives
+
+            verified = read_source_archives(tx.connection, rows)
+            return [self._snapshot_evidence({**row, "snapshot_json": verified[row["snapshot_id"]]}) for row in rows]
 
     def resolve(
         self, owner: VerifiedPrincipal, identities: Sequence[UUID], *, study_id: UUID | None = None,
@@ -305,11 +312,14 @@ class SourceStore:
                 or_(*(acquisitions.c.study_id == identity for identity in allowed)),
             )).mappings().all()
             found = {row["snapshot_id"]: row for row in rows}
+            from .collection_archive_store import read_source_archives
+
+            verified = read_source_archives(tx.connection, rows)
             result = []
             for identity in identities:
                 if identity not in found:
                     raise LookupError("Input source snapshot was not found")
-                result.append(self._snapshot_evidence(found[identity]))
+                result.append(self._snapshot_evidence({**found[identity], "snapshot_json": verified[identity]}))
             return result
 
     def next_dispatch(self) -> dict | None:
@@ -488,15 +498,20 @@ class SourceStore:
                     row["input_json"], result["snapshots"]
                 ):
                     raw = snapshot.model_dump(mode="json")
-                    tx.connection.execute(
+                    from .collection_archive_store import prepare_source_archive, persist_source_archive
+
+                    archive = prepare_source_archive(tx.connection, dict(row), raw)
+                    stored = dict(tx.connection.execute(
                         insert(snapshots).values(
                             snapshot_id=new_uuid7(),
                             acquisition_id=identity,
                             variable_code=(snapshot.static_record.column.code if snapshot.static_record else snapshot.observations.columns[0].code),
                             snapshot_json=raw,
                             snapshot_sha256=identity_sha256(raw),
-                        )
-                    )
+                            archive_contract_sha256=archive["contract_sha256"] if archive else None,
+                        ).returning(snapshots)
+                    ).mappings().one())
+                    persist_source_archive(tx.connection, dict(row), stored, archive)
             status = "succeeded" if result is not None else "failed"
             tx.connection.execute(
                 update(acquisitions)

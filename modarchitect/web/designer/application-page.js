@@ -2,6 +2,7 @@ import { api, applicationsBase, button, cropNames, emptyState, href, link, node,
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
 import { mountDirectBinding } from "./direct-binding.js?v=static-training1";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
+import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
 function input(parent, label, type, value = "", options = {}) {
   const wrap = node("label", label, "field"), field = node("input"); field.type = type; field.required = true; field.value = value;
@@ -68,7 +69,7 @@ export async function mountApplication(main, { designId, request = api, access, 
     const result = await request(applicationsBase + "/plans/" + designId + "/activate", { method: "POST", body: payload, key }); storage.removeItem(pendingKey); content.replaceChildren(); const done = node("section", "", "panel"); done.append(node("span", "已下达", "badge success"), node("h2", "研究已实施，采集任务已生成"), node("p", "已绑定 " + result.study.objects.length + " 块地、" + result.study.sampling_points.length + " 个采样区域，共 " + result.application.settings_json.occurrence_count + " 项日历安排。", "notice")); const ctas = node("div", "", "actions"); ctas.append(button("进入采集日历", () => run(() => navigate(result.study.study_id, "calendar")), "button primary"), link("查看实施研究", "applications.html")); done.append(ctas); content.append(done); steps.children[1].classList.add("current");
   }
   const pending = storage.getItem(pendingKey);
-  if (pending) { controls.disabled = true; const saved = JSON.parse(pending), notice = node("div", "", "notice warning"); notice.append(node("strong", "上次下达结果尚未确认"), node("p", "保持原请求回读或重试，避免重复创建研究。"), button("按原请求回读 / 重试", () => run(() => submitPayload(saved.payload, saved.key)), "button primary"), link("查看实施研究", "applications.html")); content.prepend(notice); }
+  if (pending) { controls.disabled = true; const saved = parseBusinessJSON(pending), notice = node("div", "", "notice warning"); notice.append(node("strong", "上次下达结果尚未确认"), node("p", "保持原请求回读或重试，避免重复创建研究。"), button("按原请求回读 / 重试", () => run(() => submitPayload(saved.payload, saved.key)), "button primary"), link("查看实施研究", "applications.html")); content.prepend(notice); }
   form.addEventListener("submit", (event) => { event.preventDefault(); run(async () => {
     if (!selection.size) throw Error("请选择至少一块实际地块。");
     if (resolvedQuery !== JSON.stringify(queryBody())) throw Error("检索条件已变化，请重新读取授权地块。");
@@ -78,9 +79,9 @@ export async function mountApplication(main, { designId, request = api, access, 
     panel.hidden = true; const confirm = node("section", "", "panel binding-section"), title = node("div", "", "panel-title"); title.append(node("h2", "确认采集与下达"), node("span", "2 / 2", "muted")); confirm.append(title, node("p", "计划、日期与采样区域已核对。品种来自业务端确认；负责人从已授权人员中选择。", "muted"));
     const back = button("返回修改研究对象", () => { confirm.remove(); panel.hidden = false; steps.children[0].classList.add("current"); steps.children[1].classList.remove("current"); }); confirm.append(back);
     confirm.append(bindingForm(required, plan.purpose, (collection) => run(async () => {
-      const payload = { study, collection }, previous = storage.getItem(pendingKey), saved = previous ? JSON.parse(previous) : null;
+      const payload = { study, collection }, previous = storage.getItem(pendingKey), saved = previous ? parseBusinessJSON(previous) : null;
       if (saved && JSON.stringify(saved.payload) !== JSON.stringify(payload)) throw Error("上次下达结果尚未确认，请恢复原采集设置后重试，或从实施研究查看结果。");
-      const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, JSON.stringify({ payload, key }));
+      const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, stringifyBusinessJSON({ payload, key }));
       try { await submitPayload(payload, key); } catch (exc) { if (exc.status && exc.status < 500) storage.removeItem(pendingKey); throw exc; }
     }), { submitLabel: "确认下达采集任务", onError: reportError }));
     content.append(confirm); steps.children[0].classList.remove("current"); steps.children[1].classList.add("current"); confirm.scrollIntoView?.({ behavior: "smooth", block: "start" });

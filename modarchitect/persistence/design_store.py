@@ -73,6 +73,9 @@ class DesignStore:
                 raise RuntimeError(
                     "The research runtime role or row security configuration is unsafe"
                 )
+        from .collection_archive_store import verify_archive_runtime_role
+
+        verify_archive_runtime_role(self.engine)
 
     def validate_transaction(
         self, principal: VerifiedPrincipal, transaction: "DesignTransaction"

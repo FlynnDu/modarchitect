@@ -3,6 +3,7 @@ import { bindingEditor } from "./collection-bindings.js?v=binding-review1";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 import { mountCollectionLocations } from "./collection-locations.js?v=uniform-defaults1";
 import { mountTaskPreview } from "./collection-task-preview.js?v=static-training1";
+import { businessIdValue, parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
 const json = (value) => JSON.stringify(value, null, 2);
 
@@ -48,9 +49,10 @@ export async function mountDirectBinding(main, { designId, request = api, source
   const defaults = source.implementation_defaults;
   const fields = {}, grid = node("div", "", "form-grid"), seasonGrid = node("div", "", "form-grid field-season-grid"), initial = { ...plan.business_context, ...defaults };
   seasonGrid.dataset.fieldSeason = "";
-  for (const [code, label, type] of [["name", "实施名称", "text"], ["provider_name", "业务来源", "text"], ["company_id", "企业 ID", "number"], ["entity_id", "实体 ID", "number"], ["entity_info_id", "实体信息 ID", "number"], ["site_id", "地块业务 ID", "number"], ["crop_variety_no", "作物品种编号", "text"], ["sowing_date", "播种日期", "date"], ["harvest_date", "预计或实际收获日期", "date"]]) {
-    const wrap = node("label", label, "field"), field = node("input"); field.type = type; field.name = code; field.required = true; field.value = initial[code] ?? "";
-    if (type === "number") { field.min = code === "company_id" ? "1" : "0"; field.max = String(Number.MAX_SAFE_INTEGER); field.step = "1"; }
+  for (const [code, label, type] of [["name", "实施名称", "text"], ["provider_name", "业务来源", "text"], ["company_id", "企业 ID", "business-id"], ["entity_id", "实体 ID", "business-id"], ["entity_info_id", "实体信息 ID", "business-id"], ["site_id", "地块业务 ID", "business-id"], ["crop_variety_no", "作物品种编号", "text"], ["sowing_date", "播种日期", "date"], ["harvest_date", "预计或实际收获日期", "date"]]) {
+    const wrap = node("label", label, "field"), field = node("input"); field.type = type === "business-id" ? "text" : type; field.name = code; field.required = true;
+    field.value = initial[code] == null ? "" : type === "business-id" ? businessIdValue(code, initial[code]) : initial[code];
+    if (type === "business-id") { field.inputMode = "numeric"; field.maxLength = 19; field.pattern = code === "company_id" ? "[1-9][0-9]{0,18}" : "0|[1-9][0-9]{0,18}"; }
     if (type === "text") field.maxLength = code === "crop_variety_no" ? 64 : 128;
     if (code === "crop_variety_no") field.pattern = "[A-Za-z0-9][A-Za-z0-9_.-]{0,63}";
     wrap.append(field, node("small", code, "muted")); (["site_id", "crop_variety_no", "sowing_date", "harvest_date"].includes(code) ? seasonGrid : grid).append(wrap); fields[code] = field;
@@ -81,10 +83,10 @@ export async function mountDirectBinding(main, { designId, request = api, source
     const result = await request(applicationsBase + "/plans/" + designId + "/activate", { method: "POST", body: payload, key }); storage.removeItem(pendingKey); content.replaceChildren(); const done = node("section", "", "panel"); done.append(node("h2", "研究已实施，采集任务已生成"), node("p", "本次业务信息和几何已保存，共 " + result.application.settings_json.occurrence_count + " 项日历安排。", "notice"), button("进入采集日历", () => run(() => navigate(result.study.study_id, "calendar")), "button primary"), link("查看实施研究", "applications.html")); content.append(done);
   }
   const pendingRequest = storage.getItem(pendingKey);
-  if (pendingRequest) { controls.disabled = true; const saved = JSON.parse(pendingRequest); content.prepend(button("按原请求回读 / 重试", () => run(() => submitPayload(saved.payload, saved.key)), "button primary")); }
+  if (pendingRequest) { controls.disabled = true; const saved = parseBusinessJSON(pendingRequest); content.prepend(button("按原请求回读 / 重试", () => run(() => submitPayload(saved.payload, saved.key)), "button primary")); }
   form.addEventListener("submit", (event) => { event.preventDefault(); run(async () => {
     if (!form.reportValidity()) return;
-    const study = { design_id: designId, design_version_id: source.design_version_id, ...Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.type === "number" ? Number(field.value) : field.value.trim()])), geometry: JSON.parse(geometry.value), ...locations.value() };
+    const study = { design_id: designId, design_version_id: source.design_version_id, ...Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.inputMode === "numeric" ? businessIdValue(key, field.value.trim()) : field.value.trim()])), geometry: JSON.parse(geometry.value), ...locations.value() };
     const required = await request(applicationsBase + "/plans/" + designId + "/preview", { method: "POST", body: study }); panel.hidden = true;
     study.design_version_id = required.design_version_id || source.design_version_id;
     const confirm = node("section", "", "panel binding-section"), heading = node("h2", "核对采集安排"), hint = node("p", "位置、品种与人员已沿用前一步。仅在有独立子样或事件采集时补充，确认日历后才下达。", "notice");
@@ -93,9 +95,9 @@ export async function mountDirectBinding(main, { designId, request = api, source
       const payload = { study, collection }, url = applicationsBase + "/plans/" + designId + "/collection-preview";
       const preview = await request(url, { method: "POST", body: payload });
       const view = await mountTaskPreview(confirm, { data: preview, payload, request, url, onBack() { view.remove(); editor.form.hidden = false; heading.hidden = hint.hidden = false; heading.focus(); }, onConfirm: (checksum) => run(async () => {
-        const confirmed = { ...payload, preview_sha256: checksum }, previous = storage.getItem(pendingKey), saved = previous ? JSON.parse(previous) : null;
+        const confirmed = { ...payload, preview_sha256: checksum }, previous = storage.getItem(pendingKey), saved = previous ? parseBusinessJSON(previous) : null;
         if (saved && JSON.stringify(saved.payload) !== JSON.stringify(confirmed)) throw Error("上次下达结果尚未确认，请恢复原设置后重试。");
-        const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, JSON.stringify({ payload: confirmed, key }));
+        const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, stringifyBusinessJSON({ payload: confirmed, key }));
         try { await submitPayload(confirmed, key); } catch (exc) { if (exc.status && exc.status < 500) storage.removeItem(pendingKey); throw exc; }
       }) }); editor.form.hidden = true; heading.hidden = hint.hidden = true;
     };

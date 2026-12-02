@@ -6,6 +6,7 @@ import { researchTitle } from "./study-library.js?v=flow-api1";
 import { mountSourceData } from "./source-data.js?v=model-settings2";
 import { mountContinuousResearch } from "./continuous-research.js?v=flow-contracts1";
 import { mountDraftLifecycle } from "./draft-lifecycle.js?v=calculation1";
+import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
 const byId = (id) => document.getElementById(id);
 const BASE = "/api/v1/workspace";
@@ -81,7 +82,7 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
   }
 
   async function api(path, { method = "GET", body, idempotent = false } = {}) {
-    const encoded = body === undefined ? undefined : JSON.stringify(body);
+    const encoded = body === undefined ? undefined : stringifyBusinessJSON(body);
     const headers = { "X-Workspace-Request": "1" };
     if (encoded !== undefined) headers["Content-Type"] = "application/json";
     const token = path + ":" + encoded;
@@ -90,7 +91,7 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
       headers["Idempotency-Key"] = state.pending.get(token);
     }
     const response = await fetch(applicationPath(path.startsWith("/api/") ? path : BASE + path), { method, headers, body: encoded, credentials: "same-origin", signal: AbortSignal.timeout(30000) });
-    const result = await response.json();
+    const result = parseBusinessJSON(await response.text());
     if (!response.ok) {
       if (result.issues?.some((issue) => issue.rule === "study_version_conflict")) throw new Error("该方案已使用这个版本名称，请修改名称或留空自动生成。");
       if (response.status === 422 && result.issues?.some((issue) => issue.path?.at(-1) === "version_name")) throw new Error("请填写不超过 128 字符的单行版本名称。");

@@ -303,6 +303,7 @@ body { font-size: 14px; }
 .collection-cadence-value { font-size: 22px; font-weight: 700; margin-block: 10px; color: var(--green); }
 .collection-cadence-summary p { margin-block: 8px; }
 .collection-item-frequency { min-width: 0; display: grid; gap: 14px; }
+.collection-plan-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .collection-rule [hidden] { display: none !important; }
 @media (max-width: 600px) { .collection-cadence { grid-template-columns: minmax(0,1fr); } }
 .sampling-alignment summary { cursor: pointer; font-weight: 700; padding-block: 8px; }
