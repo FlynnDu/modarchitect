@@ -8,7 +8,7 @@ from .contracts.identifiers import identity_sha256
 from .study_calendar import expand_calendar
 from .collection_coverage import planned_model_coverage
 from .collection_schedule import planned_growth_stage
-from .collection_groups import collection_group_id
+from .collection_groups import collection_group_id, sampling_occurrence
 
 
 def preview_collection(source: dict, context: dict, required: dict, collection, *, offset: int = 0, limit: int = 200) -> dict:
@@ -32,7 +32,8 @@ def preview_collection(source: dict, context: dict, required: dict, collection, 
                      **({"collection_window": spec["collection_window"]} if spec.get("collection_window") else {}),
                      "item_version": rule["item_version"], "display_name": rule["display_name"],
                      "rule_code": rule["rule_code"], "point_ref": point, "point_name": (points[point].get("name") or point) if point else None,
-                     **({"collection_group_id": collection_group_id(event)} if event["kind"] == "manual" else {}),
+                     **({"collection_group_id": collection_group_id(event), "calendar_group_id": sampling_occurrence(event)} if event["kind"] == "manual" else {}),
+                     "field_ref": request.get("field_ref") or spec.get("object", {}).get("field_ref"),
                      "indicators": [{key: variables[code][key] for key in ("code", "name", "unit")} for code in codes],
                      "form_code": rule["form_code"], "form_version": rule["form_version"],
                      "collector_ref": spec.get("collector_ref"), "sample_ref": request.get("sample_ref"),
@@ -44,7 +45,8 @@ def preview_collection(source: dict, context: dict, required: dict, collection, 
                         if context.get("variety_stage_schedule") else {})})
     rows.sort(key=lambda row: (row["scheduled_at"], row["item_code"], row["point_ref"] or "", row["sample_ref"] or "", row["rule_code"]))
     checksum = identity_sha256({"version": str(source["design_version_id"]), "contract": source["contract_sha256"],
-                                "context": context, "collection": collection.model_dump(mode="json"), "tasks": rows})
+                                "context": context, "collection": collection.model_dump(mode="json"),
+                                "tasks": [{key: value for key, value in row.items() if key not in {"calendar_group_id", "field_ref"}} for row in rows]})
     return {"design_id": source["design_id"], "design_version_id": source["design_version_id"], "preview_sha256": checksum,
             "total": len(rows), "manual_count": sum(row["kind"] == "manual" for row in rows),
             "automatic_count": sum(row["kind"] == "automatic" for row in rows), "offset": offset, "limit": limit,

@@ -20,15 +20,29 @@ export function groupedCalendarEvents(events) {
   const result = new Map();
   for (const [index, row] of events.entries()) {
     // 配置摘要可被不同日期复用；只有服务端采集组或事件身份可以归并。
-    const key = row.collection_group_id || row.event_id || "ungrouped-" + index, existing = result.get(key);
+    const key = (row.kind === "manual" && row.calendar_group_id) || row.collection_group_id || row.event_id || "ungrouped-" + index, existing = result.get(key);
     if (!existing) result.set(key, { ...row, members: [row] });
     else {
       existing.members.push(row);
-      if (row.indicators) existing.indicators = [...new Map([...existing.indicators, ...row.indicators].map((item) => [item.code, item])).values()];
+      if (row.indicators) existing.indicators = [...new Map([...(existing.indicators || []), ...row.indicators].map((item) => [item.code, item])).values()];
     }
   }
-  return [...result.values()].map((row) => ({ ...row, status: row.members.find((member) => !["completed", "not_applicable"].includes(member.status))?.status
-    || (row.members.some((member) => member.status === "completed") ? "completed" : row.status) }));
+  return [...result.values()].map((row) => {
+    const pending = row.members.find((member) => !["completed", "not_applicable"].includes(member.status));
+    const representative = pending || row.members.find(member => member.status === "completed") || row;
+    if (row.kind !== "manual" || !row.calendar_group_id) return { ...row, status: pending?.status || representative.status };
+    const forms = new Map();
+    for (const member of row.members) {
+      const key = member.collection_group_id || member.event_id;
+      if (!forms.has(key)) forms.set(key, []);
+      forms.get(key).push(member);
+    }
+    const completed = [...forms.values()].filter(members => members.every(member => ["completed", "not_applicable"].includes(member.status)) && members.some(member => member.status === "completed")).length;
+    const notApplicable = [...forms.values()].filter(members => members.every(member => member.status === "not_applicable")).length;
+    return { ...row, ...representative, members: row.members, indicators: row.indicators,
+      sampling_progress: { total: forms.size, completed, not_applicable: notApplicable,
+        locations: new Set(row.members.map(member => member.point_ref).filter(Boolean)).size } };
+  });
 }
 
 const statusLabel = (value) => ({ completed: "已完成", not_applicable: "不适用", pending: "待采集", planned: "待下达", failed: "失败", cancelled: "已取消" })[value] || value;
