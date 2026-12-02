@@ -32,7 +32,8 @@ def test_archive_metadata_has_real_values_and_all_original_business_columns():
     """五业务字段是实际非空列，所有测量字段保持可选，56类共享同一元数据。"""
     manifest = archive_manifest()
     tables = archive_tables()
-    assert len(tables) == 56
+    assert len(archive_tables("2026-12-02.1")) == 56
+    assert len(tables) == 66
     for profile in (*manifest["profiles"], *manifest["automatic_profiles"]):
         table = tables[profile["code"]]
         assert table.name == profile["storage_table"]

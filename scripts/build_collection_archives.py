@@ -393,9 +393,9 @@ def render_dictionary(manifest: dict) -> str:
     from modarchitect.persistence.collection_archive_store import archive_tables
     from modarchitect.persistence.source_store import snapshots
 
-    tables = archive_tables()
+    tables = archive_tables(manifest["version"])
     common_help = archive_column_descriptions()
-    parts = ["# 采集作业归档字段词典\n", "版本：`%s`。本词典从同一版本化归档合同生成，53人工活动表与3自动来源表；实际DDL以项目Alembic元数据为准，不另维护一套可漂移的建表实现。\n" % VERSION,
+    parts = ["# 采集作业归档字段词典\n", "版本：`%s`。本词典从同一版本化归档合同生成，%s人工活动表与3自动来源表；实际DDL以项目Alembic元数据为准，不另维护一套可漂移的建表实现。\n" % (manifest["version"], len(manifest["profiles"])),
              "具体表结构见[结构审阅SQL快照](collection-activity-schema.sql)。该文件由同一archive_tables()元数据生成，不能代替正式Alembic 0033的RLS、原始证据核验触发器、不可变保护和最小授权。\n",
              "每个表须保存 company_id、entity_id、entity_info_id、site_id、crop_variety_no 原始业务来源，并保留企业范围、准确任务/回执/表单/来源及实际日期。site_id是完整业务关联ID，不是point_ref；整地块不伪造采样点。五列非空不能代替授权核验。\n",
              "数值列可空，因任务只采选定子集；必填、精确范围、样本配对及跨字段校验由冻结任务的原合同负责。共表列schema是精确合同的宽松并集，不能把某作物的上限强加给另一作物；未定义上限不补一个通用上限。\n",
@@ -457,20 +457,20 @@ def render_schema(manifest: dict) -> str:
 
     dialect = postgresql.dialect()
     preparer = dialect.identifier_preparer
-    tables = archive_tables()
+    tables = archive_tables(manifest["version"])
     first = next(iter(tables.values()))
     bases = (studies, tasks, submissions, acquisitions, snapshots)
     if any(table.metadata is not first.metadata for table in bases):
         raise ValueError("Archive foreign-key base tables use inconsistent metadata")
     expected = {row["storage_table"] for row in manifest["profiles"] + manifest["automatic_profiles"]}
-    if len(tables) != 56 or {table.name for table in tables.values()} != expected:
+    if len(tables) != len(manifest["profiles"]) + len(manifest["automatic_profiles"]) or {table.name for table in tables.values()} != expected:
         raise ValueError("Archive structure snapshot table membership differs")
     parts = [
         "-- 采集作业归档：仅结构审阅快照，不是独立安装或升级脚本。",
-        "-- 版本：%s；合同SHA-256：%s。" % (VERSION, identity_sha256(manifest)),
+        "-- 版本：%s；合同SHA-256：%s。" % (manifest["version"], identity_sha256(manifest)),
         "-- 生成入口：python scripts/build_collection_archives.py；校验：加 --check。",
         "-- 来源：modarchitect.persistence.collection_archive_store.archive_tables() 的同一实际SQLAlchemy metadata。",
-        "-- 范围：53个人工活动观测表、3个自动来源观测表，共56表；不包含任何观测数据。",
+        "-- 范围：%s个人工活动观测表、3个自动来源观测表，共%s表；不包含任何观测数据。" % (len(manifest["profiles"]), len(tables)),
         "-- 外键前置基表：public.research_studies、public.research_collection_tasks、public.research_collection_submissions、",
         "--              public.input_acquisitions、public.input_source_snapshots；本文件不会创建这些基表。",
         "-- 正式安装必须执行 Alembic 0033；该迁移另行安装来源快照marker、资格表、强制RLS、",

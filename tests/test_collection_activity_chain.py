@@ -20,6 +20,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.engine import make_url
 
 from modarchitect.persistence.collection_archive_store import archive_tables
+from modarchitect.collection_archives import archive_manifest
 from modarchitect.persistence.qualify_collection import qualify_collection
 from modarchitect.persistence.register_collection_archives import register_collection_archives
 from modarchitect.system_inputs import configure_input
@@ -36,11 +37,15 @@ def _install_accepted_archive(engine) -> None:
         pytest.skip("Requires the exact 349 mapping storage-projection evidence files")
     records = {}
     identity = ("item_code", "item_version", "catalog_key", "field_code", "unit_kind")
+    expected = {(item["item_code"], item["item_version"], mapping["catalog_key"], mapping["field_code"], mapping["unit_kind"])
+                for item in archive_manifest()["items"] for mapping in item["mappings"]}
     for path in Path(directory).glob("*.json"):
         proof = json.loads(path.read_text(encoding="utf-8"))
         assert proof["status"] == "passed"
-        records[tuple(proof["mapping"][key] for key in identity)] = sha256(path.read_bytes()).hexdigest()
-    assert len(records) == 349
+        reference = tuple(proof["mapping"][key] for key in identity)
+        if reference in expected:
+            records[reference] = sha256(path.read_bytes()).hexdigest()
+    assert set(records) == expected
     qualify_collection(engine)
     staged = register_collection_archives(engine)
     evidence = {"kind": "engineering_acceptance", **{key: staged[key] for key in (
@@ -77,7 +82,7 @@ def _values(day: str) -> dict:
     """明确合成资料：两个独立变化因素及线性目标，不作为农业实测或精度结论。"""
     index = (date.fromisoformat(day) - date(2025, 4, 1)).days
     water, phosphorus = 1 + index % 3, 10 + index * index
-    return {"irrigation_depth_daily": water, "soil_olsen_p_0_20cm": phosphorus,
+    return {"irrigation_depth_daily": water, "soil_olsen_p_0_20cm": phosphorus, "soil_nitrate_n_0_20cm": 50 + index, "soil_exchangeable_k_0_20cm": 5 + index ** 3,
             "lai": 0.3 + water * 0.1 + phosphorus * 0.02}
 
 
@@ -134,15 +139,15 @@ def test_current_archives_save_apply_three_entry_paths_and_preserve_model_lineag
                     collection_requirements=[], collection_timing={"version": "2.0"},
                     observation_windows=[{"start_month_day": "04-01", "end_month_day": "04-12"}])
         plan.pop("collection_plan", None)
-        for code, role in (("lai", "target"), ("irrigation_depth_daily", "covariate"), ("soil_olsen_p_0_20cm", "covariate")):
+        for code, role in (("lai", "target"), ("irrigation_depth_daily", "covariate"), ("soil_olsen_p_0_20cm", "covariate"), ("soil_nitrate_n_0_20cm", "covariate"), ("soil_exchangeable_k_0_20cm", "covariate")):
             key = "sampling_indicator:%s@%s" % (code, "1.1.0" if code == "lai" else "1.0.0")
             configured = configure_input(key, {}, role)
             plan["variables"].append(configured["variable"])
             plan["collection_requirements"].append(configured["requirement"])
         plan["composition"]["nodes"][-1]["component"] = {"code": "multivariate_linear_training", "revision": 2}
-        plan["input_recipes"]["observations"]["variable_codes"] = ["irrigation_depth_daily", "soil_olsen_p_0_20cm", "lai"]
+        plan["input_recipes"]["observations"]["variable_codes"] = ["irrigation_depth_daily", "soil_olsen_p_0_20cm", "soil_nitrate_n_0_20cm", "soil_exchangeable_k_0_20cm", "lai"]
         plan["input_recipes"]["regression_config"] = {"kind": "configuration",
-            "value": {"features": ["irrigation_depth_daily", "soil_olsen_p_0_20cm"], "targets": ["lai"],
+            "value": {"features": ["irrigation_depth_daily", "soil_olsen_p_0_20cm", "soil_nitrate_n_0_20cm", "soil_exchangeable_k_0_20cm"], "targets": ["lai"],
                       "training_end": "2025-04-08"}, "runtime_fields": {}}
         plan["evaluation"]["target_codes"] = ["lai"]
         response = client.post("/api/v1/model-center/collection-items/resolve", json={"crop_code": "potato",
@@ -150,7 +155,7 @@ def test_current_archives_save_apply_three_entry_paths_and_preserve_model_lineag
                            for r in plan["collection_requirements"]]}).raise_for_status().json()
         assert response["unresolved"] == []
         items = [item for category in response["categories"] for item in category["items"]]
-        assert {item["archive"]["profile_code"] for item in items} == {"leaf_area_index", "irrigation_daily", "soil_olsen_p"}
+        assert {item["archive"]["profile_code"] for item in items} == {"canopy_survey", "irrigation_daily", "soil_testing"}
         plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],
             "interval_days": index + 1, "completion_window": {"duration_days": index + 1},
             "assignment": "specified_collector", "collector_ref": "person-%s" % index}
@@ -180,9 +185,9 @@ def test_current_archives_save_apply_three_entry_paths_and_preserve_model_lineag
         imports = client.get(prefix + "/collection-import/items").raise_for_status().json()["items"]
         assert len(imports) == 3
         assert client.get(prefix + "/collection-import/group-template").status_code == 422
-        soil = next(item for item in imports if "soil_olsen_p" in item["item_code"])
+        soil = next(item for item in imports if "soil_testing" in item["item_code"])
         for event in events:
-            if "soil_olsen_p" in event["rule"]["item_code"]:
+            if "soil_testing" in event["rule"]["item_code"]:
                 continue
             measurements = {i["field_code"]: {"value": _values(event["business_date"])[i["code"]], "unit": i["unit"]}
                             for i in event["rule"]["indicators"]}
@@ -204,20 +209,27 @@ def test_current_archives_save_apply_three_entry_paths_and_preserve_model_lineag
         workbook = load_workbook(BytesIO(client.get(prefix + "/collection-import/group-template", params=selected).raise_for_status().content))
         sheet = workbook["采集填报"]
         keys = [cell.value for cell in sheet[1]]
-        assert [key for key in keys if key.startswith("value:")] == ["value:soil_olsen_p_0_20cm"]
+        assert {key for key in keys if key.startswith("value:")} == {"value:soil_olsen_p_0_20cm", "value:soil_nitrate_n_0_20cm", "value:soil_exchangeable_k_0_20cm"}
         for index in range(3, sheet.max_row + 1):
             day = sheet.cell(index, keys.index("business_date") + 1).value
             sheet.cell(index, keys.index("observed_on") + 1).value = day
-            sheet.cell(index, keys.index("value:soil_olsen_p_0_20cm") + 1).value = _values(day)["soil_olsen_p_0_20cm"]
+            for code in ("soil_olsen_p_0_20cm", "soil_nitrate_n_0_20cm", "soil_exchangeable_k_0_20cm"):
+                sheet.cell(index, keys.index("value:" + code) + 1).value = _values(day)[code]
         output = BytesIO()
         workbook.save(output)
         workbook.close()
         content = output.getvalue()
         upload = prefix + "/collection-import/groups"
         headers = {"X-Collection-Request": "1", "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+        invalid_book = load_workbook(BytesIO(content))
+        invalid_book["采集填报"].cell(3, keys.index("value:soil_nitrate_n_0_20cm") + 1).value = None
+        invalid_content = BytesIO()
+        invalid_book.save(invalid_content)
+        invalid_book.close()
+        assert client.post(upload, params={"preview": "false"}, headers=headers, content=invalid_content.getvalue()).status_code == 422
         assert client.post(upload, headers=headers, content=content).status_code == 200
         with admin.connect() as connection:
-            table = archive_tables()["soil_olsen_p"]
+            table = archive_tables()["soil_testing"]
             assert connection.execute(select(table).where(table.c.study_id == result["study"]["study_id"])).all() == []
         client.post(upload, params={"preview": "false"}, headers=headers, content=content).raise_for_status()
         with admin.connect() as connection:
@@ -228,6 +240,8 @@ def test_current_archives_save_apply_three_entry_paths_and_preserve_model_lineag
                 assert all(row["company_id"] == business["company_id"] and row["entity_id"] == business["entity_id"]
                            and row["entity_info_id"] == business["entity_info_id"] and row["site_id"] == 0
                            and row["crop_variety_no"] == "sim-potato" for row in rows)
+                if item["archive"]["profile_code"] == "soil_testing":
+                    assert all(all(row[code] is not None for code in ("soil_olsen_p_0_20cm", "soil_nitrate_n_0_20cm", "soil_exchangeable_k_0_20cm")) for row in rows)
         monkeypatch.setenv("MODARCHITECT_WORKER_KEY", WORKER["X-Research-Worker-Key"])
         readiness = client.get(prefix + "/training-readiness").raise_for_status().json()
         assert readiness["status"] == "ready", readiness

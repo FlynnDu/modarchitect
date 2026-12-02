@@ -1,0 +1,638 @@
+{
+  "version": "2026-12-02.1",
+  "dimensions": [
+    {
+      "code": "growth",
+      "name": "作物生长"
+    },
+    {
+      "code": "environment",
+      "name": "环境因子"
+    },
+    {
+      "code": "management",
+      "name": "农事管理"
+    },
+    {
+      "code": "outcome",
+      "name": "产量品质"
+    }
+  ],
+  "topics": [
+    {
+      "code": "soil",
+      "name": "土壤环境",
+      "dimension": "environment"
+    },
+    {
+      "code": "water_management",
+      "name": "灌溉与水分管理",
+      "dimension": "management"
+    },
+    {
+      "code": "plant_growth",
+      "name": "植株形态与生长",
+      "dimension": "growth"
+    },
+    {
+      "code": "underground",
+      "name": "地下与块茎生长",
+      "dimension": "growth"
+    },
+    {
+      "code": "canopy",
+      "name": "冠层与覆盖",
+      "dimension": "growth"
+    },
+    {
+      "code": "weather",
+      "name": "气象环境",
+      "dimension": "environment"
+    },
+    {
+      "code": "nutrition",
+      "name": "肥料与养分管理",
+      "dimension": "management"
+    },
+    {
+      "code": "cultivation",
+      "name": "覆盖与栽培条件",
+      "dimension": "management"
+    },
+    {
+      "code": "stress",
+      "name": "病虫害与生理胁迫",
+      "dimension": "growth"
+    },
+    {
+      "code": "phenology",
+      "name": "生育进程",
+      "dimension": "growth"
+    },
+    {
+      "code": "yield_quality",
+      "name": "产量与品质",
+      "dimension": "outcome"
+    },
+    {
+      "code": "study_context",
+      "name": "品种与农事信息",
+      "dimension": "management"
+    }
+  ],
+  "assignments": {
+    "sampling_indicator:canopy_cover@1.1.0": [
+      "canopy",
+      "plant_growth"
+    ],
+    "sampling_indicator:lai@1.1.0": [
+      "canopy",
+      "plant_growth"
+    ],
+    "sampling_indicator:agb_kg_ha@1.1.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:tuber_dm_kg_ha@1.1.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:agb_kg_ha@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:canopy_cover@1.0.0": [
+      "canopy",
+      "plant_growth"
+    ],
+    "sampling_indicator:height_cm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:lai@1.0.0": [
+      "canopy",
+      "plant_growth"
+    ],
+    "sampling_indicator:tuber_dm_kg_ha@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:root_zone_temperature_10cm@1.0.0": [
+      "soil",
+      "water_management"
+    ],
+    "sampling_indicator:canopy_ppfd_observed@1.0.0": [
+      "canopy",
+      "weather"
+    ],
+    "sampling_indicator:canopy_air_co2_ppm@1.0.0": [
+      "canopy",
+      "weather"
+    ],
+    "sampling_indicator:substrate_water_content_observed@1.0.0": [
+      "soil",
+      "water_management"
+    ],
+    "sampling_indicator:irrigation_depth_daily@1.0.0": [
+      "water_management"
+    ],
+    "sampling_indicator:soil_nitrate_n_0_20cm@1.0.0": [
+      "soil",
+      "nutrition"
+    ],
+    "sampling_indicator:soil_olsen_p_0_20cm@1.0.0": [
+      "soil",
+      "nutrition"
+    ],
+    "sampling_indicator:soil_exchangeable_k_0_20cm@1.0.0": [
+      "soil",
+      "nutrition"
+    ],
+    "sampling_indicator:storage_root_fresh_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:storage_root_dry_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:root_sample_fresh_mass_g@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:root_sample_dry_mass_g@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:root_sample_dry_matter_fraction@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:soluble_solids_brix@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:storage_root_count@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:cassava_storage_root_dm_fraction@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:storage_root_yield_kg_ha@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:marketable_storage_root_count@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:other_storage_root_count@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:marketable_storage_root_fresh_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:other_storage_root_fresh_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:storage_root_dry_matter_fraction@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:tuber_count@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:tuber_fresh_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:tuber_dry_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:tuber_sample_fresh_mass_g@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:tuber_sample_dry_mass_g@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:rhizome_fresh_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:rhizome_dry_mass_kg@1.0.0": [
+      "underground",
+      "yield_quality"
+    ],
+    "sampling_indicator:bulb_diameter_mm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:bulb_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:leaf_count@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:mature_pod_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:dry_pod_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:shelled_kernel_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:pod_yield_kg_ha@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:shelling_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:fertile_spikes_per_m2@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:grains_per_spike@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:thousand_grain_mass_g@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:grain_moisture_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:ear_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:ear_height_cm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:threshed_grain_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:fertile_panicle_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:grains_per_panicle@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:filled_grain_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:grain_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:raceme_order@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:capsule_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:seed_moisture_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:threshed_seed_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:marketable_pod_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:marketable_pod_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:pod_length_cm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:seeds_per_pod@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:pods_per_plant@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:seed_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:seed_dry_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:hundred_seed_mass_g@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:mature_pods_per_plant@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:silique_count@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:seeds_per_silique@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:thousand_seed_mass_g@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:head_diameter_cm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:filled_achene_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:threshed_achene_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:achene_moisture_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:fruiting_branch_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:boll_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:open_boll_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:seed_cotton_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:lint_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:main_vine_length_cm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:node_position@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:fruit_length_cm@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:marketable_fruit_count@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:marketable_fruit_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:fruit_truss_count@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:fruit_set_count@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:fruit_count_per_plant@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:ripe_fruit_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:marketable_leafy_crop_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:leaf_position@1.0.0": [
+      "plant_growth"
+    ],
+    "sampling_indicator:cured_leaf_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:stubble_height_cm@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:cut_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:cut_dry_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:forage_dry_matter_fraction@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:dry_matter_yield_kg_ha@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:organ_fresh_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "sampling_indicator:organ_dry_mass_kg@1.0.0": [
+      "yield_quality"
+    ],
+    "research_variable:plant_height@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:stem_diameter@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:internode_length@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:leaf_length@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:leaf_width@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:plant_leaf_area@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:leaf_fresh_mass@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:stem_fresh_mass@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:stem_leaf_fresh_mass@1.0.0": [
+      "plant_growth"
+    ],
+    "research_variable:greenhouse_air_temperature@1.0.0": [
+      "weather"
+    ],
+    "research_variable:greenhouse_relative_humidity@1.0.0": [
+      "weather"
+    ],
+    "research_variable:greenhouse_par@1.0.0": [
+      "weather"
+    ],
+    "research_variable:greenhouse_net_radiation_daily@1.0.0": [
+      "weather"
+    ],
+    "research_variable:greenhouse_ground_heat_flux_daily@1.0.0": [
+      "weather"
+    ],
+    "research_variable:greenhouse_root_zone_water_content@1.0.0": [
+      "water_management"
+    ],
+    "research_variable:greenhouse_inflow_mass@1.0.0": [
+      "water_management"
+    ],
+    "research_variable:greenhouse_drainage_mass@1.0.0": [
+      "water_management"
+    ],
+    "research_variable:greenhouse_platform_mass_change@1.0.0": [
+      "water_management"
+    ],
+    "research_variable:marketable_fruit_yield@1.0.0": [
+      "yield_quality"
+    ],
+    "variable_source:temperature_minimum_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:temperature_maximum_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:temperature_mean_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:precipitation_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:solar_radiation_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:wind_speed_2m_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:vapour_pressure_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:soil_bdod@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_cec@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_cfvo@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_clay@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_phh2o@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_sand@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_silt@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_soc@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_wv0010@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_wv0033@1.0.0": [
+      "soil"
+    ],
+    "variable_source:soil_wv1500@1.0.0": [
+      "soil"
+    ],
+    "variable_source:sentinel2_red_reflectance@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:sentinel2_nir_reflectance@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:relative_humidity_mean_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:vpd_maximum_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:daylight_duration_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:reference_et0_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:soil_temperature_0_7cm_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:soil_moisture_7_28cm_daily@1.0.0": [
+      "weather"
+    ],
+    "variable_source:sentinel2_ndvi_neighborhood@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:sentinel2_gndvi_neighborhood@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:sentinel2_savi_neighborhood@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:sentinel2_evi2_neighborhood@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:sentinel2_ndre_neighborhood@1.0.0": [
+      "canopy"
+    ],
+    "variable_source:sentinel2_ndmi_neighborhood@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndvi_mean@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndvi_stddev@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndvi_min@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndvi_max@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_gndvi_mean@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_gndvi_stddev@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_gndvi_min@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_gndvi_max@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndre_mean@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndre_stddev@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndre_min@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_ndre_max@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_lci_mean@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_lci_stddev@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_lci_min@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_lci_max@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_osavi_mean@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_osavi_stddev@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_osavi_min@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_report_osavi_max@1.0.0": [
+      "canopy"
+    ],
+    "research_variable:growth_point_ndvi@1.0.0": [
+      "canopy"
+    ]
+  }
+}

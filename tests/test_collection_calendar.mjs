@@ -30,7 +30,9 @@ test("旧采集计划按准确项回读，明确重新分组才采用当前作�
         if (path.endsWith("crop-types")) return { items: [{ crop_code: "potato", name: "马铃薯" }] };
         if (path.includes("growth-stages")) return { crop_code: "potato", status: "unavailable", items: [] };
         calls.push(structuredClone(body));
-        return { categories: [{ items: body.item_refs ? [oldItem] : newItems }], unresolved: [] };
+        const resolution = { categories: [{ items: body.item_refs ? [oldItem] : newItems }], unresolved: [] };
+        if (path.endsWith("/regroup")) return { resolution, conflicts: [], collection_plan: newItems.map(item => ({item_code:item.item_code,item_version:item.item_version,enabled:true,assignment:"specified_collector",collector_ref:null,interval_days:null,completion_window:{duration_days:null}})) };
+        return resolution;
       } });
     editor.render(plan); editor.open(plan); await new Promise(setImmediate);
     assert.deepEqual(calls[0].item_refs, [{ item_code: "manual_obs_potato", item_version: "old" }]);
@@ -74,8 +76,10 @@ for (const [label, oldAutomatic, newAutomatic] of [["新增人工作业", false,
           if (path.endsWith("crop-types")) return { items: [{ crop_code: "potato", name: "马铃薯" }] };
           if (path.includes("growth-stages")) return { crop_code: "potato", status: "unavailable", items: [] };
           calls.push(structuredClone(body));
-          return { categories: [{ items: body.item_refs ? [first] : [first, second] }],
+          const resolution = { categories: [{ items: body.item_refs ? [first] : [first, second] }],
             unresolved: body.item_refs && body.indicators.length === 2 ? [{ key: "sampling_indicator:second@1", reason: "no_mapping_for_crop" }] : [] };
+          if (path.endsWith("/regroup")) return { resolution, conflicts: [], collection_plan: [body.previous_rules[0], {item_code:second.item_code,item_version:second.item_version,enabled:true,assignment:newAutomatic?"field_manager":"specified_collector",...(newAutomatic?{interval_days:1,local_time:"02:00"}:{collector_ref:null,interval_days:null,completion_window:{duration_days:null}})}] };
+          return resolution;
         } });
       editor.render(plan); editor.open(plan); await new Promise(setImmediate);
       assert.match(document.querySelector('#wizard-collection-status').textContent, /1 个启用/, "API省略enabled时沿合同默认启用");

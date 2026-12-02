@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/test_modeling.mjs tests/test_study_library.mjs tests/test_continuous_research.mjs tests/test_designer_audit.mjs tests/test_inspection_view.mjs tests/test_method_principle.mjs tests/test_draft_lifecycle.mjs tests/test_collection_calendar.mjs tests/test_collection_entry.mjs tests/test_research_portal.mjs tests/test_training_scope_ui.mjs tests/test_training_detail.mjs tests/test_business_authorization.mjs tests/test_business_json.mjs tests/test_flow_contracts.mjs tests/test_research_lineage_views.mjs",
+    "test": "node --test --test-concurrency=1 tests/test_collection_work_groups.mjs tests/test_modeling.mjs tests/test_study_library.mjs tests/test_continuous_research.mjs tests/test_designer_audit.mjs tests/test_inspection_view.mjs tests/test_method_principle.mjs tests/test_draft_lifecycle.mjs tests/test_collection_calendar.mjs tests/test_collection_entry.mjs tests/test_research_portal.mjs tests/test_training_scope_ui.mjs tests/test_training_detail.mjs tests/test_business_authorization.mjs tests/test_business_json.mjs tests/test_flow_contracts.mjs tests/test_research_lineage_views.mjs",
     "test:flow-contracts": "node --test tests/test_flow_contracts.mjs",
     "test:ui-live": "node scripts/verify_designer_ui.mjs"
   },
