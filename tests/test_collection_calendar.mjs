@@ -177,6 +177,63 @@ test("日历按服务端采集组归并，全部测量成员完成才显示完�
   assert.match(fieldLimits({ type: "number", exclusiveMinimum: 0 }), /> 0/);
 });
 
+test("同地块多个采样单元显示一项，部分完成默认打开待填单元并保留独立表单", () => {
+  const common = { kind: "manual", calendar_group_id: "field-soil-2026-12-02", business_date: "2026-12-02", field_ref: "field-1" };
+  const rows = [{ ...common, event_id: "p1", collection_group_id: "form-p1", point_ref: "P01", status: "completed" },
+    { ...common, event_id: "p2", collection_group_id: "form-p2", point_ref: "P02", status: "pending" }];
+  const [group] = groupedCalendarEvents(rows);
+  assert.equal(groupedCalendarEvents(rows).length, 1);
+  assert.equal(group.event_id, "p2");
+  assert.equal(group.status, "pending");
+  assert.deepEqual(group.sampling_progress, { total: 2, completed: 1, not_applicable: 0, locations: 2 });
+  assert.deepEqual(group.members.map(row => row.collection_group_id), ["form-p1", "form-p2"]);
+});
+
+test("地块卡片完成进度按准确表单计数，不重复计算同点的多个测量成员", () => {
+  const base = { kind: "manual", calendar_group_id: "field", point_ref: "P01", collection_group_id: "joint-form" };
+  const members = [{ ...base, event_id: "a", status: "completed" }, { ...base, event_id: "b", status: "pending" },
+    { ...base, point_ref: "P02", collection_group_id: "other-form", event_id: "c", status: "completed" }];
+  const [partial] = groupedCalendarEvents(members);
+  assert.deepEqual(partial.sampling_progress, { total: 2, completed: 1, not_applicable: 0, locations: 2 });
+  const [complete] = groupedCalendarEvents(members.map(member => ({ ...member, status: "completed" })));
+  assert.equal(complete.status, "completed"); assert.equal(complete.sampling_progress.completed, 2);
+  assert.equal(groupedCalendarEvents([...members, { ...members[0], calendar_group_id: "other-field", event_id: "d" }]).length, 2);
+});
+
+for (const bindingIssue of [false, true]) test(`分页返回多个点时地块一条跨日条带，绑定异常=${bindingIssue}保持正确查看权限`, async () => {
+  const dom = new JSDOM('<h1 id="study-name"></h1><p id="study-period"></p><main></main>'), previous = globalThis.document;
+  globalThis.document = dom.window.document;
+  dom.window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  try {
+    const common = { kind: "manual", calendar_group_id: "field-soil", business_date: "2026-12-02", calendar_date: "2026-12-02", scheduled_at: "2026-12-02T00:00:00+08:00",
+      collection_window: { start_date: "2026-12-02", end_date: "2026-12-03" }, field_ref: "field", business_context: { name: "测试地块" }, collector_ref: "428", rule: { display_name: "土壤检测" } };
+    const p1 = { ...common, event_id: "p1", collection_group_id: "form1", point_ref: "P01", status: "completed" }, p2 = { ...common, event_id: "p2", collection_group_id: "form2", point_ref: "P02", status: "pending" }, requests = [];
+    const api = async path => {
+      requests.push(path);
+      if (path === "/collection-summary") return { name: "测试研究", observation_start: "2026-12-01", observation_end: "2026-12-31", application: { settings_json: {} }, ...(bindingIssue ? { binding_issue: { message: "绑定已失效", reason: "需要重新核对" } } : {}) };
+      if (path === "/collection-application/requirements") return { manual_rules: [], automatic_rules: [] };
+      if (path === "/collection-scheduler") return { status: "online" };
+      if (path.includes("collection-calendar?")) return path.includes("offset=0") ? { items: [p1], next_offset: 1 } : { items: [p2], next_offset: null };
+      if (path === "/collection-calendar/p2/form") return { collection_group_id: "form2", calendar_group_id: "field-soil", sampling_options: [p1, p2], members: [p2], event_ids: ["p2"], can_submit: true, form: { fields: {}, validation_rules: [] } };
+      if (path === "/collection-calendar/p1/form") return { collection_group_id: "form1", calendar_group_id: "field-soil", sampling_options: [p1, p2], members: [p1], event_ids: [], can_submit: false, form: { fields: {} } };
+      throw Error(path);
+    };
+    const host = document.querySelector("main"); await mountCollectionWorkspace({ host, api, view: "calendar", access: bindingIssue ? "manage" : "read" });
+    const cards = host.querySelector('[data-date="2026-12-02"]').querySelectorAll('.calendar-event');
+    assert.equal(cards.length, 1); assert.match(cards[0].textContent, /测试地块/); assert.doesNotMatch(cards[0].textContent, /P01|P02/);
+    assert.match(cards[0].textContent, /2 个采样单元.*已完成 1\/2 份采集/);
+    cards[0].click(); await new Promise(setImmediate);
+    const expected = bindingIssue ? "p1" : "p2";
+    assert.ok(requests.includes('/collection-calendar/' + expected + '/form'));
+    const selector = host.querySelector('[name="sampling_event"]'); assert.equal(selector.options.length, 2); assert.equal(selector.value, expected);
+    assert.equal(host.querySelector('dialog button[type="submit"]'), null);
+    if (bindingIssue) {
+      selector.value = "p2"; selector.dispatchEvent(new dom.window.Event("change")); await new Promise(setImmediate);
+      assert.equal(host.querySelector('dialog button[type="submit"]'), null, "绑定异常时有管理权限也不能借切点恢复写入");
+    }
+  } finally { globalThis.document = previous; dom.window.close(); }
+});
+
 test("配置摘要相同不代表同一次采集，跨日、时刻和对象的预览成员分别保留", () => {
   const common = { kind: "automatic", spec_sha256: "same-rule-and-object", indicators: [] };
   const rows = [

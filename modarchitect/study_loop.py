@@ -9,7 +9,7 @@ from uuid import UUID
 
 from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, ResearchCollectionTasks, _freeze_rules
 from .collection_schedule import planned_growth_stage
-from .collection_groups import collection_group_id
+from .collection_groups import collection_group_id, sampling_occurrence
 from .contracts.identifiers import identity_sha256
 from .input_sources.contracts import AcquisitionWindow
 from .persistence.design_store import DesignConflict
@@ -196,6 +196,7 @@ class StudyCollectionLoop:
                 result.update(task_id=row["task_id"], status=task["status"], submission=task["submission"], object=task["object"])
                 result["planned_growth_stage"] = task.get("planned_growth_stage")
             result["collection_group_id"] = collection_group_id(row)
+            result["calendar_group_id"] = sampling_occurrence(row)
         elif row.get("effective_acquisition_id") or row["acquisition_id"]:
             acquisition_id = row.get("effective_acquisition_id") or row["acquisition_id"]
             acquisition = self.studies.runtime.sources.read(owner, acquisition_id, study_id=row["study_id"])

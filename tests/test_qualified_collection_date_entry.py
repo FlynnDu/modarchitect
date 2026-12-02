@@ -84,6 +84,7 @@ def test_qualified_date_entry_preserves_actual_day_and_exact_dataset(qualified_c
     assert applied["settings_json"]["occurrence_count"] == 4
     events = _calendar(maize, study)
     assert len(events) == 4 and {row["business_date"] for row in events} == {"2025-04-01", "2025-04-04"}
+    assert len({row["calendar_group_id"] for row in events}) == 4, "不同地块和日期不能合并日历卡片"
     owner = maize.app.state.gateway.identify("owner")
     studies = ResearchStudies(maize.app.state.research_runtime)
     study_id = UUID(study.rsplit("/", 1)[1])

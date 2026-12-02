@@ -61,7 +61,7 @@ def combined_form(events: list[dict], entry_format: EntryFormat = RESULT_ENTRY) 
 def sampling_occurrence(event: dict) -> str:
     """限定可切换的同次安排；位置、子样和人员各自仍保持原任务身份。"""
     rule, request = event["spec"]["rule"], event["spec"]["request"]
-    return identity_sha256([str(event["study_id"]),
+    return identity_sha256([str(event.get("study_id")),
         *[rule[key] for key in ("item_code", "item_version", "form_code", "form_version")],
         event["business_date"].isoformat(), event["scheduled_at"].isoformat(),
         event["spec"].get("collection_window"), request["field_ref"], event["spec"].get("object")])
@@ -130,7 +130,7 @@ class CollectionGroups:
             if len(rows) < 500:
                 break
             offset += len(rows)
-        return {**detail, "sampling_options": list(options.values())}
+        return {**detail, "calendar_group_id": occurrence, "sampling_options": list(options.values())}
 
     def submit(self, owner, study_id: UUID, event_id: UUID, key: str, body: CollectionGroupSubmission) -> dict:
         """全组字段校验后复用既有批次事务，缺项或任一成员冲突均不部分落地。"""

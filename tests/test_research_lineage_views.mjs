@@ -75,7 +75,7 @@ test("权限或读取失败显示错误并可重试，不回退最新草稿或�
 for (const view of ["calendar", "training"]) test("真实" + view + "页面入口沿单研究会话接通历史方案与证据", async () => {
   const studyId = "00000000-0000-4000-8000-000000000001";
   const html = await readFile(new URL("../modarchitect/web/designer/" + view + ".html", import.meta.url), "utf8");
-  assert.match(html, /collection-page\.js\?v=research-lineage1/);
+  assert.match(html, /collection-page\.js\?v=field-calendar1/);
   const dom = new JSDOM(html, { url: "http://local/modarchitect/designer/" + view + ".html?study=" + studyId });
   const globals = { window: globalThis.window, document: globalThis.document, location: globalThis.location, history: globalThis.history, fetch: globalThis.fetch };
   Object.assign(globalThis, { window: dom.window, document: dom.window.document, location: dom.window.location, history: dom.window.history });
@@ -153,7 +153,7 @@ test("新验收成功后即可查看准确回执，三张实际页面缓存与�
     [...document.querySelectorAll("button")].find((button) => button.textContent === "采集回执 · new-submission").click(); await tick();
     assert.match(document.querySelector("dialog").textContent, /new-sha/);
     assert.equal(calls.filter(([, method]) => method === "POST").length, 1);
-    for (const name of ["calendar", "training", "collection"]) assert.match(await readFile(new URL("../modarchitect/web/designer/" + name + ".html", import.meta.url), "utf8"), /collection-page\.js\?v=research-lineage1/);
+    for (const name of ["calendar", "training", "collection"]) assert.match(await readFile(new URL("../modarchitect/web/designer/" + name + ".html", import.meta.url), "utf8"), /collection-page\.js\?v=field-calendar1/);
     assert.match(await readFile(new URL("../modarchitect/web/designer/collection-page.js", import.meta.url), "utf8"), /portal-page\.js\?v=flow-api1/);
     assert.match(JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")).scripts.test, /test_research_lineage_views\.mjs/);
   } finally { globalThis.document = previous; dom.window.close(); }

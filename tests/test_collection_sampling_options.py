@@ -109,6 +109,10 @@ def test_two_points_switch_real_groups_and_submit_without_cross_writes(direct):
     first_form = client.get(first_url + "/form").raise_for_status().json()
     second_form = client.get(second_url + "/form").raise_for_status().json()
     assert second["collection_group_id"] in {option["collection_group_id"] for option in first_form["sampling_options"]}
+    assert first["calendar_group_id"] == second["calendar_group_id"] == first_form["calendar_group_id"] == second_form["calendar_group_id"]
+    assert first["collection_group_id"] != second["collection_group_id"]
+    assert all(row["calendar_group_id"] != first["calendar_group_id"] for row in events
+               if row["kind"] == "manual" and row["business_date"] != first["business_date"])
     assert set(first_form["event_ids"]).isdisjoint(second_form["event_ids"])
     first_body = form_payload(first_form, first["business_date"])
     observation = first_body["observations"][0]

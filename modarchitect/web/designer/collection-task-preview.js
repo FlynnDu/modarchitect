@@ -1,6 +1,6 @@
 import { button, node } from "./portal.js?v=applications1";
 import { executionDay, monthGrid } from "./calendar-month.js?v=task-calendar2";
-import { groupedCalendarEvents } from "./collection-form-dialog.js?v=calendar-identity1";
+import { groupedCalendarEvents } from "./collection-form-dialog.js?v=field-calendar1";
 
 export async function mountTaskPreview(host, { data, payload, request, url, onConfirm, onBack }) {
   const root = node("section", "", "task-preview"), tasks = [...data.items]; host.append(root);
@@ -75,6 +75,9 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
         const fields = node("dl");
         for (const [title, value] of [["执行时刻（北京时间）", row.acquisition_mode === "static_reference_v2" ? execution(row) : row.calendar_date + " " + execution(row)], [row.acquisition_mode === "static_reference_v2" ? "参考采用起日" : "观测业务日", row.business_date], ["采集点", row.point_ref ? row.point_name + " · " + row.point_ref : "整地块"], ["采集人员", row.collector_ref || "平台自动"], ["实际样本", row.sample_ref || "—"], ["表单版本", row.form_code ? row.form_code + " / " + row.form_version : "—"]]) fields.append(node("dt", title), node("dd", value));
         details.append(fields); if (row.requires_stage_confirmation) details.append(node("p", "执行时须确认实际生育阶段。", "notice warning"));
+        if (row.calendar_group_id) for (const member of new Map(row.members.map(member => [member.collection_group_id, member])).values()) {
+          details.append(node("p", (member.point_name || member.point_ref || "整地块") + (member.sample_ref ? " · 样本 " + member.sample_ref : "") + " · 采集人员 " + (member.collector_ref || "按计划分配"), "caption"));
+        }
         if (row.expected_stages?.length) details.append(node("p", "品种预计阶段：" + row.expected_stages.map((stage) => stage.name).join("、") + "（按参考天数推算）", "caption"));
         details.append(button("关闭任务详情", () => { details.hidden = true; })); details.focus({ preventScroll: true }); details.scrollIntoView?.({ block: "nearest" });
       };
@@ -95,7 +98,10 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
         }), details);
       } else root.append(monthGrid(month, rows.filter((row) => kinds.has(row.kind)), {
         dateOf: (row) => row.calendar_date,
-        card: (row) => { const card = button("", () => open(row), "calendar-event " + row.kind); card.title = row.display_name + "：" + indicators(row); card.setAttribute("aria-label", card.title + "，" + execution(row) + "，" + (row.point_ref || "整地块") + "，" + (row.collector_ref || "平台自动")); card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", execution(row) + " · " + (row.point_ref || "整地块"), "event-detail"), node("span", row.collector_ref || "平台自动", "event-detail")); return card; }
+        card: (row) => { const card = button("", () => open(row), "calendar-event " + row.kind), grouped = row.sampling_progress;
+          const location = grouped ? row.field_ref + " · " + grouped.locations + " 个采样单元" : row.point_ref || "整地块";
+          card.title = row.display_name + "：" + indicators(row); card.setAttribute("aria-label", card.title + "，" + execution(row) + "，" + location);
+          card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", execution(row) + " · " + location, "event-detail"), node("span", grouped ? "按采样单元分别录入" : row.collector_ref || "平台自动", "event-detail")); return card; }
       }), details);
     } else root.append(node("p", "当前计划没有采集任务。", "empty"));
     const actions = node("div", "", "actions"); actions.append(button("调整采样与训练设置", onBack), button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary")); root.append(actions);

@@ -1,6 +1,6 @@
 import { objectKey, pairedRows, chart, legend } from "./training-charts.js?v=training-detail1";
 import { renderTrainingDetail } from "./training-detail.js?v=training-detail1";
-import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=research-lineage1";
+import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=field-calendar1";
 import { researchLineagePanel, researchEvidencePanel } from "./research-lineage.js?v=research-lineage1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
 import { trainingScopePanel } from "./training-scope.js?v=static-training1";
@@ -58,7 +58,11 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
 
   async function openTask(row) {
     if (row.kind === "manual") {
-      if (state.dashboard.binding_issue && row.status !== "completed") throw Error(state.dashboard.binding_issue.message);
+      if (state.dashboard.binding_issue) {
+        const completed = (row.members || [row]).find(member => member.status === "completed");
+        if (!completed) throw Error(state.dashboard.binding_issue.message);
+        return openCollectionForm({ host, row: completed, api, access: "read", onAccepted() {} });
+      }
       return openCollectionForm({ host, row, api, access, onAccepted: async () => { await api("/collection-application/advance", { method: "POST" }); await refresh(); report("本次采集已完整验收，已更新训练资料检查。"); } });
     }
     taskPanel.hidden = false; taskPanel.replaceChildren(); taskPanel.append(node("h2", row.rule.display_name), node("p", row.business_date + " · " + (row.field_ref || row.object?.field_ref) + " / " + (row.point_ref || "整地块") + " · " + labelStatus(row.status) + (row.collector_ref ? " · 采集人员：" + row.collector_ref : ""), "caption"));
@@ -90,7 +94,16 @@ export async function mountCollectionWorkspace({ host, api, access = "read", vie
     }));
     const scroll = monthGrid(state.month, displayed.filter((row) => state.kind.has(row.kind)), {
       dateOf: (row) => row.calendar_date || row.business_date,
-      card: (row, day) => { const card = button("", () => guard(() => openTask({ ...row, selected_date: day })), "calendar-event " + row.kind); card.append(node("span", row.rule.display_name, "event-title"), node("span", (row.collection_window ? "全天" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(row.scheduled_at))) + " · " + (row.business_context?.name || row.field_ref || row.object?.field_ref) + (row.point_ref ? " / " + row.point_ref : ""), "event-detail"), node("span", (row.kind === "automatic" ? "自动 · " : "人工 · ") + labelStatus(row.status) + (row.collector_ref ? " · " + row.collector_ref : ""), "event-detail")); if (row.status === "completed") card.classList.add("completed"); return card; }
+      card: (row, day) => {
+        const card = button("", () => guard(() => openTask({ ...row, selected_date: day })), "calendar-event " + row.kind);
+        const progress = row.sampling_progress, collectors = new Set((row.members || [row]).map(member => member.collector_ref).filter(Boolean));
+        const personnel = collectors.size > 1 ? "按采样单元分配" : [...collectors][0];
+        card.append(node("span", row.rule.display_name, "event-title"),
+          node("span", (row.collection_window ? "全天" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(row.scheduled_at))) + " · " + (row.business_context?.name || row.field_ref || row.object?.field_ref) + (!progress && row.point_ref ? " / " + row.point_ref : ""), "event-detail"),
+          node("span", (row.kind === "automatic" ? "自动 · " : "人工 · ") + labelStatus(row.status) + (personnel ? " · " + personnel : ""), "event-detail"));
+        if (progress) card.append(node("span", (progress.locations ? progress.locations + " 个采样单元 · " : "") + (progress.total === progress.not_applicable ? "本次无需采集" : "已完成 " + progress.completed + "/" + (progress.total - progress.not_applicable) + " 份采集"), "event-detail"));
+        if (row.status === "completed") card.classList.add("completed"); return card;
+      }
     }); layout.append(side, scroll); calendar.append(layout);
   }
 
