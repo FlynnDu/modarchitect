@@ -10,6 +10,8 @@ from sqlalchemy import RowMapping, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import ProgrammingError
 
+from ..collection_archives import CollectionCatalogRows
+
 
 class CollectionCatalogUnavailable(RuntimeError):
     """采集项目录尚未初始化或应用角色没有读取权限。"""
@@ -27,7 +29,6 @@ _READ = text("""
         ON b.item_code = i.item_code AND b.item_version = i.item_version
         AND CASE WHEN :list_details THEN b.field_role IN ('observation', 'derived')
                  ELSE b.catalog_key = ANY(CAST(:keys AS text[])) END
-    WHERE i.state <> 'retired'
     ORDER BY i.item_code, i.item_version, b.catalog_key, b.field_code
 """)
 
@@ -43,9 +44,12 @@ class CollectionCatalogStore:
         """列出指标字段，或仅读取指定指标键对应的归组关系。"""
         with self.engine.connect() as connection:
             try:
-                return list(connection.execute(
+                installed = False
+                if connection.scalar(text("SELECT to_regclass('public.research_collection_archive_registrations')")) is not None:
+                    installed = connection.scalar(text("SELECT EXISTS (SELECT 1 FROM public.research_collection_archive_registrations)"))
+                return CollectionCatalogRows(connection.execute(
                     _READ, {"list_details": keys is None, "keys": list(keys or ())}
-                ).mappings())
+                ).mappings(), archive_installed=installed)
             except ProgrammingError as exc:
                 if getattr(exc.orig, "sqlstate", None) in {"42P01", "3F000", "42501"}:
                     raise CollectionCatalogUnavailable("Collection catalog is unavailable") from exc

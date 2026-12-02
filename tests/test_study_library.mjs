@@ -235,7 +235,7 @@ test("独立研究方案可保存重开，数据说明面向研究者，执行�
     else if (path === "/plans/study") value = { ...saved, latest_version: version, observations: null, data_kind: "user_supplied" };
     else if (path === "/template-runs") value = { run_id: "run", kind: "simulate", status: "succeeded", input_sha256: "input", result_sha256: "output", result_json: { outputs: {}, metrics: [], pipeline: null, receipts: [] } };
     else value = { items: [] };
-    return { ok: true, json: async () => value };
+    return Response.json(value);
   };
   try {
     const runtime = mountResearch({ getDefinition: () => plan, openDefinition: async (value) => { plan = value; }, notify() {}, onTemplateChange: showTemplateSummary, onFlowChange: showStudyFlow });
@@ -337,15 +337,17 @@ test("服务端输入规则不通过时，页面保留当前方案且不保存�
     else if (path.endsWith("/session")) value = {};
     else if (path.includes("/study-templates/")) value = row;
     else if (path.endsWith("/check-execution")) value = { can_execute: false, issues: [{ rule: "input_source", path: ["observations"], message: "Unavailable source" }] };
-    return { ok: true, json: async () => value };
+    return Response.json(value);
   };
   try {
     const runtime = mountResearch({ getDefinition: () => plan, openDefinition: async (value) => { plan = value; }, notify() {} });
     await new Promise((resolve) => setTimeout(resolve, 20)); await runtime.openTemplate(row.id, false);
+    const openedDefinition = plan;
     document.getElementById("study-run").click(); await new Promise((resolve) => setTimeout(resolve, 20));
     assert.match(document.getElementById("workspace-status").textContent, /补齐当前研究的数据来源/);
     assert.equal(requests.filter((request) => request.method === "POST" && /\/(plans|runs|template-runs)$/.test(request.path)).length, 0);
-    assert.equal(plan, row.definition);
+    assert.equal(plan, openedDefinition);
+    assert.deepEqual(plan, row.definition);
   } finally { globalThis.fetch = previous; dom.window.close(); }
 });
 

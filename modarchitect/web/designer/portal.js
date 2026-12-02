@@ -1,5 +1,6 @@
 import { applicationPath } from "./http-path.js?v=proxy1";
 import { mountBusinessAuthorization } from "./business-authorization.js?v=business-auth1";
+import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
 export const node = (tag, text = "", cls = "") => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; return el; };
 export const href = (path) => applicationPath("/designer/" + path);
@@ -13,8 +14,8 @@ export async function api(path, { method = "GET", body, key, authorizationKey } 
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (key) headers["Idempotency-Key"] = key;
   if (authorizationKey !== undefined) headers["X-Modarchitect-Api-Key"] = authorizationKey;
-  const response = await fetch(applicationPath(path), { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(45000) });
-  const result = await response.json();
+  const response = await fetch(applicationPath(path), { method, headers, credentials: "same-origin", body: body === undefined ? undefined : stringifyBusinessJSON(body), signal: AbortSignal.timeout(45000) });
+  const result = parseBusinessJSON(await response.text());
   if (!response.ok) {
     const detail = typeof result.detail === "string" ? result.detail : "请核对所填资料后重试。";
     const rules = [[/not approved|mapping is unavailable/, "采集字段映射尚未通过审核，不能下达任务。"], [/requires a fixed interval/, "请先在气象采集计划中设置固定间隔，并保存新版本。"], [/Publish the research/, "请先将研究方案保存为可实施版本。"], [/authorized sampling|Select at least one/, "请为每块地选择至少一个实际采样区域。"], [/assignee is outside/, "所选负责人不在业务端授权的人员范围内。"], [/variety differs/, "作物品种与业务端确认的地块品种不一致。"]];

@@ -844,7 +844,7 @@ test("研究表单的真实勾选事件更新公式，并在无目标时恢复�
 test("创建页不再加载模板目录，组件初始化独立完成", async () => {
   const dom = domEnvironment(), previous = globalThis.fetch; let release;
   const componentReply = new Promise((resolve) => { release = resolve; });
-  const reply = (value) => ({ ok: true, status: 200, json: async () => value });
+  const reply = (value) => Response.json(value);
   globalThis.fetch = async (url) => {
     const path = new URL(url, location.href).pathname;
     if (path === "/api/v1/workspace/study-templates") return reply({ items: [{ id: "available-study", title: "可浏览的现成方案" }] });
@@ -899,7 +899,7 @@ test("完整页面从引导入口载入、编辑并保存同一方案，组件�
       value = current;
     } else if (path.endsWith("/plans") || path.endsWith("/models") || path.endsWith("/runs")) value = { items: [] };
     else throw new Error("Unexpected test request " + path);
-    return { ok: true, status: 200, json: async () => value };
+    return Response.json(value);
   };
   const waitFor = async (condition) => {
     for (let attempt = 0; attempt < 80; attempt++) { if (condition()) return; await new Promise((resolve) => setTimeout(resolve, 10)); }
@@ -966,7 +966,7 @@ test("真实创建页按准确方案读取平台流程标题，旧运行迟到�
   const second = structuredClone(plan); second.name = "旧运行二";
   const runs = [first, second].map((value, index) => ({ run_id: "history-" + index, design_version_id: "version-" + index,
     kind: "train", status: "failed", created_at: "2026-12-01T10:00:00Z", result_json: null }));
-  const response = (value) => ({ ok: true, status: 200, json: async () => value });
+  const response = (value) => Response.json(value);
   const checked = (definition) => {
     const inspection = structuredClone(fixture.inspection);
     inspection.flow_presentation.stages.find((stage) => stage.code === "dataset").title = definition.name + "的平台划分名称";

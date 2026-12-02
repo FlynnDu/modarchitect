@@ -1,0 +1,98 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/12/02 12:15
+# @Author  : Codex
+# @File    : collection_archives.py
+"""读取版本化采集作业归档合同，统一准确项查找及当前采用集合。"""
+
+from collections.abc import Iterable, Mapping
+from functools import cache
+from importlib.resources import files
+import json
+import re
+
+from .contracts.research.business_context import BusinessContext
+
+
+class CollectionCatalogRows(list):
+    """目录关系及其已登记标记共用一个只读快照，系统标记不进入映射摘要。"""
+
+    def __init__(self, rows, *, archive_installed: bool = False):
+        """标记不依赖新项是否被撤销或删除，不允许回退父目录。"""
+        super().__init__(rows)
+        self.archive_installed = archive_installed
+
+
+@cache
+def archive_manifest() -> dict:
+    """读取随包归档定义；字段和表标识必须是有限、无歧义的受控名称。"""
+    manifest = json.loads(files("modarchitect.contracts").joinpath("collection-activity-archives-v1.json").read_bytes())
+    profiles = manifest["profiles"] + manifest["automatic_profiles"]
+    items = manifest["items"] + manifest["automatic_items"]
+    if len({row["code"] for row in profiles}) != len(profiles):
+        raise ValueError("Collection archive profile codes must be unique")
+    if len({row["storage_table"] for row in profiles}) != len(profiles):
+        raise ValueError("Collection archive tables must be unique")
+    by_code = {row["code"]: row for row in profiles}
+    for profile in profiles:
+        if (not re.fullmatch(r"research_obs_[a-z][a-z0-9_]{0,48}", profile["storage_table"])
+                or len({row["code"] for row in profile["columns"]}) != len(profile["columns"])):
+            raise ValueError("Collection archive storage contract is invalid")
+        if any(not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", row["code"]) for row in profile["columns"]):
+            raise ValueError("Collection archive field code is invalid")
+    if len({(row["item_code"], row["item_version"]) for row in items}) != len(items):
+        raise ValueError("Collection archive item versions must be unique")
+    for item in items:
+        profile = by_code.get(item["profile_code"])
+        if profile is None or not {row["field_code"] for row in item["mappings"]} <= {row["code"] for row in profile["columns"]}:
+            raise ValueError("Collection archive item has unsupported profile fields")
+    return manifest
+
+
+@cache
+def _items() -> dict:
+    """建立准确项索引，不为未知或旧项猜测归档类别。"""
+    manifest = archive_manifest()
+    return {(row["item_code"], row["item_version"]): row for row in manifest["items"] + manifest["automatic_items"]}
+
+
+def archive_item(item_code: str, item_version: str) -> dict | None:
+    """返回随包定义的准确归档项；未声明的旧项返回空。"""
+    return _items().get((item_code, item_version))
+
+
+@cache
+def archive_profile(code: str) -> dict:
+    """返回受控的结构化记录类别，拒绝未知类别。"""
+    manifest = archive_manifest()
+    profile = next((row for row in manifest["profiles"] + manifest["automatic_profiles"] if row["code"] == code), None)
+    if profile is None:
+        raise ValueError("Collection archive profile was not found")
+    return profile
+
+
+def select_archive_rows(rows: Iterable[Mapping], item_refs: Iterable[Mapping] | None = None) -> list[Mapping]:
+    """优先准确引用；登记新人工目录后仅新项可默认采用，撤销不回退父项。"""
+    registered = getattr(rows, "archive_installed", False)
+    rows = list(rows)
+    if item_refs is not None:
+        expected = {(row["item_code"], row["item_version"]) for row in item_refs}
+        return [row for row in rows if (row["item_code"], row["item_version"]) in expected and row["state"] != "retired"]
+    current = {(row["item_code"], row["item_version"]) for row in archive_manifest()["items"]}
+    installed = registered or any((row["item_code"], row["item_version"]) in current for row in rows)
+    return [row for row in rows if row["state"] != "retired" and (not installed or row["collection_kind"] != "manual"
+            or (row["item_code"], row["item_version"]) in current)]
+
+
+def require_archive_context(context: Mapping, *, variety_no: str | None = None) -> dict:
+    """新实体归档只采用冻结的完整原始业务关联，不从内部哈希反推或补零。"""
+    business = context.get("business_context")
+    if business is None:
+        raise ValueError("Structured collection archives require complete frozen business context")
+    business = BusinessContext.model_validate(business).model_dump(mode="json")
+    frozen = context.get("crop_variety_no") or (context.get("business_binding") or {}).get("crop_variety_no")
+    if variety_no is not None and frozen is not None and variety_no != frozen:
+        raise ValueError("Collection archive variety differs from the frozen study")
+    variety = frozen if frozen is not None else variety_no
+    if not isinstance(variety, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", variety):
+        raise ValueError("Structured collection archives require the exact frozen crop variety")
+    return {**business, "crop_variety_no": variety}

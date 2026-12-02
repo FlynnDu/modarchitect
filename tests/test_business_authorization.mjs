@@ -59,7 +59,7 @@ test("企业范围清晰展示，退出和过期状态均可返回个人工作�
 
 test("公共 HTTP 客户端只在显式兑换时发送服务 Key", async () => {
   const env = environment(), previous = globalThis.fetch, calls = [];
-  globalThis.fetch = async (path, options) => { calls.push({ path, options }); return { ok: true, json: async () => ({ authorized: true }) }; };
+  globalThis.fetch = async (path, options) => { calls.push({ path, options }); return Response.json({ authorized: true }); };
   try {
     await api("/api/v1/workspace/business-session", { method: "POST", body: { provider_name: "provider", company_id: "17" }, authorizationKey: "key-only-once" });
     await api("/api/v1/workspace/plans");

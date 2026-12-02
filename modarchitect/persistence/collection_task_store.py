@@ -155,13 +155,18 @@ class CollectionTaskStore:
                 raise LookupError("Collection submission was not found")
             if identity_sha256(row["records"]) != row["request_sha256"]:
                 raise DesignConflict("Persisted collection submission checksum differs")
+            from .collection_archive_store import read_manual_archive
+
+            frozen = tx.connection.execute(select(plans.c.rules).where(plans.c.study_id == study_id)).scalar_one()
+            rule = next(item for item in frozen if item["rule_code"] == row["rule_code"])
+            records = read_manual_archive(tx.connection, rule, dict(row), dict(row))
             identity = [row["rule_code"], row["scope"]["object"], row["scope"]["point_ref"], row["business_date"].isoformat()]
             if "sample_ref" in row["scope"]:
                 identity.append(row["scope"]["sample_ref"])
             if identity_sha256(identity) != row["window_sha256"]:
                 raise DesignConflict("Persisted collection task window checksum differs")
             return {"submission_id": row["submission_id"], "study_id": row["study_id"],
-                    "records": row["records"], "sha256": row["request_sha256"], "created_at": row["created_at"],
+                    "records": records, "sha256": row["request_sha256"], "created_at": row["created_at"],
                     "task": {"task_id": row["task_id"], "rule_code": row["rule_code"], "business_date": row["business_date"],
                              **{key: row["scope"][key] for key in ("object", "point_ref", "sample_ref", "variety_no",
                                                                    "sampling_geometry", "growth_stage", "planned_growth_stage")
@@ -174,14 +179,19 @@ class CollectionTaskStore:
         rules = {rule["rule_code"]: rule for rule in (plan or {}).get("rules", ())}
         lookback = max(((rule.get("completion_window") or {}).get("duration_days") or 1 for rule in rules.values()), default=1) - 1
         lower = start - timedelta(days=min(lookback, (start - date.min).days))
-        query = select(tasks, submissions.c.submission_id, submissions.c.records).outerjoin(
+        query = select(tasks, submissions.c.submission_id, submissions.c.records, submissions.c.request_sha256).outerjoin(
             submissions, tasks.c.task_id == submissions.c.task_id,
         ).where(tasks.c.study_id == study_id, tasks.c.business_date.between(lower, end),
                 or_(submissions.c.submission_id.is_not(None), tasks.c.rule_code.in_(require_complete_rules))).order_by(
             tasks.c.business_date, tasks.c.task_id,
         ).limit(1001)
         with self.store.transaction(owner) as tx:
-            rows = list(tx.connection.execute(query).mappings())
+            from .collection_archive_store import read_manual_archive
+
+            rows = [dict(row) for row in tx.connection.execute(query).mappings()]
+            for row in rows:
+                if row["records"] is not None:
+                    row["records"] = read_manual_archive(tx.connection, rules[row["rule_code"]], row, row)
         if len(rows) > 1000:
             raise ValueError("Select a smaller collection data window")
         result = []
@@ -228,6 +238,10 @@ class CollectionTaskStore:
                         study_id=task["study_id"], task_id=task["task_id"], submission_id=new_uuid7(),
                         submitted_by=owner.subject, request_key=key, request_sha256=identity_sha256(records), records=records,
                     ).returning(submissions)).mappings().one())
+                    from .collection_archive_store import persist_manual_archive
+
+                    rule = next(row for row in plan["rules"] if row["rule_code"] == task["rule_code"])
+                    persist_manual_archive(tx.connection, rule, task, results[index])
         return results
 
     def pending_tasks(self, owner: VerifiedPrincipal, study_id: UUID, rule_code: str, start: date, end: date) -> list[dict]:

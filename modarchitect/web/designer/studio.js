@@ -12,6 +12,7 @@ import { mountSystemInputs } from "./system-inputs.js?v=flow-contracts1";
 import { mountWizard } from "./wizard.js?v=flow-api1";
 import { mountMethodPicker } from "./method-picker.js?v=principles1";
 import { mountInspection } from "./inspection-view.js?v=principles1";
+import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 import { useMethodDefaults } from "./methods.js?v=curve-cardinality1";
 import { mountStudyLibrary, showTemplateSummary, showStudyFlow, researchTitle, researchQuestion, templateRelationships } from "./study-library.js?v=flow-api1";
 
@@ -124,14 +125,15 @@ function notify(message) {
 async function request(url, payload) {
   const options = payload === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: typeof payload === "string" ? payload : JSON.stringify(payload),
+    body: typeof payload === "string" ? payload : stringifyBusinessJSON(payload),
   };
   let response;
   let value;
   try {
     response = await fetch(applicationPath(url), { ...options, signal: AbortSignal.timeout(10000) });
-    value = await response.json();
-  } catch {
+    value = parseBusinessJSON(await response.text());
+  } catch (error) {
+    if (error.name === "BusinessJSONError") throw error;
     throw new Error("暂时无法连接设计服务，请稍后重试。");
   }
   if (!response.ok) {
@@ -413,7 +415,7 @@ function showCheck(result) {
 }
 
 function download(configuration) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(configuration) + "\n"], { type: "application/json" }));
+  const url = URL.createObjectURL(new Blob([stringifyBusinessJSON(configuration) + "\n"], { type: "application/json" }));
   const anchor = element("a", "");
   anchor.href = url;
   anchor.download = (state.definition.name || "研究方案").replace(/[<>:"/\\|?*]/g, "_").slice(0, 50) + ".json";
@@ -466,7 +468,7 @@ async function apply(action, file) {
       notify("已导出 JSON 草稿");
     }
     if (action === "save") {
-      const draft = JSON.stringify(result.configuration);
+      const draft = stringifyBusinessJSON(result.configuration);
       try { localStorage.setItem(DRAFT_KEY, draft); }
       catch { throw new Error("浏览器无法保存草稿，请使用导出 JSON。"); }
       state.saved = draft;

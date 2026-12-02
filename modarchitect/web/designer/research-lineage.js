@@ -1,3 +1,5 @@
+import { stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
+
 const element = (tag, text = "", className = "") => {
   const node = document.createElement(tag); node.textContent = text;
   if (className) node.className = className;
@@ -12,11 +14,18 @@ function field(host, title, value) {
 
 function downloadButton(value, filename) {
   const button = element("button", "下载准确 JSON", "button"); button.type = "button";
+  let message;
   button.addEventListener("click", () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json;charset=utf-8" }));
-    const link = element("a"); link.href = url; link.download = filename.replace(/[^a-zA-Z0-9_.-]/g, "_");
-    document.body.append(link);
-    try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 0); }
+    message?.remove();
+    try {
+      const url = URL.createObjectURL(new Blob([stringifyBusinessJSON(value, 2) + "\n"], { type: "application/json;charset=utf-8" }));
+      const link = element("a"); link.href = url; link.download = filename.replace(/[^a-zA-Z0-9_.-]/g, "_");
+      document.body.append(link);
+      try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 0); }
+    } catch (error) {
+      message = element("p", error.message || "无法导出准确 JSON，请稍后重试。", "status error");
+      message.setAttribute("role", "alert"); button.after(message);
+    }
   });
   return button;
 }
