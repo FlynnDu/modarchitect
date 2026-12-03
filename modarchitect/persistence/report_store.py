@@ -30,8 +30,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
-from ..runtime.store import internal_principal, now
-from .design_store import DesignConflict, DesignStore
+from .base import DesignConflict, internal_principal, now
+from .design_store import DesignStore
 from .schema import metadata
 
 tasks = Table(

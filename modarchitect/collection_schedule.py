@@ -4,11 +4,15 @@
 # @File    : collection_schedule.py
 """人工和自动采集共用的年度观察窗口、预计物候交集和冻结日期校验。"""
 
-from calendar import isleap
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from .contracts.research.collection_settings import AnnualObservationWindow, validate_observation_windows
+from .contracts.research.collection_settings import (
+    AnnualObservationWindow as AnnualObservationWindow,
+    annual_windows as annual_windows,
+    merge_windows as merge_windows,
+    validate_observation_windows as validate_observation_windows,
+)
 from .contracts.research.business_context import collection_season
 
 
@@ -41,38 +45,6 @@ def planned_growth_stage(context: dict, rule: dict, day: date) -> dict | None:
         return None
     return {"basis": "variety_reference_days", "business_date": day.isoformat(), "stages": stages,
             **{key: snapshot[key] for key in ("sowing_date", "variety_no", "template_sha256", "durations_sha256")}}
-
-
-def annual_windows(raw: list, start: date, end: date) -> list[tuple[date, date]]:
-    """展开种植期涉及的年份，跨年首段从前一年开始，缺闰日不伪造日期。"""
-    windows = tuple(AnnualObservationWindow.model_validate(row) for row in raw)
-    validate_observation_windows(windows)
-    result = []
-    for year in range(max(1, start.year - 1), end.year + 1):
-        for window in windows:
-            try:
-                last_year = year + (window.start_month_day > window.end_month_day)
-                # 非闰年仍保留区间内存在的日期；单独02-29得到倒置边界，自然为空。
-                first_day = "03-01" if window.start_month_day == "02-29" and not isleap(year) else window.start_month_day
-                last_day = "02-28" if window.end_month_day == "02-29" and not isleap(last_year) else window.end_month_day
-                first = date.fromisoformat("%04d-%s" % (year, first_day))
-                last = date.fromisoformat("%04d-%s" % (last_year, last_day))
-            except ValueError:
-                continue
-            if max(start, first) <= min(end, last):
-                result.append((max(start, first), min(end, last)))
-    return merge_windows(result)
-
-
-def merge_windows(windows: list[tuple[date, date]]) -> list[tuple[date, date]]:
-    """相邻允许日段保持连续频率，交叠只生成一次任务。"""
-    result = []
-    for start, end in sorted(windows):
-        if result and (start - result[-1][1]).days <= 1:
-            result[-1] = (result[-1][0], max(end, result[-1][1]))
-        else:
-            result.append((start, end))
-    return result
 
 
 def schedule_windows(definition: dict, context: dict, setting: dict, start: date, end: date, *, align_manual: bool = False) -> dict:

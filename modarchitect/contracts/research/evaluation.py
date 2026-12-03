@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from modarchitect.contracts.model_center.components import Code, Contract
+from modarchitect.contracts.model_center.definitions import Code, Contract
 from .variables import Finite
 
 

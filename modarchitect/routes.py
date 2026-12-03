@@ -4,7 +4,6 @@
 # @File    : routes.py
 """声明版本化研究设计 HTTP 接口及可信身份依赖。"""
 
-from secrets import compare_digest
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
 from uuid import UUID
@@ -20,8 +19,8 @@ from fastapi import (
     Response,
 )
 from pydantic import Field
-from fastapi.security import APIKeyHeader
 
+from .api_auth import api_key_header as api_key_header, local_simulation, require_key
 from .catalog import catalog, component
 from .collection_catalog import (
     POTATO_FIELD_SUMMARIES, CollectionDirectory, CollectionResolution, CollectionResolutionRequest,
@@ -29,7 +28,6 @@ from .collection_catalog import (
 )
 from .crop_growth_stages import CropGrowthStages, read_crop_growth_stages
 from .crop_varieties import read_crop_varieties
-from .runtime.workspace import local_simulation
 from .inspection import inspect_configuration, inspect_definition
 from .contracts.research.inspection import ResearchInspection
 from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
@@ -58,23 +56,6 @@ from .research_methods import ResearchMethodDirectory, method_directory
 from .study_templates import check_study_methods, featured_template_methods, featured_template_view, featured_template_views
 from .system_inputs import configure_input, input_catalog
 from .contracts.research.variables import VariableRole
-
-
-api_key_header = APIKeyHeader(name="X-Modarchitect-Api-Key", scheme_name="ModarchitectApiKey", auto_error=False)
-
-
-def require_key(
-    request: Request,
-    key: Annotated[str | None, Depends(api_key_header)] = None,
-) -> None:
-    """验证接入方业务凭据，部署缺少凭据时关闭业务入口。"""
-    configured = request.app.state.api_key
-    if request.app.state.authentication_mode == "delegation" and key is None:
-        key = request.headers.get("X-MLGrowth-Business-Key")
-    if not configured:
-        raise HTTPException(503, "Research business access is not configured")
-    if not key or not compare_digest(configured.encode("utf-8"), key.encode("utf-8")):
-        raise HTTPException(401, "Research business credential is invalid")
 
 
 async def request_business_scope(

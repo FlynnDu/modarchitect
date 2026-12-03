@@ -4,11 +4,13 @@
 # @File    : execution.py
 """声明研究操作、准确组件的执行能力及节点输入用途。"""
 
+from importlib.resources import files
+import json
 from typing import Literal
 
 from pydantic import Field, model_serializer, model_validator
 
-from ..model_center.components import Code, ComponentReference, Contract
+from ..model_center.definitions import Code, ComponentReference, Contract
 
 ResearchOperation = Literal["train", "predict", "analyze", "simulate", "calibrate"]
 PURPOSE_OPERATIONS = {"train": "train", "explore": "analyze", "simulate": "simulate",
@@ -104,3 +106,26 @@ class InputUsage(Contract):
     role: Literal["feature", "label", "driver", "derived", "analysis"]
     phases: tuple[UsagePhase, ...]
     observed_required: bool
+
+
+def capability_for_definition(definition, contract_sha256: str) -> ExecutionCapability | None:
+    """从组件准确定义及兼容清单解析执行能力，不依赖上层目录加载。"""
+    raw = definition.configuration.get("research_model", {}).get("execution")
+    if raw is None:
+        resource = files("modarchitect.contracts").joinpath("execution-compatibility-v1.json")
+        declarations = json.loads(resource.read_text(encoding="utf-8"))
+        native = files("modarchitect.contracts").joinpath("native-study-execution-v1.json")
+        declarations.update(json.loads(native.read_text(encoding="utf-8")))
+        legacy = declarations.get("%s@%s" % (definition.code, definition.revision))
+        if legacy is None:
+            return None
+        if legacy["contract_sha256"] != contract_sha256:
+            raise ValueError("Historical execution declaration checksum differs")
+        raw = legacy["capability"]
+    capability = ExecutionCapability.model_validate(raw)
+    capability.validate_bindings(
+        definition.configuration.get("research_model", {}).get("request_schema", {}),
+        {port.code for port in definition.inputs},
+        {port.code for port in definition.outputs},
+    )
+    return capability

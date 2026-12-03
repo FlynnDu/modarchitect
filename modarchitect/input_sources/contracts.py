@@ -370,3 +370,16 @@ def validate_snapshot(
             evidence_body(evidence)
         except (KeyError, TypeError) as exc:
             raise ValueError("Source evidence is incomplete") from exc
+
+
+def validate_acquisition_result(
+    payload: dict, result: list[dict]
+) -> list[SourceSnapshot]:
+    """回传必须逐项对应封存需求，禁止多送、漏送或替换准确制品。"""
+    request = AcquisitionRequest.model_validate(payload["request"])
+    if not isinstance(result, list) or len(result) != len(payload["items"]):
+        raise ValueError("Acquisition results differ from the sealed requirements")
+    snapshots = [SourceSnapshot.model_validate(raw) for raw in result]
+    for snapshot, item in zip(snapshots, payload["items"], strict=True):
+        validate_snapshot(snapshot, item, request)
+    return snapshots

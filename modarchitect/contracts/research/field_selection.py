@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import Field, field_validator, model_serializer, model_validator
 from shapely.geometry import shape
 
-from modarchitect.contracts.model_center.components import Code, Contract, Text
+from modarchitect.contracts.model_center.definitions import Code, Contract, Text
 from modarchitect.contracts.sampling_geometry import normalize_sampling_geometry
 from .variables import StudyContext
 

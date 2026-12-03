@@ -7,57 +7,17 @@
 from datetime import date, timedelta
 from uuid import UUID
 
-from sqlalchemy import Column, Date, DateTime, ForeignKeyConstraint, String, Table, UniqueConstraint, Uuid, func, insert, or_, select
+from sqlalchemy import insert, or_, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.exc import ProgrammingError
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..collection_schedule import planned_growth_stage, manual_collection_window, record_business_date
+from .base import DesignConflict
 from .collection_catalog_store import CollectionCatalogUnavailable
-from .design_store import DesignConflict, DesignStore
-from .schema import metadata
-
-
-plans = Table(
-    "research_collection_plans", metadata,
-    Column("study_id", Uuid, primary_key=True),
-    Column("design_id", Uuid, nullable=False),
-    Column("design_version_id", Uuid, nullable=False),
-    Column("rules", JSONB, nullable=False),
-    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    ForeignKeyConstraint(["study_id", "design_id", "design_version_id"],
-                         ["research_studies.study_id", "research_studies.design_id", "research_studies.design_version_id"],
-                         name="fk_collection_plan_study_version"),
-)
-
-tasks = Table(
-    "research_collection_tasks", metadata,
-    Column("task_id", Uuid, primary_key=True),
-    Column("study_id", Uuid, nullable=False),
-    Column("rule_code", String(96), nullable=False),
-    Column("window_sha256", String(64), nullable=False),
-    Column("business_date", Date, nullable=False),
-    Column("scope", JSONB, nullable=False),
-    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    ForeignKeyConstraint(["study_id"], ["research_collection_plans.study_id"], name="fk_collection_task_plan"),
-    UniqueConstraint("study_id", "task_id", name="uq_collection_task_study"),
-    UniqueConstraint("study_id", "window_sha256", name="uq_collection_task_window"),
-)
-
-submissions = Table(
-    "research_collection_submissions", metadata,
-    Column("task_id", Uuid, primary_key=True),
-    Column("study_id", Uuid, nullable=False),
-    Column("submission_id", Uuid, nullable=False, unique=True),
-    Column("request_key", String(128), nullable=False),
-    Column("request_sha256", String(64), nullable=False),
-    Column("submitted_by", String(2000), nullable=False),
-    Column("records", JSONB, nullable=False),
-    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"],
-                         name="fk_collection_submission_task"),
-)
+from .collection_tables import applications, events, plans, submissions, tasks
+from .design_store import DesignStore
 
 
 class CollectionTaskStore:
@@ -102,8 +62,6 @@ class CollectionTaskStore:
                 if found["scope"] != scope:
                     raise DesignConflict("Collection task window already uses a different scope")
                 return dict(found)
-            from .study_loop_store import applications, events
-
             application = tx.connection.execute(select(applications.c.status).where(applications.c.study_id == plan["study_id"])).scalar_one_or_none()
             if application is not None:
                 expected = {"rule_code": rule_code, "business_date": business_date.isoformat(),

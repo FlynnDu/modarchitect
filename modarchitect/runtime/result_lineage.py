@@ -69,8 +69,7 @@ def _pipeline_identity(payload: dict, result: dict, plan: dict, profiles: dict, 
 
 def _receipts(payload: dict, result: dict, plan: dict, profiles: dict, order: list) -> tuple[dict, dict]:
     """沿冻结拓扑核对准确调用及每一条可重建输入或上游传递的摘要。"""
-    # executor 顶层依赖 service/store；在函数内复用以免 store 引入本模块时形成循环。
-    from .executor import configuration, observation_input
+    from .evaluation_ops import configuration, observation_input
 
     prediction = payload["kind"] == "predict"
     receipts = result["receipts"]

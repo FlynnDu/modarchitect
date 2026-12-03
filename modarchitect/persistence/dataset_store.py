@@ -24,8 +24,8 @@ from sqlalchemy.dialects.postgresql import insert
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
-from ..runtime.store import now
-from .design_store import DesignConflict, DesignStore, DesignTransaction
+from .base import DesignConflict, now
+from .design_store import DesignStore, DesignTransaction
 from .schema import metadata
 
 datasets = Table(

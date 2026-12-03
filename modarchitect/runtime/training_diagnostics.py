@@ -10,7 +10,8 @@ from ..catalog import catalog
 from ..contracts.identifiers import identity_sha256
 from ..execution_contracts import execution_capability
 from .containers import Artifact
-from .service import profiles
+from .evaluation_ops import evaluate
+from .profiles import profiles
 
 REFERENCE = {"code": "research_training_diagnostics", "revision": 1}
 KEY = "research_training_diagnostics@1"
@@ -37,8 +38,6 @@ def enable_training_diagnostics(payload: dict) -> None:
 def diagnose_node(payload: dict, runner, component: dict, inputs: dict, state: Artifact,
                   predictions: dict, cutoff: str, metrics: list[str] | None) -> tuple[dict, dict]:
     """实际容器求拟合值；评价沿同一节点表、成员和指标计算，不反推模型参数。"""
-    from .executor import evaluate
-
     reference = payload["training_diagnostics"]["component"]
     key = "%s@%s" % (reference["code"], reference["revision"])
     if reference["code"] != REFERENCE["code"] or reference["revision"] not in {1, 2}:

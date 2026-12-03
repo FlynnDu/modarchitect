@@ -12,7 +12,7 @@ from pydantic import Field, field_validator, model_serializer, model_validator
 from shapely.geometry import shape
 
 from ..identifiers import identity_sha256
-from ..model_center.components import Contract
+from ..model_center.definitions import Contract
 from ..sampling_geometry import normalize_sampling_geometry
 
 BusinessId = Annotated[int, Field(strict=True, ge=0, lt=2**63)]
@@ -169,7 +169,7 @@ def bind_business_context(definition: dict, value: dict | None, owner) -> dict:
 def plan_execution_period(definition: dict, context: dict | None = None) -> tuple[date, date]:
     """只读全部启用采集项的计划窗口，不允许在实施时另传执行日期。"""
     if definition.get("observation_windows") is not None:
-        from modarchitect.collection_schedule import annual_windows
+        from .collection_settings import annual_windows
 
         if context is None:
             raise ValueError("Annual observation windows require an actual planting period")
