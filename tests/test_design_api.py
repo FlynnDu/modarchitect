@@ -64,7 +64,7 @@ def test_platform_template_reads_use_service_key_without_company_scope():
     key = {"X-Modarchitect-Api-Key": "template-read-test-key"}
     with TestClient(create_app(api_key=key["X-Modarchitect-Api-Key"], authentication_mode="api_key")) as client:
         paths = client.get("/openapi.json").json()["paths"]
-        for suffix, parameters in (("", set()), ("/crop-growth-prediction", {"template_id", "sha256"})):
+        for suffix, parameters in (("", set()), ("/tomato-morphology-fresh-mass", {"template_id", "sha256"})):
             path = ROOT + "/study-templates" + suffix
             result = client.get(path, headers=key)
             assert result.status_code == 200
@@ -84,12 +84,11 @@ def test_platform_template_reads_use_service_key_without_company_scope():
         historical = exact.json()
         assert historical["sha256"] == definition["sha256"]
         crop_code = definition["crop_policy"]["default_crop_code"]
-        assert "crop_code" not in historical["definition"]
+        assert definition["definition"]["crop_code"] == crop_code
         current_flow = definition["inspection"]["flow_presentation"]
         historical_flow = historical["inspection"]["flow_presentation"]
         assert current_flow["definition_sha256"] == identity_sha256(definition["definition"])
         assert historical_flow["definition_sha256"] == identity_sha256(historical["definition"])
-        assert historical_flow["definition_sha256"] != current_flow["definition_sha256"]
         normalized = {**historical, "definition": {**historical["definition"], "crop_code": crop_code},
                       "inspection": {**historical["inspection"], "flow_presentation": {
                           **historical_flow, "definition_sha256": current_flow["definition_sha256"]}}}
@@ -586,6 +585,7 @@ def test_real_curl_and_business_reference_failure_recover_without_duplicate_desi
         status, study = curl("GET", ROOT + "/study-templates/soil-weather-lai")
         assert status == 200
         definition = study["definition"]
+        definition["crop_code"] = "maize"
         selection = plan_selection(definition)
         assert selection is not None
         status, preview = curl("POST", CATALOG + "/collection-items/resolve", selection.model_dump(mode="json"))

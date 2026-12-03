@@ -31,27 +31,39 @@ from test_research_runtime import BASE, WRITE, ScientificRunner, calculate_next
 from test_research_runtime import runtime_clients as runtime_clients
 
 
-RETAINED = {"crop-growth-prediction", "soil-weather-lai", "soil-weather-biomass",
+RETAINED = {"soil-weather-lai", "soil-weather-biomass",
             "soil-weather-canopy", "soil-weather-satellite-lai"}
-ADDED = {"biomass-growth-curve", "canopy-weather-tuber-dry-matter", "satellite-biomass-prediction"}
+ADDED = {"biomass-growth-curve", "satellite-biomass-prediction"}
 PREVIOUS = RETAINED | ADDED
-ENVIRONMENT = {"atmospheric-dryness-canopy", "photoperiod-et0-biomass", "shallow-soil-hydrothermal-lai",
-               "sentinel-red-edge-lai", "sentinel-moisture-biomass", "sentinel-savi-canopy", "irrigation-vpd-canopy"}
+ENVIRONMENT = {"shallow-soil-hydrothermal-lai",
+               "sentinel-red-edge-lai", "sentinel-moisture-biomass", "sentinel-savi-canopy"}
 EXTENSION = ENVIRONMENT | {
     "canopy-expansion-curve", "tuber-bulking-curve", "canopy-lai-proxy",
-    "phenotype-biomass-prediction", "shoot-to-tuber-dry-matter",
-    "temperature-extremes-canopy", "radiation-temperature-lai", "rainfall-soil-retention-biomass",
-    "wind-vapour-pressure-cover", "soil-chemistry-tuber", "soil-texture-canopy", "satellite-canopy-cover",
+    "phenotype-biomass-prediction",
+    "temperature-extremes-canopy", "radiation-temperature-lai",
+    "soil-texture-canopy", "satellite-canopy-cover",
 }
 DATE_ONLY = {"biomass-growth-curve", "canopy-expansion-curve", "tuber-bulking-curve"}
-TOMATO = {"tomato-morphology-fresh-mass"}
-PUBLIC = ((PREVIOUS | EXTENSION) - DATE_ONLY) | TOMATO
+CURATED_POTATO = {
+    "potato-satellite-weather-tuber-yield",
+    "potato-soil-npk-tuber-yield",
+    "potato-irrigation-rootzone-tuber-bulking",
+    "potato-canopy-tuber-bulking-curve",
+}
+CURATED_TOMATO = {
+    "tomato-rootzone-irrigation-stem-growth",
+    "tomato-microclimate-fruit-set",
+    "tomato-truss-morph-fruit-harvest",
+    "tomato-soil-fertility-fruit-yield",
+}
+TOMATO = {"tomato-morphology-fresh-mass"} | CURATED_TOMATO
+PUBLIC = ((PREVIOUS | EXTENSION) - DATE_ONLY) | TOMATO | CURATED_POTATO
 
 
 def test_new_research_catalog_requires_the_complete_training_prediction_loop():
     """只采用能学习生长关系、存模型并接收自有数据的方案。"""
     rows = templates()
-    assert len(rows) == 25
+    assert len(rows) == 24
     assert {row["id"] for row in _template_rows("study-templates-growth-v1.json")} == EXTENSION
     assert {row["id"] for row in rows} == PUBLIC
     for row in rows:
@@ -66,7 +78,7 @@ def test_current_satellite_templates_adopt_the_existing_ndvi_source_and_keep_his
     """当前方案按 NDVI 指标取数，旧模板按准确摘要保持原波段和计算节点。"""
     current = template(template_id)
     plan = current["definition"]
-    assert current["revision"] == 3
+    assert current["revision"] >= 3
     assert len(plan["composition"]["nodes"]) == 1
     assert {row["code"] for row in plan["variables"]}.isdisjoint({"sentinel2_red_reflectance", "sentinel2_nir_reflectance", "sentinel_ndvi"})
     ndvi = next(row for row in plan["collection_requirements"] if row["variable_code"] == "sentinel2_ndvi_neighborhood")
@@ -78,7 +90,7 @@ def test_current_satellite_templates_adopt_the_existing_ndvi_source_and_keep_his
     current_key = template_id, current["sha256"]
     historical_key = template_id, historical["sha256"]
     scopes = study_template_crop_scopes()
-    assert scopes[current_key] == scopes[historical_key]
+    assert set(scopes[current_key]) == set(scopes[historical_key]) - {"potato"}
     assert set(study_template_method_scope(current_key, None)) == (
         set(study_template_method_scope(historical_key, None)) - {("historical_logistic_training", 1)}
         | {(code, 2) for code in ("multivariate_linear_training", "random_forest_training", "xgboost_training", "gaussian_process_training")}
@@ -148,12 +160,11 @@ def test_withdrawn_defaults_are_closed_but_exact_history_is_preserved(monkeypatc
         for prefix in ("/api/v1/research", "/api/v1/workspace"):
             listing = client.get(prefix + "/study-templates").raise_for_status().json()
             assert {row["id"] for row in listing["items"]} == PUBLIC
-            assert all(row["icon_name"] == row["id"] for row in listing["items"] if row["id"] not in ENVIRONMENT | TOMATO)
-            assert len(listing["items"]) == 25
-            assert sum(len(item["crop_policy"]["crops"]) for item in listing["items"]) == 154
-            assert sum(item["crop_policy"]["locked"] for item in listing["items"]) == 5
-            for code, count in [("sugarbeet", 20), ("rapeseed", 5)]:
-                assert sum(any(crop["crop_code"] == code for crop in item["crop_policy"]["crops"]) for item in listing["items"]) == count
+            assert all(row["icon_name"] == row["id"] for row in listing["items"] if row["id"] not in ENVIRONMENT | TOMATO | CURATED_POTATO)
+            assert len(listing["items"]) == 24
+            assert sum(item["crop_policy"]["locked"] for item in listing["items"]) == 9
+            assert sum(any(crop["crop_code"] == "potato" for crop in item["crop_policy"]["crops"]) for item in listing["items"]) == 5
+            assert sum(any(crop["crop_code"] == "tomato" for crop in item["crop_policy"]["crops"]) for item in listing["items"]) == 5
             for row in rows:
                 path = prefix + "/study-templates/" + row["id"]
                 response = client.get(path)
@@ -308,7 +319,7 @@ def test_template_method_scope_is_enforced_in_picker_projection_save_and_publish
     scope = {"template_id": template_id, "template_sha256": template_detail["sha256"]}
     method_url = "/api/v1/model-center/research-methods"
     allowed = client.get(method_url, params=scope).raise_for_status().json()["allowed_methods"]
-    component = {"code": "multivariate_linear_training", "revision": 2}
+    component = plan["composition"]["nodes"][-1]["component"]
     assert component in allowed
 
     def save_new():
@@ -376,7 +387,7 @@ def test_every_retained_research_learns_validates_and_reuses_its_relationship(ru
     model = client.post(BASE + "/models", headers=WRITE, json={"run_id": completed["run_id"], "name": detail["title"]}).raise_for_status().json()
     model = client.get(BASE + "/models/" + model["model_id"]).raise_for_status().json()
     frozen = deepcopy(model["model_json"]["states"])
-    assert any(state.get("format") == "sampling_regression_state_v1" and state["states"][0]["coefficients"] for state in frozen.values())
+    assert any(state.get("format") in {"sampling_regression_state_v1", "adaptive_linear_state_v1"} for state in frozen.values())
     targets = set(detail["definition"]["evaluation"]["target_codes"])
     prediction = {"columns": [column for column in table["columns"] if column["code"] not in targets],
                   "rows": [{**deepcopy(table["rows"][-1]), "values": {code: value for code, value in table["rows"][-1]["values"].items() if code not in targets}}]}

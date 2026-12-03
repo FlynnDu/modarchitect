@@ -53,20 +53,26 @@ def test_all_new_packages_match_accurate_contracts_and_images():
 def test_new_scopes_keep_exact_templates_and_preexisting_relations():
     """当前模板获得全部表格方法，历史归档不被批量扩权。"""
     scopes = json.loads((ROOT / "modarchitect/contracts/study-template-extended-methods-v1.json").read_bytes())
+    curated = json.loads((ROOT / "modarchitect/contracts/study-template-curated-scopes-v2.json").read_bytes())
     actual = bundled_template_methods()
     expected = {(code + "_training", 1) for code in SPECS}
     current = {(t["id"], t["sha256"]) for t in templates()}
     fixed = json.loads((ROOT / "modarchitect/contracts/study-template-fixed-sampling-v1.json").read_bytes())
     assert len(scopes) == 25 and len(expected) == 15
     for row in templates():
-        scope = scopes[row["id"]]
-        assert scope["sha256"] == fixed.get(row["id"], {}).get("previous_sha256", row["sha256"])
-        before = {(m["code"], m["revision"]) for m in scope["previous_methods"]}
-        assert before <= set(actual[row["id"], row["sha256"]])
+        if row["id"] in scopes and row["id"] not in curated:
+            scope = scopes[row["id"]]
+            assert scope["sha256"] == fixed.get(row["id"], {}).get("previous_sha256", row["sha256"])
+            before = {(m["code"], m["revision"]) for m in scope["previous_methods"]}
+            assert before <= set(actual[row["id"], row["sha256"]])
         methods = method_directory({}, allowed_scope=set(actual[row["id"], row["sha256"]])).items
-        assert len(methods) == (21 if row["id"] == "canopy-lai-proxy" else 19)
+        assert len(methods) == (21 if row["id"] in {"canopy-lai-proxy", "potato-canopy-tuber-bulking-curve"} else 19)
         assert expected <= {(m.component.code, m.component.revision) for m in methods}
-    previous_current = {(name, row["sha256"]) for name, row in scopes.items()}
+    previous_current = (
+        {(name, row["sha256"]) for name, row in scopes.items()}
+        | {(name, row["sha256"]) for name, row in fixed.items()}
+        | {(name, row["previous_sha256"]) for name, row in curated.items() if row.get("previous_sha256")}
+    )
     assert all(not expected.intersection(methods) for key, methods in actual.items() if key not in current | previous_current)
     inventory = json.loads((ROOT / "coding/algorithm-component-inventory-20261126.json").read_bytes())
     assert all(catalog()[r["code"], r["revision"]].contract_sha256 == r["contract_sha256"] for r in inventory["entries"])

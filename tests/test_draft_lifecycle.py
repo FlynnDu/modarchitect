@@ -21,7 +21,8 @@ from test_growth_research_catalog import confirm_template_collection
 
 def saved_version(client, scope):
     """通过业务正式保存和发布建立可复用版本。"""
-    plan = client.get(API + "/study-templates/crop-growth-prediction").raise_for_status().json()["definition"]
+    plan = client.get(API + "/study-templates/soil-weather-lai").raise_for_status().json()["definition"]
+    plan["crop_code"] = "maize"
     confirm_template_collection(client, plan)
     configuration = client.post(API + "/configurations/draft", json=plan).raise_for_status().json()
     receipt = client.post(API + "/design-saves", headers={"Idempotency-Key": str(uuid4())},
