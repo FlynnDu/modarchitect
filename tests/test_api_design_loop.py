@@ -159,7 +159,8 @@ def confirmed_collection_items(items: list[dict]) -> list[dict]:
 def test_pending_indicator_can_be_saved_as_draft_and_report_still_gets_collection_item(business_client):
     """草稿可重开待绑定指标，正式发布受阻，改为汇总后按真实目录生成卫星采集项。"""
     client, scope = business_client
-    plan = client.get(API + "/study-templates/crop-growth-prediction").raise_for_status().json()["definition"]
+    plan = client.get(API + "/study-templates/soil-weather-lai").raise_for_status().json()["definition"]
+    plan["crop_code"] = "maize"
     key = "variable_source:sentinel2_ndre_neighborhood@1.0.0"
     configured = client.post("/api/v1/model-center/research-inputs/configure", json={
         "key": key, "selectors": {"spatial_aggregation": "median"},
@@ -195,7 +196,8 @@ def test_pending_indicator_can_be_saved_as_draft_and_report_still_gets_collectio
 def test_study_versions_are_assigned_and_reserved_per_design(business_client) -> None:
     """名称随准确快照固定，改稿不改变已应用版本。"""
     client, scope = business_client
-    template = client.get(API + "/study-templates/crop-growth-prediction").json()["definition"]
+    template = client.get(API + "/study-templates/soil-weather-lai").raise_for_status().json()["definition"]
+    template["crop_code"] = "maize"
     preview = client.post("/api/v1/model-center/collection-items/resolve", json=plan_selection(template).model_dump(mode="json")).raise_for_status().json()
     assert preview["unresolved"] == []
     template["collection_plan"] = confirmed_collection_items([item for category in preview["categories"] for item in category["items"]])

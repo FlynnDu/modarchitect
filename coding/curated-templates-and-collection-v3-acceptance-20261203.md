@@ -78,10 +78,46 @@
 
 ---
 
-## 4. 明确边界与待生产部署事项
+## 4. 全量复查追加验收证据（2026-12-03 晚间全量收口）
 
-1. **当前为隔离分支本地验收**：所有改动位于 `codex/arch-perf-optimization-20261203`，尚未合并或推送。
-2. **线上部署升级顺序（如需发布）**：
-   - 执行数据库迁移 `0035` 与 `0036`（为 `modarchitect_app` 授予 `public.research_obs_micro_environment` 的 `SELECT, INSERT` 最小权限）；
-   - 若环境已登记 `v2`，在具备真实逐项验收证据后通过 `python -m modarchitect.persistence.register_collection_archives --evidence <file>` 登记并批准 `2026-12-03.1`（v3），历史 v2 引用自动保持兼容。
-3. **尚未联验范围**：真实业务系统企业网关、真实 MLGrowth 远端服务与真实 DolphinScheduler 自动调度时钟（本次采用本地 MLGrowth 契约桩与隔离 WSL PostgreSQL）。
+### 4.1 全部 10 套精选模板（马铃薯 P1–P5 + 番茄 T1–T5）生产级 8 步全链路真库实测
+
+新增 [test_curated_10_templates_production_e2e.py](../tests/test_curated_10_templates_production_e2e.py)，在已按真实生产顺序完成父目录批准与 `v2 → v3` 归档登记的隔离 WSL PostgreSQL（`modarchitect_v3_test`）上，使用本机 HTTP 品种契约桩（零内部代码 mock），对**全部 10 套马铃薯/番茄精选模板逐一执行完整生产闭环**：
+1. 模板目录拉取与采用；
+2. 真实 `v3` 生产采集目录解析（`unresolved == []`，番茄 T2 强断言 4 项微环境指标收敛为 1 项 `manual_tomato_micro_environment@2026-12-03.1`）；
+3. 观察周期、自动项调度频率、马铃薯块茎形成期 `growth_stages`（`organ_growth` / BBCH 40）绑定，保存草稿与发布正式版；
+4. 真实业务实施接口 `preview (200)` → `collection-preview (200)` → `activate (201)`；
+5. 短票打开采集工作区并拉取日历，断言每套模板的每一种人工采集项均真实生成可执行日历任务；
+6. 拉取每个人工采集项的冻结表单，按其真实 JSON Schema 与单位提交科学区间实测值，校验幂等重放返回同一 `submission_id`；
+7. 经 `collection-submissions` 从强类型物理归档表 `public.research_obs_*` 重建回读，逐列校验精确数值一致；
+8. 核验 `collection-summary` 与 `training-readiness` 正常返回 HTTP 200 并识别已提交人工回执。
+
+- **实测结果**：**10 / 10 ALL PASSED**（马铃薯 P1–P5 全部 5 套 + 番茄 T1–T5 全部 5 套均真实可实施、可填报、可强类型落库，而非仅停留在 `templates` 目录展示）。
+
+### 4.2 第二轮真实浏览器复查（0-404 图标复核 + 马铃薯 P4 页面闭环）
+
+- **`templates.html` 复核**：展示 **24 / 24** 套模板，马铃薯筛选 **5 / 24**、番茄筛选 **5 / 24**；全部静态 `study-icons/*.svg` 图标 **HTTP 200（0 个 404）**，0 console error，0 failed HTTP requests。
+- **马铃薯新模板 P4（`potato-canopy-tuber-bulking-curve`）页面闭环**：
+  - `create.html`：默认方法为 **Gompertz 单因素曲线**，方法选择器可见 Gompertz、Richards 等全部 21 种关系训练方法；第 04 步 `马铃薯 · 块茎采收测定` 勾选 `器官形成期`，保存草稿并发布正式版 `v3-马铃薯P4曲线闭环`（`design_id=01a23bd0-f420-7f3a-9c9d-7bc89180b22d`、`design_version_id=01a23bd1-a114-72b9-bb7a-cc0c264037de`）；
+  - `apply.html`：**0 console error**，`preview` / `collection-preview` 返回 HTTP 200，`activate` 返回 **HTTP 201**（`study_id=01a23bd2-d505-7c1c-b3f0-a5c572c9802b`，生成 14 次人工采集）；
+  - `calendar.html`：提交 `2025-04-01` `马铃薯 · 冠层生长观测`（`canopy_cover_point = 0.65`），返回 HTTP 200（`submission_id=01a23bd3-6216-7db8-82f9-cb28e1ede844`），整页刷新回读状态与数值持久化一致；
+  - **WSL PG 物理归档表直查核验**：查询 `public.research_obs_canopy_survey` 确认实存 1 行（`submission_id=01a23bd3-6216-7db8-82f9-cb28e1ede844`、`study_id=01a23bd2-d505-7c1c-b3f0-a5c572c9802b`、`company_id=1, entity_id=201, entity_info_id=301, site_id=101, crop_variety_no='sim-potato'`、`canopy_cover_point=0.65`）；
+  - `training.html`：50/50 请求全成功，0 console error。
+
+### 4.3 全仓库 106 个后端测试文件全量扫雷与清理
+
+- 将全仓库 106 个 `tests/test_*.py` 拆分为 44 个纯离线文件（672 passed, 32 skipped，唯一差异为 `test_collection_loop_documentation.py` 对比历史文档包快照，非本次改造引入，本次 OpenAPI 与 `v0.5.26` 保持 0 差异）+ 62 个真库文件顺序扫雷；
+- 同步更新全部受退场模板 `crop-growth-prediction` 与新 24 套目录影响的旧测试断言（`test_api_design_loop.py`、`test_draft_lifecycle.py`、`test_design_api.py`、`test_growth_research_catalog.py`、`test_extended_tabular_integration.py` 等），在干净重建的 `0001–0036` 隔离测试库上重跑全部相关真库套件（含 `test_research_runtime.py`、`test_research_methods.py`、`test_research_lineage_views.py`、`test_component_data_requirements.py`、`test_report_tasks.py`、`test_source_batch_resolution.py`、`test_growth_research_catalog.py`、`test_design_api.py` 等）全部通过，**0 代码缺陷**。
+
+---
+
+## 5. 生产环境实施与上线步骤（明确边界）
+
+1. **当前隔离状态**：所有改造提交于 `codex/arch-perf-optimization-20261203` 分支，尚未合并至主分支或推送至远端。
+2. **生产环境标准上线顺序**：
+   - 合并分支并同步更新 `pyproject.toml` 版本号；
+   - 以迁移角色执行 `python -m modarchitect.persistence.migrate`（依次应用 `0035`、`0036`：写入精选模板作物/方法范围、创建 `ix_collection_calendar_study_kind_date` 索引、创建带强制 RLS 与触发器的 `public.research_obs_micro_environment` 表）；
+   - 为生产低权限应用角色授予最小权限：`GRANT SELECT, INSERT ON TABLE public.research_obs_micro_environment TO <app_role>;`；
+   - 若生产环境已启用结构化归档目录，在取得逐项真实验收证据文件后执行 `python -m modarchitect.persistence.register_collection_archives --version 2026-12-03.1 --evidence <evidence.json>` 登记并批准 `v3`（既有 `v2` 计划按原 `item_refs` 自动兼容）；
+   - 按 `docs/release-verification.md` 在目标生产/预发环境执行真实业务企业网关、远端 MLGrowth 服务与 DolphinScheduler 调度时钟的联验与 `/openapi.json` 版本核对。
+
