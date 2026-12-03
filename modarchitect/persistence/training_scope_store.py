@@ -7,9 +7,8 @@
 from sqlalchemy import Column, DateTime, ForeignKey, JSON, String, Table, Uuid, insert, select
 
 from .schema import metadata
-from .design_store import DesignConflict
+from .base import DesignConflict, now
 from ..contracts.identifiers import identity_sha256, new_uuid7
-from ..runtime.store import now
 
 scopes = Table("research_training_scopes", metadata,
     Column("scope_id", Uuid, primary_key=True),
@@ -75,7 +74,7 @@ class TrainingScopeStore:
     def candidates(self, owner, anchor):
         """仅列相同准确方案及工作区的受权实施，完整执行授权在采用时再次检查。"""
         from .schema import studies
-        from .study_loop_store import applications
+        from .collection_tables import applications
 
         query = select(studies).join(applications, applications.c.study_id == studies.c.study_id).where(
             studies.c.design_id == anchor["design_id"], studies.c.design_version_id == anchor["design_version_id"])

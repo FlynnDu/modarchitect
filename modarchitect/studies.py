@@ -6,19 +6,20 @@
 
 from collections import Counter
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import Field, model_serializer, model_validator
+from pydantic import Field, model_validator
 from shapely.geometry import shape
 
 from .business import authorized_fields
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
-from .contracts.model_center.components import Contract, Text
+from .contracts.model_center.components import Text
 from .contracts.research.field_selection import SelectedResearchFields
 from .contracts.research.plans import sampling_points_required
 from .contracts.research.collection_settings import require_crop_match
+from .contracts.research.study_execution import StudyExecution as StudyExecution
 from .input_sources.contracts import AcquisitionRequest, AcquisitionWindow
 from .input_sources.service import prepare_acquisition
 from .persistence.design_store import DesignConflict
@@ -54,22 +55,6 @@ class BusinessStudyStart(StudyPeriod):
 
     fields: SelectedResearchFields
     point_refs: Annotated[tuple[Text, ...], Field(max_length=1000)] = ()
-
-
-class StudyExecution(Contract):
-    """实施运行基于一个确定数据集。"""
-
-    dataset_snapshot_id: UUID
-    operation: Literal["train", "analyze", "simulate", "calibrate"]
-    include_training_diagnostics: bool = False
-
-    @model_serializer(mode="wrap")
-    def retain_original_request(self, handler):
-        """未采用训练诊断的历史请求保留原幂等摘要。"""
-        value = handler(self)
-        if not self.include_training_diagnostics:
-            value.pop("include_training_diagnostics", None)
-        return value
 
 
 def study_view(row: dict) -> dict:

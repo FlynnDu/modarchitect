@@ -4,17 +4,15 @@
 # @File    : execution_contracts.py
 """集中解释准确组件操作及输入用途，并核验冻结执行声明。"""
 
-from importlib.resources import files
-import json
-
 from .catalog import catalog, research_request_schema
-from .contracts.model_center.components import Composition
+from .contracts.model_center.definitions import Composition
 from .contracts.model_center.composition import compile_composition
 from .contracts.research.table_lineage import TableColumns, project_tables
 from .contracts.research.execution import (
     ExecutionCapability,
     InputUsage,
     ResearchOperation,
+    capability_for_definition,
 )
 from .contracts.violations import ContractViolation
 
@@ -29,31 +27,7 @@ def execution_capability(reference: dict) -> ExecutionCapability | None:
     entry = catalog().get((reference["code"], reference["revision"]))
     if entry is None:
         raise ValueError("Unknown component execution identity")
-    raw = entry.definition.configuration.get("research_model", {}).get("execution")
-    if raw is None:
-        resource = files("modarchitect.contracts").joinpath(
-            "execution-compatibility-v1.json"
-        )
-        declarations = json.loads(resource.read_text(encoding="utf-8"))
-        native = files("modarchitect.contracts").joinpath(
-            "native-study-execution-v1.json"
-        )
-        declarations.update(json.loads(native.read_text(encoding="utf-8")))
-        legacy = declarations.get(reference_key(reference))
-        if legacy is None:
-            return None
-        if legacy["contract_sha256"] != entry.contract_sha256:
-            raise ValueError("Historical execution declaration checksum differs")
-        raw = legacy["capability"]
-    capability = ExecutionCapability.model_validate(raw)
-    capability.validate_bindings(
-        entry.definition.configuration.get("research_model", {}).get(
-            "request_schema", {}
-        ),
-        {port.code for port in entry.definition.inputs},
-        {port.code for port in entry.definition.outputs},
-    )
-    return capability
+    return capability_for_definition(entry.definition, entry.contract_sha256)
 
 
 def compile_execution(

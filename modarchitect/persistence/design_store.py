@@ -25,15 +25,8 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from ..contracts.enterprise.identity import EnterpriseAccessError, VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..contracts.model_center.components import DesignPublication
+from .base import DesignConflict, StudyVersionConflict
 from .schema import bindings, components, designs, drafts, draft_sessions, scopes, versions
-
-
-class DesignConflict(ValueError):
-    """请求身份、草稿修订或方案版本与已有状态冲突。"""
-
-
-class StudyVersionConflict(DesignConflict):
-    """本方案曾使用过该版本号。"""
 
 
 class DesignStore:

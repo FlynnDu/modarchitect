@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, SerializerFunctionWrapHandler, StrictBool, model_serializer, model_validator
 
-from modarchitect.contracts.model_center.components import (
+from modarchitect.contracts.model_center.definitions import (
     Code,
     Composition,
     Contract,
@@ -297,7 +297,7 @@ class ResearchPlan(Contract):
                 )
         targets = set(self.evaluation.target_codes)
         if self.observation_alignment is not None:
-            from ...observation_alignment import validate_alignment
+            from .observation_alignment import validate_alignment
 
             validate_alignment({"observation_alignment": self.observation_alignment.model_dump(mode="json"),
                 "purpose": self.purpose, "input_recipes": {key: value.model_dump(mode="json") for key, value in self.input_recipes.items()},

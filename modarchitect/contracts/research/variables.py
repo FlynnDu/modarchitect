@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
-from modarchitect.contracts.model_center.components import Code, Contract, Text
+from modarchitect.contracts.model_center.definitions import Code, Contract, Text
 
 Finite = Annotated[float, Field(strict=True, allow_inf_nan=False)]
 UnitKind = Literal["field_season", "quadrat", "plant", "soil_layer", "point", "report_area"]

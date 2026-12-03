@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 
 from ..collection_archives import ARCHIVE_VERSIONS, archive_item, archive_manifest, archive_profile, require_archive_context
 from ..contracts.identifiers import identity_sha256, new_uuid7
-from .design_store import DesignConflict
+from .base import DesignConflict
 from .schema import metadata, studies
 
 

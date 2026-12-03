@@ -7,7 +7,7 @@
 from collections.abc import Mapping, Sequence
 from typing import Annotated, Literal
 from pydantic import Field, model_validator
-from modarchitect.contracts.model_center.components import (
+from modarchitect.contracts.model_center.definitions import (
     Code,
     Contract,
 )

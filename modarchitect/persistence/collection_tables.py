@@ -1,0 +1,142 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/12/03 16:05
+# @Author  : Codex
+# @File    : collection_tables.py
+"""集中声明采集计划、任务、回执及研究执行日历表定义，避免存储间循环依赖。"""
+
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    JSON,
+    String,
+    Table,
+    UniqueConstraint,
+    Uuid,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+
+from .schema import metadata
+
+plans = Table(
+    "research_collection_plans", metadata,
+    Column("study_id", Uuid, primary_key=True),
+    Column("design_id", Uuid, nullable=False),
+    Column("design_version_id", Uuid, nullable=False),
+    Column("rules", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id", "design_id", "design_version_id"],
+                         ["research_studies.study_id", "research_studies.design_id", "research_studies.design_version_id"],
+                         name="fk_collection_plan_study_version"),
+)
+
+tasks = Table(
+    "research_collection_tasks", metadata,
+    Column("task_id", Uuid, primary_key=True),
+    Column("study_id", Uuid, nullable=False),
+    Column("rule_code", String(96), nullable=False),
+    Column("window_sha256", String(64), nullable=False),
+    Column("business_date", Date, nullable=False),
+    Column("scope", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id"], ["research_collection_plans.study_id"], name="fk_collection_task_plan"),
+    UniqueConstraint("study_id", "task_id", name="uq_collection_task_study"),
+    UniqueConstraint("study_id", "window_sha256", name="uq_collection_task_window"),
+)
+
+submissions = Table(
+    "research_collection_submissions", metadata,
+    Column("task_id", Uuid, primary_key=True),
+    Column("study_id", Uuid, nullable=False),
+    Column("submission_id", Uuid, nullable=False, unique=True),
+    Column("request_key", String(128), nullable=False),
+    Column("request_sha256", String(64), nullable=False),
+    Column("submitted_by", String(2000), nullable=False),
+    Column("records", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"],
+                         name="fk_collection_submission_task"),
+)
+
+applications = Table(
+    "research_collection_applications", metadata,
+    Column("study_id", Uuid, primary_key=True),
+    Column("design_id", Uuid, nullable=False),
+    Column("request_sha256", String(64), nullable=False),
+    Column("settings_json", JSON, nullable=False),
+    Column("dataset_id", Uuid),
+    Column("run_id", Uuid),
+    Column("model_id", ForeignKey("research_trained_models.model_id")),
+    Column("status", String(24), nullable=False),
+    Column("training_json", JSON, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id", "design_id"], ["research_studies.study_id", "research_studies.design_id"]),
+    ForeignKeyConstraint(["dataset_id", "study_id"], ["research_dataset_snapshots.dataset_id", "research_dataset_snapshots.study_id"]),
+    ForeignKeyConstraint(["run_id", "study_id"], ["research_runs.run_id", "research_runs.study_id"]),
+    ForeignKeyConstraint(["run_id", "dataset_id"], ["research_runs.run_id", "research_runs.dataset_snapshot_id"]),
+    ForeignKeyConstraint(["model_id", "run_id"], ["research_trained_models.model_id", "research_trained_models.run_id"]),
+)
+
+events = Table(
+    "research_collection_calendar", metadata,
+    Column("event_id", Uuid, primary_key=True),
+    Column("study_id", ForeignKey(applications.c.study_id), nullable=False),
+    Column("identity_sha256", String(64), nullable=False),
+    Column("kind", String(16), nullable=False),
+    Column("business_date", Date, nullable=False),
+    Column("scheduled_at", DateTime(timezone=True), nullable=False),
+    Column("spec", JSON, nullable=False),
+    Column("task_id", Uuid),
+    Column("acquisition_id", Uuid),
+    Column("stage_json", JSON),
+    Column("status", String(24), nullable=False),
+    UniqueConstraint("study_id", "identity_sha256", name="uq_collection_calendar_identity"),
+    Column("superseded_by", Uuid),
+    ForeignKeyConstraint(["study_id", "superseded_by"], ["research_collection_calendar.study_id", "research_collection_calendar.event_id"]),
+    UniqueConstraint("study_id", "event_id", name="uq_collection_calendar_study"),
+    ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"]),
+    ForeignKeyConstraint(["acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
+)
+
+source_retries = Table(
+    "research_collection_source_retries", metadata,
+    Column("event_id", Uuid, primary_key=True),
+    Column("previous_acquisition_id", Uuid, primary_key=True),
+    Column("study_id", Uuid, nullable=False),
+    Column("acquisition_id", Uuid, nullable=False, unique=True),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["study_id", "event_id"], ["research_collection_calendar.study_id", "research_collection_calendar.event_id"]),
+    ForeignKeyConstraint(["previous_acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
+    ForeignKeyConstraint(["acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
+)
+Index("ix_collection_source_retry_head", source_retries.c.event_id, source_retries.c.created_at.desc())
+
+execution_index = Table(
+    "research_collection_execution_index", metadata,
+    Column("study_id", ForeignKey(applications.c.study_id), primary_key=True),
+    Column("owner_json", JSON, nullable=False),
+    Column("last_tick", DateTime(timezone=True), nullable=False),
+    Column("initial_collection_until", DateTime(timezone=True)),
+    Column("initial_dispatch_after", DateTime(timezone=True)),
+    CheckConstraint("(initial_collection_until IS NULL) = (initial_dispatch_after IS NULL)", name="ck_collection_initial_dispatch"),
+)
+
+training_cycles = Table(
+    "research_daily_training", metadata,
+    Column("study_id", ForeignKey(applications.c.study_id), primary_key=True),
+    Column("scheduled_date", Date, primary_key=True),
+    Column("training_json", JSON, nullable=False),
+    Column("dataset_id", Uuid), Column("run_id", Uuid), Column("model_id", Uuid),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    ForeignKeyConstraint(["dataset_id", "study_id"], ["research_dataset_snapshots.dataset_id", "research_dataset_snapshots.study_id"]),
+    ForeignKeyConstraint(["run_id", "study_id"], ["research_runs.run_id", "research_runs.study_id"]),
+    ForeignKeyConstraint(["run_id", "dataset_id"], ["research_runs.run_id", "research_runs.dataset_snapshot_id"]),
+    ForeignKeyConstraint(["model_id", "run_id"], ["research_trained_models.model_id", "research_trained_models.run_id"]),
+)

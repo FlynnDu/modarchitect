@@ -8,86 +8,19 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Column, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, JSON, String, Table, UniqueConstraint, Uuid, and_, cast, func, insert, or_, select, text, update
+from sqlalchemy import Date, and_, cast, func, insert, or_, select, text, update
 
 from ..contracts.identifiers import new_uuid7
-from ..runtime.store import internal_principal, now
-from .design_store import DesignConflict
-from .schema import metadata
-
-
-applications = Table(
-    "research_collection_applications", metadata,
-    Column("study_id", Uuid, primary_key=True),
-    Column("design_id", Uuid, nullable=False),
-    Column("request_sha256", String(64), nullable=False),
-    Column("settings_json", JSON, nullable=False),
-    Column("dataset_id", Uuid),
-    Column("run_id", Uuid),
-    Column("model_id", ForeignKey("research_trained_models.model_id")),
-    Column("status", String(24), nullable=False),
-    Column("training_json", JSON, nullable=False),
-    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    ForeignKeyConstraint(["study_id", "design_id"], ["research_studies.study_id", "research_studies.design_id"]),
-    ForeignKeyConstraint(["dataset_id", "study_id"], ["research_dataset_snapshots.dataset_id", "research_dataset_snapshots.study_id"]),
-    ForeignKeyConstraint(["run_id", "study_id"], ["research_runs.run_id", "research_runs.study_id"]),
-    ForeignKeyConstraint(["run_id", "dataset_id"], ["research_runs.run_id", "research_runs.dataset_snapshot_id"]),
-    ForeignKeyConstraint(["model_id", "run_id"], ["research_trained_models.model_id", "research_trained_models.run_id"]),
-)
-events = Table(
-    "research_collection_calendar", metadata,
-    Column("event_id", Uuid, primary_key=True),
-    Column("study_id", ForeignKey(applications.c.study_id), nullable=False),
-    Column("identity_sha256", String(64), nullable=False),
-    Column("kind", String(16), nullable=False),
-    Column("business_date", Date, nullable=False),
-    Column("scheduled_at", DateTime(timezone=True), nullable=False),
-    Column("spec", JSON, nullable=False),
-    Column("task_id", Uuid),
-    Column("acquisition_id", Uuid),
-    Column("stage_json", JSON),
-    Column("status", String(24), nullable=False),
-    UniqueConstraint("study_id", "identity_sha256", name="uq_collection_calendar_identity"),
-    Column("superseded_by", Uuid),
-    ForeignKeyConstraint(["study_id", "superseded_by"], ["research_collection_calendar.study_id", "research_collection_calendar.event_id"]),
-    UniqueConstraint("study_id", "event_id", name="uq_collection_calendar_study"),
-    ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"]),
-    ForeignKeyConstraint(["acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
-)
-source_retries = Table(
-    "research_collection_source_retries", metadata,
-    Column("event_id", Uuid, primary_key=True),
-    Column("previous_acquisition_id", Uuid, primary_key=True),
-    Column("study_id", Uuid, nullable=False),
-    Column("acquisition_id", Uuid, nullable=False, unique=True),
-    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    ForeignKeyConstraint(["study_id", "event_id"], ["research_collection_calendar.study_id", "research_collection_calendar.event_id"]),
-    ForeignKeyConstraint(["previous_acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
-    ForeignKeyConstraint(["acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
-)
-Index("ix_collection_source_retry_head", source_retries.c.event_id, source_retries.c.created_at.desc())
-execution_index = Table(
-    "research_collection_execution_index", metadata,
-    Column("study_id", ForeignKey(applications.c.study_id), primary_key=True),
-    Column("owner_json", JSON, nullable=False),
-    Column("last_tick", DateTime(timezone=True), nullable=False),
-    Column("initial_collection_until", DateTime(timezone=True)),
-    Column("initial_dispatch_after", DateTime(timezone=True)),
-    CheckConstraint("(initial_collection_until IS NULL) = (initial_dispatch_after IS NULL)", name="ck_collection_initial_dispatch"),
-)
-training_cycles = Table(
-    "research_daily_training", metadata,
-    Column("study_id", ForeignKey(applications.c.study_id), primary_key=True),
-    Column("scheduled_date", Date, primary_key=True),
-    Column("training_json", JSON, nullable=False),
-    Column("dataset_id", Uuid), Column("run_id", Uuid), Column("model_id", Uuid),
-    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    Column("updated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
-    ForeignKeyConstraint(["dataset_id", "study_id"], ["research_dataset_snapshots.dataset_id", "research_dataset_snapshots.study_id"]),
-    ForeignKeyConstraint(["run_id", "study_id"], ["research_runs.run_id", "research_runs.study_id"]),
-    ForeignKeyConstraint(["run_id", "dataset_id"], ["research_runs.run_id", "research_runs.dataset_snapshot_id"]),
-    ForeignKeyConstraint(["model_id", "run_id"], ["research_trained_models.model_id", "research_trained_models.run_id"]),
+from .base import DesignConflict, internal_principal, now
+from .collection_tables import (
+    applications,
+    events,
+    execution_index,
+    plans,
+    source_retries,
+    submissions,
+    tasks,
+    training_cycles,
 )
 
 
@@ -138,7 +71,6 @@ class StudyLoopStore:
                 if old["request_sha256"] != digest:
                     raise DesignConflict("Applied collection settings are immutable")
                 return dict(old)
-            from .collection_task_store import tasks
             from .source_store import acquisitions
 
             if tx.connection.execute(select(tasks.c.task_id).where(tasks.c.study_id == study["study_id"]).limit(1)).first() is not None or tx.connection.execute(
@@ -205,6 +137,83 @@ class StudyLoopStore:
         with self.store.transaction(owner) as tx:
             return [dict(row) for row in tx.connection.execute(query.order_by(events.c.business_date, events.c.event_id)
                                                             .offset(offset).limit(limit)).mappings()]
+
+    def due_automatic_events(self, owner, study_id: UUID, start: date, end: date, instant: datetime, *, limit=51) -> list[dict]:
+        """直接在数据库筛选到期未投递自动事件，避免全量拉回内存过滤。"""
+        query = select(events).where(
+            events.c.study_id == study_id,
+            events.c.kind == "automatic",
+            events.c.business_date.between(start, end),
+            events.c.scheduled_at <= instant,
+            events.c.acquisition_id.is_(None),
+            events.c.status != "superseded",
+        ).order_by(events.c.business_date, events.c.event_id).limit(limit)
+        with self.store.transaction(owner) as tx:
+            return [dict(row) for row in tx.connection.execute(query).mappings()]
+
+    def pending_manual_events(self, owner, study_id: UUID, start: date, end: date, *, after: tuple[date, UUID] | None = None, limit=500) -> list[dict]:
+        """按业务日与事件游标仅读取未下达手动事件，跳过历史已下达记录。"""
+        query = select(events).where(
+            events.c.study_id == study_id,
+            events.c.kind == "manual",
+            events.c.business_date.between(start, end),
+            events.c.task_id.is_(None),
+            events.c.status != "not_applicable",
+        )
+        if after is not None:
+            after_day, after_id = after
+            query = query.where(or_(events.c.business_date > after_day,
+                                    and_(events.c.business_date == after_day, events.c.event_id > after_id)))
+        with self.store.transaction(owner) as tx:
+            return [dict(row) for row in tx.connection.execute(query.order_by(events.c.business_date, events.c.event_id)
+                                                            .limit(limit)).mappings()]
+
+    def hydrate_events(self, owner, study_id: UUID, rows: list[dict]) -> tuple[dict[str, dict], dict[UUID, tuple[dict, dict | None]], dict[UUID, dict]]:
+        """单一受权事务内批量读取当页事件的任务回执与自动取数状态，消除N+1查询。"""
+        task_ids = list(dict.fromkeys(row["task_id"] for row in rows if row["kind"] == "manual" and row.get("task_id")))
+        acq_ids = list(dict.fromkeys(
+            row.get("effective_acquisition_id") or row.get("acquisition_id")
+            for row in rows if row["kind"] != "manual" and (row.get("effective_acquisition_id") or row.get("acquisition_id"))
+        ))
+        if not task_ids and not acq_ids:
+            return {}, {}, {}
+        from .source_store import acquisitions, snapshots
+
+        rules_by_code: dict[str, dict] = {}
+        tasks_by_id: dict[UUID, tuple[dict, dict | None]] = {}
+        acquisitions_by_id: dict[UUID, dict] = {}
+        with self.store.transaction(owner) as tx:
+            if task_ids:
+                plan_row = tx.connection.execute(select(plans.c.rules).where(plans.c.study_id == study_id)).scalar_one_or_none()
+                if plan_row is None:
+                    raise LookupError("Collection plan was not found")
+                rules_by_code = {rule["rule_code"]: rule for rule in plan_row}
+                columns = (submissions.c.submission_id, submissions.c.created_at.label("submitted_at"))
+                task_rows = tx.connection.execute(
+                    select(tasks, *columns).outerjoin(submissions, tasks.c.task_id == submissions.c.task_id)
+                    .where(tasks.c.study_id == study_id, tasks.c.task_id.in_(task_ids))
+                ).mappings().all()
+                for row in task_rows:
+                    data = dict(row)
+                    receipt = {key: data.pop(key) for key in ("submission_id", "submitted_at")}
+                    tasks_by_id[data["task_id"]] = (data, receipt if receipt["submission_id"] is not None else None)
+            if acq_ids:
+                acq_rows = tx.connection.execute(
+                    select(acquisitions).where(acquisitions.c.study_id == study_id, acquisitions.c.acquisition_id.in_(acq_ids))
+                ).mappings().all()
+                snap_ids: dict[UUID, list[str]] = {}
+                for snap in tx.connection.execute(
+                    select(snapshots.c.acquisition_id, snapshots.c.snapshot_id).where(snapshots.c.acquisition_id.in_(acq_ids))
+                ).mappings():
+                    snap_ids.setdefault(snap["acquisition_id"], []).append(str(snap["snapshot_id"]))
+                for row in acq_rows:
+                    acquisitions_by_id[row["acquisition_id"]] = {
+                        "acquisition_id": str(row["acquisition_id"]),
+                        "status": row["status"],
+                        "snapshot_ids": snap_ids.get(row["acquisition_id"], []),
+                        "error": row["error"],
+                    }
+        return rules_by_code, tasks_by_id, acquisitions_by_id
 
     def event(self, owner, study_id: UUID, event_id: UUID) -> dict:
         """单项查询不接受跨研究身份替代。"""
@@ -307,7 +316,6 @@ class StudyLoopStore:
 
     def progress(self, owner, study_id: UUID, start: date, end: date) -> list[dict]:
         """批量读取回执与来源状态，避免就绪检查逐项访问数据库。"""
-        from .collection_task_store import submissions
         from .source_store import acquisitions, snapshots
 
         current = effective_acquisition()

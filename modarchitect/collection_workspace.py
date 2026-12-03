@@ -4,13 +4,8 @@
 # @File    : collection_workspace.py
 """业务后端签发单研究短期页面凭证，不将业务 API 密钥交给浏览器。"""
 
-import base64
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
-import hmac
-import json
-import os
 import time
 from typing import Literal
 from uuid import UUID
@@ -20,6 +15,7 @@ from pydantic import Field
 
 from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 from .contracts.model_center.components import Contract
+from .ui_claims import COOKIE, _key as _key, principal, sign_ui_claims, verify_ui_claims
 
 router = APIRouter(prefix="/api/v1/collection-workspace", tags=["单研究采集页面会话"])
 
@@ -42,40 +38,6 @@ class ExchangeTicket(Contract):
     """前端立即兑换片段中的短期凭证并清理地址栏。"""
 
     ticket: str = Field(min_length=1, max_length=8192)
-
-
-def _key() -> bytes:
-    """独立会话密钥可单独轮换，兼容已有工作区密钥并使用不同签名域。"""
-    key = os.getenv("MODARCHITECT_COLLECTION_SESSION_KEY") or os.getenv("MODARCHITECT_WORKSPACE_KEY", "")
-    if len(key) < 32:
-        raise HTTPException(503, "Collection page session key is not configured")
-    return key.encode()
-
-
-def sign_ui_claims(value: dict) -> str:
-    """只签发服务端已核验的研究和主体，不包含服务凭据。"""
-    body = base64.urlsafe_b64encode(json.dumps(value, separators=(",", ":")).encode()).decode().rstrip("=")
-    signature = hmac.new(_key(), ("collection-ui-v1." + body).encode(), hashlib.sha256).hexdigest()
-    return body + "." + signature
-
-
-def verify_ui_claims(token: str, purpose: str) -> dict:
-    """限制长度、签名用途和有效期，拒绝替换研究或扩大操作权限。"""
-    try:
-        if len(token) > 8192:
-            raise ValueError("Oversized collection ticket")
-        body, signature = token.split(".")
-        expected = hmac.new(_key(), ("collection-ui-v1." + body).encode(), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(signature, expected):
-            raise ValueError("Invalid signature")
-        value = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
-        if value["purpose"] != purpose or not value["issued_at"] <= time.time() < value["expires_at"]:
-            raise ValueError("Expired collection ticket")
-        if value["access"] not in {"read", "manage"}:
-            raise ValueError("Invalid collection permission")
-        return value
-    except (ValueError, KeyError, TypeError, UnicodeError) as exc:
-        raise HTTPException(401, "Collection page session is invalid or expired") from exc
 
 
 def issue_ticket(owner: VerifiedPrincipal, study_id: UUID, access: str) -> dict:
@@ -130,8 +92,6 @@ def viewer_owner(request: Request) -> VerifiedPrincipal:
     if request.method != "GET" and (value["access"] != "manage" or request.headers.get("X-Collection-Request") != "1"):
         raise HTTPException(403, "Collection management permission is required")
     instant = datetime.now(timezone.utc)
-    from .runtime.workspace import COOKIE, principal
-
     workspace_subject = business.subject if business else None
     if business is None and (token := request.cookies.get(COOKIE)):
         try:

@@ -168,7 +168,7 @@ def start_scope_training(loop, owner, study_id: UUID) -> dict:
 
 def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict) -> dict:
     """页面与定时共用封存路径；运行身份由真实训练输入决定，沿用首次数据集。"""
-    from .studies import StudyExecution
+    from .contracts.research.study_execution import StudyExecution
 
     study_id = study["study_id"]
     sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
@@ -184,7 +184,9 @@ def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: di
 def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None) -> tuple[dict, dict | None]:
     """先逐实施执行原采集质量检查，再统一划分训练，单成员不足不阻断合法汇集。"""
     from datetime import timedelta
-    from .collection_tasks import BUSINESS_ZONE
+    from zoneinfo import ZoneInfo
+
+    BUSINESS_ZONE = ZoneInfo("Asia/Shanghai")
     from .runtime.store import now
     from .runtime.preparation import ExecutionRejected, prepare_observations
     from .runtime.service import execution_profiles

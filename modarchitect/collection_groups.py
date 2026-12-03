@@ -74,6 +74,25 @@ class CollectionGroups:
         """使用已有研究授权、日历和人工任务服务。"""
         self.loop = loop
 
+    def _event_views(self, owner, study_id: UUID, rows: list[dict]) -> list[dict]:
+        """优先批量加载原回执，兼容仅实现单条投影的隔离测试桩。"""
+        batch = getattr(self.loop, "event_views", None)
+        if batch is not None:
+            return batch(owner, study_id, rows)
+        return [self.loop.event_view(owner, row) for row in rows]
+
+    def _day_manual_events(self, owner, study_id: UUID, business_date) -> list[dict]:
+        """分页读完同研究同日的全部人工事件，确保跨页不漏成员或采样点。"""
+        rows_all, offset = [], 0
+        while True:
+            rows = self.loop.store.list_events(owner, study_id, business_date, business_date,
+                                               kind="manual", offset=offset, limit=500)
+            rows_all.extend(rows)
+            if len(rows) < 500:
+                break
+            offset += len(rows)
+        return rows_all
+
     def members(self, owner, study_id: UUID, event_id: UUID) -> tuple[dict, list[dict]]:
         """从同研究同日的冻结日历确定全组，客户端不能自行扩缩任务范围。"""
         study, _ = self.loop.studies.applied(owner, study_id)
@@ -81,20 +100,11 @@ class CollectionGroups:
         if selected["kind"] != "manual":
             raise ValueError("Automatic collection cannot accept manual form submissions")
         group = collection_group_id(selected)
-        members, offset = [], 0
-        while True:
-            rows = self.loop.store.list_events(owner, study_id, selected["business_date"], selected["business_date"],
-                                              kind="manual", offset=offset, limit=500)
-            members.extend(row for row in rows if collection_group_id(row) == group)
-            if len(rows) < 500:
-                break
-            offset += len(rows)
-        return study, members
+        day_rows = self._day_manual_events(owner, study_id, selected["business_date"])
+        return study, [row for row in day_rows if collection_group_id(row) == group]
 
-    def detail(self, owner, study_id: UUID, event_id: UUID, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
-        """只读联合表单，已验收成员保留回执，仅待填成员提供编辑字段。"""
-        study, members = self.members(owner, study_id, event_id)
-        views = [self.loop.event_view(owner, row) for row in members]
+    def _build_detail(self, study: dict, members: list[dict], views: list[dict], entry_format: EntryFormat) -> dict:
+        """从已加载的组成员与实时视图组装表单详情。"""
         pending = [row for row, view in zip(members, views, strict=True) if view["status"] not in {"completed", "not_applicable"}]
         first = members[0]
         return {"collection_group_id": collection_group_id(first), "members": views,
@@ -102,35 +112,56 @@ class CollectionGroups:
                 "planned_growth_stage": planned_growth_stage(study["context_json"], first["spec"]["rule"], first["business_date"]),
                 "can_submit": bool(pending) and all(row["task_id"] and row["status"] != "not_applicable" for row in pending)}
 
+    def detail(self, owner, study_id: UUID, event_id: UUID, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
+        """只读联合表单，已验收成员保留回执，仅待填成员提供编辑字段。"""
+        study, members = self.members(owner, study_id, event_id)
+        views = self._event_views(owner, study_id, members)
+        return self._build_detail(study, members, views, entry_format)
+
+    @staticmethod
+    def _sampling_options(occurrence_rows: list[dict], occurrence_views: list[dict]) -> list[dict]:
+        """按准确采样组去重并聚合完成状态，保留不同采样单元和独立子样。"""
+        options = {}
+        for row, view in zip(occurrence_rows, occurrence_views, strict=True):
+            group = collection_group_id(row)
+            if group not in options:
+                option = {key: view[key] for key in (
+                    "event_id", "collection_group_id", "business_date", "collection_window", "field_ref", "point_ref",
+                    "sample_ref", "variety_no", "collector_ref", "business_context", "status", "kind") if key in view}
+                option["rule"] = {key: view["rule"][key] for key in (
+                    "item_code", "item_version", "form_code", "form_version", "display_name")}
+                options[group] = option
+            elif view["status"] not in {"completed", "not_applicable"}:
+                options[group]["status"] = view["status"]
+            elif options[group]["status"] == "not_applicable" and view["status"] == "completed":
+                options[group]["status"] = "completed"
+        return list(options.values())
+
     def form_detail(self, owner, study_id: UUID, event_id: UUID, entry_format: EntryFormat = RESULT_ENTRY) -> dict:
-        """表单入口额外列出同次安排的采样单元；Excel和提交仍复用原组边界。"""
-        detail = self.detail(owner, study_id, event_id, entry_format)
+        """表单入口额外列出同次安排的采样单元；单次扫描并批量加载状态。"""
+        custom_detail = "detail" in self.__dict__ or type(self).detail is not CollectionGroups.detail
+        if custom_detail:
+            detail = self.detail(owner, study_id, event_id, entry_format)
+            selected = self.loop.store.event(owner, study_id, event_id)
+            occurrence = sampling_occurrence(selected)
+            day_rows = self._day_manual_events(owner, study_id, selected["business_date"])
+            occ_rows = [row for row in day_rows if sampling_occurrence(row) == occurrence]
+            occ_views = self._event_views(owner, study_id, occ_rows)
+            return {**detail, "calendar_group_id": occurrence, "sampling_options": self._sampling_options(occ_rows, occ_views)}
+        study, _ = self.loop.studies.applied(owner, study_id)
         selected = self.loop.store.event(owner, study_id, event_id)
+        if selected["kind"] != "manual":
+            raise ValueError("Automatic collection cannot accept manual form submissions")
+        group = collection_group_id(selected)
         occurrence = sampling_occurrence(selected)
-        options, offset = {}, 0
-        while True:
-            rows = self.loop.store.list_events(owner, study_id, selected["business_date"], selected["business_date"],
-                                              kind="manual", offset=offset, limit=500)
-            for row in rows:
-                if sampling_occurrence(row) != occurrence:
-                    continue
-                group = collection_group_id(row)
-                view = self.loop.event_view(owner, row)
-                if group not in options:
-                    option = {key: view[key] for key in (
-                        "event_id", "collection_group_id", "business_date", "collection_window", "field_ref", "point_ref",
-                        "sample_ref", "variety_no", "collector_ref", "business_context", "status", "kind") if key in view}
-                    option["rule"] = {key: view["rule"][key] for key in (
-                        "item_code", "item_version", "form_code", "form_version", "display_name")}
-                    options[group] = option
-                elif view["status"] not in {"completed", "not_applicable"}:
-                    options[group]["status"] = view["status"]
-                elif options[group]["status"] == "not_applicable" and view["status"] == "completed":
-                    options[group]["status"] = "completed"
-            if len(rows) < 500:
-                break
-            offset += len(rows)
-        return {**detail, "calendar_group_id": occurrence, "sampling_options": list(options.values())}
+        day_rows = self._day_manual_events(owner, study_id, selected["business_date"])
+        occ_rows = [row for row in day_rows if sampling_occurrence(row) == occurrence]
+        occ_views = self._event_views(owner, study_id, occ_rows)
+        member_pairs = [(row, view) for row, view in zip(occ_rows, occ_views, strict=True) if collection_group_id(row) == group]
+        members = [row for row, _ in member_pairs]
+        member_views = [view for _, view in member_pairs]
+        detail = self._build_detail(study, members, member_views, entry_format)
+        return {**detail, "calendar_group_id": occurrence, "sampling_options": self._sampling_options(occ_rows, occ_views)}
 
     def submit(self, owner, study_id: UUID, event_id: UUID, key: str, body: CollectionGroupSubmission) -> dict:
         """全组字段校验后复用既有批次事务，缺项或任一成员冲突均不部分落地。"""

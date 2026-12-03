@@ -30,10 +30,9 @@ from sqlalchemy import (
 
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..contracts.enterprise.identity import VerifiedPrincipal
-from ..input_sources.contracts import instant
-from ..input_sources.service import validate_acquisition_result
-from ..runtime.store import internal_principal
-from .design_store import DesignConflict, DesignStore
+from ..input_sources.contracts import instant, validate_acquisition_result
+from .base import DesignConflict, internal_principal
+from .design_store import DesignStore
 from .schema import metadata
 
 acquisitions = Table(
@@ -324,10 +323,11 @@ class SourceStore:
 
     def next_dispatch(self) -> dict | None:
         """内部队列只存投递凭据，原始资料始终受 RLS 保护。"""
+        from .dispatch_capacity import worker_slot_available
         from .dispatch_context import workflow_scope
-        from ..runtime.dispatch_capacity import worker_slot_available
 
         self.expire_inactive()
+        claimed_at = instant()
         with self.store.engine.begin() as connection:
             if not worker_slot_available(connection):
                 return None
@@ -343,22 +343,34 @@ class SourceStore:
             )
             if row is None:
                 return None
+            row = dict(row)
+            connection.execute(
+                update(dispatch)
+                .where(dispatch.c.acquisition_id == row["acquisition_id"])
+                .values(status="dispatching", claimed_at=claimed_at)
+            )
+        try:
             with self.store.transaction(internal_principal(row["owner_json"])) as tx:
                 acquisition = tx.connection.execute(select(acquisitions.c.study_id, acquisitions.c.input_json).where(
                     acquisitions.c.acquisition_id == row["acquisition_id"],
                 )).mappings().one()
                 sources = sorted({item["entry"]["source"]["name"] for item in acquisition["input_json"]["items"]})
                 scope = workflow_scope(tx.connection, acquisition["study_id"], "、".join(sources) + "采集")
-            connection.execute(
-                update(dispatch)
-                .where(dispatch.c.acquisition_id == row["acquisition_id"])
-                .values(status="dispatching", claimed_at=instant())
-            )
-            return {
-                "acquisition_id": str(row["acquisition_id"]),
-                "dispatch_token": row["dispatch_token"],
-                **({"workflow_scope": scope} if scope else {}),
-            }
+        except Exception:
+            with self.store.engine.begin() as connection:
+                connection.execute(
+                    update(dispatch)
+                    .where(dispatch.c.acquisition_id == row["acquisition_id"],
+                           dispatch.c.status == "dispatching",
+                           dispatch.c.claimed_at == claimed_at)
+                    .values(status="queued", claimed_at=None)
+                )
+            raise
+        return {
+            "acquisition_id": str(row["acquisition_id"]),
+            "dispatch_token": row["dispatch_token"],
+            **({"workflow_scope": scope} if scope else {}),
+        }
 
     def _owner(self, identity: UUID, token: str | None = None) -> VerifiedPrincipal:
         """仅内部入口使用队列的封存主体恢复事务，校验单任务凭据。"""

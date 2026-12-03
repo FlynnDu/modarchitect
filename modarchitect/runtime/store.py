@@ -4,7 +4,7 @@
 # @File    : store.py
 """持久化封存运行、执行尝试、调度队列及准确训练模型。"""
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from contextlib import nullcontext
 from secrets import token_urlsafe
 from uuid import UUID
@@ -27,10 +27,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from ..contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
+from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..designs import draft_view
-from ..persistence.design_store import DesignConflict, DesignStore, DesignTransaction
+from ..persistence.base import DesignConflict, internal_principal, now
+from ..persistence.design_store import DesignStore, DesignTransaction
 from ..persistence.schema import metadata
 
 runs = Table(
@@ -108,24 +109,6 @@ datasets = Table(
     Column("draft_revision", Integer, nullable=False),
     Column("source_snapshot_ids", JSON, nullable=False, server_default="[]"),
 )
-
-
-def now() -> datetime:
-    """运行与租约统一使用有时区的 UTC 时钟。"""
-    return datetime.now(timezone.utc)
-
-
-def internal_principal(value: dict) -> VerifiedPrincipal:
-    """仅从受信调度队列的封存身份恢复内部访问范围。"""
-    instant = now()
-    return VerifiedPrincipal(
-        CompanyIdentity(value["source"], value["company_id"]),
-        value["subject"],
-        "modarchitect_internal",
-        "frozen_run_owner_v1",
-        instant,
-        instant + timedelta(minutes=10),
-    )
 
 
 def run_view(row: dict) -> dict:
@@ -476,10 +459,11 @@ class RuntimeStore:
 
     def next_dispatch(self) -> dict | None:
         """内部消费者在短事务内认领一个尚未发送的调度记录。"""
+        from ..persistence.dispatch_capacity import worker_slot_available
         from ..persistence.dispatch_context import workflow_scope
-        from .dispatch_capacity import worker_slot_available
 
         self.expire_inactive()
+        claimed_at = now()
         with self.store.engine.begin() as connection:
             if not worker_slot_available(connection):
                 return None
@@ -495,16 +479,28 @@ class RuntimeStore:
             )
             if row is None:
                 return None
+            row = dict(row)
+            connection.execute(
+                update(queue)
+                .where(queue.c.run_id == row["run_id"])
+                .values(status="dispatching", claimed_at=claimed_at)
+            )
+        try:
             with self.store.transaction(internal_principal(row["owner_json"])) as tx:
                 run = tx.connection.execute(select(runs.c.study_id, runs.c.kind).where(runs.c.run_id == row["run_id"])).mappings().one()
                 activity = {"train": "模型训练", "predict": "模型预测", "analyze": "分析", "simulate": "模拟", "calibrate": "校准"}[run["kind"]]
                 scope = workflow_scope(tx.connection, run["study_id"], activity)
-            connection.execute(
-                update(queue)
-                .where(queue.c.run_id == row["run_id"])
-                .values(status="dispatching", claimed_at=now())
-            )
-            return {**dict(row), "run_id": str(row["run_id"]), **({"workflow_scope": scope} if scope else {})}
+        except Exception:
+            with self.store.engine.begin() as connection:
+                connection.execute(
+                    update(queue)
+                    .where(queue.c.run_id == row["run_id"],
+                           queue.c.status == "dispatching",
+                           queue.c.claimed_at == claimed_at)
+                    .values(status="queued", claimed_at=None)
+                )
+            raise
+        return {**row, "run_id": str(row["run_id"]), **({"workflow_scope": scope} if scope else {})}
 
     def dispatch_result(
         self, run_id: UUID, scheduler_id: str | None, error: str | None

@@ -14,10 +14,10 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import field_validator
 
-from .collection_workspace import sign_ui_claims, verify_ui_claims
+from .api_auth import require_key
 from .contracts.enterprise.business_scope import BusinessScope
 from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
-from .routes import require_key
+from .ui_claims import sign_ui_claims, verify_ui_claims
 
 router = APIRouter(prefix="/api/v1/workspace/business-session", tags=["业务工作区授权"])
 COOKIE = "modarchitect_business_workspace"

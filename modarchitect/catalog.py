@@ -10,7 +10,8 @@ from importlib.resources import files
 import json
 
 from .contracts.identifiers import identity_sha256
-from .contracts.model_center.components import ComponentDefinition
+from .contracts.model_center.definitions import ComponentDefinition
+from .contracts.research.execution import capability_for_definition
 
 
 class CatalogConflict(ValueError):
@@ -33,11 +34,9 @@ class ComponentVersion:
 
     def record(self) -> dict:
         """输出目录合同和表单所需的准确请求 Schema。"""
-        from .execution_contracts import execution_capability
-
         definition = self.definition
         configuration = definition.configuration
-        capability = execution_capability({"code": definition.code, "revision": definition.revision})
+        capability = capability_for_definition(definition, self.contract_sha256)
         return {
             "definition": definition.model_dump(mode="json"),
             "contract_sha256": self.contract_sha256,

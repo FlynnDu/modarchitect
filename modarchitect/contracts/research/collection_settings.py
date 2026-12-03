@@ -4,6 +4,7 @@
 # @File    : collection_settings.py
 """研究方案确认的采样安排和独立报告汇总。"""
 
+from calendar import isleap
 from collections.abc import Iterable
 from datetime import date
 from uuid import UUID
@@ -11,7 +12,7 @@ from typing import Annotated, Literal, get_args
 
 from pydantic import Field, model_serializer, model_validator
 
-from ..model_center.components import Code, Contract, Text
+from ..model_center.definitions import Code, Contract, Text
 
 
 DailyAggregation = Literal["mean", "max", "min", "median", "std"]
@@ -185,3 +186,34 @@ class CollectionSchedulerInstance(Contract):
     purpose: Literal["collection", "maintenance"] = "collection"
     after_study_id: UUID | None = None
     paginated: bool = False
+
+
+def merge_windows(windows: list[tuple[date, date]]) -> list[tuple[date, date]]:
+    """相邻允许日段保持连续频率，交叠只生成一次任务。"""
+    result = []
+    for start, end in sorted(windows):
+        if result and (start - result[-1][1]).days <= 1:
+            result[-1] = (result[-1][0], max(end, result[-1][1]))
+        else:
+            result.append((start, end))
+    return result
+
+
+def annual_windows(raw: list, start: date, end: date) -> list[tuple[date, date]]:
+    """展开种植期涉及的年份，跨年首段从前一年开始，缺闰日不伪造日期。"""
+    windows = tuple(AnnualObservationWindow.model_validate(row) for row in raw)
+    validate_observation_windows(windows)
+    result = []
+    for year in range(max(1, start.year - 1), end.year + 1):
+        for window in windows:
+            try:
+                last_year = year + (window.start_month_day > window.end_month_day)
+                first_day = "03-01" if window.start_month_day == "02-29" and not isleap(year) else window.start_month_day
+                last_day = "02-28" if window.end_month_day == "02-29" and not isleap(last_year) else window.end_month_day
+                first = date.fromisoformat("%04d-%s" % (year, first_day))
+                last = date.fromisoformat("%04d-%s" % (last_year, last_day))
+            except ValueError:
+                continue
+            if max(start, first) <= min(end, last):
+                result.append((max(start, first), min(end, last)))
+    return merge_windows(result)

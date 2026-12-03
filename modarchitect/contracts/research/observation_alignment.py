@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from ..model_center.components import Code, Contract, Text
+from ..model_center.definitions import Code, Contract, Text
 
 
 class PastInput(Contract):
@@ -26,3 +26,27 @@ class ObservationAlignment(Contract):
     purpose: Literal["retrospective"] = "retrospective"
     incomplete_rows: Literal["reject", "exclude"] = "reject"
     past_inputs: Annotated[tuple[PastInput, ...], Field(max_length=100)] = ()
+
+
+def validate_alignment(definition: dict) -> None:
+    """明确限制为普通观测表，目标、第三方来源及独立子样不得跨日替代。"""
+    policy = definition.get("observation_alignment")
+    if policy is None:
+        return
+    if definition["purpose"] not in {"train", "fit", "explore"}:
+        raise ValueError("Retrospective alignment requires a tabular modelling plan")
+    if definition.get("objective") == "treatment_effect" and policy["past_inputs"]:
+        raise ValueError("管理处理效果研究须保持准确同日输入，不能用未核验处理事件的过去值替代")
+    recipes = list(definition["input_recipes"].values())
+    if not any(row["kind"] == "observations" for row in recipes) or any(row["kind"] not in {"observations", "configuration"} for row in recipes):
+        raise ValueError("Temporal alignment is unavailable for native or sequence model inputs")
+    needed = {code for row in recipes if row["kind"] == "observations" for code in row.get("variable_codes", ())}
+    requirements = {row["variable_code"]: row for row in definition["collection_requirements"]}
+    targets = set(definition["evaluation"]["target_codes"])
+    codes = [row["variable_code"] for row in policy["past_inputs"]]
+    if len(set(codes)) != len(codes):
+        raise ValueError("Temporal alignment input rules must be unique")
+    for code in codes:
+        req = requirements.get(code)
+        if code not in needed or code in targets or not req or req["source"] != "manual" or req["unit_kind"] not in {"point", "field_season"}:
+            raise ValueError("Past inputs require non-target manual point or field observations")

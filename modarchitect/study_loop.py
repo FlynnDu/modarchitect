@@ -134,12 +134,25 @@ class StudyCollectionLoop:
         """按封存品种日程下达；旧无时长依据的阶段安排仍等待原实测证据。"""
         study, _ = self.studies.applied(owner, study_id, for_execution=True)
         count = 0
+        cursor = None
         offset = 0
+        use_pushdown = isinstance(self.store, StudyLoopStore)
         while count < limit:
-            rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"],
-                                          offset=offset, limit=500, kind="manual")
+            if use_pushdown:
+                rows = self.store.pending_manual_events(
+                    owner, study_id, study["observation_start"], study["observation_end"],
+                    after=cursor, limit=500,
+                )
+            else:
+                rows = self.store.list_events(
+                    owner, study_id, study["observation_start"], study["observation_end"],
+                    offset=offset, limit=500, kind="manual",
+                )
+            if not rows:
+                break
+            cursor = (rows[-1]["business_date"], rows[-1]["event_id"])
             for row in rows:
-                if row["task_id"] is not None or row["status"] == "not_applicable":
+                if row.get("task_id") is not None or row["status"] == "not_applicable":
                     continue
                 if (row["status"] == "awaiting_stage" and row["stage_json"] is None
                         and planned_growth_stage(study["context_json"], row["spec"]["rule"], row["business_date"]) is None):
@@ -154,7 +167,7 @@ class StudyCollectionLoop:
                     return count
             if len(rows) < 500:
                 break
-            offset += len(rows)
+            offset += 500
         return count
 
     def confirm_stage(self, owner, study_id: UUID, event_id: UUID, body: StageConfirmation) -> dict:
@@ -177,8 +190,9 @@ class StudyCollectionLoop:
         self.materialize(owner, study_id)
         return self.event_view(owner, self.store.event(owner, study_id, event_id))
 
-    def event_view(self, owner, row: dict) -> dict:
-        """任务完成和自动取数状态直接读取原回执，不维护第二份完成标记。"""
+    @staticmethod
+    def _assemble_event_view(row: dict, task_entry: tuple[dict, dict | None] | None = None, acquisition: dict | None = None) -> dict:
+        """统一单条与批量事件的投影结构，保证字段口径完全一致。"""
         spec = row["spec"]
         result = {key: row[key] for key in ("event_id", "study_id", "kind", "business_date", "scheduled_at", "status", "stage_json")}
         result["calendar_date"] = row["scheduled_at"].astimezone(BUSINESS_ZONE).date()
@@ -191,16 +205,60 @@ class StudyCollectionLoop:
             result.update(business_context=spec["business_context"], geometry=spec["geometry"])
         if row["kind"] == "manual":
             result.update(spec["request"])
-            if row["task_id"]:
-                task = self.manual.detail(owner, row["study_id"], row["task_id"])
-                result.update(task_id=row["task_id"], status=task["status"], submission=task["submission"], object=task["object"])
-                result["planned_growth_stage"] = task.get("planned_growth_stage")
+            if task_entry is not None:
+                task_row, receipt = task_entry
+                scope = task_row["scope"]
+                result.update(
+                    task_id=row["task_id"],
+                    status="completed" if receipt is not None else "pending",
+                    submission=receipt,
+                    object=scope["object"],
+                    planned_growth_stage=scope.get("planned_growth_stage"),
+                )
             result["collection_group_id"] = collection_group_id(row)
             result["calendar_group_id"] = sampling_occurrence(row)
-        elif row.get("effective_acquisition_id") or row["acquisition_id"]:
+        elif acquisition is not None:
+            result.update(acquisition=acquisition, status="completed" if acquisition["status"] == "succeeded" else acquisition["status"])
+        return result
+
+    def event_view(self, owner, row: dict) -> dict:
+        """任务完成和自动取数状态直接读取原回执，不维护第二份完成标记。"""
+        if row["kind"] == "manual":
+            task_entry = None
+            if row["task_id"]:
+                task = self.manual.detail(owner, row["study_id"], row["task_id"])
+                task_entry = ({"scope": {"object": task["object"], "planned_growth_stage": task.get("planned_growth_stage")}}, task["submission"])
+            return self._assemble_event_view(row, task_entry=task_entry)
+        acquisition = None
+        if row.get("effective_acquisition_id") or row["acquisition_id"]:
             acquisition_id = row.get("effective_acquisition_id") or row["acquisition_id"]
             acquisition = self.studies.runtime.sources.read(owner, acquisition_id, study_id=row["study_id"])
-            result.update(acquisition=acquisition, status="completed" if acquisition["status"] == "succeeded" else acquisition["status"])
+        return self._assemble_event_view(row, acquisition=acquisition)
+
+    def event_views(self, owner, study_id: UUID, rows: list[dict]) -> list[dict]:
+        """批量加载当页事件的原回执与自动取数状态，消除逐项数据库往返。"""
+        if not rows:
+            return []
+        rules_by_code, tasks_by_id, acquisitions_by_id = self.store.hydrate_events(owner, study_id, rows)
+        result = []
+        for row in rows:
+            if row["kind"] == "manual":
+                task_entry = None
+                if row["task_id"]:
+                    task_entry = tasks_by_id.get(row["task_id"])
+                    if task_entry is None:
+                        raise LookupError("Collection task was not found")
+                    if task_entry[0]["rule_code"] not in rules_by_code:
+                        raise LookupError("Collection rule was not found")
+                result.append(self._assemble_event_view(row, task_entry=task_entry))
+            else:
+                acquisition = None
+                acquisition_id = row.get("effective_acquisition_id") or row["acquisition_id"]
+                if acquisition_id:
+                    acquisition = acquisitions_by_id.get(acquisition_id)
+                    if acquisition is None:
+                        raise LookupError("Input acquisition was not found")
+                result.append(self._assemble_event_view(row, acquisition=acquisition))
         return result
 
     def calendar(self, owner, study_id: UUID, start: date, end: date, *, offset=0, limit=100, kind=None) -> dict:
@@ -212,7 +270,7 @@ class StudyCollectionLoop:
         if not calendar_start <= start <= end <= calendar_end or (end - start).days > 92:
             raise ValueError("Calendar range must be inside the study and at most 93 days")
         rows = self.store.calendar_events(owner, study_id, start, end, offset=offset, limit=limit + 1, kind=kind)
-        return {"items": [self.event_view(owner, row) for row in rows[:limit]],
+        return {"items": self.event_views(owner, study_id, rows[:limit]),
                 "next_offset": offset + limit if len(rows) > limit else None}
 
     def view(self, owner, study_id: UUID) -> dict:
@@ -319,8 +377,19 @@ class StudyCollectionLoop:
         """首次补投和定时采集共用到期选择、原来源队列与幂等身份。"""
         study_id = study["study_id"]
         instant = min(through, now())
-        rows = self.store.list_events(owner, study_id, study["observation_start"], study["observation_end"], limit=20001, kind="automatic")
-        pending = [event for event in rows if event["scheduled_at"] <= instant and event["acquisition_id"] is None and event["status"] != "superseded"]
+        if isinstance(self.store, StudyLoopStore):
+            pending = self.store.due_automatic_events(
+                owner, study_id, study["observation_start"], study["observation_end"], instant, limit=51,
+            )
+        else:
+            events = self.store.list_events(
+                owner, study_id, study["observation_start"], study["observation_end"],
+                offset=0, limit=20001, kind="automatic",
+            )
+            pending = [
+                event for event in events
+                if event["scheduled_at"] <= instant and event["acquisition_id"] is None and event.get("status") != "superseded"
+            ]
         for event in pending[:50]:
             acquisition = self.acquire_event(owner, study_id, event, "calendar:" + str(event["event_id"]))
             self.store.link(owner, study_id, event["event_id"], acquisition_id=UUID(acquisition["acquisition_id"]), status="queued")
@@ -487,9 +556,11 @@ class StudyCollectionLoop:
                 result["model_id"] = model["model_id"]
             return result
         if row["run_id"]:
+            if row["model_id"] is not None and row["training_json"].get("status") == "succeeded":
+                return self.view(owner, study_id)
             run = self.studies.read_run(owner, study_id, row["run_id"])
-            model_id = None
-            if run["status"] == "succeeded":
+            model_id = row["model_id"]
+            if run["status"] == "succeeded" and model_id is None:
                 model = self.studies.save_model(owner, study_id, row["run_id"], "研究首轮模型")
                 model_id = UUID(str(model["model_id"]))
             self.store.training(owner, study_id, {**row["training_json"], "status": run["status"], "run_id": str(row["run_id"]), "error": run["error"]},
