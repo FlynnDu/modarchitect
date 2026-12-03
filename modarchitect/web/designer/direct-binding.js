@@ -49,15 +49,15 @@ export async function mountDirectBinding(main, { designId, request = api, source
   const defaults = source.implementation_defaults;
   const fields = {}, grid = node("div", "", "form-grid"), seasonGrid = node("div", "", "form-grid field-season-grid"), initial = { ...plan.business_context, ...defaults };
   seasonGrid.dataset.fieldSeason = "";
-  for (const [code, label, type] of [["name", "实施名称", "text"], ["provider_name", "业务来源", "text"], ["company_id", "企业 ID", "business-id"], ["entity_id", "实体 ID", "business-id"], ["entity_info_id", "实体信息 ID", "business-id"], ["site_id", "地块业务 ID", "business-id"], ["crop_variety_no", "作物品种编号", "text"], ["sowing_date", "播种日期", "date"], ["harvest_date", "预计或实际收获日期", "date"]]) {
-    const wrap = node("label", label, "field"), field = node("input"); field.type = type === "business-id" ? "text" : type; field.name = code; field.required = true;
+  for (const [code, label, type] of [["name", "实施名称", "text"], ["provider_name", "业务来源", "text"], ["company_id", "企业 ID", "business-id"], ["entity_id", "实体 ID", "business-id"], ["entity_info_id", "实体信息 ID", "business-id"], ["site_id", "地块业务 ID", "business-id"], ["crop_variety_no", "作物品种编号", "text"], ["sowing_date", "播种日期", "date"], ["harvest_date", "预计或实际收获日期（选填）", "date"]]) {
+    const wrap = node("label", label, "field"), field = node("input"); field.type = type === "business-id" ? "text" : type; field.name = code; field.required = code !== "harvest_date";
     field.value = initial[code] == null ? "" : type === "business-id" ? businessIdValue(code, initial[code]) : initial[code];
     if (type === "business-id") { field.inputMode = "numeric"; field.maxLength = 19; field.pattern = code === "company_id" ? "[1-9][0-9]{0,18}" : "0|[1-9][0-9]{0,18}"; }
     if (type === "text") field.maxLength = code === "crop_variety_no" ? 64 : 128;
     if (code === "crop_variety_no") field.pattern = "[A-Za-z0-9][A-Za-z0-9_.\\-]{0,63}";
-    wrap.append(field, node("small", code, "muted")); (["site_id", "crop_variety_no", "sowing_date", "harvest_date"].includes(code) ? seasonGrid : grid).append(wrap); fields[code] = field;
+    wrap.append(field, node("small", code === "harvest_date" ? "harvest_date · 留空按品种种植周期+播种日自动推算" : code, "muted")); (["site_id", "crop_variety_no", "sowing_date", "harvest_date"].includes(code) ? seasonGrid : grid).append(wrap); fields[code] = field;
   }
-  controls.append(node("h3", "业务基础信息"), grid, node("h3", "地块种植周期"), seasonGrid, node("p", "地块、品种、播种与收获日期来自业务端同一种植周期；作物类型沿用研究方案，执行安排仍取右侧采集计划。", "muted"));
+  controls.append(node("h3", "业务基础信息"), grid, node("h3", "地块种植周期"), seasonGrid, node("p", "地块、品种、播种日期来自业务端同一种植周期；预计或实际收获日期可留空，系统将按作物品种种植周期与播种日期自动推算，再与研究观察周期匹配。", "muted"));
   const geometryLabel = node("label", "地块边界 · GeoJSON geometry", "field"), geometry = node("textarea"); geometry.name = "geometry"; geometry.rows = 6; geometry.required = true; geometryLabel.append(geometry);
   controls.append(node("h3", "地块与采样位置"), geometryLabel);
   const locations = mountCollectionLocations(controls, items, { settings }), map = node("div"); let busy = false;
@@ -86,11 +86,22 @@ export async function mountDirectBinding(main, { designId, request = api, source
   if (pendingRequest) { controls.disabled = true; const saved = parseBusinessJSON(pendingRequest); content.prepend(button("按原请求回读 / 重试", () => run(() => submitPayload(saved.payload, saved.key)), "button primary")); }
   form.addEventListener("submit", (event) => { event.preventDefault(); run(async () => {
     if (!form.reportValidity()) return;
-    const study = { design_id: designId, design_version_id: source.design_version_id, ...Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.inputMode === "numeric" ? businessIdValue(key, field.value.trim()) : field.value.trim()])), geometry: JSON.parse(geometry.value), ...locations.value() };
+    const rawFields = {};
+    for (const [key, field] of Object.entries(fields)) {
+      const text = field.value.trim();
+      if (key === "harvest_date" && !text) continue;
+      rawFields[key] = field.inputMode === "numeric" ? businessIdValue(key, text) : text;
+    }
+    const study = { design_id: designId, design_version_id: source.design_version_id, ...rawFields, geometry: JSON.parse(geometry.value), ...locations.value() };
     const required = await request(applicationsBase + "/plans/" + designId + "/preview", { method: "POST", body: study }); panel.hidden = true;
     study.design_version_id = required.design_version_id || source.design_version_id;
     const confirm = node("section", "", "panel binding-section"), heading = node("h2", "核对采集安排"), hint = node("p", "位置、品种与人员已沿用前一步。仅在有独立子样或事件采集时补充，确认日历后才下达。", "notice");
-    confirm.append(heading, hint, button("返回修改研究对象", () => { confirm.remove(); panel.hidden = false; next.focus(); }));
+    confirm.append(heading, hint);
+    if (required.harvest_date_derivation) {
+      const d = required.harvest_date_derivation;
+      confirm.append(node("p", "未填写收获日期，已按品种参考种植周期（" + d.cycle_days + " 天）与播种日期（" + d.sowing_date + "）自动推算预计收获日期为 " + d.derived_harvest_date + "，与研究观察周期匹配为 " + required.observation_start + " 至 " + required.observation_end + "。", "notice"));
+    }
+    confirm.append(button("返回修改研究对象", () => { confirm.remove(); panel.hidden = false; next.focus(); }));
     const showPreview = async (collection) => {
       const payload = { study, collection }, url = applicationsBase + "/plans/" + designId + "/collection-preview";
       const preview = await request(url, { method: "POST", body: payload });

@@ -28,6 +28,7 @@ from modarchitect.api import create_app
 from modarchitect.collection_archives import archive_item
 from modarchitect.collection_catalog import plan_selection
 from modarchitect.contracts.identifiers import identity_sha256
+from modarchitect.crop_varieties import derive_harvest_date
 from modarchitect.persistence.collection_archive_store import archive_tables
 
 
@@ -497,3 +498,148 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
             assert readiness is not None
     finally:
         engine.dispose()
+
+
+def test_optional_harvest_date_derives_from_variety_cycle_matches_observation_windows_and_replays_idempotently(
+    mlgrowth_stub_url: str,
+    monkeypatch,
+):
+    """不填预计收获日期时按 MLGrowth 品种种植周期+播种日自动推算，再与方案观察周期取交集，且重放幂等。"""
+    # 1. 纯领域正反例：支持 reference_growth_cycle_days / max_growth_cycle；缺周期时严格拒绝不猜天数
+    derived_ref, meta_ref = derive_harvest_date(
+        "potato", "sim-potato", date(2026, 8, 1),
+        {"crop_code": "potato", "variety_no": "sim-potato", "reference_growth_cycle_days": 120},
+    )
+    assert derived_ref == date(2026, 11, 28)
+    assert meta_ref["cycle_days"] == 120 and meta_ref["field"] == "reference_growth_cycle_days"
+
+    derived_max, meta_max = derive_harvest_date(
+        "potato", "181dca", date(2026, 5, 1),
+        {"crop_code": "potato", "variety_no": "181dca", "max_growth_cycle": 190},
+    )
+    assert derived_max == date(2026, 11, 6)
+    assert meta_max["field"] == "max_growth_cycle"
+
+    with pytest.raises(ValueError, match="缺少可用的参考种植周期"):
+        derive_harvest_date("potato", "no-cycle", date(2026, 8, 1), {"crop_code": "potato", "variety_no": "no-cycle"})
+
+    url = os.getenv("MODARCHITECT_TEST_V3_DATABASE_URL")
+    if not url:
+        pytest.skip("Requires MODARCHITECT_TEST_V3_DATABASE_URL")
+
+    monkeypatch.setenv("MODARCHITECT_WORKSPACE_KEY", "prod-e2e-opt-harvest-" * 3)
+    monkeypatch.setenv("MODARCHITECT_COLLECTION_SESSION_KEY", "prod-e2e-opt-coll-" * 3)
+    monkeypatch.setenv("MODARCHITECT_LOCAL_BUSINESS_SIMULATION", "1")
+    monkeypatch.setenv("MODARCHITECT_MLGROWTH_URL", mlgrowth_stub_url)
+
+    with TestClient(create_app(database_url=url), base_url="http://127.0.0.1") as client:
+        client._transport.client = ("127.0.0.1", 50000)
+        client.get("/api/v1/workspace/session").raise_for_status()
+        tpl = client.get("/api/v1/workspace/study-templates/tomato-microclimate-fruit-set").raise_for_status().json()
+        definition = deepcopy(tpl["definition"])
+        definition["crop_code"] = "tomato"
+        definition["name"] = "可选收获日期自动推算验收"
+        definition["layout"] = {**(definition.get("layout") or {}), "study_template": {"id": tpl["id"], "sha256": tpl["sha256"]}}
+        # 方案观察周期限定在 08-15 至 12-31
+        definition["observation_windows"] = [{"start_month_day": "08-15", "end_month_day": "12-31"}]
+
+        resolved = client.post(
+            "/api/v1/model-center/collection-items/resolve",
+            json=plan_selection(definition).model_dump(mode="json"),
+        ).raise_for_status().json()
+        resolved_items = [item for cat in resolved["categories"] for item in cat["items"]]
+        definition["collection_plan"] = [
+            {
+                "item_code": item["item_code"],
+                "item_version": item["item_version"],
+                "enabled": True,
+                "frequency_mode": "interval",
+                "interval_days": 7,
+                "completion_window": {"duration_days": 3},
+                "assignment": "specified_collector",
+                "collector_ref": "prod-collector-01",
+            }
+            for item in resolved_items
+        ]
+        saved = client.post(
+            "/api/v1/workspace/plans",
+            headers={**WRITE, "Idempotency-Key": str(uuid4())},
+            json={"definition": definition},
+        ).raise_for_status().json()
+        design_id = saved["design_id"]
+        version_id = client.post(
+            f"/api/v1/workspace/plans/{design_id}/publish",
+            headers=WRITE,
+            json={"expected_revision": saved["revision"]},
+        ).raise_for_status().json()["design_version_id"]
+
+        geometry = {"type": "Polygon", "coordinates": [[[116.0, 39.0], [116.01, 39.0], [116.01, 39.01], [116.0, 39.01], [116.0, 39.0]]]}
+        point_geom = {"type": "Point", "coordinates": [116.005, 39.005]}
+        sampling_points = [{"point_ref": f"P{i:02d}", "name": f"点{i}", "geometry": point_geom} for i in range(1, len(resolved_items) + 1)]
+        collection_locations = [
+            {
+                "item_code": item["item_code"],
+                "item_version": item["item_version"],
+                "point_refs": [f"P{i:02d}"],
+                "collectors": [{"point_ref": f"P{i:02d}", "collector_ref": "prod-collector-01"}],
+            }
+            for i, item in enumerate(resolved_items, 1)
+        ]
+
+        # 2. 正例：完全省略 harvest_date，sowing_date=2026-08-01 + 83天周期 -> 自动推算 2026-10-22，与 08-15~12-31 取交集 -> 08-15~10-22
+        study_without_harvest = {
+            "design_id": design_id,
+            "design_version_id": version_id,
+            "name": "留空收获日期地块",
+            "provider_name": "local_simulation",
+            "company_id": 1,
+            "entity_id": 201,
+            "entity_info_id": 301,
+            "site_id": 101,
+            "crop_variety_no": "sim-tomato",
+            "sowing_date": "2026-08-01",
+            "geometry": geometry,
+            "sampling_points": sampling_points,
+            "collection_locations": collection_locations,
+        }
+        preview = client.post(f"{APPS_BASE}/plans/{design_id}/preview", headers=WRITE, json=study_without_harvest)
+        assert preview.status_code == 200, preview.text
+        req = preview.json()
+        assert req["business_binding"]["harvest_date"] == "2026-10-22"
+        assert req["harvest_date_derivation"]["cycle_days"] == 83
+        assert req["observation_start"] == "2026-08-15"
+        assert req["observation_end"] == "2026-10-22"
+
+        bindings = []
+        for rule in req["manual_rules"]:
+            loc = next(r for r in req["collection_locations"] if (r["item_code"], r["item_version"]) == (rule["item_code"], rule["item_version"]))
+            for pref in loc["point_refs"]:
+                b = {
+                    "rule_code": rule["rule_code"],
+                    "field_ref": req["objects"][0]["object"]["field_ref"],
+                    "point_ref": pref,
+                    "variety_no": "sim-tomato",
+                    "collector_ref": "prod-collector-01",
+                }
+                if rule["unit_kind"] in {"plant", "quadrat"}:
+                    b["sample_refs"] = [f"{pref}-S1"]
+                bindings.append(b)
+
+        apply_body = {"study": study_without_harvest, "collection": {"bindings": bindings, "auto_train": False}}
+        idem_key = str(uuid4())
+        first = client.post(f"{APPS_BASE}/plans/{design_id}/activate", headers={**WRITE, "Idempotency-Key": idem_key}, json=apply_body)
+        assert first.status_code == 201, first.text
+        replay = client.post(f"{APPS_BASE}/plans/{design_id}/activate", headers={**WRITE, "Idempotency-Key": idem_key}, json=apply_body)
+        assert replay.status_code == 201 and replay.json()["study"]["study_id"] == first.json()["study"]["study_id"]
+
+        # 改 sowing_date 复用同一 Idempotency-Key 必须 409 冲突
+        tampered = deepcopy(apply_body)
+        tampered["study"]["sowing_date"] = "2026-08-05"
+        conflict = client.post(f"{APPS_BASE}/plans/{design_id}/activate", headers={**WRITE, "Idempotency-Key": idem_key}, json=tampered)
+        assert conflict.status_code == 409
+
+        # 3. 反例：sowing_date=2026-01-01 自动推算到 2026-03-24，与方案观察周期 08-15~12-31 无交集 -> 精确 422
+        no_overlap = {**study_without_harvest, "sowing_date": "2026-01-01"}
+        rejected = client.post(f"{APPS_BASE}/plans/{design_id}/preview", headers=WRITE, json=no_overlap)
+        assert rejected.status_code == 422 and "没有交集" in rejected.text
+

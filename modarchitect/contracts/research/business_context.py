@@ -119,7 +119,7 @@ class DirectStudyStart(BusinessContext):
     design_version_id: UUID | None = None
     crop_variety_no: Annotated[str, Field(strict=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
     sowing_date: date
-    harvest_date: date
+    harvest_date: date | None = None
     geometry: dict
     sampling_points: Annotated[tuple[SamplingLocation, ...], Field(max_length=100)] = ()
     collection_locations: Annotated[tuple[CollectionLocationSelection, ...], Field(max_length=100)]
@@ -133,7 +133,7 @@ class DirectStudyStart(BusinessContext):
     @model_validator(mode="after")
     def valid_scope(self):
         """种植事实有序、位置唯一，点和区域全部由地块完整覆盖。"""
-        if not 0 < (self.harvest_date - self.sowing_date).days <= 730:
+        if self.harvest_date is not None and not 0 < (self.harvest_date - self.sowing_date).days <= 730:
             raise ValueError("Harvest date must follow sowing date within the supported planting period")
         if len({point.point_ref for point in self.sampling_points}) != len(self.sampling_points):
             raise ValueError("Sampling location references must be unique")
@@ -185,6 +185,10 @@ def plan_execution_period(definition: dict, context: dict | None = None) -> tupl
 
 def direct_study_context(owner, body: DirectStudyStart, definition: dict) -> dict:
     """封存业务请求与几何，保留独立内部对象引用和真实种植期。"""
+    if body.harvest_date is None:
+        raise ValueError("Harvest date must be resolved before building study context")
+    if not 0 < (body.harvest_date - body.sowing_date).days <= 730:
+        raise ValueError("Harvest date must follow sowing date within the supported planting period")
     business = bind_business_context({}, {key: getattr(body, key) for key in BusinessContext.model_fields}, owner)["business_context"]
     variety = body.crop_variety_no
     if definition.get("crop_variety_no") is not None and definition["crop_variety_no"] != variety:

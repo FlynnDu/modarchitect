@@ -103,6 +103,47 @@ def variety_identity(registration: dict) -> dict:
     return {**result, "sha256": identity_sha256(result)}
 
 
+def derive_harvest_date(crop_code: str, variety_no: str, sowing_date: date, registration: dict) -> tuple[date, dict]:
+    """未填写收获日期时，仅依据 MLGrowth 品种登记的参考种植周期推算预计收获日期，不凭空编造天数。"""
+    if not isinstance(registration, dict) or registration.get("crop_code") != crop_code or registration.get("variety_no") != variety_no:
+        raise ValueError("MLGrowth 品种登记与当前实施作物或品种不一致，无法推算预计收获日期。")
+    cycle_days = None
+    source_field = None
+    ref_days = registration.get("reference_growth_cycle_days")
+    durations = registration.get("stage_durations_days")
+    if type(ref_days) is int and 1 <= ref_days <= 730:
+        if isinstance(durations, dict) and durations and all(type(v) is int and v >= 0 for v in durations.values()):
+            if sum(durations.values()) != ref_days:
+                raise ValueError("MLGrowth 品种阶段天数之和与参考种植周期不一致，请手动填写预计收获日期。")
+        cycle_days, source_field = ref_days, "reference_growth_cycle_days"
+    elif isinstance(registration.get("reference_cycle_totals_days"), dict):
+        totals = registration["reference_cycle_totals_days"]
+        if len(totals) == 1:
+            only_days = next(iter(totals.values()))
+            if type(only_days) is int and 1 <= only_days <= 730:
+                cycle_days, source_field = only_days, "reference_cycle_totals_days"
+    elif isinstance(durations, dict) and durations and all(type(v) is int and v >= 0 for v in durations.values()):
+        total = sum(durations.values())
+        if 1 <= total <= 730:
+            cycle_days, source_field = total, "stage_durations_days"
+    if cycle_days is None:
+        max_cycle = registration.get("max_growth_cycle")
+        if type(max_cycle) is int and 1 <= max_cycle <= 730:
+            cycle_days, source_field = max_cycle, "max_growth_cycle"
+    if cycle_days is None:
+        raise ValueError("未填写预计或实际收获日期，且 MLGrowth 品种信息缺少可用的参考种植周期（1–730 天），请手动填写预计收获日期。")
+    derived = sowing_date + timedelta(days=max(cycle_days - 1, 1))
+    if not 0 < (derived - sowing_date).days <= 730:
+        raise ValueError("按品种参考种植周期推算出的预计收获日期超出支持的单季种植范围（1–730 天），请手动填写。")
+    return derived, {
+        "source": "variety_reference_cycle",
+        "field": source_field,
+        "cycle_days": cycle_days,
+        "sowing_date": sowing_date.isoformat(),
+        "derived_harvest_date": derived.isoformat(),
+    }
+
+
 def require_study_variety(context: dict, crop_code: str | None) -> None:
     """直接实施写入前核验冻结身份；旧无证据实例必须补查真实登记。"""
     binding = context.get("business_binding")
