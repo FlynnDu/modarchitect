@@ -109,15 +109,25 @@
 - 将全仓库 106 个 `tests/test_*.py` 拆分为 44 个纯离线文件（672 passed, 32 skipped，唯一差异为 `test_collection_loop_documentation.py` 对比历史文档包快照，非本次改造引入，本次 OpenAPI 与 `v0.5.26` 保持 0 差异）+ 62 个真库文件顺序扫雷；
 - 同步更新全部受退场模板 `crop-growth-prediction` 与新 24 套目录影响的旧测试断言（`test_api_design_loop.py`、`test_draft_lifecycle.py`、`test_design_api.py`、`test_growth_research_catalog.py`、`test_extended_tabular_integration.py` 等），在干净重建的 `0001–0036` 隔离测试库上重跑全部相关真库套件（含 `test_research_runtime.py`、`test_research_methods.py`、`test_research_lineage_views.py`、`test_component_data_requirements.py`、`test_report_tasks.py`、`test_source_batch_resolution.py`、`test_growth_research_catalog.py`、`test_design_api.py` 等）全部通过，**0 代码缺陷**。
 
+### 4.4 业务直接实施 `harvest_date` 可选与品种种植周期自动推导（提交 `7355b0a`）
+
+- **需求与兼容性**：`DirectStudyStart.harvest_date` 由必填调整为可选（`date | None = None`，向后兼容放宽，为本版本相对 `v0.5.26` 的唯一 OpenAPI schema 变更，`paths` 保持 201 条零增删）。
+- **推导与校验规则**：
+  - 传入 `harvest_date` 时完全沿用原逻辑；
+  - 省略 `harvest_date` 时由 `modarchitect/crop_varieties.py:derive_harvest_date()` 严格从 MLGrowth 品种登记周期字段（`reference_growth_cycle_days` → 单周期 `reference_cycle_totals_days` → `stage_durations_days` → `max_growth_cycle`，校验 1–730 天区间）计算 `sowing_date + max(cycle_days - 1, 1)`，并与研究计划 `observation_windows` 求交集匹配，无合法周期登记或无交集时明确报错拒绝（绝不猜测默认天数）；
+  - `studies.py` 同时封存 `submitted_binding_sha256` 与派生后 `business_binding_sha256`，保障省略 `harvest_date` 时的幂等重放与篡改 409 校验准确闭合；前端 `direct-binding.js` 同步将收获日期改为可选并展示自动推导结果。
+- **验收证据**：`tests/test_curated_10_templates_production_e2e.py` 扩展至 **11/11 passed**（覆盖 10 套精选模板全链路 + 可选 `harvest_date` 推导、观察窗匹配、幂等重放、篡改 409、无交集 422、无周期报错）。
+
 ---
 
-## 5. 生产环境实施与上线步骤（明确边界）
+## 5. 发布与生产环境实施步骤（v0.5.27）
 
-1. **当前隔离状态**：所有改造提交于 `codex/arch-perf-optimization-20261203` 分支，尚未合并至主分支或推送至远端。
+1. **公开版本身份**：同步更新 `pyproject.toml` 为 `0.5.27`、更新 `apply.html` / `application-page.js` 静态模块查询参数为 `?v=v0527`、新增 `docs/release-notes-v0.5.27.md`，并以同一公开提交及 `v0.5.27` tag 同步推送 `origin/main` 与 `gongfeng/master`。
 2. **生产环境标准上线顺序**：
-   - 合并分支并同步更新 `pyproject.toml` 版本号；
-   - 以迁移角色执行 `python -m modarchitect.persistence.migrate`（依次应用 `0035`、`0036`：写入精选模板作物/方法范围、创建 `ix_collection_calendar_study_kind_date` 索引、创建带强制 RLS 与触发器的 `public.research_obs_micro_environment` 表）；
-   - 为生产低权限应用角色授予最小权限：`GRANT SELECT, INSERT ON TABLE public.research_obs_micro_environment TO <app_role>;`；
-   - 若生产环境已启用结构化归档目录，在取得逐项真实验收证据文件后执行 `python -m modarchitect.persistence.register_collection_archives --version 2026-12-03.1 --evidence <evidence.json>` 登记并批准 `v3`（既有 `v2` 计划按原 `item_refs` 自动兼容）；
-   - 按 `docs/release-verification.md` 在目标生产/预发环境执行真实业务企业网关、远端 MLGrowth 服务与 DolphinScheduler 调度时钟的联验与 `/openapi.json` 版本核对。
+   - 全库备份并隔离恢复验证、排空在途调度队列；
+   - 以迁移角色执行 `python -m modarchitect.persistence.migrate`（依次应用 `0035`、`0036`：写入精选模板作物/方法范围、创建 `ix_collection_calendar_study_kind_date` 索引、创建带强制 RLS、不可变触发器与最小 `SELECT, INSERT` 权限的 `public.research_obs_micro_environment` 表）；
+   - 在目标生产库以低权限应用角色执行 349 对人工映射外层回滚投影验证，确认零残留并生成目标环境验收证据；
+   - 在构建机无网络构建并冒烟验收 `0.5.27` 容器镜像，推送至生物所 Harbor，按发布锁与 CAS 滚动更新 `modarchitect-api` 与 `modarchitect-execution`；
+   - 全部实例采用 `0.5.27` 后执行 `register_collection_archives --version 2026-12-03.1` 显式登记批准 `v3` 目录（既有 `v2` 计划按原 `item_refs` 自动兼容）；
+   - 按 `docs/release-verification.md` 核对全部运行角色安装文件逐字节一致、公网静态资源、缓存条件请求、`/openapi.json`（`0.5.27`）及 `/docs`，并另记生产上线验收附件。
 

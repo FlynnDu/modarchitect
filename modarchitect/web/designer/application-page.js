@@ -1,6 +1,6 @@
 import { api, applicationsBase, button, cropNames, emptyState, href, link, node, openApplied, session, shell } from "./portal.js?v=applications1";
 import { bindingForm } from "./collection-bindings.js?v=binding-review1";
-import { mountDirectBinding } from "./direct-binding.js?v=field-calendar1";
+import { mountDirectBinding } from "./direct-binding.js?v=v0527";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
