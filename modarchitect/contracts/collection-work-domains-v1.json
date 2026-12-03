@@ -1,0 +1,142 @@
+{
+  "version": "2026-12-03.1",
+  "domains": [
+    {
+      "code": "farm_operations",
+      "name": "农事与灌溉管理",
+      "description": "水肥/农事管理员集中维护整地块灌溉及农事台账。"
+    },
+    {
+      "code": "soil_sampling",
+      "name": "土壤取样与化验",
+      "description": "土肥取样与化验员负责 0–20 cm 耕层混合取土、分装与室内化验。"
+    },
+    {
+      "code": "micro_environment",
+      "name": "微环境原位巡测",
+      "description": "环控与微气象巡检员按 GB/T 38757-2020 统一巡测固定点位原位传感器/手持仪。"
+    },
+    {
+      "code": "field_agronomy_survey",
+      "name": "田间农艺无损调查",
+      "description": "农艺调查员集中负责冠层群体调查（point）与单株形态调查（plant），底层严格保持尺度隔离。"
+    },
+    {
+      "code": "destructive_biomass",
+      "name": "破坏性生物量取样",
+      "description": "破坏性取样小组独立排班执行割方/拔株称重与烘干，与无损活株观测隔离。"
+    },
+    {
+      "code": "harvest_and_yield",
+      "name": "田间采收、测产与考种",
+      "description": "测产/采收/考种班组集中负责各作物器官采收称重、计数与品质测定。"
+    },
+    {
+      "code": "post_harvest_processing",
+      "name": "产后加工批次称重",
+      "description": "产后加工质检员独立负责棉花轧花、烟叶烘烤等加工批次称重。"
+    },
+    {
+      "code": "third_party_automatic",
+      "name": "第三方自动数据获取",
+      "description": "系统自动定时采集 Open-Meteo 气象水热、SoilGrids 土壤与 Sentinel-2 遥感。"
+    }
+  ],
+  "profile_assignments": {
+    "aboveground_dry_biomass": "destructive_biomass",
+    "bulb_dimensions": "field_agronomy_survey",
+    "bulb_fresh": "harvest_and_yield",
+    "canopy_co2": "micro_environment",
+    "canopy_cover": "field_agronomy_survey",
+    "canopy_environment": "micro_environment",
+    "canopy_ppfd": "micro_environment",
+    "canopy_survey": "field_agronomy_survey",
+    "cotton_ginning": "post_harvest_processing",
+    "cotton_harvest": "harvest_and_yield",
+    "cotton_plant_reproduction": "field_agronomy_survey",
+    "ear_position": "field_agronomy_survey",
+    "forage_sample_chain": "harvest_and_yield",
+    "fresh_pod_harvest": "harvest_and_yield",
+    "fresh_seed_harvest": "harvest_and_yield",
+    "fruit_harvest": "harvest_and_yield",
+    "fruit_period_yield": "harvest_and_yield",
+    "grain_count_mass": "harvest_and_yield",
+    "grain_filling": "harvest_and_yield",
+    "grain_mass_processing": "harvest_and_yield",
+    "grain_moisture": "harvest_and_yield",
+    "grain_sample_testing": "harvest_and_yield",
+    "groundnut_harvest": "harvest_and_yield",
+    "groundnut_pod_count": "harvest_and_yield",
+    "groundnut_processed_sample": "harvest_and_yield",
+    "head_dimensions": "field_agronomy_survey",
+    "irrigation_daily": "farm_operations",
+    "leaf_area_index": "field_agronomy_survey",
+    "leafy_harvest": "harvest_and_yield",
+    "location_height": "field_agronomy_survey",
+    "medicinal_dry": "harvest_and_yield",
+    "medicinal_fresh": "harvest_and_yield",
+    "medicinal_harvest": "harvest_and_yield",
+    "micro_environment": "micro_environment",
+    "plant_fresh_biomass": "destructive_biomass",
+    "plant_fruit_set": "field_agronomy_survey",
+    "plant_growth_survey": "field_agronomy_survey",
+    "plant_leaf_area": "destructive_biomass",
+    "plant_leaf_morphology": "field_agronomy_survey",
+    "plant_pod_count": "field_agronomy_survey",
+    "plant_stem_dimensions": "field_agronomy_survey",
+    "pod_seed_count": "harvest_and_yield",
+    "quadrat_reproductive_count": "harvest_and_yield",
+    "raceme_order": "field_agronomy_survey",
+    "rhizome_dry": "harvest_and_yield",
+    "rhizome_fresh": "harvest_and_yield",
+    "rhizome_harvest": "harvest_and_yield",
+    "root_harvest_sample": "harvest_and_yield",
+    "root_representative_sample": "harvest_and_yield",
+    "root_soluble_solids": "harvest_and_yield",
+    "root_zone_temperature": "micro_environment",
+    "satellite": "third_party_automatic",
+    "selected_fruit_dimensions": "field_agronomy_survey",
+    "soil": "third_party_automatic",
+    "soil_exchangeable_k": "soil_sampling",
+    "soil_nitrate": "soil_sampling",
+    "soil_olsen_p": "soil_sampling",
+    "soil_testing": "soil_sampling",
+    "spike_grain_count": "harvest_and_yield",
+    "storage_root_harvest": "harvest_and_yield",
+    "substrate_water": "micro_environment",
+    "tobacco_curing": "post_harvest_processing",
+    "tuber_harvest": "harvest_and_yield",
+    "tuber_sample_chain": "harvest_and_yield",
+    "tuber_total_dry_mass": "harvest_and_yield",
+    "vine_node_position": "field_agronomy_survey",
+    "weather": "third_party_automatic"
+  },
+  "profile_guidance": {
+    "soil_testing": {
+      "standard_refs": [
+        "NY/T 1121.1-2006",
+        "NY/T 1121.7-2014",
+        "NY/T 889-2004"
+      ],
+      "sampling_instructions": "田间按 0–20 cm 耕层多点混合一次取土；回室后现场分装两袋：硝态氮测定须使用鲜土 4℃ 冷藏并同步测定土壤含水率折干土重（严禁风干）；有效磷（Olsen 法）与交换性钾常规测定使用风干过 2 mm 筛土样。"
+    },
+    "micro_environment": {
+      "standard_refs": [
+        "GB/T 38757-2020"
+      ],
+      "sampling_instructions": "环控/微气象巡检员在固定采集点一次完成原位仪器巡测（冠层 PPFD、CO₂、10 cm 根区地温与基质体积含水率），按方案实际选用的指标动态裁剪填报字段；温室作物严禁以室外气象站数值代填。"
+    }
+  },
+  "indicator_display_disambiguation": {
+    "sampling_indicator:height_cm@1.0.0": {
+      "display_label": "群体冠层株高（采集点）",
+      "unit_kind": "point",
+      "distinction": "区别于单株株高（plant_height，unit_kind=plant），本项记录采集点群体冠层高度。"
+    },
+    "research_variable:plant_height@1.0.0": {
+      "display_label": "单株株高（样株）",
+      "unit_kind": "plant",
+      "distinction": "区别于群体冠层株高（height_cm，unit_kind=point），本项记录带固定编号单株的实际株高。"
+    }
+  }
+}

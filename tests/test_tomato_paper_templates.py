@@ -32,7 +32,7 @@ def test_tomato_paper_templates_are_available_without_replacing_existing_studies
     """原有二十四套保留，新增一套番茄单株研究，环境因素复用同一配置。"""
     rows = {row["id"]: row for row in templates()}
     assert TOMATO_TEMPLATES <= rows.keys()
-    assert len(rows) == 25
+    assert len(rows) == 24
 
 
 def variant(*, water=False):

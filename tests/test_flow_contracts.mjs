@@ -73,8 +73,10 @@ test("未知或不相容的合同与划分不能冒充训练留出，预测不�
     (definition) => { definition.input_recipes.regression_config.value.targets = [...definition.input_recipes.regression_config.value.features]; },
     (definition) => { definition.input_recipes.regression_config.runtime_fields.training_end = "unregistered_cutoff"; },
   ]) { const definition = structuredClone(plan); change(definition); assert.equal(overview(definition).split, null); }
-  const incomplete = new Map(records), record = structuredClone(incomplete.get("multivariate_linear_training@2"));
-  delete record.research_contract.capabilities.inference; incomplete.set("multivariate_linear_training@2", record);
+  const model = plan.composition.nodes.at(-1).component;
+  const key = `${model.code}@${model.revision}`;
+  const incomplete = new Map(records), record = structuredClone(incomplete.get(key));
+  delete record.research_contract.capabilities.inference; incomplete.set(key, record);
   assert.equal(overview(plan, {}, incomplete).split, null);
 });
 

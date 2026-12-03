@@ -33,7 +33,9 @@ def test_archive_metadata_has_real_values_and_all_original_business_columns():
     manifest = archive_manifest()
     tables = archive_tables()
     assert len(archive_tables("2026-12-02.1")) == 56
-    assert len(tables) == 66
+    assert len(archive_tables("2026-12-02.2")) == 32
+    assert len(archive_tables("2026-12-03.1")) == 30
+    assert len(tables) == 67
     for profile in (*manifest["profiles"], *manifest["automatic_profiles"]):
         table = tables[profile["code"]]
         assert table.name == profile["storage_table"]

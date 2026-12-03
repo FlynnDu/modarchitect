@@ -13,7 +13,7 @@ import re
 from .contracts.research.business_context import BusinessContext
 
 
-ARCHIVE_VERSIONS = ("2026-12-02.1", "2026-12-02.2")
+ARCHIVE_VERSIONS = ("2026-12-02.1", "2026-12-02.2", "2026-12-03.1")
 
 
 class CollectionCatalogRows(list):
@@ -27,7 +27,7 @@ class CollectionCatalogRows(list):
 
 
 @cache
-def archive_manifest(version: str = "2026-12-02.2") -> dict:
+def archive_manifest(version: str = "2026-12-03.1") -> dict:
     """读取随包归档定义；字段和表标识必须是有限、无歧义的受控名称。"""
     if version not in ARCHIVE_VERSIONS:
         raise ValueError("Unknown exact collection archive version")

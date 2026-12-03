@@ -300,6 +300,7 @@ test("真实方法目录由同一套卡片渲染，自动沿用指标及默认�
 
 test("卫星 NDVI 以第三方指标进入训练，普通选择直接配置训练模型", async () => {
   const dom = environment(); let plan = structuredClone(fixtures[2].definition);
+  plan.composition.nodes.at(-1).component.revision = 2;
   try {
     const records = new Map(Object.entries(catalog));
     const getRecords = () => records;

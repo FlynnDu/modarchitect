@@ -127,9 +127,9 @@ def _qualified_parent(item: dict, mapping: dict, parents: dict, formal: dict) ->
     return parent, expected
 
 
-def _registration_entries(rows: list[dict]) -> list[dict]:
+def _registration_entries(rows: list[dict], *, version: str | None = None) -> list[dict]:
     """核对每个准确父映射及科学闭包，生成新项与受管路由合同。"""
-    manifest = archive_manifest()
+    manifest = archive_manifest(version) if version is not None else archive_manifest()
     formal = {tuple(row[key] for key in IDENTITY): row for row in qualification_manifest()["mappings"]}
     parents = {}
     for row in rows:
@@ -188,9 +188,9 @@ def _validate_evidence(evidence: dict, manifest_sha: str, schema_sha: str, envir
         raise ValueError("Collection archive qualification exact mapping differs")
 
 
-def register_collection_archives(engine, *, qualification_evidence: dict | None = None) -> dict:
+def register_collection_archives(engine, *, qualification_evidence: dict | None = None, version: str | None = None) -> dict:
     """在专用迁移事务中暂存新目录；只有完整准确证据才发布，任何漂移整批拒绝。"""
-    manifest = archive_manifest()
+    manifest = archive_manifest(version) if version is not None else archive_manifest()
     manifest_sha = identity_sha256(manifest)
     with engine.begin() as connection:
         connection.execute(text("SET LOCAL lock_timeout='5s'"))
@@ -198,7 +198,7 @@ def register_collection_archives(engine, *, qualification_evidence: dict | None 
             "business_collection_draft.collection_item_fields,business_collection_draft.collection_item_indicators, "
             "public.research_collection_archive_registrations IN SHARE ROW EXCLUSIVE MODE"))
         rows = [dict(row) for row in connection.execute(_READ, {"list_details": True, "keys": []}).mappings()]
-        entries = _registration_entries(rows)
+        entries = _registration_entries(rows, version=version)
         requirements = [entry["requirement"] for entry in entries]
         schema_sha = archive_schema_fingerprint(connection)
         environment_sha = archive_environment_fingerprint(connection)
@@ -280,8 +280,8 @@ def register_collection_archives(engine, *, qualification_evidence: dict | None 
                 child = entry["child"]
                 connection.execute(update(mappings).where(*(mappings.c[key] == child[key] for key in IDENTITY)).values(
                     binding_state="approved", review_note="Exact archive qualification / " + identity_sha256(qualification_evidence)))
-            for code, version in sorted({(entry["item"]["item_code"], entry["item"]["item_version"]) for entry in entries}):
-                connection.execute(update(items).where(items.c.item_code == code, items.c.item_version == version, items.c.state == "draft").values(state="published", published_at=now))
+            for code, item_version in sorted({(entry["item"]["item_code"], entry["item"]["item_version"]) for entry in entries}):
+                connection.execute(update(items).where(items.c.item_code == code, items.c.item_version == item_version, items.c.state == "draft").values(state="published", published_at=now))
             if existing is None or existing["state"] != "approved":
                 connection.execute(update(registrations).where(registrations.c.manifest_sha256 == manifest_sha).values(
                     state="approved", evidence_json=deepcopy(qualification_evidence), approved_at=now))
@@ -295,11 +295,12 @@ def main() -> None:
     """仅专用连接的显式命令读取本地证据，不接受HTTP请求传来的批准。"""
     parser = argparse.ArgumentParser()
     parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--version", type=str, default=None)
     args = parser.parse_args()
     evidence = json.loads(args.evidence.read_text(encoding="utf-8")) if args.evidence else None
     engine = create_engine(os.environ["MODARCHITECT_MIGRATION_DATABASE_URL"], hide_parameters=True)
     try:
-        print(json.dumps(register_collection_archives(engine, qualification_evidence=evidence)))
+        print(json.dumps(register_collection_archives(engine, qualification_evidence=evidence, version=args.version)))
     finally:
         engine.dispose()
 
