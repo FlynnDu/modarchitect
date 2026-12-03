@@ -54,7 +54,7 @@ export async function mountDirectBinding(main, { designId, request = api, source
     field.value = initial[code] == null ? "" : type === "business-id" ? businessIdValue(code, initial[code]) : initial[code];
     if (type === "business-id") { field.inputMode = "numeric"; field.maxLength = 19; field.pattern = code === "company_id" ? "[1-9][0-9]{0,18}" : "0|[1-9][0-9]{0,18}"; }
     if (type === "text") field.maxLength = code === "crop_variety_no" ? 64 : 128;
-    if (code === "crop_variety_no") field.pattern = "[A-Za-z0-9][A-Za-z0-9_.-]{0,63}";
+    if (code === "crop_variety_no") field.pattern = "[A-Za-z0-9][A-Za-z0-9_.\\-]{0,63}";
     wrap.append(field, node("small", code, "muted")); (["site_id", "crop_variety_no", "sowing_date", "harvest_date"].includes(code) ? seasonGrid : grid).append(wrap); fields[code] = field;
   }
   controls.append(node("h3", "业务基础信息"), grid, node("h3", "地块种植周期"), seasonGrid, node("p", "地块、品种、播种与收获日期来自业务端同一种植周期；作物类型沿用研究方案，执行安排仍取右侧采集计划。", "muted"));

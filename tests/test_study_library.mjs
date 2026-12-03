@@ -12,12 +12,14 @@ import { templateLibraryHost } from "../modarchitect/web/designer/portal.js";
 const html = await readFile(new URL("../modarchitect/web/designer/create.html", import.meta.url), "utf8");
 const historicalRows = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-v1.json", import.meta.url), "utf8"));
 const retained = new Set([
-  "crop-growth-prediction", "soil-weather-lai", "soil-weather-biomass", "soil-weather-canopy", "soil-weather-satellite-lai",
-  "biomass-growth-curve", "canopy-weather-tuber-dry-matter", "satellite-biomass-prediction",
+  "soil-weather-lai", "soil-weather-biomass", "soil-weather-canopy", "soil-weather-satellite-lai",
+  "biomass-growth-curve", "satellite-biomass-prediction", "tomato-morphology-fresh-mass",
 ]);
 const newRows = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-growth-v1.json", import.meta.url), "utf8"));
-const rows = [...historicalRows.filter((row) => retained.has(row.id)), ...newRows];
-const view = (row) => ({ ...row, icon_name: row.id, execution_mode: row.bundle_sha256 ? "frozen_case" : "observations", definition: { ...structuredClone(row.definition), layout: { study_template: { id: row.id, sha256: row.sha256 } } } });
+const tomatoRows = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-tomato-v1.json", import.meta.url), "utf8"));
+const curatedRows = JSON.parse(await readFile(new URL("../modarchitect/contracts/study-templates-potato-tomato-v1.json", import.meta.url), "utf8"));
+const rows = [...historicalRows.filter((row) => retained.has(row.id)), ...newRows, ...tomatoRows, ...curatedRows];
+const view = (row) => ({ ...row, icon_name: row.icon_name || row.id, execution_mode: row.bundle_sha256 ? "frozen_case" : "observations", definition: { ...structuredClone(row.definition), layout: { study_template: { id: row.id, sha256: row.sha256 } } } });
 
 test("关系展示读取已保存模型的真实系数和单位，区分合成数据与因果结论", () => {
   const dom = new JSDOM('<div id="host"></div>'); globalThis.document = dom.window.document;
@@ -71,10 +73,11 @@ test("方案目录失败不保留加载文案，可在当前页面重试恢复",
     failed = false; retry.click(); await new Promise(setImmediate);
     const cards = [...document.querySelectorAll("[data-study-template]")];
     assert.equal(cards.length, 24);
+    const byId = new Map(rows.map((row) => [row.id, view(row)]));
     for (const card of cards) {
       const icon = card.querySelector(".study-template-icon");
       assert.equal(icon.alt, "");
-      assert.ok(icon.src.endsWith("/study-icons/" + card.dataset.studyTemplate + ".svg"));
+      assert.ok(icon.src.endsWith("/study-icons/" + byId.get(card.dataset.studyTemplate).icon_name + ".svg"));
     }
     [...document.querySelectorAll(".study-topic-filters button")].find((button) => button.textContent === "土壤与生长").click();
     const visible = cards.filter((card) => !card.hidden);
@@ -195,12 +198,12 @@ test("研究目录按问题拆分，预览与采用分开，流程不暴露验�
   try {
     await mountStudyLibrary({ openTemplate: async (...args) => calls.push(args) });
     assert.equal(document.querySelectorAll("[data-study-template]").length, 24);
-    const card = document.querySelector('[data-study-template="crop-growth-prediction"]');
+    const card = document.querySelector('[data-study-template="soil-weather-lai"]');
     card.querySelectorAll("button")[0].click(); await new Promise((resolve) => setTimeout(resolve, 0));
     card.querySelectorAll("button")[1].click(); await new Promise((resolve) => setTimeout(resolve, 0));
-    assert.deepEqual(calls, [["crop-growth-prediction", false], ["crop-growth-prediction", true]]);
-    showTemplateSummary(view(historicalRows.find((row) => row.id === "crop-growth-prediction")));
-    const selected = view(historicalRows.find((row) => row.id === "crop-growth-prediction"));
+    assert.deepEqual(calls, [["soil-weather-lai", false], ["soil-weather-lai", true]]);
+    showTemplateSummary(view(historicalRows.find((row) => row.id === "soil-weather-lai")));
+    const selected = view(historicalRows.find((row) => row.id === "soil-weather-lai"));
     showStudyFlow({ definition: selected.definition, template: selected });
     const text = document.getElementById("study-template-list").textContent + document.getElementById("study-template-summary").textContent;
     assert.doesNotMatch(text, /658b|冻结|封存|工程验收|SHA-256/);

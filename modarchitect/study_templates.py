@@ -28,8 +28,9 @@ from .validation import compile_plan, _requests
 from .system_inputs import input_readiness, validate_input_bindings
 from .study_inputs import native_input_requirements
 
-CURRENT_CATALOGS = ("study-templates-v1.json", "study-templates-growth-v1.json", "study-templates-tomato-v1.json")
-ARCHIVED_CATALOGS = tuple("study-templates-archive-v%s.json" % version for version in (6, 5, 4, 3, 2, 1))
+CURRENT_CATALOGS = ("study-templates-v1.json", "study-templates-growth-v1.json",
+                    "study-templates-tomato-v1.json", "study-templates-potato-tomato-v1.json")
+ARCHIVED_CATALOGS = tuple("study-templates-archive-v%s.json" % version for version in (7, 6, 5, 4, 3, 2, 1))
 
 
 def featured_template_key(definition: dict) -> tuple[str, str] | None:

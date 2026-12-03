@@ -38,9 +38,9 @@ def test_new_curves_preserve_historical_components_and_all_template_boundaries()
     checked = []
     for row in templates():
         actual = CURVES & set(scopes.get((row["id"], row["sha256"]), ()))
-        assert actual == (CURVES if row["id"] == "canopy-lai-proxy" else set())
+        assert actual == (CURVES if row["id"] in {"canopy-lai-proxy", "potato-canopy-tuber-bulking-curve"} else set())
         checked.append(row["id"])
-    assert len(checked) == 25
+    assert len(checked) == 24
 
 
 def test_packaged_curves_match_catalog_ports_and_accurate_deployment_profiles():
@@ -73,11 +73,12 @@ def test_point_template_revision_preserves_exact_history_and_adoption_limits():
     """尺度变更必须创建新模板，旧方案保留来源及方法范围，不能借归档越过限制。"""
     [old] = json.loads((ROOT / "modarchitect/contracts/study-templates-archive-v5.json").read_bytes())
     current = template("canopy-lai-proxy")
-    assert current["revision"] == 2 and template(old["id"], old["sha256"]) == old
+    assert current["revision"] == 3 and template(old["id"], old["sha256"]) == old
     assert {rule["unit_kind"] for rule in old["definition"]["collection_requirements"]} == {"field_season"}
     assert {rule["catalog_binding"]["definition_version"] for rule in current["definition"]["collection_requirements"]} == {"1.1.0"}
     scopes = study_template_crop_scopes()
-    assert scopes[current["id"], current["sha256"]] == scopes[old["id"], old["sha256"]]
+    assert scopes[old["id"], old["sha256"]] == ("maize", "potato", "sugarbeet")
+    assert scopes[current["id"], current["sha256"]] == ("maize", "sugarbeet")
     current_keys = {(row["id"], row["sha256"]) for row in _current_template_rows()}
     assert _featured_template_keys() - current_keys <= scopes.keys() & bundled_template_methods().keys()
     previous = template_view(old, include_definition=True, for_adoption=True)["definition"]

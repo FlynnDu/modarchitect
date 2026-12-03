@@ -113,7 +113,7 @@ const inputItems = standard.definition.variables.map((variable) => ({
 const soilInput = { key: "variable_source:soil_phh2o@1.0.0", variable: { name: "土壤 pH", code: "soil_phh2o", unit: "dimensionless", description: "网格参考估计" }, category: "third_party", unit_kind: "field_season", selectable: true,
   source: { name: "SoilGrids", binding: { value_nature: "estimated" }, selection_schema: { properties: { depth: { enum: ["0-5cm", "5-15cm"] }, statistic: { enum: ["mean"] } } } }, execution: { available: false, reason: "需受权取数接入" } };
 const inputCatalog = { categories: [["manual", "人工采集", 4], ["third_party", "第三方平台", 1], ["platform_analysis", "平台分析记录", 0], ["iot_platform", "物联网平台", 0]].map(([code, name, count]) => ({ code, name, count })), items: [...inputItems, soilInput] };
-const definitions = (await Promise.all(["runtime-components-v1.json", "chain-components-v1.json", "tabular-learning-components-v1.json", "sample-learning-components-v2.json"].map(async (name) =>
+const definitions = (await Promise.all(["runtime-components-v1.json", "chain-components-v1.json", "tabular-learning-components-v1.json", "sample-learning-components-v2.json", "adaptive-regression-components-v3.json"].map(async (name) =>
   JSON.parse(await readFile(new URL("../modarchitect/contracts/" + name, import.meta.url), "utf8"))))).flat();
 const compatibility = Object.assign({}, ...(await Promise.all(["execution-compatibility-v1.json", "native-study-execution-v1.json"].map(async (name) => JSON.parse(await readFile(new URL("../modarchitect/contracts/" + name, import.meta.url), "utf8"))))));
 const records = definitions.map((definition) => ({ definition, available_for_new_design: true,

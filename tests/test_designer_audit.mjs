@@ -19,6 +19,7 @@ const templates = [...await json("contracts/study-templates-v1.json"), ...await 
 const names = ["logistic-growth-contracts", "multivariate-regression", "chain-components", "runtime-components", "analysis-components", "native-study-components", "agronomic-research-components", "field-research-components", "tabular-learning-components"];
 const definitions = (await Promise.all(names.map((name) => json("contracts/" + name + "-v1.json")))).flat();
 definitions.push(...await json("contracts/sample-learning-components-v2.json"));
+definitions.push(...await json("contracts/adaptive-regression-components-v3.json"));
 const compatibility = { ...await json("contracts/execution-compatibility-v1.json"), ...await json("contracts/native-study-execution-v1.json") };
 const records = new Map(definitions.map((definition) => {
   const key = definition.code + "@" + definition.revision, research = definition.configuration.research_model;
@@ -443,7 +444,7 @@ for (const [key, record] of records) if (record.available_for_new_design && reco
 });
 
 test("未参与资料有明确用途入口及移除，历史趋势的驱动仍列为有效输入", () => {
-  const dom = environment(); let plan = structuredClone(templates.find((row) => row.id === "crop-growth-prediction").definition), wizard;
+  const dom = environment(); let plan = structuredClone(templates.find((row) => row.id === "soil-weather-lai").definition), wizard;
   const extra = { ...structuredClone(plan.variables[0]), code: "spare_factor", name: "备用资料", role: "covariate" };
   plan.variables.push(extra);
   plan.collection_requirements.push({ ...structuredClone(plan.collection_requirements[0]), code: "spare_requirement", variable_code: extra.code });
@@ -464,7 +465,7 @@ test("未参与资料有明确用途入口及移除，历史趋势的驱动仍�
 });
 
 test("旧的待配置草稿仍可打开并定位未完成的参数", async () => {
-  const dom = environment(), source = templates.find((row) => row.id === "crop-growth-prediction").definition;
+  const dom = environment(), source = templates.find((row) => row.id === "soil-weather-lai").definition;
   const { definition: plan } = prepareMethodDraft(source, records, "historical_logistic_training@1", source.composition.nodes[0].code, "", { deferParameters: true });
   const validate = async () => ({ valid: false, issues: [{ type: "incomplete_configuration", path: ["input_recipes", "pending"], port: "request", node: plan.composition.nodes[0].code }] });
   try {

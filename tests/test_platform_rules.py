@@ -23,9 +23,9 @@ def test_public_policies_distinguish_records_variables_and_fixed_sources(monkeyp
     with TestClient(create_app()) as client:
         listing = client.get(BASE + "/study-templates").json()["items"]
         policies = {row["id"]: row["input_policy"] for row in listing}
-        assert len(policies) == 25 and all(policy["mode"] == "user_observations" for policy in policies.values())
+        assert len(policies) == 24 and all(policy["mode"] == "user_observations" for policy in policies.values())
         assert "growth-trend-and-environment" not in policies and "growth-water-response" not in policies
-        ordinary = policies["crop-growth-prediction"]
+        ordinary = policies["soil-weather-lai"]
         assert ordinary["editable"] == ["records", "inputs", "factors", "targets"]
         assert all(set(policy) == {"mode", "editable"} for policy in policies.values())
         rules = client.get("/api/v1/model-center/research-rules").json()

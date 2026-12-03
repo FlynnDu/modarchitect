@@ -54,7 +54,7 @@ def test_client_cannot_change_the_fixed_sampling_scope(code):
 def test_all_current_templates_use_fixed_sources():
     """检查全部模板而非仅修复马铃薯截图中的单个目标。"""
     current = templates()
-    assert len(current) == 25
+    assert len(current) == 24
     for row in current:
         for requirement in row["definition"]["collection_requirements"]:
             code = requirement["variable_code"]

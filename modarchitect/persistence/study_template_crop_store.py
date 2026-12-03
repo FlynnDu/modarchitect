@@ -30,7 +30,8 @@ def _bundled_scopes() -> CropScopes:
         (template_id, row["sha256"]): tuple(sorted(row["crop_codes"]))
         for filename in ("study-template-crops-v1.json", "study-template-environment-scopes-v1.json",
                          "study-template-ndvi-scopes-v1.json", "study-template-tomato-scopes-v1.json",
-                         "study-template-curve-methods-v1.json", "study-template-fixed-sampling-v1.json")
+                         "study-template-curve-methods-v1.json", "study-template-fixed-sampling-v1.json",
+                         "study-template-curated-scopes-v2.json")
         for template_id, row in json.loads(resources.joinpath(filename).read_bytes()).items()
     }
 
