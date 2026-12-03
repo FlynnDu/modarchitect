@@ -71,6 +71,8 @@ class ResearchApplications:
                             observation_start=start.isoformat(), observation_end=end.isoformat(), evidence_kind=context["evidence_kind"])
             if context.get("variety_stage_schedule"):
                 required["variety_stage_schedule"] = context["variety_stage_schedule"]
+            if context.get("harvest_date_derivation"):
+                required["harvest_date_derivation"] = context["harvest_date_derivation"]
             return source, context, required
         if grant.get("mode") in {"local_simulation", "workspace_direct"}:
             raise ValueError("Direct implementation requires business context and geometry")
@@ -108,7 +110,7 @@ class ResearchApplications:
                 if frozen.get("implementation_collection_sha256"):
                     from .studies import study_view
 
-                    if (identity_sha256(body.model_dump(mode="json")) != frozen["business_binding_sha256"]
+                    if (identity_sha256(body.model_dump(mode="json")) != frozen.get("submitted_binding_sha256", frozen["business_binding_sha256"])
                             or identity_sha256(collection.model_dump(mode="json")) != frozen["implementation_collection_sha256"]
                             or preview_sha256 is not None and preview_sha256 != frozen["implementation_preview_sha256"]):
                         raise DesignConflict("Implementation retry differs from the frozen request")

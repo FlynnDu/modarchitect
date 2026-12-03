@@ -114,11 +114,21 @@ class ResearchStudies:
             if needs_points and not body.sampling_points:
                 raise ValueError("Select at least one sampling location required by this plan")
             validate_collection_locations(CollectionCatalogStore(self.runtime.designs.store.engine), definition, body.collection_locations)
-            context = direct_study_context(owner, body, definition)
-            from .crop_varieties import read_variety_registration, variety_identity
+            from .crop_varieties import derive_harvest_date, read_variety_registration, variety_identity
 
             registration = read_variety_registration(definition["crop_code"], body.crop_variety_no)
+            effective_body = body
+            harvest_derivation = None
+            if body.harvest_date is None:
+                derived_harvest, harvest_derivation = derive_harvest_date(
+                    definition["crop_code"], body.crop_variety_no, body.sowing_date, registration
+                )
+                effective_body = body.model_copy(update={"harvest_date": derived_harvest})
+            context = direct_study_context(owner, effective_body, definition)
+            context["submitted_binding_sha256"] = identity_sha256(body.model_dump(mode="json"))
             context["variety_identity"] = variety_identity(registration)
+            if harvest_derivation is not None:
+                context["harvest_date_derivation"] = harvest_derivation
             selected = [row["growth_stages"] for row in definition.get("collection_plan") or ()
                         if row.get("enabled", True) and (row.get("growth_stages") or {}).get("mode") == "selected"]
             if definition.get("observation_windows") is not None and selected:
