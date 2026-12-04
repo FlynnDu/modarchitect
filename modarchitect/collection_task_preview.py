@@ -13,10 +13,10 @@ from .collection_groups import collection_group_id, sampling_occurrence
 
 def preview_collection(source: dict, context: dict, required: dict, collection, *, offset: int = 0, limit: int = 200) -> dict:
     """全量校验后分页展示，分页参数不改变确认摘要或真实下达成员。"""
-    occurrences = expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection)
+    definition = source["definition"]["research_plan"]
+    occurrences = expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection, definition=definition)
     rows = []
     points = {row["point_ref"]: row for row in context.get("sampling_points", ())}
-    definition = source["definition"]["research_plan"]
     variables = {row["code"]: row for row in definition["variables"]}
     requirements = {row["code"]: row["variable_code"] for row in definition["collection_requirements"]}
     for event in occurrences:

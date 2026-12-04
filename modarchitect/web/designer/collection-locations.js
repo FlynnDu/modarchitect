@@ -8,16 +8,16 @@ const same = (a, b) => {
 
 export function mountCollectionLocations(host, items, { settings = [] } = {}) {
   const root = node("section", "", "collection-locations"), groups = new Map(); let sequence = 0;
-  root.append(node("h3", "采集点与人员"), node("p", "在各采集项下接入业务端已有的编号与 GeoJSON，不在本系统创建业务采集点。人员默认沿用计划，可为本次实施更换。", "muted"));
+  root.append(node("h3", "采样位置（点或区域）与人员"), node("p", "在各采集项下接入业务端已有的采样位置编号与 GeoJSON（支持 Point 或 Polygon；不同编号不可重合或重叠），不在本系统创建业务采样点。人员默认沿用计划，可为本次实施更换。", "muted"));
   for (const item of items) {
     const setting = settings.find((row) => row.item_code === item.item_code && row.item_version === item.item_version);
     const card = node("section", "", "item-location-card"), title = node("div", "", "panel-title"); card.dataset.collectionItem = item.item_code;
-    title.append(node("h3", item.display_name), node("span", item.is_automatic ? "平台自动" : item.requires_sampling_points ? "逐点指定人员" : "整地块人工", "badge"));
+    title.append(node("h3", item.display_name), node("span", item.is_automatic ? "平台自动（整地块）" : item.requires_sampling_points ? "逐位置指定人员" : "整地块人工", "badge"));
     card.append(title, node("p", item.indicators.map((row) => row.name + " · " + row.unit).join("、"), "muted"));
     const group = { item, setting, card, rows: [] }; groups.set(item, group);
-    if (item.is_automatic) card.append(node("p", "按来源及采集计划自动执行，无需指定人工采集人员。", "notice"));
+    if (item.is_automatic) card.append(node("p", "按整地块边界自动拉取，建模时自动关联至地块内全部采样单元，无需指定人工采集人员。", "notice"));
     else if (item.requires_sampling_points) {
-      const status = node("p", "请添加至少一个业务采集点", "location-required missing"), rows = node("div");
+      const status = node("p", "请添加至少一个业务采样位置（点或区域）", "location-required missing"), rows = node("div");
       status.setAttribute("role", "status"); group.status = status; group.host = rows;
       group.add = button("添加采集点", () => addRow(group));
       card.append(status, rows, group.add);

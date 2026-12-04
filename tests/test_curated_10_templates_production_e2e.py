@@ -241,6 +241,7 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
 
             # 3. 构造完整 collection_plan，保存草稿并发布正式版本
             variety_tpl = _mock_variety_records()[crop_code][1]
+            has_tuber_stage = any(item.get("requires_tuber_formation") for item in resolved_items)
             collection_plan = []
             for item in resolved_items:
                 entry = {"item_code": item["item_code"], "item_version": item["item_version"], "enabled": True}
@@ -258,7 +259,7 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
                         "assignment": "specified_collector",
                         "collector_ref": "prod-collector-01",
                     })
-                    if item.get("requires_tuber_formation"):
+                    if item.get("requires_tuber_formation") or has_tuber_stage:
                         entry["growth_stages"] = {
                             "mode": "selected",
                             "template_sha256": variety_tpl["template_sha256"],
@@ -290,21 +291,21 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
                 "coordinates": [[[116.0, 39.0], [116.01, 39.0], [116.01, 39.01], [116.0, 39.01], [116.0, 39.0]]],
             }
             point_geom = {"type": "Point", "coordinates": [116.005, 39.005]}
-            sampling_points = []
+            needs_any_points = any(bool(item.get("requires_sampling_points")) for item in resolved_items)
+            sampling_points = (
+                [{"point_ref": "P01", "name": "采样区域1", "geometry": point_geom}] if needs_any_points else []
+            )
             collection_locations = []
-            for idx, item in enumerate(resolved_items, 1):
-                pref = f"P{idx:02d}"
+            for item in resolved_items:
                 needs_pts = bool(item.get("requires_sampling_points"))
-                if needs_pts:
-                    sampling_points.append({"point_ref": pref, "name": f"采样区域{idx}", "geometry": point_geom})
                 loc = {
                     "item_code": item["item_code"],
                     "item_version": item["item_version"],
-                    "point_refs": [pref] if needs_pts else [],
+                    "point_refs": ["P01"] if needs_pts else [],
                 }
                 if not item["is_automatic"]:
                     loc["collectors"] = [
-                        {"point_ref": pref if needs_pts else None, "collector_ref": "prod-collector-01"}
+                        {"point_ref": "P01" if needs_pts else None, "collector_ref": "prod-collector-01"}
                     ]
                 collection_locations.append(loc)
 
@@ -333,6 +334,10 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
             assert preview.status_code == 200, (template_id, preview.status_code, preview.text)
             required = preview.json()
 
+            has_destructive_plant = any(
+                r.get("unit_kind") == "plant" and r.get("requires_unique_sample_per_date") and len(r.get("planned_dates") or []) > 1
+                for r in required["manual_rules"]
+            )
             bindings = []
             for rule in required["manual_rules"]:
                 for obj in required["objects"]:
@@ -356,7 +361,17 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
                             "collector_ref": collector,
                         }
                         if rule["unit_kind"] in {"plant", "quadrat"}:
-                            binding["sample_refs"] = [f"{pref or 'F1'}-S1", f"{pref or 'F1'}-S2"]
+                            dates = rule.get("planned_dates") or []
+                            need_dated = (rule.get("requires_unique_sample_per_date") and len(dates) > 1) or (
+                                has_destructive_plant and rule["unit_kind"] == "plant" and len(dates) > 1
+                            )
+                            if need_dated:
+                                binding["samples_by_date"] = {
+                                    day: [f"{pref or 'F1'}-D{i + 1}-S1", f"{pref or 'F1'}-D{i + 1}-S2"]
+                                    for i, day in enumerate(dates)
+                                }
+                            else:
+                                binding["sample_refs"] = [f"{pref or 'F1'}-S1", f"{pref or 'F1'}-S2"]
                         bindings.append(binding)
 
             apply_body = {
@@ -575,15 +590,15 @@ def test_optional_harvest_date_derives_from_variety_cycle_matches_observation_wi
 
         geometry = {"type": "Polygon", "coordinates": [[[116.0, 39.0], [116.01, 39.0], [116.01, 39.01], [116.0, 39.01], [116.0, 39.0]]]}
         point_geom = {"type": "Point", "coordinates": [116.005, 39.005]}
-        sampling_points = [{"point_ref": f"P{i:02d}", "name": f"点{i}", "geometry": point_geom} for i in range(1, len(resolved_items) + 1)]
+        sampling_points = [{"point_ref": "P01", "name": "点1", "geometry": point_geom}]
         collection_locations = [
             {
                 "item_code": item["item_code"],
                 "item_version": item["item_version"],
-                "point_refs": [f"P{i:02d}"],
-                "collectors": [{"point_ref": f"P{i:02d}", "collector_ref": "prod-collector-01"}],
+                "point_refs": ["P01"],
+                "collectors": [{"point_ref": "P01", "collector_ref": "prod-collector-01"}],
             }
-            for i, item in enumerate(resolved_items, 1)
+            for item in resolved_items
         ]
 
         # 2. 正例：完全省略 harvest_date，sowing_date=2026-08-01 + 83天周期 -> 自动推算 2026-10-22，与 08-15~12-31 取交集 -> 08-15~10-22

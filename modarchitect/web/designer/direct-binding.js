@@ -1,8 +1,8 @@
 import { api, applicationsBase, button, cropNames, link, node, openApplied } from "./portal.js?v=applications1";
-import { bindingEditor } from "./collection-bindings.js?v=binding-review1";
+import { bindingEditor } from "./collection-bindings.js?v=v0528";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
-import { mountCollectionLocations } from "./collection-locations.js?v=uniform-defaults1";
-import { mountTaskPreview } from "./collection-task-preview.js?v=field-calendar1";
+import { mountCollectionLocations } from "./collection-locations.js?v=v0528";
+import { mountTaskPreview } from "./collection-task-preview.js?v=v0528";
 import { businessIdValue, parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
 const json = (value) => JSON.stringify(value, null, 2);

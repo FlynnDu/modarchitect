@@ -11,12 +11,16 @@ from uuid import UUID
 from pydantic import Field, model_validator
 
 from .contracts.research.business_context import BusinessName, aligned_collection_start, collection_points, collection_season
+from .collection_archives import requires_unique_sample_per_date
+from .collection_coverage import requires_location_matched_quadrat
 from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, _scope
 from .collection_catalog import CollectionResolutionRequest, IndicatorSelection, plan_item_refs, resolve_collection_items
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Code, Contract, Text
 from .persistence.design_store import DesignConflict
 from .collection_schedule import collection_dates, schedule_windows, manual_collection_window
+
+RULE_VIEW_ONLY_KEYS = frozenset({"requires_unique_sample_per_date", "planned_dates"})
 
 
 class CalendarBinding(Contract):
@@ -162,10 +166,12 @@ def automatic_rules(catalog, study: dict, definition: dict) -> list[dict]:
     return list(grouped.values())
 
 
-def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body: ActivateCollection) -> list[dict]:
+def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body: ActivateCollection, *,
+                    definition: dict | None = None) -> list[dict]:
     """完整检查绑定和预算后生成全部安排，不遗漏所选采集项或采样单元。"""
     context = study["context_json"]
     objects = {row["object"]["field_ref"]: row["object"] for row in context["objects"]}
+    location_matched_quadrat = requires_location_matched_quadrat(definition) if definition is not None else False
     expected = {(rule["rule_code"], field, point["point_ref"] if point else None)
                 for rule in rules for field in objects
                 for point in ([None] if rule["unit_kind"] == "field_season" else
@@ -185,6 +191,7 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
                 raise ValueError("One collection item and location must have one collector across its methods")
     result = []
     for rule in rules:
+        stored_rule = {key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
         for key in sorted(expected, key=str):
             if key[0] != rule["rule_code"]:
                 continue
@@ -200,9 +207,19 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
             samples = binding.sample_refs
             if (rule["unit_kind"] in {"plant", "quadrat"}) != bool(samples or binding.samples_by_date):
                 raise ValueError("Plant and quadrat rules require their actual sample references")
-            days = rule_dates(rule, binding.event_dates)
+            days = rule_dates(stored_rule, binding.event_dates)
             if binding.samples_by_date and set(binding.samples_by_date) != set(days):
                 raise ValueError("Per-date samples must cover every planned collection date exactly")
+            if requires_unique_sample_per_date(stored_rule) and len(days) > 1:
+                if samples:
+                    raise ValueError("Destructive harvest rules across multiple dates require unique per-date samples via samples_by_date")
+                all_samples = [sample for day in days for sample in binding.samples_by_date[day]]
+                if len(set(all_samples)) != len(all_samples):
+                    raise ValueError("Destructive harvest rules cannot reuse the same sample_ref across different collection dates")
+            if location_matched_quadrat and stored_rule["unit_kind"] == "quadrat":
+                assigned_samples = {sample for day in days for sample in (binding.samples_by_date.get(day, samples) or ())}
+                if assigned_samples != {binding.point_ref}:
+                    raise ValueError("Point-and-quadrat paired studies require quadrat sample_ref to match its assigned point_ref")
             for day in days:
                 for sample in binding.samples_by_date.get(day, samples) or (None,):
                     request = CollectionTaskRequest(rule_code=rule["rule_code"], field_ref=binding.field_ref,
@@ -210,11 +227,11 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
                                                     variety_no=binding.variety_no, business_date=day,
                                                     collector_ref=binding.collector_ref)
                     # 只暂缓实际物候证据，其他全部范围校验仍执行原权威规则。
-                    _scope(study, {**rule, "growth_stages": None}, request)
+                    _scope(study, {**stored_rule, "growth_stages": None}, request)
                     result.append({"kind": "manual", "business_date": day,
                                    "scheduled_at": datetime.combine(day, time.fromisoformat(clock), BUSINESS_ZONE),
-                                   "spec": {"rule": rule, "request": request.model_dump(mode="json"),
-                                            **({"collection_window": manual_collection_window(rule, day)} if all_day else {}),
+                                   "spec": {"rule": stored_rule, "request": request.model_dump(mode="json"),
+                                            **({"collection_window": manual_collection_window(stored_rule, day)} if all_day else {}),
                                             "collector_ref": binding.collector_ref}})
                     if len(result) > 20000:
                         raise ValueError("Collection application exceeds 20000 occurrences; reduce the applied period or objects")
