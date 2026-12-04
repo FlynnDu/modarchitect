@@ -14,6 +14,22 @@ from .contracts.research.business_context import BusinessContext
 
 
 ARCHIVE_VERSIONS = ("2026-12-02.1", "2026-12-02.2", "2026-12-03.1")
+SINGLE_HARVEST_SAMPLE_PROFILES = frozenset({
+    "aboveground_dry_biomass",
+    "bulb_fresh",
+    "plant_fresh_biomass",
+    "tuber_harvest",
+    "storage_root_harvest",
+    "rhizome_harvest",
+    "groundnut_harvest",
+    "medicinal_harvest",
+})
+
+
+def requires_unique_sample_per_date(rule: Mapping) -> bool:
+    """破坏性或整株/地下器官挖取类采收，在多日安排中禁止复用同一物理样本。"""
+    archive = rule.get("archive")
+    return isinstance(archive, Mapping) and archive.get("profile_code") in SINGLE_HARVEST_SAMPLE_PROFILES
 
 
 class CollectionCatalogRows(list):

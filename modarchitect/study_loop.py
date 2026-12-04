@@ -7,6 +7,8 @@
 from datetime import date, timedelta
 from uuid import UUID
 
+from .collection_archives import requires_unique_sample_per_date
+from .collection_coverage import planned_model_coverage, require_activatable_coverage
 from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, ResearchCollectionTasks, _freeze_rules
 from .collection_schedule import planned_growth_stage
 from .collection_groups import collection_group_id, sampling_occurrence
@@ -20,8 +22,19 @@ from .runtime.service import execution_profiles
 from .runtime.store import now
 from .runtime.training_readiness import training_readiness
 from .studies import StudyExecution
-from .study_calendar import ActivateCollection, StageConfirmation, automatic_rules, expand_calendar
+from .study_calendar import RULE_VIEW_ONLY_KEYS, ActivateCollection, StageConfirmation, automatic_rules, expand_calendar, rule_dates
 from .contracts.research.business_context import has_collection_scope
+
+
+def _present_manual_rules(rules: list[dict]) -> list[dict]:
+    """为前端与业务端透出破坏性样本约束及固定计划日期，不改变冻结规则身份。"""
+    presented = []
+    for rule in rules:
+        base = {key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
+        dates = [day.isoformat() for day in rule_dates(base)] if base.get("interval_days") else []
+        presented.append({**base, "requires_unique_sample_per_date": requires_unique_sample_per_date(base),
+                          "planned_dates": dates})
+    return presented
 
 
 class StudyCollectionLoop:
@@ -62,7 +75,7 @@ class StudyCollectionLoop:
         except LookupError:
             applied = None
         if applied is not None:
-            return {"study_id": study_id, **self.binding_context(study), "field_assignments": (study["context_json"].get("application_origin") or {}).get("field_assignments"), "manual_rules": plan["rules"] if plan else [],
+            return {"study_id": study_id, **self.binding_context(study), "field_assignments": (study["context_json"].get("application_origin") or {}).get("field_assignments"), "manual_rules": _present_manual_rules(plan["rules"]) if plan else [],
                     "automatic_rules": applied["automatic_rules"], "objects": study["context_json"]["objects"],
                     "sampling_points": study["context_json"].get("sampling_points", []),
                     "growth_stage_templates": applied["growth_stage_templates"]}
@@ -86,7 +99,7 @@ class StudyCollectionLoop:
                     for rule in rules if rule.get("growth_stages")):
                 raise ValueError("Collection stages require the approved exact crop stage template")
             stage_templates[crop] = catalog
-        return {"study_id": study.get("study_id"), **self.binding_context(study), "field_assignments": (study["context_json"].get("application_origin") or {}).get("field_assignments"), "manual_rules": rules, "automatic_rules": automatic,
+        return {"study_id": study.get("study_id"), **self.binding_context(study), "field_assignments": (study["context_json"].get("application_origin") or {}).get("field_assignments"), "manual_rules": _present_manual_rules(rules), "automatic_rules": automatic,
                 "objects": study["context_json"]["objects"], "sampling_points": study["context_json"].get("sampling_points", []),
                 "growth_stage_templates": stage_templates}
 
@@ -119,9 +132,13 @@ class StudyCollectionLoop:
 
             for binding in body.bindings:
                 require_assigned_collection(origin["field_assignments"], binding.field_ref, binding.variety_no, collector_ref=binding.collector_ref)
-        occurrences = expand_calendar(study, required["manual_rules"], required["automatic_rules"], body)
+        definition = version["definition"]["research_plan"]
+        occurrences = expand_calendar(study, required["manual_rules"], required["automatic_rules"], body, definition=definition)
+        require_activatable_coverage(definition, planned_model_coverage(definition, study["context_json"], occurrences))
         if required["manual_rules"]:
-            self.manual.store.save_plan(owner, study, required["manual_rules"])
+            stored_rules = [{key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
+                            for rule in required["manual_rules"]]
+            self.manual.store.save_plan(owner, study, stored_rules)
         self.store.activate(owner, study, digest, {**body.model_dump(mode="json"),
                                                  **({"collection_timing": version["definition"]["research_plan"]["collection_timing"]} if version["definition"]["research_plan"].get("collection_timing") else {}),
                                                  "occurrence_count": len(occurrences),

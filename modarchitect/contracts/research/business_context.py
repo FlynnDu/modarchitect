@@ -150,8 +150,15 @@ class DirectStudyStart(BusinessContext):
                 if len(set(points)) != len(points) or set(points) != (set(row.point_refs) or {None}):
                     raise ValueError("Collection personnel must identify each selected location exactly once")
         boundary = shape(self.geometry)
-        if any(not boundary.covers(shape(point.geometry)) for point in self.sampling_points):
+        shapes = [shape(point.geometry) for point in self.sampling_points]
+        if any(not boundary.covers(geom) for geom in shapes):
             raise ValueError("Sampling geometry is outside the field boundary")
+        for index, current in enumerate(shapes):
+            for other in shapes[index + 1:]:
+                if current.equals(other):
+                    raise ValueError("Distinct sampling locations cannot share identical geometry")
+                if current.geom_type == "Polygon" and other.geom_type == "Polygon" and current.intersection(other).area > 1e-12:
+                    raise ValueError("Sampling polygons cannot overlap in area")
         return self
 
 

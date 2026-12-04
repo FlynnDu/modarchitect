@@ -43,6 +43,23 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
         if (coverage.incomplete_rows) summary.append(node("p", "仍有 " + coverage.incomplete_rows + " 条观测缺少符合配对规则的输入。" + (coverage.incomplete_policy === "exclude" ? "正式构表将记录排除原因，仅采用完整样本；训练门槛仍须另行满足。" : "当前训练流程会等待补齐。请查看缺口日期，调整相关采集频率或有效窗口。"), "notice warning"));
         if (coverage.status === "no_samples") summary.append(node("p", "当前计划没有可组成模型数据的观测行，请检查目标指标与采集安排。", "notice warning"));
         if (coverage.unscheduled_indicators?.length) summary.append(node("p", "尚未安排：" + coverage.unscheduled_indicators.map((code) => names.get(code) || code).join("、"), "notice warning"));
+        if (coverage.unpaired_locations?.length) {
+          const text = coverage.unpaired_locations.map((row) => (names.get(row.variable_code) || row.variable_code) + " 缺少位置 " + row.point_refs.join("、")).join("；");
+          summary.append(node("p", "未对齐的采样位置：" + text, "notice warning"));
+        }
+        if (coverage.threshold_summary?.length) {
+          const details = node("details", "", "threshold-summary");
+          details.append(node("summary", "查看方案最低单元数对照（单地块实施可跨多地块补齐）"));
+          for (const row of coverage.threshold_summary) {
+            const label = names.get(row.variable_code) || row.variable_code;
+            const statusText = row.met_by_this_study ? "本次实施已满足" : "单地块未达总门槛（需多地块汇总补齐）";
+            details.append(node("p", `${label}：本次计划 ${row.planned_independent_units} 个单元 / 每单元至少 ${row.min_planned_observations_per_unit} 次（方案要求 ≥ ${row.required_independent_units} 个单元 / ≥ ${row.required_observations_per_unit} 次）· ${statusText}`, "caption"));
+          }
+          summary.append(details);
+        }
+      }
+      if (coverage.can_activate === false && coverage.activation_block_reason) {
+        summary.append(node("p", "当前无法下达：" + coverage.activation_block_reason, "notice warning"));
       }
       summary.append(node("p", "按任务全部完成且录入合格估计；以实测目标日期和原样本身份，按已保存的规则配对。一行包含模型所需的全部指标。实际合格数量以采集验收为准，预计可配对不代表已满足训练数量、独立性或精度要求。", "caption"));
       root.append(summary);
@@ -104,7 +121,9 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
           card.append(node("span", (row.indicators || []).map((item) => item.name).join("、") || row.display_name, "event-title"), node("span", execution(row) + " · " + location, "event-detail"), node("span", grouped ? "按采样单元分别录入" : row.collector_ref || "平台自动", "event-detail")); return card; }
       }), details);
     } else root.append(node("p", "当前计划没有采集任务。", "empty"));
-    const actions = node("div", "", "actions"); actions.append(button("调整采样与训练设置", onBack), button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary")); root.append(actions);
+    const actions = node("div", "", "actions"), confirm = button("确认下达采集任务", () => onConfirm(data.preview_sha256), "button primary");
+    if (coverage?.can_activate === false) confirm.disabled = true;
+    actions.append(button("调整采样与训练设置", onBack), confirm); root.append(actions);
   }
   render(); root.tabIndex = -1; root.focus({ preventScroll: true }); root.scrollIntoView?.({ block: "start" }); return root;
 }

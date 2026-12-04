@@ -20,20 +20,33 @@ export function datedSamples(text) {
 
 function samplingEditor(parent, rule, location) {
   if (!["plant", "quadrat"].includes(rule.unit_kind)) return () => ({});
-  const useLocation = rule.unit_kind === "quadrat" && ["Polygon", "MultiPolygon"].includes(location?.geometry?.type);
+  const multiDateDestructive = Boolean(rule.requires_unique_sample_per_date) && (rule.planned_dates?.length || 0) > 1;
+  const useLocation = !multiDateDestructive && rule.unit_kind === "quadrat" && ["Polygon", "MultiPolygon"].includes(location?.geometry?.type);
   const details = node("details", "", "sampling-options"); details.open = !useLocation;
   details.append(node("summary", "调整取样方式 · " + indicatorNames(rule)));
   const state = node("p", "", "caption"), label = node("label", "样本记录方式", "field"), mode = node("select");
   mode.name = "sample_mode";
-  const modes = [...(useLocation ? [["location", "已绑定区域就是本次样方"]] : []), ["samples", rule.unit_kind === "plant" ? "指定实际样株" : "区域内另设独立样方"], ["dated", "按采集日期分别指定样本"]];
+  const modes = multiDateDestructive
+    ? [["dated", "按采集日期分别指定独立样本（破坏性取样必选）"]]
+    : [...(useLocation ? [["location", "已绑定区域就是本次样方"]] : []), ["samples", rule.unit_kind === "plant" ? "指定实际样株" : "区域内另设独立样方"], ["dated", "按采集日期分别指定样本"]];
   for (const [value, title] of modes) { const option = node("option", title); option.value = value; mode.append(option); }
   label.append(mode); details.append(label);
   const samples = field(details, rule.unit_kind === "plant" ? "真实样株编号（逗号分隔）" : "独立样方编号（逗号分隔）"); samples.name = "sample_refs";
-  const datedLabel = node("label", "逐日实际样本（每行：YYYY-MM-DD=样本1,样本2）", "field"), dated = node("textarea"); dated.rows = 5; dated.name = "samples_by_date"; datedLabel.append(dated); details.append(datedLabel);
+  const datedLabel = node("label", "逐日实际样本（每行：YYYY-MM-DD=样本1,样本2）", "field"), dated = node("textarea"); dated.rows = 5; dated.name = "samples_by_date";
+  if (multiDateDestructive && rule.planned_dates?.length) {
+    dated.placeholder = rule.planned_dates.slice(0, 3).map((day, idx) => day + "=" + (location?.point_ref || "Q") + "-D" + (idx + 1)).join("\n");
+  }
+  datedLabel.append(dated); details.append(datedLabel);
+  const pointOnlyNote = rule.unit_kind === "quadrat" && location?.geometry?.type === "Point" ? "（当前绑定的 Point 仅作样方定位坐标，不代表样方面积。）" : "";
+  const destructiveHint = rule.requires_unique_sample_per_date && !multiDateDestructive ? "若填写多个事件日期，破坏性取样须改选“按采集日期分别指定样本”且各日样本编号不可重复。" : "";
   const update = () => {
     samples.disabled = mode.value !== "samples"; samples.required = !samples.disabled; samples.parentElement.hidden = samples.disabled;
     dated.disabled = mode.value !== "dated"; dated.required = !dated.disabled; datedLabel.hidden = dated.disabled;
-    state.textContent = mode.value === "location" ? "样方编号沿用 " + location.point_ref + "。如在区域内另取子样，请调整取样方式；有效采收面积仍在采集表单中记录。" : "按真实子样记录，位置编号不代替样株或独立样方。逐日样本须覆盖全部计划采集日。";
+    state.textContent = multiDateDestructive
+      ? "破坏性取样含 " + rule.planned_dates.length + " 个采集日，禁止跨日复用同一样本编号；请为每个计划日期分别指定不重名的实际样本。" + pointOnlyNote
+      : mode.value === "location"
+        ? "样方编号沿用 " + location.point_ref + "。如在区域内另取子样，请调整取样方式；当前默认按最终指标值协议录入折算结果，原始称重与有效采收面积请由采集端留存台账。" + destructiveHint
+        : "按真实子样记录，位置编号不代替样株或独立样方。逐日样本须覆盖全部计划采集日。" + pointOnlyNote + destructiveHint;
   };
   mode.addEventListener("change", update); update(); parent.append(state, details);
   return () => mode.value === "location" ? { sample_refs: [location.point_ref] } : mode.value === "dated" ? { samples_by_date: datedSamples(dated.value) } : { sample_refs: splitValues(samples.value) };

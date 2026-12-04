@@ -15,6 +15,7 @@ from .contracts.research.business_context import DirectStudyStart, plan_executio
 from .contracts.research.plans import sampling_points_required
 from .study_calendar import expand_calendar
 from .study_loop import StudyCollectionLoop
+from .collection_coverage import require_activatable_coverage
 from .collection_task_preview import preview_collection
 from .persistence.design_store import DesignConflict
 
@@ -120,9 +121,10 @@ class ResearchApplications:
         checked = preview_collection(source, context, required, collection, limit=1)
         if preview_sha256 is not None and preview_sha256 != checked["preview_sha256"]:
             raise DesignConflict("Collection preview changed; generate and confirm the current preview")
+        plan = source["definition"]["research_plan"]
+        require_activatable_coverage(plan, checked["model_data_coverage"])
         if isinstance(body, DirectStudyStart):
-            expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection)
-            plan = source["definition"]["research_plan"]
+            expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection, definition=plan)
             context = {**context, "implementation_collection_sha256": identity_sha256(collection.model_dump(mode="json")),
                        "implementation_preview_sha256": checked["preview_sha256"]}
             origin = {"workspace": owner.subject, "source_design_id": str(design_id), "source_version_id": str(source["design_version_id"]),
@@ -133,8 +135,7 @@ class ResearchApplications:
             return {"study": study, "application": self.loop.view(owner, study["study_id"])}
         for binding in collection.bindings:
             require_assigned_collection(required["field_assignments"], binding.field_ref, binding.variety_no, collector_ref=binding.collector_ref)
-        expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection)
-        plan = source["definition"]["research_plan"]
+        expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection, definition=plan)
         adoption_key = "application-adoption:" + identity_sha256([owner.subject, str(source["design_version_id"])])
         draft, _ = self.studies.runtime.designs.create(business, adoption_key, draft_file(plan), version_name=source["version_name"])
         target = self.studies.runtime.designs.publish(business, draft["design_id"], draft["revision"])
