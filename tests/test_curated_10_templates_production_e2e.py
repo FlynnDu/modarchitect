@@ -385,6 +385,8 @@ def test_curated_template_full_production_closed_loop_with_real_archive_tables(
                 json=apply_body,
             )
             assert coll_preview.status_code == 200, (template_id, coll_preview.status_code, coll_preview.text)
+            cov = coll_preview.json()["model_data_coverage"]
+            assert cov["status"] == "covered" and cov["can_activate"] is True, (template_id, cov)
 
             activated = client.post(
                 f"{APPS_BASE}/plans/{design_id}/activate",

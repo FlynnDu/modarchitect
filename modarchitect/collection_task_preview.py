@@ -13,6 +13,9 @@ from .collection_groups import collection_group_id, sampling_occurrence
 
 def preview_collection(source: dict, context: dict, required: dict, collection, *, offset: int = 0, limit: int = 200) -> dict:
     """全量校验后分页展示，分页参数不改变确认摘要或真实下达成员。"""
+    from .contracts.research.collection_application import validate_dataset_role_training
+
+    validate_dataset_role_training(context, collection)
     definition = source["definition"]["research_plan"]
     occurrences = expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection, definition=definition)
     rows = []

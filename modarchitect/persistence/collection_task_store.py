@@ -4,6 +4,7 @@
 # @File    : collection_task_store.py
 """持久化研究实例的冻结采样计划、任务和人工观测验收回执。"""
 
+from contextlib import nullcontext
 from datetime import date, timedelta
 from uuid import UUID
 
@@ -18,6 +19,8 @@ from .base import DesignConflict
 from .collection_catalog_store import CollectionCatalogUnavailable
 from .collection_tables import applications, events, plans, submissions, tasks
 from .design_store import DesignStore
+from .shared_collection_tables import adoptions
+from .shared_observation_reader import adopted_task, adoption_records
 
 
 class CollectionTaskStore:
@@ -38,9 +41,11 @@ class CollectionTaskStore:
                 raise
             return dict(row) if row is not None else None
 
-    def save_plan(self, owner: VerifiedPrincipal, study: dict, rules: list[dict]) -> dict:
+    def save_plan(self, owner: VerifiedPrincipal, study: dict, rules: list[dict], *, transaction=None) -> dict:
         """同一研究实例仅登记一个不可变计划，并发确认沿用首个计划。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with nullcontext(transaction) if transaction is not None else self.store.transaction(owner) as tx:
             tx.lock_design(study["design_id"])
             lineage = {key: study[key] for key in ("study_id", "design_id", "design_version_id")}
             found = tx.connection.execute(select(plans).where(plans.c.study_id == study["study_id"])).mappings().one_or_none()
@@ -48,7 +53,8 @@ class CollectionTaskStore:
                 return dict(found)
             return dict(tx.connection.execute(insert(plans).values(**lineage, rules=rules).returning(plans)).mappings().one())
 
-    def create_task(self, owner: VerifiedPrincipal, plan: dict, rule_code: str, business_date: date, scope: dict) -> dict:
+    def create_task(self, owner: VerifiedPrincipal, plan: dict, rule_code: str, business_date: date, scope: dict,
+                    *, unique_sample_per_date=False) -> dict:
         """用业务对象和日窗去重，拒绝相同任务的品种或作用域变更。"""
         with self.store.transaction(owner) as tx:
             tx.lock_design(plan["design_id"])
@@ -62,6 +68,12 @@ class CollectionTaskStore:
                 if found["scope"] != scope:
                     raise DesignConflict("Collection task window already uses a different scope")
                 return dict(found)
+            if unique_sample_per_date and scope.get("sample_ref"):
+                previous = tx.connection.execute(select(tasks.c.scope).where(tasks.c.study_id == plan["study_id"],
+                    tasks.c.rule_code == rule_code, tasks.c.business_date != business_date)).scalars()
+                if any(all(row.get(key) == scope.get(key) for key in ("object", "point_ref", "sample_ref")) for row in previous):
+                    raise ValueError("Destructive harvest cannot reuse the same sample_ref across different collection dates")
+            event = None
             application = tx.connection.execute(select(applications.c.status).where(applications.c.study_id == plan["study_id"])).scalar_one_or_none()
             if application is not None:
                 expected = {"rule_code": rule_code, "business_date": business_date.isoformat(),
@@ -84,7 +96,17 @@ class CollectionTaskStore:
                             raise ValueError("Collection task requires a permitted frozen reference stage or observed-stage evidence")
             values = {"study_id": plan["study_id"], "rule_code": rule_code, "business_date": business_date,
                       "window_sha256": window, "task_id": new_uuid7(), "scope": scope}
-            return dict(tx.connection.execute(insert(tasks).values(**values).returning(tasks)).mappings().one())
+            task = dict(tx.connection.execute(insert(tasks).values(**values).returning(tasks)).mappings().one())
+            from .shared_collection_registration import link_task
+
+            link_task(tx, plan, task, event["event_id"] if event is not None else None)
+            if unique_sample_per_date:
+                from .shared_collection_registration import reserve_legacy_specimen
+                from .shared_collection_tables import task_links
+
+                if tx.connection.execute(select(task_links.c.task_id).where(task_links.c.task_id == task["task_id"])).first() is None:
+                    reserve_legacy_specimen(tx, plan, task)
+            return task
 
     def task(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID) -> tuple[dict, dict | None]:
         """原子读取同一实例下的任务与回执摘要。"""
@@ -98,6 +120,10 @@ class CollectionTaskStore:
                 raise LookupError("Collection task was not found")
             data = dict(row)
             receipt = {key: data.pop(key) for key in ("submission_id", "submitted_at")}
+            if receipt["submission_id"] is None:
+                adopted = adopted_task(tx, task_id)
+                if adopted is not None:
+                    receipt = {"submission_id": adopted["submission_id"], "submitted_at": adopted["created_at"]}
             return data, receipt if receipt["submission_id"] is not None else None
 
     def submission(self, owner: VerifiedPrincipal, study_id: UUID, submission_id: UUID) -> dict:
@@ -109,15 +135,23 @@ class CollectionTaskStore:
         ).where(submissions.c.study_id == study_id, submissions.c.submission_id == submission_id)
         with self.store.transaction(owner) as tx:
             row = tx.connection.execute(query).mappings().one_or_none()
+            shared = False
             if row is None:
-                raise LookupError("Collection submission was not found")
+                adopted = tx.connection.execute(select(adoptions).where(adoptions.c.study_id == study_id,
+                    adoptions.c.submission_id == submission_id)).mappings().one_or_none()
+                if adopted is None:
+                    raise LookupError("Collection submission was not found")
+                task = tx.connection.execute(select(tasks).where(tasks.c.study_id == study_id,
+                    tasks.c.task_id == adopted["task_id"])).mappings().one()
+                row = {**dict(task), **dict(adopted), "records": adoption_records(tx, adopted)}
+                shared = True
             if identity_sha256(row["records"]) != row["request_sha256"]:
                 raise DesignConflict("Persisted collection submission checksum differs")
             from .collection_archive_store import read_manual_archive
 
             frozen = tx.connection.execute(select(plans.c.rules).where(plans.c.study_id == study_id)).scalar_one()
             rule = next(item for item in frozen if item["rule_code"] == row["rule_code"])
-            records = read_manual_archive(tx.connection, rule, dict(row), dict(row))
+            records = row["records"] if shared else read_manual_archive(tx.connection, rule, dict(row), dict(row))
             identity = [row["rule_code"], row["scope"]["object"], row["scope"]["point_ref"], row["business_date"].isoformat()]
             if "sample_ref" in row["scope"]:
                 identity.append(row["scope"]["sample_ref"])
@@ -139,8 +173,8 @@ class CollectionTaskStore:
         lower = start - timedelta(days=min(lookback, (start - date.min).days))
         query = select(tasks, submissions.c.submission_id, submissions.c.records, submissions.c.request_sha256).outerjoin(
             submissions, tasks.c.task_id == submissions.c.task_id,
-        ).where(tasks.c.study_id == study_id, tasks.c.business_date.between(lower, end),
-                or_(submissions.c.submission_id.is_not(None), tasks.c.rule_code.in_(require_complete_rules))).order_by(
+        ).outerjoin(adoptions, tasks.c.task_id == adoptions.c.task_id).where(tasks.c.study_id == study_id, tasks.c.business_date.between(lower, end),
+                or_(submissions.c.submission_id.is_not(None), adoptions.c.submission_id.is_not(None), tasks.c.rule_code.in_(require_complete_rules))).order_by(
             tasks.c.business_date, tasks.c.task_id,
         ).limit(1001)
         with self.store.transaction(owner) as tx:
@@ -150,6 +184,10 @@ class CollectionTaskStore:
             for row in rows:
                 if row["records"] is not None:
                     row["records"] = read_manual_archive(tx.connection, rules[row["rule_code"]], row, row)
+                else:
+                    adopted = adopted_task(tx, row["task_id"])
+                    if adopted is not None:
+                        row.update({key: adopted[key] for key in ("submission_id", "records", "request_sha256")})
         if len(rows) > 1000:
             raise ValueError("Select a smaller collection data window")
         result = []
@@ -172,11 +210,18 @@ class CollectionTaskStore:
         """保存唯一完整回执，重复提交不会覆盖已验收的原始证据。"""
         return self.submit_many(owner, plan, [(task, key, records)])[0]
 
-    def submit_many(self, owner: VerifiedPrincipal, plan: dict, entries: list[tuple[dict, str, list[dict]]], *, preview: bool = False) -> list[dict]:
+    def submit_many(self, owner: VerifiedPrincipal, plan: dict, entries: list[tuple[dict, str, list[dict]]], *, preview: bool = False, transaction=None) -> list[dict]:
         """同一设计锁内先查全部冲突再入库，任一失败整批回滚；预检只读。"""
         results = []
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with nullcontext(transaction) if transaction is not None else self.store.transaction(owner) as tx:
             tx.lock_design(plan["design_id"])
+            from .shared_collection_tables import task_links
+
+            if tx.connection.execute(select(task_links.c.task_id).where(task_links.c.task_id.in_(
+                    [task["task_id"] for task, _, _ in entries])).limit(1)).first() is not None:
+                raise ValueError("Shared collection tasks require the common observation/adoption submission entry")
             for task, key, records in entries:
                 digest = identity_sha256(records)
                 found = tx.connection.execute(select(submissions).where(
@@ -205,9 +250,10 @@ class CollectionTaskStore:
     def pending_tasks(self, owner: VerifiedPrincipal, study_id: UUID, rule_code: str, start: date, end: date) -> list[dict]:
         """只下载已下达未验收任务，有界查询且不代用户创建不存在的任务。"""
         with self.store.transaction(owner) as tx:
-            rows = tx.connection.execute(select(tasks).outerjoin(submissions, tasks.c.task_id == submissions.c.task_id).where(
+            rows = tx.connection.execute(select(tasks).outerjoin(submissions, tasks.c.task_id == submissions.c.task_id)
+                .outerjoin(adoptions, tasks.c.task_id == adoptions.c.task_id).where(
                 tasks.c.study_id == study_id, tasks.c.rule_code == rule_code, tasks.c.business_date.between(start, end),
-                submissions.c.task_id.is_(None),
+                submissions.c.task_id.is_(None), adoptions.c.task_id.is_(None),
             ).order_by(tasks.c.business_date, tasks.c.task_id).limit(501)).mappings().all()
         if len(rows) > 500:
             raise ValueError("Select at most 500 pending tasks per spreadsheet")

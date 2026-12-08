@@ -189,5 +189,11 @@ def validate_result_lineage(payload: dict, result: dict) -> None:
         cutoffs, receipts = _receipts(payload, result, plan, profiles, order)
         _pipeline_identity(payload, result, plan, profiles, order, cutoffs, state_ports)
         _diagnostics(payload, result, state_ports, cutoffs, receipts)
+        if payload.get("independent_validation"):
+            from .evaluation_ops import independent_evaluation
+
+            _require(operation == "predict", "independent_validation.operation")
+            _equal(result.get("independent_validation"), independent_evaluation(
+                result["outputs"], payload["observations"], payload["independent_validation"]), "independent_validation")
     except (KeyError, TypeError, AttributeError, IndexError) as exc:
         raise ValueError("Worker result lineage has an invalid frozen or result structure") from exc

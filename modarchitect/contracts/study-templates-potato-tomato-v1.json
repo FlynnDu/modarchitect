@@ -2737,7 +2737,39 @@
         "numeric_gate": null
       },
       "layout": {},
-      "crop_code": "tomato"
+      "crop_code": "tomato",
+      "observation_alignment": {
+        "version": "1.0",
+        "purpose": "retrospective",
+        "incomplete_rows": "reject",
+        "past_inputs": [],
+        "scale_aggregations": [
+          {
+            "variable_code": "stem_diameter",
+            "source_scale": "plant",
+            "target_scale": "quadrat",
+            "operation": "mean",
+            "min_samples": 1,
+            "rationale": "将同一样方位置内当日无损测定的多株番茄茎粗按算术均值聚合至样方尺度，与样方商品果批次采收配对。"
+          },
+          {
+            "variable_code": "fruit_truss_count",
+            "source_scale": "plant",
+            "target_scale": "quadrat",
+            "operation": "mean",
+            "min_samples": 1,
+            "rationale": "将同一样方位置内当日无损测定的多株番茄结果穗数按算术均值聚合至样方尺度，与样方商品果批次采收配对。"
+          },
+          {
+            "variable_code": "fruit_set_count",
+            "source_scale": "plant",
+            "target_scale": "quadrat",
+            "operation": "mean",
+            "min_samples": 1,
+            "rationale": "将同一样方位置内当日无损测定的多株番茄坐果数按算术均值聚合至样方尺度，与样方商品果批次采收配对。"
+          }
+        ]
+      }
     },
     "researcher": {
       "category": "采收排产与产量",
@@ -2759,7 +2791,7 @@
     },
     "layout": {},
     "icon_name": "phenotype-biomass-prediction",
-    "sha256": "cf57eaf1cf10a3068fac3bc59597c273a2f43bb7e78cf5ef07722c2186f37554"
+    "sha256": "34992a745e5a5ee364d985f9087b5cb72616ecae2791edc8818c23ff3788b934"
   },
   {
     "id": "tomato-soil-fertility-fruit-yield",

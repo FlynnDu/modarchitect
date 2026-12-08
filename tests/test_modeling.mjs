@@ -1667,3 +1667,10 @@ for (const adopted of [false, true, "event"]) test(`单项可先编辑且互不�
     assert.equal(document.getElementById('wizard-next-initialize').disabled, false, '两项人员分别保存后可以确认计划');
   } finally { dom.window.close(); }
 });
+
+
+import { formatUnit as scientificUnitLabel } from "../modarchitect/web/designer/modeling.js";
+test("单位展示共用准确映射，未知合同单位保持原标识", () => {
+  for (const [code, expected] of [["m2_m2", "m²/m²"], ["mg_kg", "mg/kg"], ["kg_ha", "kg/ha"], ["g_m2", "g/m²"], ["umol_m2_s", "μmol/(m²·s)"]]) assert.equal(scientificUnitLabel(code), expected);
+  assert.equal(scientificUnitLabel("unregistered_unit"), "unregistered_unit");
+});

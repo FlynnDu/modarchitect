@@ -363,7 +363,7 @@ class CollectionGroupSpreadsheets:
                     raise ValueError("Excel row %s: %s" % (number, exc)) from exc
             if not entries:
                 raise ValueError("Excel contains no completed observations")
-            receipts = self.loop.manual.store.submit_many(owner, plan, entries, preview=preview)
+            receipts = self.loop.manual.submit_entries(owner, plan, entries, preview=preview)
             return {"preview": preview, "tasks": len(seen) - skipped, "records": len(entries), "blank_rows": skipped,
                     "items": [identities[identity] for identity in sorted(filled_items)],
                     "receipts": [self.loop.manual.submission_view(entry[0], receipt) for entry, receipt in zip(entries, receipts)]}

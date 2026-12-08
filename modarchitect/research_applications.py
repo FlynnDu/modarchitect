@@ -4,6 +4,8 @@
 # @File    : research_applications.py
 """直接业务快照及历史企业绑定，复用原计划、任务与训练规则。"""
 
+from copy import deepcopy
+from dataclasses import dataclass
 from uuid import UUID
 
 from .collection_workspace import issue_ticket
@@ -12,12 +14,26 @@ from .contracts.identifiers import identity_sha256
 from .contracts.research.application_access import require_assigned_collection
 from .contracts.research.drafts import draft_file
 from .contracts.research.business_context import DirectStudyStart, plan_execution_period
+from .contracts.research.collection_application import ActivateCollection
 from .contracts.research.plans import sampling_points_required
-from .study_calendar import expand_calendar
+from .study_calendar import expand_calendar, RULE_VIEW_ONLY_KEYS
 from .study_loop import StudyCollectionLoop
 from .collection_coverage import require_activatable_coverage
 from .collection_task_preview import preview_collection
 from .persistence.design_store import DesignConflict
+
+
+@dataclass(frozen=True)
+class PreparedImplementation:
+    """单/批入口共用的已核验实施，不含连接或隐式写入。"""
+
+    body: DirectStudyStart
+    source: dict
+    context: dict
+    required: dict
+    collection: ActivateCollection
+    preview: dict
+    occurrences: list[dict]
 
 
 def _require_direct_access(owner, business, grant: dict, design_id: UUID, body: DirectStudyStart) -> None:
@@ -98,6 +114,45 @@ class ResearchApplications:
         source, context, required = self.preview(owner, business, grant, design_id, body)
         return preview_collection(source, context, required, collection, offset=offset, limit=limit)
 
+    def prepare_direct(self, owner, business, grant: dict, design_id: UUID, body, collection) -> PreparedImplementation:
+        """先完整核验冻结对象与日历，再允许调用方选择单次或全批短事务。"""
+        source, context, required = self.preview(owner, business, grant, design_id, body)
+        definition = source["definition"]["research_plan"]
+        if collection.auto_train and definition["purpose"] != "train":
+            raise ValueError("Automatic initial training requires a training research plan")
+        checked = preview_collection(source, context, required, collection, limit=1)
+        require_activatable_coverage(definition, checked["model_data_coverage"])
+        occurrences = expand_calendar({"study_id": None, "context_json": context},
+            required["manual_rules"], required["automatic_rules"], collection, definition=definition)
+        return PreparedImplementation(body.model_copy(update={"design_version_id": source["design_version_id"]}),
+            source, context, required, collection, checked, occurrences)
+
+    def write_prepared(self, owner, prepared: PreparedImplementation, key: str, transaction) -> dict:
+        """只在调用方已有受权事务写入全部成员；不等待外部网络或执行任务。"""
+        source, required, collection = prepared.source, prepared.required, prepared.collection
+        definition = source["definition"]["research_plan"]
+        context = {**deepcopy(prepared.context),
+                   "implementation_collection_sha256": identity_sha256(collection.model_dump(mode="json")),
+                   "implementation_preview_sha256": prepared.preview["preview_sha256"]}
+        origin = {"workspace": owner.subject, "source_design_id": str(source["design_id"]),
+                  "source_version_id": str(source["design_version_id"]), "source_sha256": source["contract_sha256"],
+                  "source_name": definition["name"], "source_version_name": source["version_name"],
+                  "evidence_kind": context["evidence_kind"]}
+        study = self.studies.create(owner, prepared.body, key, origin=origin,
+                                    prepared_context=context, transaction=transaction)
+        if required["manual_rules"]:
+            rules = [{k: v for k, v in rule.items() if k not in RULE_VIEW_ONLY_KEYS}
+                     for rule in required["manual_rules"]]
+            self.loop.manual.store.save_plan(owner, study, rules, transaction=transaction)
+        digest = identity_sha256(collection.model_dump(mode="json", exclude={"daily_training_time"}
+                                  if collection.daily_training_time is None else set()))
+        settings = {**collection.model_dump(mode="json"), "occurrence_count": len(prepared.occurrences),
+                    "automatic_rules": required["automatic_rules"], "growth_stage_templates": required["growth_stage_templates"]}
+        if definition.get("collection_timing"):
+            settings["collection_timing"] = definition["collection_timing"]
+        self.loop.store.activate(owner, study, digest, settings, prepared.occurrences, transaction=transaction)
+        return study
+
     def activate(self, owner, business, grant: dict, design_id: UUID, body, collection, key: str, *, preview_sha256=None) -> dict:
         """完整预检后采用准确版本，实例和下达均可通过原请求键恢复。"""
         request_key = "browser-application:" + identity_sha256([owner.subject, str(design_id), key])
@@ -117,22 +172,20 @@ class ResearchApplications:
                         raise DesignConflict("Implementation retry differs from the frozen request")
                     self.loop.activate(owner, previous["study_id"], collection)
                     return {"study": study_view(previous), "application": self.loop.view(owner, previous["study_id"])}
+        if isinstance(body, DirectStudyStart):
+            prepared = self.prepare_direct(owner, business, grant, design_id, body, collection)
+            if preview_sha256 is not None and preview_sha256 != prepared.preview["preview_sha256"]:
+                raise DesignConflict("Collection preview changed; generate and confirm the current preview")
+            with self.studies.runtime.designs.store.transaction(owner) as tx:
+                study = self.write_prepared(owner, prepared, request_key, tx)
+            self.loop.materialize(owner, study["study_id"], limit=500)
+            return {"study": study, "application": self.loop.view(owner, study["study_id"])}
         source, context, required = self.preview(owner, business, grant, design_id, body)
         checked = preview_collection(source, context, required, collection, limit=1)
         if preview_sha256 is not None and preview_sha256 != checked["preview_sha256"]:
             raise DesignConflict("Collection preview changed; generate and confirm the current preview")
         plan = source["definition"]["research_plan"]
         require_activatable_coverage(plan, checked["model_data_coverage"])
-        if isinstance(body, DirectStudyStart):
-            expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection, definition=plan)
-            context = {**context, "implementation_collection_sha256": identity_sha256(collection.model_dump(mode="json")),
-                       "implementation_preview_sha256": checked["preview_sha256"]}
-            origin = {"workspace": owner.subject, "source_design_id": str(design_id), "source_version_id": str(source["design_version_id"]),
-                      "source_sha256": source["contract_sha256"], "source_name": plan["name"], "source_version_name": source["version_name"],
-                      "evidence_kind": context["evidence_kind"]}
-            study = self.studies.create(owner, body.model_copy(update={"design_version_id": source["design_version_id"]}), request_key, origin=origin, prepared_context=context)
-            self.loop.activate(owner, study["study_id"], collection)
-            return {"study": study, "application": self.loop.view(owner, study["study_id"])}
         for binding in collection.bindings:
             require_assigned_collection(required["field_assignments"], binding.field_ref, binding.variety_no, collector_ref=binding.collector_ref)
         expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"], required["automatic_rules"], collection, definition=plan)

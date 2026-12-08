@@ -157,7 +157,8 @@ def collection_routes(owner_dependency) -> APIRouter:
         anchor, version = service.studies.applied(owner, study_id)
         scope = service.scopes.read(owner, study_id)
         if scope:
-            validate_members(service.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]))
+            validate_members(service.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]),
+                             tuple(UUID(value) for value in scope["scope_json"].get("independent_test_study_ids", [])))
         methods = [node["component"] for node in version["definition"]["research_plan"]["composition"]["nodes"]]
         return {"scope": scope, "candidates": service.scopes.candidates(owner, anchor), "methods": methods}
 
@@ -177,6 +178,13 @@ def collection_routes(owner_dependency) -> APIRouter:
     def scope_model(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop) -> dict:
         """验收成功运行后保存可复用模型，重复请求复用原模型身份。"""
         return service.studies.save_model(owner, study_id, run_id, "研究范围模型")
+
+    @router.post("/scope-training/{run_id}/independent-validation", status_code=202)
+    def independent_validation(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """显式只读评分采用冻结测试分区，重复触发沿原运行幂等。"""
+        from .independent_validation import start_validation
+
+        return start_validation(service.studies, owner, study_id, run_id)
 
 
     @router.post("/initial-training", status_code=202)

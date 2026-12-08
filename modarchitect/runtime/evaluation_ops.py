@@ -171,3 +171,29 @@ def evaluate(
             else:
                 metrics.append({**evidence, "status": "no_paired_observations"})
     return metrics
+
+
+def independent_evaluation(outputs: dict, observed: dict, declaration: dict) -> dict:
+    """独立地块全部日期评分，复用同一公式且保留逐目标覆盖与残差。"""
+    details = evaluate(outputs, observed, {key: None for key in outputs}, ["mae", "rmse", "r2"])
+    complete = bool(details) and all(row["status"] == "evaluated" and row["coverage"] == 1 for row in details)
+    actual = {table_key(row): row for row in observed["rows"]}
+    residuals = []
+    for metric in details:
+        if metric["status"] != "evaluated":
+            continue
+        code = metric["target"]
+        for prediction in outputs[metric["output"]]["rows"]:
+            row = actual.get(table_key(prediction))
+            if row and code in row["values"]:
+                residuals.append({"output": metric["output"], "target": code, "unit": metric["unit"],
+                                  "object": row["object"], "business_date": row["business_date"],
+                                  **({"sample": row["sample"]} if row.get("sample") else {}),
+                                  "observed": row["values"][code], "predicted": prediction["values"][code],
+                                  "residual": prediction["values"][code] - row["values"][code]})
+    # 不平均不同科学单位的目标；多目标调用方使用 metric_details 逐目标展示。
+    primary = details[0] if len(details) == 1 and complete else None
+    return {**declaration, "status": "completed" if complete else "failed",
+            "independent_test_rows": len(observed["rows"]), "metric_details": details,
+            "metrics": {key: primary.get(key) for key in ("mae", "rmse", "r2")} if primary else None,
+            "predictions": outputs, "residuals": residuals}

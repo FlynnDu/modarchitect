@@ -30,7 +30,7 @@ from .study_inputs import native_input_requirements
 
 CURRENT_CATALOGS = ("study-templates-v1.json", "study-templates-growth-v1.json",
                     "study-templates-tomato-v1.json", "study-templates-potato-tomato-v1.json")
-ARCHIVED_CATALOGS = tuple("study-templates-archive-v%s.json" % version for version in (7, 6, 5, 4, 3, 2, 1))
+ARCHIVED_CATALOGS = tuple("study-templates-archive-v%s.json" % version for version in (8, 7, 6, 5, 4, 3, 2, 1))
 
 
 def featured_template_key(definition: dict) -> tuple[str, str] | None:

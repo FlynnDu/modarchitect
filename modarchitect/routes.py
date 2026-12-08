@@ -156,6 +156,21 @@ research = APIRouter(
 )
 
 
+@research.get("/designs/{design_id}/growth-pipeline")
+def read_growth_pipeline(design_id: UUID, principal: Principal, request: Request,
+                         design_version_id: UUID | None = None, study_id: UUID | None = None) -> dict:
+    """聚合当前主体准确方案的冻结统计，不执行模型或独立评分。"""
+    from .growth_pipeline import growth_pipeline
+    from .study_loop import StudyCollectionLoop
+    from .studies import ResearchStudies
+
+    runtime = request.app.state.research_runtime
+    if runtime is None:
+        raise HTTPException(503, "Study persistence is not configured")
+    return growth_pipeline(StudyCollectionLoop(ResearchStudies(runtime)), principal, design_id,
+                           design_version_id=design_version_id, study_id=study_id)
+
+
 @research.get("/study-templates", dependencies=[Depends(require_platform_template_access)])
 def business_templates(request: Request) -> dict:
     """返回平台可采用的默认方案目录。"""

@@ -6,7 +6,7 @@
 
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_serializer
 
 from ..model_center.definitions import Code, Contract, Text
 
@@ -19,6 +19,17 @@ class PastInput(Contract):
     rationale: Text
 
 
+class ScaleAggregation(Contract):
+    """显式将同一采样位置内多个独立样株观测按声明算子聚合到样方目标尺度。"""
+
+    variable_code: Code
+    source_scale: Literal["plant"] = "plant"
+    target_scale: Literal["quadrat"] = "quadrat"
+    operation: Literal["mean", "median", "sum", "min", "max"] = "mean"
+    min_samples: Annotated[int, Field(strict=True, ge=1, le=200)] = 1
+    rationale: Text
+
+
 class ObservationAlignment(Contract):
     """只服务回顾性、无未来输入的表格建模；不授予历史起报预测资格。"""
 
@@ -26,6 +37,15 @@ class ObservationAlignment(Contract):
     purpose: Literal["retrospective"] = "retrospective"
     incomplete_rows: Literal["reject", "exclude"] = "reject"
     past_inputs: Annotated[tuple[PastInput, ...], Field(max_length=100)] = ()
+    scale_aggregations: Annotated[tuple[ScaleAggregation, ...], Field(max_length=100)] = ()
+
+    @model_serializer(mode="wrap")
+    def serialize_alignment(self, handler) -> dict:
+        """未声明显式跨尺度聚合时保持历史合同键集合与摘要不变。"""
+        result = handler(self)
+        if not self.scale_aggregations:
+            result.pop("scale_aggregations", None)
+        return result
 
 
 def validate_alignment(definition: dict) -> None:
@@ -50,3 +70,17 @@ def validate_alignment(definition: dict) -> None:
         req = requirements.get(code)
         if code not in needed or code in targets or not req or req["source"] != "manual" or req["unit_kind"] not in {"point", "field_season"}:
             raise ValueError("Past inputs require non-target manual point or field observations")
+    agg_rules = policy.get("scale_aggregations") or ()
+    agg_codes = [row["variable_code"] for row in agg_rules]
+    if len(set(agg_codes)) != len(agg_codes):
+        raise ValueError("Scale aggregation input rules must be unique")
+    if agg_rules:
+        target_kinds = {requirements[code]["unit_kind"] for code in targets if code in requirements}
+        if not target_kinds or not target_kinds <= {"point", "quadrat"} or "quadrat" not in target_kinds:
+            raise ValueError("Plant-to-quadrat scale aggregation requires a quadrat target scale")
+        for row in agg_rules:
+            code = row["variable_code"]
+            req = requirements.get(code)
+            if (code not in needed or code in targets or not req
+                    or req["source"] != "manual" or req["unit_kind"] != row["source_scale"]):
+                raise ValueError("Scale aggregation requires a non-target manual plant observation input")

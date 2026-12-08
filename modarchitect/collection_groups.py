@@ -166,7 +166,7 @@ class CollectionGroups:
     def submit(self, owner, study_id: UUID, event_id: UUID, key: str, body: CollectionGroupSubmission) -> dict:
         """全组字段校验后复用既有批次事务，缺项或任一成员冲突均不部分落地。"""
         plan, entries, group = self.prepare(owner, study_id, event_id, key, body)
-        receipts = self.loop.manual.store.submit_many(owner, plan, entries)
+        receipts = self.loop.manual.submit_entries(owner, plan, entries)
         return {"collection_group_id": group, "status": "completed",
                 "receipts": [self.loop.manual.submission_view(entry[0], receipt) for entry, receipt in zip(entries, receipts, strict=True)]}
 

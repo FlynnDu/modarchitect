@@ -5,7 +5,7 @@ import { observationColumns, requestProperties } from "./request-schema.js?v=con
 const is = (node, code) => node?.component.code === code && node.component.revision === 1;
 const reference = (source) => source ? `${source.node || ""}:${source.port}` : "";
 const variableName = (plan, code) => plan.variables.find((v) => v.code === code)?.name || code;
-export const formatUnit = (unit) => ({ cm2: "cm²", cm2_plant: "cm²/株", m2_m2: "m²/m²", kg_ha: "kg/ha", fraction: "比例", celsius: "°C", kj_m2: "kJ/m²", "m3/m3": "m³/m³", deg_c: "°C", day: "天", brix: "°Bx", "1": "无量纲" })[unit] || unit;
+export const formatUnit = (unit) => ({ cm2: "cm²", cm2_plant: "cm²/株", m2_m2: "m²/m²", kg_ha: "kg/ha", mg_kg: "mg/kg", g_m2: "g/m²", umol_m2_s: "μmol/(m²·s)", fraction: "比例", celsius: "°C", kj_m2: "kJ/m²", "m3/m3": "m³/m³", deg_c: "°C", day: "天", brix: "°Bx", "1": "无量纲" })[unit] || unit;
 export const variableLabel = (plan, code) => {
   const value = plan.variables.find((v) => v.code === code);
   return value ? `${value.name} · ${formatUnit(value.unit)}` : code;

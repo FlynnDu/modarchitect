@@ -80,9 +80,14 @@ class ResearchStudies:
         self.store = StudyStore(runtime.designs.store)
 
     def _business_scope(self, owner: VerifiedPrincipal, selection: SelectedResearchFields,
-                        points: tuple[str, ...], start: date, end: date) -> tuple[list[dict], list[dict], str]:
+                        points: tuple[str, ...], start: date, end: date, *, evidence_details=None) -> tuple[list[dict], list[dict], str]:
         """校验种植季和点位归属，并从受权地块计算唯一参考点。"""
         fields = authorized_fields(self.runtime.designs.gateway, owner, selection)
+        if evidence_details is not None:
+            evidence_details["scientific_contexts"] = [field.context.model_dump(mode="json") for field in fields]
+            evidence_details["field_units"] = [{"object": {key: getattr(field.context.units[0], key)
+                for key in ("field_ref", "season_ref", "crop_code")}, "geometry": field.geometry,
+                "physical_field_identity": [field.context.units[0].field_ref]} for field in fields]
         if any(start < field.context.season_start or end > field.context.season_end for field in fields):
             raise ValueError("Study observation period is outside the authorized season")
         allowed = Counter(unit.unit_ref for field in fields for unit in field.context.units if unit.kind == "point")
@@ -91,6 +96,8 @@ class ResearchStudies:
             raise ValueError("Study includes an unauthorized, ambiguous or repeated sampling point")
         objects = []
         bound_points = {}
+        from .contracts.research.business_context import validate_non_overlapping_geometries
+
         for field in fields:
             unit = field.context.units[0]
             object_ref = {"field_ref": unit.field_ref, "crop_code": unit.crop_code, "season_ref": unit.season_ref}
@@ -99,11 +106,14 @@ class ResearchStudies:
                 "object": object_ref,
                 "reference_point": {"latitude": point.y, "longitude": point.x},
             })
+            field_geometries = []
             for unit in field.context.units[1:]:
                 if unit.unit_ref in selected:
                     bound_points[unit.unit_ref] = {"point_ref": unit.unit_ref, "object": object_ref}
                     if unit.unit_ref in field.sampling_geometries:
                         bound_points[unit.unit_ref]["geometry"] = field.sampling_geometries[unit.unit_ref]
+                        field_geometries.append(field.sampling_geometries[unit.unit_ref])
+            validate_non_overlapping_geometries(field_geometries)
         return objects, [bound_points[point] for point in points], identity_sha256([field.model_dump(mode="json") for field in fields])
 
     def prepare_context(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, definition: dict) -> dict:
@@ -125,6 +135,9 @@ class ResearchStudies:
                 )
                 effective_body = body.model_copy(update={"harvest_date": derived_harvest})
             context = direct_study_context(owner, effective_body, definition)
+            context["field_units"] = [{"object": row["object"], "geometry": context["geometry"],
+                "physical_field_identity": [context["business_context"][key] for key in (
+                    "provider_name", "company_id", "entity_id", "entity_info_id", "site_id")]} for row in context["objects"]]
             context["submitted_binding_sha256"] = identity_sha256(body.model_dump(mode="json"))
             context["variety_identity"] = variety_identity(registration)
             if harvest_derivation is not None:
@@ -138,6 +151,15 @@ class ResearchStudies:
                     raise ValueError("所选采集阶段必须来自同一准确作物模板版本。")
                 context["variety_stage_schedule"] = read_variety_stage_schedule(
                     definition["crop_code"], body.crop_variety_no, body.sowing_date, selected[0]["template_sha256"], registration=registration)
+            elif (definition.get("observation_alignment") or {}).get("past_inputs"):
+                from .crop_growth_stages import read_crop_growth_stages
+                from .crop_varieties import read_variety_stage_schedule
+
+                stages = read_crop_growth_stages(definition["crop_code"])
+                if stages.status != "approved":
+                    raise ValueError("跨日滞后配对需要已批准的作物生育阶段目录。")
+                context["variety_stage_schedule"] = read_variety_stage_schedule(
+                    definition["crop_code"], body.crop_variety_no, body.sowing_date, stages.template_sha256, registration=registration)
             return context
         if needs_points and (
             not isinstance(body, BusinessStudyStart) or not body.point_refs
@@ -145,8 +167,10 @@ class ResearchStudies:
             raise ValueError("This plan requires an applied business scope with authorized sampling points")
         context = {"request_sha256": identity_sha256(body.model_dump(mode="json"))}
         if isinstance(body, BusinessStudyStart):
+            details = {}
             objects, sampling_points, evidence = self._business_scope(owner, body.fields, body.point_refs,
-                                                                      body.observation_start, body.observation_end)
+                body.observation_start, body.observation_end, evidence_details=details)
+            context.update(details)
             if needs_points and any(
                 not any(point["object"] == item["object"] for point in sampling_points)
                 for item in objects
@@ -161,7 +185,7 @@ class ResearchStudies:
             context["crop_variety_no"] = definition["crop_variety_no"]
         return context
 
-    def create(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, key: str, *, origin: dict | None = None, prepared_context: dict | None = None) -> dict:
+    def create(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, key: str, *, origin: dict | None = None, prepared_context: dict | None = None, transaction=None) -> dict:
         """将受权业务对象与指定方案版本一次固定。"""
         if isinstance(body, DirectStudyStart):
             previous = self.store.find_request(owner, body.design_id, key) if body.design_version_id is None else None
@@ -180,7 +204,7 @@ class ResearchStudies:
             context["request_sha256"] = identity_sha256({"request": body.model_dump(mode="json"), "origin": {
                 key: origin[key] for key in ("workspace", "source_design_id", "source_version_id", "source_sha256")}})
         return study_view(self.store.create(owner, version["design_id"], body.design_version_id, key,
-                                            context, start, end))
+                                            context, start, end, transaction=transaction))
 
     def applied(self, owner: VerifiedPrincipal, study_id: UUID, *, for_execution: bool = False) -> tuple[dict, dict]:
         """执行前复查选地授权，并从准确版本装配本次方案。"""
@@ -291,6 +315,8 @@ class ResearchStudies:
         """准备通过后封存；只读就绪检查复用准备过程而不产生数据库写入。"""
         study, content = self.dataset_content(owner, study_id, source_ids, observations, data_kind,
                                              use_collection_tasks=use_collection_tasks, through_date=through_date)
+        if study["context_json"].get("dataset_role") == "independent_test":
+            raise ValueError("Independent test datasets must be sealed through their adopted training scope")
         result = self.runtime.datasets.store.save(owner, study["design_id"], content, study_id=study_id)
         return {"dataset_snapshot_id": result["dataset_id"]}
 
@@ -330,10 +356,19 @@ class ResearchStudies:
             content["sampling_points"] = study["context_json"]["sampling_points"]
         if through_date is not None:
             content["collection_through_date"] = through_date.isoformat()
+        if use_collection_tasks:
+            content["sampling_observations"] = products["daily"]
         if use_collection_tasks and products.get("alignment_evidence"):
             from .observation_alignment import finalize_evidence
 
             content["observation_alignment"], refs = finalize_evidence(products["alignment_evidence"], content["observations"])
+        if use_collection_tasks and products.get("collection_lineage"):
+            from .datasets import record_key
+
+            included = {record_key(row) for row in content["observations"]["rows"]}
+            content["collection_lineage"] = {**products["collection_lineage"], "values": [
+                {**value, "adoption_paths": [{**path, "study_id": str(study_id)} for path in value["adoption_paths"]]}
+                for value in products["collection_lineage"]["values"] if record_key(value["target"]) in included]}
         if refs:
             content["collection_submission_ids"] = refs
         if report:
@@ -344,6 +379,15 @@ class ResearchStudies:
                for row in content["observations"]["rows"]):
             raise ValueError("Dataset observations are outside the applied study scope")
         validate_sample_scope(study, content["observations"])
+        from .contracts.research.variables import StudyContext
+
+        context = study["context_json"]
+        for key in ("scientific_contexts", "field_units"):
+            if context.get(key):
+                content[key] = context[key]
+        if set(StudyContext.model_fields) <= context.keys():
+            content["scientific_contexts"] = [StudyContext.model_validate(
+                {key: context[key] for key in StudyContext.model_fields}).model_dump(mode="json")]
         return study, content
 
     def read_dataset(self, owner: VerifiedPrincipal, study_id: UUID, dataset_id: UUID) -> dict:
@@ -357,7 +401,7 @@ class ResearchStudies:
 
             resolve_dataset_sources(self, owner, study_id, content)
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("training_scope", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date")
+                **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
                    if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str) -> dict:
@@ -369,6 +413,8 @@ class ResearchStudies:
         if dataset["study_id"] != study_id:
             raise DesignConflict("Dataset belongs to a different research study")
         content = dataset["content_json"]
+        if body.operation in {"train", "calibrate"} and (study["context_json"].get("dataset_role") == "independent_test" or content.get("independent_validation")):
+            raise ValueError("Independent test data cannot enter model fitting")
         from .training_scope import resolve_dataset_sources
 
         sources = resolve_dataset_sources(self, owner, study_id, content)
@@ -386,6 +432,8 @@ class ResearchStudies:
             definition, body.operation, ObservationTable.model_validate(content["observations"]), content["data_kind"],
             owner.subject, execution_profiles, source_snapshots=sources,
             alignment_evidence=content.get("observation_alignment"),
+            scientific_contexts=content.get("scientific_contexts", ()),
+            field_units=content.get("field_units", ()), sampling_observations=content.get("sampling_observations", ()),
         )
         payload = {**prepared.payload, "version_id": str(study["design_version_id"]),
                    "dataset_snapshot_id": str(body.dataset_snapshot_id), "request_sha256": digest}

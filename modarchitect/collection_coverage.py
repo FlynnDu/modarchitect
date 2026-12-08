@@ -7,8 +7,8 @@
 from collections import Counter, defaultdict
 
 from .contracts.identifiers import identity_sha256
-from .sample_datasets import sample_identity, sample_input_identity, validate_sampling_pairing
-from .observation_alignment import paired_key, stage_identity, build_pairing_index
+from .sample_datasets import sample_identity, sample_input_identity, scale_aggregation_rules, validate_sampling_pairing
+from .observation_alignment import paired_key, stage_identity, build_pairing_index, excludes_incomplete
 from .collection_schedule import planned_growth_stage
 from .input_sources.contracts import reference_days
 
@@ -52,7 +52,7 @@ def require_activatable_coverage(definition: dict, coverage: dict) -> None:
         raise ValueError(reason)
 
 
-def _threshold_summary(requirements: dict, indexed: set, automatic: set) -> list[dict]:
+def _threshold_summary(requirements: dict, indexed: set, automatic: set, context: dict) -> list[dict]:
     """对照单地块计划单元数与方案总门槛，仅作预检提示不硬性阻断跨地块汇总。"""
     manual_days = defaultdict(lambda: defaultdict(set))
     for obj_sha, day, variety, point_ref, sample_ref, code in indexed:
@@ -64,6 +64,21 @@ def _threshold_summary(requirements: dict, indexed: set, automatic: set) -> list
     for code, requirement in sorted(requirements.items()):
         unit_days = manual_days[code] if requirement["source"] == "manual" else auto_days[code]
         planned_units = len(unit_days)
+        # 位置和子样数量不能代替独立试验单元，仅采用真实层级或有边界的地块下界。
+        objects = {identity_sha256(row["object"]): row["object"] for row in context["objects"]}
+        actual_keys = {(objects[key[0]]["field_ref"], objects[key[0]]["season_ref"], objects[key[0]]["crop_code"],
+            key[2] if len(key)>2 else None, key[3] if len(key)>3 else None) for key in unit_days}
+        from .sampling_requirements import distinct_field_lower_bound
+
+        independent = distinct_field_lower_bound(actual_keys, context.get("field_units", ()))
+        basis = "distinct_fields_lower_bound" if independent>1 else "single_observed_unit_lower_bound"
+        if context.get("scientific_contexts"):
+            roots = {(unit["field_ref"], unit["season_ref"], unit["experimental_unit_ref"])
+                for scientific in context["scientific_contexts"] for unit in scientific["units"]
+                if unit["kind"] == requirement["unit_kind"] and any(
+                    (unit["field_ref"],unit["season_ref"],unit["crop_code"]) == key[:3]
+                    and (unit["kind"] == "field_season" or unit["unit_ref"] == (key[4] or key[3])) for key in actual_keys)}
+            independent, basis = len(roots), "scientific_unit_roots"
         min_obs = min((len(days) for days in unit_days.values()), default=0)
         req_units = requirement.get("minimum_independent_units")
         req_obs = requirement.get("minimum_observations_per_unit")
@@ -72,16 +87,21 @@ def _threshold_summary(requirements: dict, indexed: set, automatic: set) -> list
         rows.append({
             "variable_code": code,
             "unit_kind": requirement["unit_kind"],
-            "planned_independent_units": planned_units,
+            "planned_sampling_units": planned_units,
+            "planned_independent_units": independent, "independence_basis": basis,
             "required_independent_units": req_units,
             "min_planned_observations_per_unit": min_obs,
             "required_observations_per_unit": req_obs,
-            "met_by_this_study": planned_units >= req_units and min_obs >= req_obs,
+            "met_by_this_study": independent >= req_units and min_obs >= req_obs,
+            "independent_unit_gap": max(0, req_units-independent),
+            "observations_per_unit_gap": max(0, req_obs-min_obs),
+            "guidance": ("当前单地块仅有1个独立地块单元；需通过多地块批量实施并明确加入联合训练范围补足，不能以多点、多日或多研究代替独立重复。"
+                if independent < req_units else "计划次数仅为预估，训练仍核验真实原观测。"),
         })
     return rows
 
 
-def planned_model_coverage(definition: dict, context: dict, occurrences: list[dict]) -> dict:
+def planned_model_coverage(definition: dict, context: dict, occurrences: list[dict], *, _fixed_dates=False) -> dict:
     """全量事件按模型端口、对象、日期和样本配对，返回逐日缺项及预计上限。"""
     try:
         kind = validate_sampling_pairing(definition)
@@ -99,7 +119,9 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
     targets = set(definition["evaluation"]["target_codes"])
     objects = {row["object"]["field_ref"]: row["object"] for row in context["objects"]}
     indexed, automatic, anchors, field_rows, present = set(), set(), {}, {}, set()
+    target_keys, used_targets = set(), set()
     stages, anchor_stages = {}, {}
+    aggregations = scale_aggregation_rules(definition)
     for event in occurrences:
         spec, day = event["spec"], event["business_date"].isoformat()
         if event["kind"] == "automatic":
@@ -117,12 +139,15 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
         row = {**request, "object": obj, "business_date": day}
         codes = {item["variable"]["code"] for item in spec["rule"]["indicators"]} & manual
         for code in codes:
-            identity = sample_identity(row, requirements[code]["unit_kind"])
+            scale = requirements[code]["unit_kind"]
+            identity = sample_identity(row, scale)
             indexed.add((*identity, code))
             phase = stage_identity({"planned_growth_stage": planned_growth_stage(context, {}, event["business_date"])})
             stages[(*identity, code)] = phase
-            # 样本行由目标锚定；整地块构表沿既有人工日值并集，不隐式丢行。
-            if (kind == "field_season" and not definition.get("observation_alignment")) or code in targets:
+            if code in targets:
+                target_keys.add((*identity, code))
+            # 样本行由目标主尺度锚定；整地块构表沿既有人工日值并集，不隐式丢行。
+            if (kind == "field_season" and not definition.get("observation_alignment")) or (code in targets and scale == kind):
                 anchors[identity] = obj
                 anchor_stages[identity] = phase
         present.update(codes)
@@ -130,31 +155,43 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
         anchors = field_rows
     daily = {}
     present_points = defaultdict(set)
-    for _, _, _, point_ref, _, code in indexed:
+    samples_by_location = defaultdict(set)
+    for obj_sha, day_str, variety, point_ref, sample_ref, code in indexed:
         present_points[code].add(point_ref or "field_season")
+        samples_by_location[(obj_sha, day_str, variety, point_ref, code)].add(sample_ref)
     for _, _, code in automatic:
         present_points[code].add("field_season")
     missing_points = defaultdict(set)
     past_index = build_pairing_index(indexed, stages)
     for identity in sorted(anchors, key=str):
         missing, lagged = [], False
+        matched_targets = []
         for code, requirement in requirements.items():
             if code not in manual:
                 covered = (*identity[:2], code) in automatic
             else:
-                try:
-                    lookup = sample_input_identity(identity, requirement["unit_kind"], kind, target=code in targets)
-                    selected = paired_key(indexed, lookup, code, definition, target=code in targets,
-                                          past_index=past_index, anchor_stage=anchor_stages.get(identity, ()))
-                    covered = selected is not None
-                    lagged |= covered and selected[1] != identity[1]
-                except ValueError:
-                    covered = False
+                scale = requirement["unit_kind"]
+                agg_rule = aggregations.get(code)
+                if agg_rule and code not in targets and scale == agg_rule["source_scale"] and kind == agg_rule["target_scale"]:
+                    covered = len(samples_by_location.get((*identity[:4], code), ())) >= agg_rule["min_samples"]
+                else:
+                    try:
+                        lookup = sample_input_identity(identity, scale, kind, target=code in targets)
+                        selected = paired_key(indexed, lookup, code, definition, target=code in targets,
+                                              past_index=past_index, anchor_stage=anchor_stages.get(identity, ()))
+                        covered = selected is not None
+                        lagged |= covered and selected[1] != identity[1]
+                        if covered and code in targets:
+                            matched_targets.append(selected)
+                    except ValueError:
+                        covered = False
             if not covered:
                 missing.append(code)
                 loc = identity[3] or "field_season"
                 if code in manual and loc not in present_points[code]:
                     missing_points[code].add(loc)
+        if not missing:
+            used_targets.update(matched_targets)
         day = daily.setdefault(identity[1], {"business_date": identity[1], "planned_rows": 0,
                                              "complete_rows": 0, "same_day_rows": 0, "past_input_rows": 0, "missing": Counter()})
         day["planned_rows"] += 1
@@ -162,6 +199,19 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
         day["same_day_rows"] += not missing and not lagged
         day["past_input_rows"] += not missing and lagged
         day["missing"].update(missing)
+    if not excludes_incomplete(definition):
+        for orphan in sorted(target_keys - used_targets, key=str):
+            if any(orphan[:5] == identity for identity in anchors):
+                continue
+            orphan_day = daily.setdefault(orphan[1], {"business_date": orphan[1], "planned_rows": 0,
+                                                      "complete_rows": 0, "same_day_rows": 0, "past_input_rows": 0, "missing": Counter()})
+            orphan_day["planned_rows"] += 1
+            missing_targets = [code for code in sorted(targets) if requirements[code]["unit_kind"] == kind]
+            orphan_day["missing"].update(missing_targets or [orphan[5]])
+            loc = orphan[3] or "field_season"
+            for code in missing_targets:
+                if loc not in present_points[code]:
+                    missing_points[code].add(loc)
     days = [{**row, "incomplete_rows": row["planned_rows"] - row["complete_rows"],
              "missing": [{"variable_code": code, "rows": count} for code, count in sorted(row["missing"].items())]}
             for _, row in sorted(daily.items())]
@@ -178,8 +228,21 @@ def planned_model_coverage(definition: dict, context: dict, occurrences: list[di
               "incomplete_policy": (definition.get("observation_alignment") or {}).get("incomplete_rows", "reject"),
               "unscheduled_indicators": sorted(needed - present),
               "unpaired_locations": [{"variable_code": code, "point_refs": sorted(points)} for code, points in sorted(missing_points.items())],
-              "threshold_summary": _threshold_summary(requirements, indexed, automatic),
+              "threshold_summary": _threshold_summary(requirements, indexed, automatic, context),
               "indicators": [{key: row[key] for key in ("code", "name", "unit")} for row in definition["variables"] if row["code"] in needed],
               "days": days}
     reason = activation_block_reason(definition, result)
+    if flexible and complete < planned and not _fixed_dates:
+        from .completion_window_coverage import WindowSearchLimit, feasible_projection
+
+        try:
+            projected = feasible_projection(definition, context, occurrences, requirements, kind, automatic)
+        except WindowSearchLimit as exc:
+            return {**result, "can_activate": False, "activation_block_reason": str(exc), "feasibility": "unresolved"}
+        if projected is not None:
+            projected_events, suggested = projected
+            feasible = planned_model_coverage(definition, context, projected_events, _fixed_dates=True)
+            return {**feasible, "basis": "completion_window_feasibility", "sampling_dates_flexible": True,
+                "suggested_dates": suggested,
+                "date_note": "窗口内存在可配对的采集日期，所列日期仅为可行安排示例；实际构表和训练必须采用真实采集日期。"}
     return {**result, "can_activate": reason is None, **({"activation_block_reason": reason} if reason else {})}

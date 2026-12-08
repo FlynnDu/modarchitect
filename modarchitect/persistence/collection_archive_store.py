@@ -9,12 +9,13 @@ from datetime import date, datetime
 from decimal import Decimal
 import re
 
-from sqlalchemy import BigInteger, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, Numeric, String, Table, Text, UniqueConstraint, Uuid, insert, select, text
+from sqlalchemy import BigInteger, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, String, Table, Text, UniqueConstraint, Uuid, insert, select, text
 from sqlalchemy.dialects.postgresql import JSONB
 
 from ..collection_archives import ARCHIVE_VERSIONS, archive_item, archive_manifest, archive_profile, require_archive_context
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from .base import DesignConflict
+from .collection_numeric_columns import scientific_columns
 from .schema import metadata, studies
 
 
@@ -60,18 +61,8 @@ def _build_tables() -> dict[str, Table]:
         if not re.fullmatch(r"research_obs_[a-z][a-z0-9_]{0,49}", name):
             raise ValueError("Invalid registered archive relation")
         columns, constraints = _columns(), []
-        for field in profile["columns"]:
-            code, schema = field["code"], field["schema"]
-            if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", code) or code in {c.name for c in columns}:
-                raise ValueError("Invalid registered archive field")
-            columns.append(Column(code, Numeric, comment=field["name"] + " / " + field["unit"]))
-            expression = "%s > '-Infinity'::numeric AND %s < 'Infinity'::numeric" % (code, code)
-            if schema.get("type") == "integer":
-                expression += " AND %s = trunc(%s)" % (code, code)
-            for key, operator in (("minimum", ">="), ("maximum", "<="), ("exclusiveMinimum", ">"), ("exclusiveMaximum", "<")):
-                if key in schema:
-                    expression += " AND %s %s %s" % (code, operator, Decimal(str(schema[key])))
-            constraints.append(CheckConstraint(expression))
+        numeric, constraints = scientific_columns(profile, {c.name for c in columns})
+        columns.extend(numeric)
         result[profile["code"]] = Table(name, metadata, *columns, *constraints,
             CheckConstraint("company_id > 0 AND entity_id >= 0 AND entity_info_id >= 0 AND site_id >= 0"),
             CheckConstraint("record_index >= 0 AND btrim(provider_name) <> '' AND btrim(crop_variety_no) <> ''"),

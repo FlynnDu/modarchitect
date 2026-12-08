@@ -18,6 +18,11 @@ from .runtime.contracts import ObservationTable
 _AGGREGATES = {"mean": mean, "max": max, "min": min, "median": median, "std": pstdev}
 
 
+def measurement_scope(scope):
+    """聚合键只包含真实对象/位置/样本，人员和计划物候日期保留为证据而非新样本。"""
+    return {key: scope.get(key) for key in ("object", "point_ref", "sample_ref", "variety_no")}
+
+
 def source_report_bindings(definition: dict) -> dict[str, dict]:
     """从方案取出仅供报告采用的第三方来源合同。"""
     codes = {row["variable_code"] for row in (definition.get("report") or {}).get("summaries") or ()}
@@ -74,24 +79,33 @@ def collection_products(definition: dict, plan: dict, accepted: list[dict], *, s
             for field, value in observation["measurements"].items():
                 indicator = fields[field]
                 code = indicator["code"]
-                key = (identity_sha256(record_scope), day, code)
+                key = (identity_sha256(measurement_scope(record_scope)), day, code)
                 bucket = records.setdefault(key, {
                     **record_scope, "business_date": day, "variable_code": code,
                     "unit": indicator["unit"], "aggregation": indicator["requirement"].get("daily_aggregation"),
                     "unit_kind": rule.get("unit_kind", indicator.get("unit_kind", "point" if scope["point_ref"] else "field_season")),
-                    "measurements": {}, "submission_ids": set(),
+                    "measurements": {}, "record_refs": set(), "submission_ids": set(), "source_observations": {},
                 })
-                ref = observation["record_ref"]
+                ref = observation.get("source_observation_id") or (str(submitted.get("task_id", submitted["submission_id"])) + ":" + observation["record_ref"])
                 previous = bucket["measurements"].setdefault(ref, value["value"])
                 if previous != value["value"]:
                     raise ValueError("Conflicting collection values for the same business record")
                 bucket["submission_ids"].add(str(submitted["submission_id"]))
+                bucket["record_refs"].add(observation["record_ref"])
+                if observation.get("source_observation_id"):
+                    source = observation["source_fields"][field]
+                    original = {"observation_id": observation["source_observation_id"], "revision": 1,
+                                "field": source, "observed_on": day.isoformat()}
+                    previous = bucket["source_observations"].setdefault(ref, original)
+                    if previous != original:
+                        raise ValueError("The same original observation has conflicting field provenance")
 
     daily, report_groups = [], defaultdict(list)
     for (object_key, day, code), bucket in sorted(records.items()):
         measurements = bucket.pop("measurements")
         values = tuple(measurements.values())
         refs = sorted(bucket.pop("submission_ids"))
+        business_refs = sorted(bucket.pop("record_refs"))
         summary = summaries.get(code)
         operation = bucket["aggregation"] or (summary["operation"] if summary and code != "irrigation_depth_daily" else None)
         if operation is None and len(values) > 1:
@@ -99,7 +113,10 @@ def collection_products(definition: dict, plan: dict, accepted: list[dict], *, s
             continue
         daily_value = _AGGREGATES[operation](values) if operation else values[0]
         row = {**bucket, "business_date": day.isoformat(), "value": daily_value,
-               "record_refs": sorted(measurements), "submission_ids": refs}
+               "record_refs": business_refs, "submission_ids": refs}
+        originals = row.pop("source_observations")
+        if originals:
+            row["source_observations"] = [originals[key] for key in sorted(originals)]
         if summary:
             period = day - timedelta(days=day.weekday()) if summary["period"] == "week" else day
             report_groups[object_key, period, code].append(row)
@@ -120,9 +137,12 @@ def collection_products(definition: dict, plan: dict, accepted: list[dict], *, s
             # 静态网格值按日期展开只用于对齐，汇总仍表示一个参考值。
             rows = [max(rows, key=lambda row: (row["acquired_at"], row["snapshot_id"]))]
         first = rows[0]
+        stages = {identity_sha256(row["growth_stage"]) for row in rows if row.get("growth_stage") is not None}
+        uniform_stage = len(stages) == 1 and all(row.get("growth_stage") is not None for row in rows)
         result = {
             **{key: first[key] for key in ("object", "point_ref", "variety_no", "unit", "variable_code")},
-            **{key: first[key] for key in ("sample_ref", "unit_kind", "growth_stage") if key in first},
+            **{key: first[key] for key in ("sample_ref", "unit_kind") if key in first},
+            **({"growth_stage": first["growth_stage"]} if uniform_stage else {}),
             "period_start": period.isoformat(), "period": summary["period"], "operation": summary["operation"],
             "value": _AGGREGATES[summary["operation"]]([row["value"] for row in rows]), "observed_days": 0 if static else len(rows),
             "submission_ids": sorted({ref for row in rows for ref in row["submission_ids"]}),
@@ -149,7 +169,7 @@ def daily_model_table(definition: dict, products: dict) -> tuple[ObservationTabl
         return None, []
     if any(issue["variable_code"] in manual for issue in products["issues"]):
         raise ValueError("Set a daily aggregation rule for repeated model observations")
-    rows, refs, varieties = {}, set(), {}
+    rows, refs, varieties, lineage = {}, set(), {}, []
     for result in products["daily"]:
         code = result["variable_code"]
         if code not in manual:
@@ -166,8 +186,14 @@ def daily_model_table(definition: dict, products: dict) -> tuple[ObservationTabl
             raise ValueError("Multiple observations cannot supply the same field-season model value")
         row["values"][code] = result["value"]
         refs.update(result["submission_ids"])
+        if result.get("source_observations"):
+            lineage.append({"target": {"object": obj, "business_date": day}, "variable_code": code,
+                "source_observations": result["source_observations"],
+                "adoption_paths": [{"submission_ids": result["submission_ids"]}]})
     if not rows or any(row["values"].keys() != manual for row in rows.values()):
         raise ValueError("Accepted collection data does not cover the required manual model indicators")
     columns = [{key: variable[key] for key in ("code", "name", "unit")}
                for variable in definition["variables"] if variable["code"] in manual]
+    if lineage:
+        products["collection_lineage"] = {"format": "shared_collection_lineage_v1", "values": lineage}
     return ObservationTable.model_validate({"columns": columns, "rows": list(rows.values())}), sorted(refs)

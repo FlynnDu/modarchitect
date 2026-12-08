@@ -10,11 +10,14 @@ from ..execution_contracts import execution_capability
 from ..catalog import catalog
 from ..contracts.research.feature_selection import select_training_features
 from .executor import configuration
+from ..sampling_requirements import sampling_readiness
 
 
 def training_readiness(payload: dict) -> dict:
     """按实际划分和节点参数检查数量、留出成员及线性可辨识性。"""
     table, plan = payload["observations"], payload["plan"]
+    sampling = payload.get("sampling_requirements") or sampling_readiness(plan, table,
+        scientific_contexts=payload.get("scientific_contexts", ()), alignment_evidence=payload.get("observation_alignment"))
     results = []
     for node in plan["composition"]["nodes"]:
         capability = execution_capability(node["component"])
@@ -69,6 +72,7 @@ def training_readiness(payload: dict) -> dict:
                         "training_rows": len(history), "holdout_rows": len(holdout), "training_cutoff": cutoff,
                         "training_dates": sorted({row["business_date"] for row in history}),
                         "holdout_dates": sorted({row["business_date"] for row in holdout})})
-    ready = bool(results) and all(row["ready"] for row in results)
+    ready = sampling["ready"] and bool(results) and all(row["ready"] for row in results)
     return {"status": "ready" if ready else "insufficient_data", "rows": len(table["rows"]), "nodes": results,
+            "sampling_requirements": sampling,
             "message": "数据已达到首轮训练门槛，拟合资格仍由准确组件校验。" if ready else "数据不足或因素不可辨识，尚未开始训练。"}

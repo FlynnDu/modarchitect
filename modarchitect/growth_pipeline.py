@@ -1,0 +1,154 @@
+# -*- coding: utf-8 -*-
+# @Time    : 2026/12/07 22:18
+# @Author  : Codex
+# @File    : growth_pipeline.py
+"""科研成长路线从准确冻结数据与模型运行只读聚合，不触发训练或评分。"""
+
+from uuid import UUID
+
+from .dataset_partitions import dataset_summary
+from .independent_validation import validation_view
+from .persistence.growth_pipeline_store import GrowthPipelineStore
+
+
+def primary_metric(result: dict | None, independent: dict) -> dict | None:
+    """优先独立测试；逐目标标明单位和参考集合，不平均不同指标。"""
+    if independent["status"] == "completed":
+        values, basis = independent.get("metric_details", []), "independent_validation"
+    else:
+        values = [row for node in (result or {}).get("training_diagnostics", {}).values() for row in node.get("holdout_metrics", [])]
+        basis = "dev_validation"
+        if not values:
+            values = (result or {}).get("metrics", [])
+    for row in values:
+        if row.get("status") == "evaluated":
+            code = "mae" if row.get("mae") is not None else "r2"
+            if row.get(code) is not None:
+                return {"code": code, "value": row[code], "target": row["target"], "unit": row["unit"],
+                        "basis": basis, "rows": row["rows"], "reference_sha256": row.get("paired_reference_sha256")}
+    return None
+
+
+def metric_delta(current: dict | None, previous: dict | None) -> float | None:
+    """只有同口径、同目标/单位、同参考集合才比较，零分母或缺证据返回空。"""
+    if not current or not previous or previous["value"] == 0 or not current.get("reference_sha256"):
+        return None
+    keys = ("code", "target", "unit", "basis", "reference_sha256")
+    if any(current[key] != previous[key] for key in keys):
+        return None
+    return (current["value"] - previous["value"]) / abs(previous["value"]) * 100
+
+
+def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dict) -> dict:
+    """dashboard 与方案聚合共享冻结行数及独立结果，不读实时训练行。"""
+    summary = dataset_summary(dataset, definition)
+    independent = validation_view(runtime, owner, run, dataset)
+    members = dataset.get("training_scope", {}).get("members", [])
+    names = [(row.get("business_context") or {}).get("name", row["study_id"]) for row in members]
+    if not names and dataset.get("business_context"):
+        names = [dataset["business_context"]["name"]]
+    training = {"run_id": run["run_id"], "training_rows": summary["training_rows"],
+                "dev_validation_rows": summary["dev_validation_rows"], "training_fields": names,
+                "validation_basis": dataset.get("training_scope", {}).get("validation_basis", "temporal_holdout_only")}
+    return {"dataset_summary": summary, "training_summary": training, "independent_validation": independent}
+
+
+def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None, study_id: UUID | None = None) -> dict:
+    """方案、版本和研究过滤均在准确授权内；查询无写入或投递副作用。"""
+    runtime = loop.studies.runtime
+    runtime.designs.read(owner, design_id)
+    if design_version_id:
+        version = runtime.designs.version(owner, version_id=design_version_id)
+        if version["design_id"] != design_id:
+            raise LookupError("Design version was not found")
+    if study_id:
+        study, _ = loop.studies.applied(owner, study_id)
+        if study["design_id"] != design_id or (design_version_id and study["design_version_id"] != design_version_id):
+            raise LookupError("Research study was not found")
+    store = GrowthPipelineStore(runtime.designs.store)
+    snapshots, training = store.records(owner, design_id)
+    codes = {row["dataset_id"]: "D%02d" % (index + 1) for index, row in enumerate(snapshots)}
+    successful = [row for row in training if row["status"] == "succeeded"]
+    versions = {row["run_id"]: "V%s" % (index + 1) for index, row in enumerate(successful)}
+
+    def selected(row):
+        """序号分配后过滤，不使同一快照在不同入口拥有不同编号。"""
+        return (study_id is None or row["study_id"] == study_id) and (design_version_id is None or row["design_version_id"] == design_version_id)
+
+    snapshots = [row for row in snapshots if selected(row)]
+    training = [row for row in training if selected(row)]
+    latest = training[-1] if training else None
+    snapshot = snapshots[-1] if snapshots else None
+    empty_independent = {"status": "not_configured", "independent_test_rows": 0, "independent_fields": [], "metrics": None,
+                         "recommendation": "未指定独立验证地块，当前仅包含训练与时间留出验证。"}
+    result = {"summary": {"version_stage": "none", "snapshot_code": None, "snapshot_status": "none", "training_rows": 0,
+                          "dev_validation_rows": 0, "independent_test_rows": 0, "iteration_count": len([row for row in training if row["status"] == "succeeded"]),
+                          "primary_metric": None, "delta_vs_previous": None},
+              "dataset_card": {"dataset_id": None, "snapshot_code": None, "status": "none", "frozen_at": None,
+                               "total_rows": 0, "training_rows": 0, "dev_validation_rows": 0, "independent_test_rows": 0,
+                               "unmatched_count": 0, "organization_unit": None, "organization_unit_label": None,
+                               "has_newer_observations": False, "recommendation": "完成合规采集后冻结数据集。"},
+              "training_card": {"run_id": None, "dataset_snapshot_code": None, "run_status": None, "model_id": None,
+                                "model_version_code": None, "model_stage": None, "training_rows": 0, "dev_validation_rows": 0,
+                                "training_fields": [], "validation_basis": "temporal_holdout_only", "can_start_training": False,
+                                "recommendation": "先选择训练地块并检查资料。"},
+              "independent_validation_card": empty_independent}
+    if snapshot:
+        frozen = runtime.datasets.store.read(owner, snapshot["dataset_id"])
+        content = frozen["content_json"]
+        _, version = loop.studies.applied(owner, frozen["study_id"])
+        definition = content.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
+        summary = dataset_summary(content, definition)
+        member_ids = [UUID(row["study_id"]) for row in content.get("training_scope", {}).get("members", [])]
+        member_ids += [UUID(row["study_id"]) for row in content.get("independent_test", {}).get("members", [])]
+        newer = store.has_newer_observations(owner, member_ids or [frozen["study_id"]], frozen["created_at"])
+        result["dataset_card"] = {**summary, "dataset_id": frozen["dataset_id"], "snapshot_code": codes[frozen["dataset_id"]],
+                                  "status": "frozen", "frozen_at": frozen["created_at"], "has_newer_observations": newer,
+                                  "recommendation": "有新观测，可检查并冻结新快照；历史统计保持原样。" if newer else "数据已冻结，可用于准确范围的训练。"}
+        result["summary"].update(snapshot_code=codes[frozen["dataset_id"]], snapshot_status="frozen", **{
+            key: summary[key] for key in ("training_rows", "dev_validation_rows", "independent_test_rows")})
+    if latest and latest["dataset_snapshot_id"] is None:
+        # v0.5.28工作区运行可能只有封存运行输入，没有研究实施快照；不可拿实时数据补号。
+        run = runtime.store.read(owner, latest["run_id"])
+        result["training_card"].update(run_id=run["run_id"], run_status=run["status"], model_id=latest["model_id"],
+            model_version_code=versions.get(run["run_id"]), model_stage="candidate" if run["status"] == "succeeded" else None,
+            training_rows=None, dev_validation_rows=None,
+            recommendation="历史运行未绑定研究数据集快照，数量未知；可从原运行接口查看准确成果。")
+        result["summary"].update(version_stage=result["training_card"]["model_stage"] or "none",
+                                  primary_metric=primary_metric(run["result_json"], empty_independent))
+    elif latest:
+        run = loop.studies.read_run(owner, latest["study_id"], latest["run_id"])
+        frozen = runtime.datasets.store.read(owner, run["dataset_snapshot_id"])
+        content = frozen["content_json"]
+        _, version = loop.studies.applied(owner, latest["study_id"])
+        definition = content.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
+        details = training_summaries(runtime, owner, run, content, definition)
+        independent = details["independent_validation"]
+        metric = primary_metric(run["result_json"], independent)
+        previous = next((row for row in reversed(training[:-1]) if row["status"] == "succeeded"), None)
+        old_metric = None
+        if previous:
+            prior = loop.studies.read_run(owner, previous["study_id"], previous["run_id"])
+            prior_content = runtime.datasets.resolve(owner, prior["dataset_snapshot_id"])
+            old_metric = primary_metric(prior["result_json"], validation_view(runtime, owner, prior, prior_content))
+        result["training_card"].update(**details["training_summary"], dataset_snapshot_code=codes.get(run["dataset_snapshot_id"]),
+            run_status=run["status"], model_id=latest["model_id"], model_version_code=versions.get(run["run_id"]),
+            model_stage="candidate" if run["status"] == "succeeded" else None,
+            recommendation="独立测试地块不能用于拟合或调参；新训练使用新的冻结输入。")
+        result["independent_validation_card"] = {**independent, "independent_fields": independent["fields"]}
+        result["summary"].update(version_stage=result["training_card"]["model_stage"] or "none",
+                                  primary_metric=metric, delta_vs_previous=metric_delta(metric, old_metric))
+    anchor_id = study_id or (latest["study_id"] if latest else None) or (snapshot["study_id"] if snapshot else None)
+    if anchor_id:
+        evidence, preview = loop.readiness(owner, anchor_id)
+        result["training_card"]["can_start_training"] = evidence["status"] == "ready"
+        scope = loop.scopes.read(owner, anchor_id)
+        if not latest and scope and scope["scope_json"].get("independent_test_study_ids"):
+            result["independent_validation_card"].update(status="pending", recommendation="已选择独立测试地块，等待冻结资料与成功训练。")
+        if not snapshot and preview:
+            content = preview["content_json"]
+            _, version = loop.studies.applied(owner, anchor_id)
+            summary = dataset_summary(content, content.get("training_scope", {}).get("definition", version["definition"]["research_plan"]))
+            result["dataset_card"].update(**summary, status="draft_preview", recommendation="当前为只读预览，尚未冻结。")
+            result["summary"].update(snapshot_status="draft_preview", **{key: summary[key] for key in ("training_rows", "dev_validation_rows", "independent_test_rows")})
+    return result

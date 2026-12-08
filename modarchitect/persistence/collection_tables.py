@@ -103,6 +103,8 @@ events = Table(
     ForeignKeyConstraint(["study_id", "task_id"], ["research_collection_tasks.study_id", "research_collection_tasks.task_id"]),
     ForeignKeyConstraint(["acquisition_id", "study_id"], ["input_acquisitions.acquisition_id", "input_acquisitions.study_id"]),
 )
+Index("ix_collection_calendar_study_kind_date", events.c.study_id, events.c.kind, events.c.business_date, events.c.event_id)
+Index("ix_collection_calendar_window", events.c.study_id, events.c.business_date, events.c.event_id)
 
 source_retries = Table(
     "research_collection_source_retries", metadata,

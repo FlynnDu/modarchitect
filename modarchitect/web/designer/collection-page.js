@@ -1,5 +1,5 @@
 import { applicationPath } from "./http-path.js?v=proxy1";
-import { mountCollectionWorkspace } from "./collection-calendar.js?v=field-calendar1";
+import { mountCollectionWorkspace } from "./collection-calendar.js?v=independent-test1";
 import { api, applicationsBase, link, node, session, shell, showError } from "./portal.js?v=applications1";
 import { applicationPicker } from "./portal-page.js?v=flow-api1";
 import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";

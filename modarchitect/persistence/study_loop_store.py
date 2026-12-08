@@ -4,6 +4,7 @@
 # @File    : study_loop_store.py
 """持久化研究执行设置和日历，复用原任务、来源及运行证据。"""
 
+from contextlib import nullcontext
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from uuid import UUID
@@ -62,9 +63,11 @@ class StudyLoopStore:
                 raise LookupError("Study collection application was not found")
             return dict(row)
 
-    def activate(self, owner, study: dict, digest: str, settings: dict, occurrences: list[dict]) -> dict:
+    def activate(self, owner, study: dict, digest: str, settings: dict, occurrences: list[dict], *, transaction=None) -> dict:
         """全部日历安排一次写入；重复应用只能回读原绑定。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with nullcontext(transaction) if transaction is not None else self.store.transaction(owner) as tx:
             tx.lock_design(study["design_id"])
             old = tx.connection.execute(select(applications).where(applications.c.study_id == study["study_id"])).mappings().one_or_none()
             if old is not None:
@@ -80,10 +83,15 @@ class StudyLoopStore:
                 study_id=study["study_id"], design_id=study["design_id"], request_sha256=digest,
                 settings_json=settings, status="active", training_json={"status": "collecting_data"},
             ).returning(applications)).mappings().one()
-            tx.connection.execute(insert(events), [{**event, "event_id": new_uuid7(), "study_id": study["study_id"],
+            calendar_rows = [{**event, "event_id": new_uuid7(), "study_id": study["study_id"],
                                                      "scheduled_at": (row["created_at"] if event["spec"]["rule"].get("acquisition_mode") == "static_reference_v2" else event["scheduled_at"]),
                                                      "status": "awaiting_stage" if event["spec"]["rule"].get("growth_stages") else "planned"}
-                                                    for event in occurrences])
+                                                    for event in occurrences]
+            if calendar_rows:
+                tx.connection.execute(insert(events), calendar_rows)
+                from .shared_collection_registration import register_events
+
+                register_events(tx, study, calendar_rows)
             tx.connection.execute(insert(execution_index).values(study_id=study["study_id"],
                 owner_json={"source": owner.company.source, "company_id": owner.company.company_id, "subject": owner.subject},
                 last_tick=now(),
@@ -196,6 +204,12 @@ class StudyLoopStore:
                 for row in task_rows:
                     data = dict(row)
                     receipt = {key: data.pop(key) for key in ("submission_id", "submitted_at")}
+                    if receipt["submission_id"] is None:
+                        from .shared_observation_reader import adopted_task
+
+                        adopted = adopted_task(tx, data["task_id"])
+                        if adopted is not None:
+                            receipt = {"submission_id": adopted["submission_id"], "submitted_at": adopted["created_at"]}
                     tasks_by_id[data["task_id"]] = (data, receipt if receipt["submission_id"] is not None else None)
             if acq_ids:
                 acq_rows = tx.connection.execute(
@@ -317,10 +331,11 @@ class StudyLoopStore:
     def progress(self, owner, study_id: UUID, start: date, end: date) -> list[dict]:
         """批量读取回执与来源状态，避免就绪检查逐项访问数据库。"""
         from .source_store import acquisitions, snapshots
+        from .shared_collection_tables import adoptions
 
         current = effective_acquisition()
-        query = select(events, current.label("effective_acquisition_id"), submissions.c.submission_id, acquisitions.c.status.label("source_status")).outerjoin(
-            submissions, events.c.task_id == submissions.c.task_id).outerjoin(
+        query = select(events, current.label("effective_acquisition_id"), func.coalesce(submissions.c.submission_id, adoptions.c.submission_id).label("submission_id"), acquisitions.c.status.label("source_status")).outerjoin(
+            submissions, events.c.task_id == submissions.c.task_id).outerjoin(adoptions, events.c.task_id == adoptions.c.task_id).outerjoin(
             acquisitions, current == acquisitions.c.acquisition_id).where(
                 events.c.study_id == study_id, events.c.business_date.between(start, end))
         with self.store.transaction(owner) as tx:

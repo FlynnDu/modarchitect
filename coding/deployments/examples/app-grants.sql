@@ -5,11 +5,27 @@ GRANT SELECT ON resource_scopes, model_component_definitions, research_designs,
     research_design_drafts, research_design_versions, research_design_components TO modarchitect_app;
 GRANT INSERT ON resource_scopes, research_designs, research_design_drafts,
     research_design_versions, research_design_components TO modarchitect_app;
-GRANT UPDATE (draft_id, revision, configuration_json, configuration_sha256, updated_at, version_name)
+GRANT UPDATE (design_id, draft_id, revision, configuration_json, configuration_sha256, updated_at, version_name)
     ON research_design_drafts TO modarchitect_app;
 GRANT SELECT, INSERT ON research_design_saves TO modarchitect_app;
 GRANT SELECT, INSERT ON research_draft_versions TO modarchitect_app;
 GRANT SELECT, INSERT ON research_studies TO modarchitect_app;
+GRANT SELECT, INSERT ON research_implementation_batches, research_implementation_batch_members,
+    research_collection_jobs, research_collection_job_members, research_collection_job_tasks,
+    research_collection_captures, research_shared_observations, research_shared_observation_fields,
+    research_collection_adoptions, research_collection_specimen_uses, research_collection_reuse_grants TO modarchitect_app;
+-- 新共享profile结果表只授追加；限定本项目准确结果验证器，不按宽泛表名前缀授权。
+DO $shared_permissions$
+DECLARE relation record;
+BEGIN
+    FOR relation IN SELECT DISTINCT c.oid::regclass AS name
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        JOIN pg_trigger t ON t.tgrelid=c.oid
+        WHERE n.nspname='public' AND t.tgname='shared_result_job'
+          AND t.tgfoid=to_regprocedure('public.check_shared_result_job()')
+    LOOP EXECUTE format('GRANT SELECT, INSERT ON %s TO modarchitect_app',relation.name); END LOOP;
+END
+$shared_permissions$;
 GRANT SELECT, INSERT ON research_collection_plans, research_collection_tasks,
     research_collection_submissions TO modarchitect_app;
 -- 归档表仅授读写追加，触发器标识限定为本项目受管类型表；不开放旧业务候选宽表。
@@ -76,3 +92,5 @@ BEGIN
     END IF;
 END
 $collection_permissions$;
+
+GRANT EXECUTE ON FUNCTION public.shared_job_execution_members(uuid,text) TO modarchitect_app;

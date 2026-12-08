@@ -1,0 +1,91 @@
+{
+  "tomato-truss-morph-fruit-harvest": {
+    "sha256": "34992a745e5a5ee364d985f9087b5cb72616ecae2791edc8818c23ff3788b934",
+    "previous_sha256": "cf57eaf1cf10a3068fac3bc59597c273a2f43bb7e78cf5ef07722c2186f37554",
+    "crop_codes": [
+      "tomato"
+    ],
+    "methods": [
+      {
+        "code": "additive_spline_training",
+        "revision": 1
+      },
+      {
+        "code": "catboost_training",
+        "revision": 1
+      },
+      {
+        "code": "elastic_net_training",
+        "revision": 1
+      },
+      {
+        "code": "extra_trees_training",
+        "revision": 1
+      },
+      {
+        "code": "gaussian_process_training",
+        "revision": 2
+      },
+      {
+        "code": "gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "hist_gradient_boosting_training",
+        "revision": 1
+      },
+      {
+        "code": "kernel_ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "knn_training",
+        "revision": 1
+      },
+      {
+        "code": "lasso_training",
+        "revision": 1
+      },
+      {
+        "code": "lightgbm_training",
+        "revision": 1
+      },
+      {
+        "code": "mlp_training",
+        "revision": 1
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 2
+      },
+      {
+        "code": "multivariate_linear_training",
+        "revision": 3
+      },
+      {
+        "code": "pcr_training",
+        "revision": 1
+      },
+      {
+        "code": "pls_training",
+        "revision": 1
+      },
+      {
+        "code": "random_forest_training",
+        "revision": 2
+      },
+      {
+        "code": "ridge_training",
+        "revision": 1
+      },
+      {
+        "code": "svr_training",
+        "revision": 1
+      },
+      {
+        "code": "xgboost_training",
+        "revision": 2
+      }
+    ]
+  }
+}
