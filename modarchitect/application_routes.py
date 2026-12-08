@@ -4,7 +4,7 @@
 # @File    : application_routes.py
 """方案列表、受信实施会话及正式实施协议，浏览器不接触服务Key。"""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -19,9 +19,14 @@ from .collection_workspace import ExchangeTicket, sign_ui_claims, verify_ui_clai
 from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 from .contracts.model_center.components import Contract
 from .contracts.research.application_access import ApplicationGrant
+from .contracts.research.batch_implementation import BatchConfirmation, BatchPreview, BatchReceipt, BatchRequirements
 from .contracts.research.business_context import DirectStudyStart
 from .contracts.research.field_selection import FieldSelectionQuery
 from .research_applications import ResearchApplications
+from .batch_implementation import BatchImplementations
+from .shared_collection import SharedCollection, SharedCollectionSubmission
+from .collector_workspace import CollectorAccess, issue_access as issue_collector_access
+from .existing_observations import ExistingObservations, ExistingObservationAdoption
 from .routes import Principal, RequestKey, require_key
 from .runtime.routes import Owner, Runtime
 from .runtime.workspace import local_simulation
@@ -99,6 +104,74 @@ def applications(studies: Studies) -> ResearchApplications:
 
 
 Applications = Annotated[ResearchApplications, Depends(applications)]
+
+
+@business.post("/collector-access")
+def collector_access(body: CollectorAccess, principal: Principal, response: Response) -> dict:
+    """仅可信业务后端可为已确权人员签发统一日历短票。"""
+    response.headers["Cache-Control"] = "no-store"
+    return issue_collector_access(principal, body)
+
+
+@business.get("/collection-jobs")
+def collection_jobs(principal: Principal, studies: Studies, collector_ref: str = Query(min_length=1, max_length=128),
+                    start_date: date = Query(), end_date: date = Query(),
+                    offset: int = Query(0, ge=0, le=20000), limit: int = Query(100, ge=1, le=500),
+                    site_id: int | None = Query(None, ge=0)) -> dict:
+    """可信业务后端直接读取分给人员的全部研究日历，浏览器使用专属人员会话。"""
+    return SharedCollection(studies).list(principal, collector_ref, start_date, end_date, offset=offset, limit=limit, site_id=site_id)
+
+
+@business.get("/collection-jobs/{job_id}")
+def collection_job(job_id: UUID, principal: Principal, studies: Studies,
+                   collector_ref: str = Query(min_length=1, max_length=128)) -> dict:
+    """作业ID不能替代企业及采集人访问边界。"""
+    return SharedCollection(studies).detail(principal, collector_ref, job_id)
+
+
+@business.post("/collection-jobs/{job_id}/submission")
+def submit_collection_job(job_id: UUID, body: SharedCollectionSubmission, principal: Principal, studies: Studies,
+                          key: RequestKey, collector_ref: str = Query(min_length=1, max_length=128), preview: bool = False) -> dict:
+    """按当前表单修订验收一次真实采集，支持新版完整测量字段的部分进度。"""
+    return SharedCollection(studies).submit(principal, collector_ref, job_id, key, body, preview=preview)
+
+
+@business.get("/collection-jobs/{job_id}/reuse-candidates")
+def existing_candidates(job_id: UUID, principal: Principal, studies: Studies,
+                        collector_ref: str = Query(min_length=1, max_length=128)) -> dict:
+    """实际日期、对象和准确字段全部满足新需求的本人历史观测候选。"""
+    return ExistingObservations(SharedCollection(studies)).candidates(principal, collector_ref, job_id)
+
+
+@business.post("/collection-jobs/{job_id}/adoption")
+def adopt_existing(job_id: UUID, body: ExistingObservationAdoption, principal: Principal, studies: Studies,
+                   key: RequestKey, collector_ref: str = Query(min_length=1, max_length=128)) -> dict:
+    """显式采用既有观测，不复制数值、不冒充又采一次或免除其他人待办。"""
+    return ExistingObservations(SharedCollection(studies)).adopt(principal, collector_ref, job_id, key, body)
+
+
+@business.post("/study-batches/collection-requirements")
+def batch_requirements(body: BatchRequirements, principal: Principal, service: Applications) -> dict:
+    """逐地块需求预检不创建占位研究或改变其他人的分派。"""
+    return BatchImplementations(service).requirements(principal, body)
+
+
+@business.post("/study-batches/collection-preview")
+def batch_preview(body: BatchPreview, principal: Principal, service: Applications) -> dict:
+    """全量校验批次，每块地沿同一最小单元及科学合同展开。"""
+    return BatchImplementations(service).preview(principal, body)
+
+
+@business.post("/study-batches", status_code=201, response_model=BatchReceipt)
+def batch_confirm(body: BatchConfirmation, principal: Principal, service: Applications, key: RequestKey) -> dict:
+    """准确版本与全部成员在同一事务确认，响应丢失可同键恢复。"""
+    return BatchImplementations(service).confirm(principal, body, key)
+
+
+@business.get("/study-batches/{batch_id}")
+def batch_read(batch_id: UUID, principal: Principal, service: Applications) -> dict:
+    """分开回读不可变回执与当前真实采集执行状态。"""
+    return BatchImplementations(service).read(principal, batch_id)
 
 
 @business.post("/studies/collection-requirements")

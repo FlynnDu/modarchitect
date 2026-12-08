@@ -14,6 +14,7 @@ from .evaluation_ops import (
     _reference_digest as _reference_digest,
     configuration,
     evaluate,
+    independent_evaluation,
     observation_input,
     table_key as table_key,
 )
@@ -153,10 +154,12 @@ def execute(
             raise ValueError("Frozen case output differs from its approved reference")
     if payload["kind"] == "train" and not pipeline["states"]:
         raise ValueError("Research graph did not produce a reusable training model")
+    independent = independent_evaluation(outputs, table, payload["independent_validation"]) if payload.get("independent_validation") else None
     return {
+        **({"independent_validation": independent} if independent else {}),
         **({"training_diagnostics": diagnostics} if diagnostics else {}),
         "outputs": outputs,
-        "metrics": evaluate(
+        "metrics": independent["metric_details"] if independent else evaluate(
             outputs,
             table,
             {

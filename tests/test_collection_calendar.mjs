@@ -377,3 +377,187 @@ test("实际执行日归入日历，分页全部读取，外部名称不会插�
     assert.match(host.textContent, /数据不足，尚未开始训练/); assert.match(host.textContent, /海豚时钟待配置/); assert.equal(host.querySelector('button.primary'), null);
   } finally { globalThis.document = previous; dom.window.close(); }
 });
+
+
+// 人员统一日历：使用真实挂载函数和协议替身验收展示与提交边界。
+import { mountCollector, numericMeasurement } from "../modarchitect/web/designer/collector-calendar.js";
+
+const collectorJob = (id, day, fields, extra = {}) => ({ job_id: id, collector_ref: "C1", field_name: "玉米试验田",
+  window: { start_date: day, end_date: day }, status: "pending", revision_sha256: "a".repeat(64),
+  scope: { business_context: { site_id: 101 }, point_ref: "P01", sample_ref: null, repeat_ref: null },
+  form: { fields: Object.fromEntries(fields.map(([code, name, unit]) => [code, { name, unit, schema: { type: "number", minimum: 0 } }])) },
+  members: [{ study_id: "study-A", task_id: "task-" + id, status: "pending" }], observations: [], ...extra });
+
+async function collectorFixture(jobs, { width = 1440, access = "manage", candidates = [], reuseError = false } = {}) {
+  const dom = new JSDOM('<main id="collector-test-root"></main>', { url: "http://localhost/designer/collector-calendar.html?month=2025-04" });
+  const original = new Map(), values = { document: dom.window.document, location: dom.window.location, history: dom.window.history,
+    matchMedia: query => ({ matches: width <= Number(query.match(/max-width:\s*(\d+)px/)[1]) }),
+    addEventListener: dom.window.addEventListener.bind(dom.window), confirm: () => true };
+  for (const [key, value] of Object.entries(values)) { original.set(key, { exists: key in globalThis, value: globalThis[key] }); globalThis[key] = value; }
+  dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+  const records = new Map(jobs.map(job => [job.job_id, structuredClone(job)])), calls = [];
+  const request = async (path, options = {}) => {
+    calls.push({ path, ...structuredClone(options) });
+    if (path === "/session") return { collector_ref: "C1", access };
+    if (path.startsWith("/jobs?")) return { items: structuredClone([...records.values()]), has_more: false, next_offset: records.size };
+    const route = path.match(/^\/jobs\/([^/]+)(?:\/(reuse-candidates|submission|adoption))?$/);
+    assert.ok(route, "意外的人员API路径：" + path);
+    const job = records.get(route[1]);
+    if (route[2] === "reuse-candidates") { if (reuseError) throw Error("模拟候选读取暂不可用"); return { items: structuredClone(candidates) }; }
+    if (route[2] === "adoption") { job.status = "adopted"; job.observations = [{ record_ref: "original:source-record", observed_on: job.window.start_date, measurements: Object.fromEntries(Object.entries(job.form.fields).map(([code, field]) => [code, { value: 2.5, unit: field.unit }])) }]; return { status: "adopted" }; }
+    if (route[2] === "submission") {
+      job.observations = options.body.observations.map(row => ({ ...row, observation_id: "original-" + job.job_id }));
+      job.status = "completed"; job.members.forEach(member => { member.status = "completed"; });
+      return { status: "completed" };
+    }
+    return structuredClone(job);
+  };
+  const root = document.getElementById("collector-test-root");
+  try { await mountCollector(root, request); }
+  catch (error) { dom.window.close(); for (const [key, saved] of original) saved.exists ? globalThis[key] = saved.value : delete globalThis[key]; throw error; }
+  return { root, calls, dom, records,
+    settle: async () => { await new Promise(setImmediate); await new Promise(setImmediate); },
+    close: () => { dom.window.close(); for (const [key, saved] of original) saved.exists ? globalThis[key] = saved.value : delete globalThis[key]; } };
+}
+const canopyFields = [["height_cm", "株高", "cm"], ["lai_point", "叶面积指数", "m2_m2"]];
+const soilFields = [["soil_nitrate_n_0_20cm", "0–20 cm 土样硝态氮", "mg_kg"]];
+
+test("人员日历同日卡片显示不同中文指标，列表按业务日聚拢", async () => {
+  const fixture = await collectorFixture([collectorJob("soil-2", "2025-04-02", soilFields), collectorJob("canopy-1", "2025-04-01", canopyFields), collectorJob("soil-1", "2025-04-01", soilFields)]);
+  try {
+    const calendarCards = [...fixture.root.querySelectorAll(".calendar-event")];
+    assert.ok(calendarCards.some(card => /株高.*叶面积指数/.test(card.textContent)));
+    assert.ok(calendarCards.some(card => /硝态氮/.test(card.textContent)));
+    [...fixture.root.querySelectorAll("button")].find(button => button.textContent === "待办列表").click();
+    const cards = [...fixture.root.querySelectorAll(".collector-job")];
+    assert.deepEqual(cards.map(card => card.dataset.jobId), ["soil-1", "canopy-1", "soil-2"]);
+    assert.ok(cards.every(card => card.querySelector(".collector-status")), "状态必须以明文徽章呈现");
+  } finally { fixture.close(); }
+});
+
+test("人员日历同日再按地块、点位及采集项稳定排序", async () => {
+  const row = (id, field, point) => collectorJob(id, "2025-04-01", canopyFields, { field_name: field, scope: { business_context: { site_id: 101 }, point_ref: point } });
+  const canopy = row("p2", "A田", "P2"); canopy.scope.repeat_ref = "A";
+  const soil = collectorJob("soil", "2025-04-01", soilFields, { field_name: "A田", scope: { business_context: { site_id: 101 }, point_ref: "P2", repeat_ref: "Z" } });
+  const fixture = await collectorFixture([row("z", "B田", "P01"), row("p10", "A田", "P10"), canopy, soil], { width: 390 });
+  try { assert.deepEqual([...fixture.root.querySelectorAll(".collector-job")].map(card => card.dataset.jobId), ["soil", "p2", "p10", "z"]); }
+  finally { fixture.close(); }
+});
+
+for (const width of [390, 768]) test(`人员日历${width}px首次默认列表，允许手动切回可访问的月历`, async () => {
+  const fixture = await collectorFixture([collectorJob("one", "2025-04-01", canopyFields)], { width });
+  try {
+    const modes = [...fixture.root.querySelectorAll(".collector-mode button")];
+    assert.equal(modes.find(button => button.textContent === "待办列表").getAttribute("aria-pressed"), "true");
+    assert.equal(fixture.root.querySelector(".calendar-grid"), null);
+    modes.find(button => button.textContent === "月历").click();
+    const scroll = fixture.root.querySelector(".calendar-scroll");
+    assert.ok(scroll && scroll.tabIndex === 0 && /月历/.test(scroll.getAttribute("aria-label")), "横向滚动区可键盘到达且有说明");
+    fixture.root.querySelector(".collector-toolbar").dispatchEvent(new fixture.dom.window.Event("submit", { bubbles: true, cancelable: true })); await fixture.settle();
+    assert.ok(fixture.root.querySelector(".calendar-grid"), "用户手动选择月历后刷新不应被强制切回列表");
+  } finally { fixture.close(); }
+});
+
+test("人员日历详情明示共同窗口、采样位置及样本与复测标识", async () => {
+  const job = collectorJob("one", "2025-04-01", canopyFields, { window: { start_date: "2025-04-01", end_date: "2025-04-03" },
+    scope: { business_context: { site_id: 101 }, point_ref: "P01", sample_ref: "PL01", repeat_ref: "复测-02" } });
+  const fixture = await collectorFixture([job]);
+  try {
+    fixture.root.querySelector(".calendar-event").click(); await fixture.settle();
+    const metadata = fixture.root.querySelector(".collector-detail-meta");
+    assert.ok(metadata); assert.match(metadata.textContent, /可采集窗口.*2025-04-01.*2025-04-03/);
+    for (const text of ["P01", "PL01", "复测-02"]) assert.ok(metadata.textContent.includes(text));
+    assert.match(fixture.root.querySelector(".collector-existing").textContent, /采用既有观测.*暂无可复用的同位置同规程历史观测/);
+  } finally { fixture.close(); }
+});
+
+test("人员日历只读长编号完整可选择，指标显示科学单位", async () => {
+  const record = "observation:" + "abcdef0123456789".repeat(4);
+  const job = collectorJob("one", "2025-04-01", [["lai_point", "叶面积指数", "m2_m2"]], { status: "completed",
+    observations: [{ record_ref: record, observed_on: "2025-04-01", measurements: { lai_point: { value: 2.5, unit: "m2_m2" } } }] });
+  const fixture = await collectorFixture([job]);
+  try {
+    fixture.root.querySelector(".calendar-event").click(); await fixture.settle();
+    const reference = fixture.root.querySelector(".collector-record-ref");
+    assert.equal(reference?.textContent, record); assert.notEqual(reference.tagName, "INPUT");
+    assert.match(fixture.root.querySelector(".collector-saved").textContent, /2.5 m²\/m²/);
+    assert.equal(fixture.root.querySelector(".collector-form button[type=submit]").disabled, true);
+  } finally { fixture.close(); }
+});
+
+test("人员日历单位美化仅影响显示，提交继续使用冻结原单位", async () => {
+  const fixture = await collectorFixture([collectorJob("one", "2025-04-01", soilFields)]);
+  try {
+    fixture.root.querySelector(".calendar-event").click(); await fixture.settle();
+    assert.match(fixture.root.querySelector(".collector-form").textContent, /mg\/kg/);
+    const form = fixture.root.querySelector(".collector-form form"), day = form.querySelector('input[type="date"]'), input = form.querySelector('input[inputmode="decimal"]');
+    day.value = "2025-04-01"; input.value = "2.5";
+    form.dispatchEvent(new fixture.dom.window.Event("submit", { bubbles: true, cancelable: true })); await fixture.settle();
+    const submission = fixture.calls.find(call => call.path.endsWith("/submission"));
+    assert.deepEqual(submission.body.observations[0].measurements.soil_nitrate_n_0_20cm, { value: 2.5, unit: "mg_kg" });
+    assert.deepEqual(numericMeasurement("1.2", { unit: "m2_m2", schema: { type: "number" } }), { value: 1.2, unit: "m2_m2" });
+  } finally { fixture.close(); }
+});
+
+test("人员日历五种状态都有明文徽章，语义色文字达到AA对比度", async () => {
+  const statuses = ["pending", "partial", "completed", "adopted", "not_applicable"];
+  const fixture = await collectorFixture(statuses.map(status => collectorJob(status, "2025-04-01", canopyFields, { status })), { width: 390 });
+  try {
+    const cards = fixture.root.querySelectorAll(".collector-job"); assert.equal(cards.length, 5);
+    for (const card of cards) assert.ok(card.querySelector(".collector-status")?.textContent);
+    const css = await readFile(new URL("../modarchitect/web/designer/collector-calendar.css", import.meta.url), "utf8");
+    const luminance = hex => hex.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16) / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4).reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+    for (const status of statuses) {
+      const block = css.match(new RegExp("\\.collector-task-card\\." + status + "\\s*\\{([^}]*)\\}"))?.[1]; assert.ok(block, status + "缺少语义色");
+      const color = name => block.match(new RegExp(name + "\\s*:\\s*(#[0-9a-f]{6})", "i"))?.[1];
+      const ink = color("--task-badge-ink"), background = color("--task-badge-bg"); assert.ok(ink && background);
+      const levels = [luminance(ink.slice(1)), luminance(background.slice(1))].sort((a, b) => a - b);
+      assert.ok((levels[1] + .05) / (levels[0] + .05) >= 4.5, status + "徽章对比度不足4.5:1");
+    }
+  } finally { fixture.close(); }
+});
+
+
+test("人员日历有历史候选时保留明确采用动作与原协议", async () => {
+  const candidate = { job_id: "source-job", revision_sha256: "b".repeat(64), observed_dates: ["2025-04-01"] };
+  const fixture = await collectorFixture([collectorJob("one", "2025-04-01", canopyFields)], { candidates: [candidate] });
+  try {
+    fixture.root.querySelector(".calendar-event").click(); await fixture.settle();
+    const reuse = fixture.root.querySelector(".collector-existing");
+    reuse.querySelector("summary").click();
+    assert.match(reuse.textContent, /2025-04-01/);
+    reuse.querySelector("button").click(); await fixture.settle();
+    const adoption = fixture.calls.find(call => call.path.endsWith("/adoption"));
+    assert.deepEqual(adoption.body, { source_job_id: "source-job", revision_sha256: "a".repeat(64), source_revision_sha256: "b".repeat(64) });
+    assert.match(fixture.root.querySelector(".collector-form").textContent, /没有新增田间采集次数/);
+  } finally { fixture.close(); }
+});
+
+for (const [name, access, task] of [["只读授权", "read", "task"], ["尚未物化", "manage", null]]) {
+  test(`人员日历${name}保留采用说明但不查询或开放采用动作`, async () => {
+    const fixture = await collectorFixture([collectorJob("one", "2025-04-01", canopyFields, { members: [{ study_id: "A", task_id: task, status: "pending" }] })], { access });
+    try {
+      fixture.root.querySelector(".calendar-event").click(); await fixture.settle();
+      assert.match(fixture.root.querySelector(".collector-existing").textContent, /采用既有观测/);
+      assert.equal(fixture.root.querySelector(".collector-existing button"), null);
+      assert.equal(fixture.calls.some(call => call.path.endsWith("reuse-candidates")), false);
+      assert.equal(fixture.root.querySelector(".collector-form button[type=submit]").disabled, true);
+    } finally { fixture.close(); }
+  });
+}
+
+test("人员日历可选历史观测读取失败不隐藏当前采集表单", async () => {
+  const fixture = await collectorFixture([collectorJob("one", "2025-04-01", canopyFields)], { reuseError: true });
+  try {
+    fixture.root.querySelector(".calendar-event").click(); await fixture.settle();
+    assert.match(fixture.root.querySelector(".collector-existing").textContent, /暂未读取成功/);
+    assert.ok(fixture.root.querySelector('input[inputmode="decimal"]'));
+    assert.equal(fixture.root.querySelector(".collector-form button[type=submit]").disabled, false);
+  } finally { fixture.close(); }
+});
+
+test("人员日历指标摘要按文本展示，外来名称不插入HTML", async () => {
+  const fixture = await collectorFixture([collectorJob("one", "2025-04-01", [["lai_point", "<img src=x onerror=alert(1)>", "m2_m2"]])]);
+  try { assert.equal(fixture.root.querySelectorAll("img").length, 0); assert.ok(fixture.root.querySelector(".calendar-event").textContent.includes("<img")); }
+  finally { fixture.close(); }
+});

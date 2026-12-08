@@ -297,6 +297,6 @@ class CollectionSpreadsheets:
                 entries.append((task, key, records))
             except (LookupError, ValueError) as exc:
                 raise ValueError("Excel rows %s: %s" % (", ".join(str(number) for number, _, _ in rows), exc)) from exc
-        receipts = self.manual.store.submit_many(owner, plan, entries, preview=preview)
+        receipts = self.manual.submit_entries(owner, plan, entries, preview=preview)
         return {"preview": preview, "tasks": len(entries), "records": sum(len(rows) for rows in grouped.values()),
                 "blank_rows": skipped, "receipts": [self.manual.submission_view(task, receipt) for (task, _, _), receipt in zip(entries, receipts)]}

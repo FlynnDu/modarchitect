@@ -46,3 +46,10 @@ test("长序列图表有界且保留留出端点，原配对资料不被抽样�
   const pairs = Array.from({length:1200}, (_, i) => ({ ...row("P1", "2026-01-01", i), use:i<1100?"train":"holdout", observed:i, predicted:i+1,residual:1 }));
   const svg = chart(pairs, "scatter", "2026-01-01", "m²/m²"); host.append(svg); assert.equal(svg.getAttribute("data-plotted-pairs"),"350"); assert.equal(pairs.length,1200); assert.equal(svg.querySelectorAll("rect").length,100);
 }));
+
+test("独立地块评分单独显示，未配置明确提示而不挪用时间留出误差", () => withDOM((host) => {
+  const data = fixture(); data.independent_validation={status:"completed",fields:["C 地块"],independent_test_rows:12,recommendation:"只读评分",metric_details:[{target:"lai",unit:"m2_m2",mae:0.2,rmse:0.3,r2:0.8,rows:12,expected_rows:12}]};
+  renderTrainingDetail(host,data); assert.match(host.textContent,/独立验证已完成/); assert.match(host.textContent,/C 地块/); assert.match(host.textContent,/12 组（另行评分）/); assert.match(host.textContent,/留出 RMSE/);
+  data.independent_validation={status:"not_configured",fields:[],independent_test_rows:0};
+  renderTrainingDetail(host,data); assert.match(host.textContent,/未指定独立验证地块/); assert.doesNotMatch(host.textContent,/独立验证已完成/);
+}));

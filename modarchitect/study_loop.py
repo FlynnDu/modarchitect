@@ -112,6 +112,9 @@ class StudyCollectionLoop:
     def activate(self, owner, study_id: UUID, body: ActivateCollection) -> dict:
         """先完整核对所有绑定，原子保存日历后再恢复式下达可执行任务。"""
         study, version = self.studies.applied(owner, study_id, for_execution=True)
+        from .contracts.research.collection_application import validate_dataset_role_training
+
+        validate_dataset_role_training(study["context_json"], body)
         digest = identity_sha256(body.model_dump(mode="json", exclude={"daily_training_time"} if body.daily_training_time is None else set()))
         try:
             previous = self.store.read(owner, study_id)
@@ -305,6 +308,11 @@ class StudyCollectionLoop:
         result = {"study_id": study_id, "name": version["definition"]["research_plan"]["name"],
                   "purpose": version["definition"]["research_plan"]["purpose"],
                   "observation_start": study["observation_start"], "observation_end": study["observation_end"]}
+        if include_results:
+            from .independent_validation import validation_view
+
+            result.update(dataset_summary=None, training_summary=None,
+                          independent_validation=validation_view(self.studies.runtime, owner, {}, {}))
         if study["context_json"].get("business_binding"):
             result.update(name=study["context_json"]["business_context"]["name"], business_context=study["context_json"]["business_context"],
                           geometry=study["context_json"]["geometry"], evidence_kind=study["context_json"]["evidence_kind"])
@@ -319,9 +327,12 @@ class StudyCollectionLoop:
         if scope:
             from .training_scope import validate_members
 
-            validate_members(self.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]))
+            validate_members(self.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]),
+                             tuple(UUID(value) for value in scope["scope_json"].get("independent_test_study_ids", [])))
             result["training_scope"] = {"scope_id": scope["scope_id"], "scope_sha256": scope["scope_sha256"],
-                                        "study_ids": scope["scope_json"]["study_ids"], "validation_basis": "temporal_holdout_only"}
+                                        "study_ids": scope["scope_json"]["study_ids"], "validation_basis": scope["scope_json"]["validation_basis"]}
+            if scope["scope_json"].get("independent_test_study_ids"):
+                result["training_scope"]["independent_test_study_ids"] = scope["scope_json"]["independent_test_study_ids"]
             recent = self.scopes.latest_run(owner, study_id, scope["scope_id"])
             application = {**application, "run_id": None, "dataset_id": None, "model_id": None,
                            "training_json": {"status": "collecting_data", "scope_id": str(scope["scope_id"]),
@@ -344,6 +355,10 @@ class StudyCollectionLoop:
             if include_results:
                 dataset = self.studies.read_dataset(owner, study_id, application["dataset_id"])
                 result["observations"] = dataset["observations"]
+                from .growth_pipeline import training_summaries
+
+                definition = dataset.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
+                result.update(training_summaries(self.studies.runtime, owner, run, dataset, definition))
             if include_results and run["result_json"]:
                 result["results"] = {key: run["result_json"][key] for key in ("outputs", "metrics", "receipts", "training_diagnostics")
                                      if key in run["result_json"]}
@@ -496,6 +511,8 @@ class StudyCollectionLoop:
 
                 return scope_readiness(self, owner, study_id, scope, through_date)
         study, version = self.studies.applied(owner, study_id)
+        if not _member_only and study["context_json"].get("dataset_role") == "independent_test":
+            return {"status": "independent_test_only", "message": "该实施仅供独立测试，请在训练地块的范围中采用。"}, None
         issue = self.binding_issue(study, version)
         if issue:
             return issue, None
@@ -532,6 +549,8 @@ class StudyCollectionLoop:
             prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
                                              "user_supplied", owner.subject, execution_profiles,
                                              alignment_evidence=content.get("observation_alignment"),
+                                             scientific_contexts=content.get("scientific_contexts", ()),
+                                             field_units=content.get("field_units", ()), sampling_observations=content.get("sampling_observations", ()),
                                              source_snapshots=self.studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in content["source_snapshot_ids"]), study_id=study_id))
             from .runtime.training_diagnostics import enable_training_diagnostics
 
@@ -558,6 +577,9 @@ class StudyCollectionLoop:
 
     def start_training(self, owner, study_id: UUID) -> dict:
         """首轮数据集先绑定再入原运行队列，重复推进复用相同运行。"""
+        study, _ = self.studies.applied(owner, study_id)
+        if study["context_json"].get("dataset_role") == "independent_test":
+            raise ValueError("Independent test studies cannot initiate training")
         row = self.store.read(owner, study_id)
         if row["settings_json"].get("daily_training_time"):
             from .daily_training import advance_daily_training

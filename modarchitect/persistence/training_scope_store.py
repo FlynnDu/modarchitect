@@ -4,7 +4,7 @@
 # @File    : training_scope_store.py
 """训练范围采用记录只追加，旧数据集引用原范围不随新成员漂移。"""
 
-from sqlalchemy import Column, DateTime, ForeignKey, JSON, String, Table, Uuid, insert, select
+from sqlalchemy import Column, DateTime, ForeignKey, Index, JSON, String, Table, Uuid, insert, select
 
 from .schema import metadata
 from .base import DesignConflict, now
@@ -16,6 +16,7 @@ scopes = Table("research_training_scopes", metadata,
     Column("scope_json", JSON, nullable=False),
     Column("scope_sha256", String(64), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False))
+Index("ix_training_scope_study", scopes.c.study_id, scopes.c.created_at)
 
 
 class TrainingScopeStore:
@@ -88,6 +89,7 @@ class TrainingScopeStore:
             rows = tx.connection.execute(query.order_by(studies.c.created_at.desc()).limit(101)).mappings().all()
         return [{"study_id": row["study_id"], "name": row["context_json"].get("business_context", {}).get("name", str(row["study_id"])),
                  "observation_start": row["observation_start"], "observation_end": row["observation_end"],
+                 "dataset_role": row["context_json"].get("dataset_role", "train"),
                  "fields": [item["object"]["field_ref"] for item in row["context_json"]["objects"]]}
                 for row in rows if row["context_json"].get("application_origin", {}).get("workspace") == origin]
 

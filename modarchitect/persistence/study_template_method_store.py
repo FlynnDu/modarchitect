@@ -30,7 +30,7 @@ def bundled_template_methods() -> dict[tuple[str, str], tuple[tuple[str, int], .
                          "study-template-sample-methods-v2.json", "study-template-tomato-scopes-v1.json",
                          "study-template-curve-methods-v1.json", "study-template-extended-methods-v1.json",
                          "study-template-fixed-sampling-v1.json", "study-template-adaptive-methods-v3.json",
-                         "study-template-curated-scopes-v2.json")
+                         "study-template-curated-scopes-v2.json", "study-template-scale-agg-scopes-v1.json")
         for name, row in json.loads(resources.joinpath(filename).read_bytes()).items()
     }
 

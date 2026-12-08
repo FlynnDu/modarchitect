@@ -22,6 +22,7 @@ from ..validation import compile_plan
 from .contracts import ObservationTable
 from ..catalog import catalog
 from ..sample_datasets import validate_sampling_pairing
+from ..sampling_requirements import require_sampling_readiness
 
 
 def validate_sampling_units(definition: dict, table: dict) -> None:
@@ -56,6 +57,7 @@ RULES = {
     "input_data": ("本次数据", "提供非空观测，保持完整对象、日期、数值和数据列一致。"),
     "input_source": ("输入来源资格", "从系统目录采用准确指标、单位和来源；合成演示不能当作真实地块研究。"),
     "input_bindings": ("节点变量与数据", "新增或删除变量后同步调整数据列和模型参数；训练目标必须有实测。"),
+    "sampling_requirements": ("实际采样规格", "补足每真实单元的观测次数及有依据的独立试验单元，不能重复计算共享事实。"),
 }
 PURPOSES = {PURPOSE_OPERATIONS[purpose]: purpose for purpose in ("train", "explore", "simulate", "fit")}
 
@@ -115,7 +117,8 @@ def prepare_observations(definition: dict, operation: str,
                          observations: ObservationTable | None, data_kind: str,
                          subject: str, select_profiles: Callable,
                          *, strict_purpose: bool = True,
-                         source_snapshots: list[dict] = (), alignment_evidence: dict | None = None) -> PreparedRun:
+                         source_snapshots: list[dict] = (), alignment_evidence: dict | None = None,
+                         scientific_contexts: tuple | list = (), field_units=(), sampling_observations=()) -> PreparedRun:
     """准备普通观测执行，真实来源、变量绑定和标签资格使用现有权威规则。"""
     policy = definition.get("observation_alignment") or {}
     if policy.get("past_inputs") and (alignment_evidence is None or alignment_evidence.get("policy") != policy):
@@ -150,6 +153,10 @@ def prepare_observations(definition: dict, operation: str,
                     variables[code].validate_value(row["values"][code])
 
     _check("input_bindings", check_columns, ["observations"])
+    if operation in {"train", "calibrate"}:
+        payload["sampling_requirements"] = _check("sampling_requirements", lambda: require_sampling_readiness(
+            definition, table, scientific_contexts=scientific_contexts, alignment_evidence=alignment_evidence,
+            source_snapshots=source_snapshots, field_units=field_units, sampling_observations=sampling_observations), ["observations"])
     if any(TRAINING_CUTOFF in recipe.runtime_fields.values() for recipe in plan.input_recipes.values()):
         cutoff = _check("input_data", lambda: _training_cutoff(plan, table), ["observations"])
         payload["training_cutoff"] = cutoff

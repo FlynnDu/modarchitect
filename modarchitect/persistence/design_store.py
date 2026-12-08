@@ -69,6 +69,9 @@ class DesignStore:
         from .collection_archive_store import verify_archive_runtime_role
 
         verify_archive_runtime_role(self.engine)
+        from .shared_collection_security import verify_shared_runtime_role
+
+        verify_shared_runtime_role(self.engine)
 
     def validate_transaction(
         self, principal: VerifiedPrincipal, transaction: "DesignTransaction"
@@ -78,6 +81,8 @@ class DesignStore:
             transaction.connection.engine is not self.engine
             or transaction.principal.company != principal.company
             or transaction.principal.subject != principal.subject
+            or getattr(transaction.principal, "collector_ref", None) != getattr(principal, "collector_ref", None)
+            or getattr(transaction.principal, "collection_study_id", None) != getattr(principal, "collection_study_id", None)
         ):
             raise EnterpriseAccessError("Shared transaction identity differs")
 
@@ -92,12 +97,14 @@ class DesignStore:
                 text("""
                 SELECT set_config('modarchitect.company_source', :source, true),
                        set_config('modarchitect.company_id', :company, true),
-                       set_config('modarchitect.subject', :subject, true)
+                       set_config('modarchitect.subject', :subject, true),
+                       set_config('modarchitect.collector_ref', :collector, true)
             """),
                 {
                     "source": principal.company.source,
                     "company": str(principal.company.company_id),
                     "subject": principal.subject,
+                    "collector": getattr(principal, "collector_ref", ""),
                 },
             )
             yield DesignTransaction(connection, principal)

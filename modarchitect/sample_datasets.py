@@ -4,11 +4,21 @@
 # @File    : sample_datasets.py
 """按实际目标样本配对已验收日值，不跨样本补目标或隐式聚合。"""
 
+from collections import defaultdict
 from datetime import date
+from statistics import mean, median
 
 from .contracts.identifiers import identity_sha256
 from .runtime.contracts import ObservationTable
 from .observation_alignment import paired_key, excludes_incomplete, stage_identity, build_pairing_index
+
+_SCALE_AGGREGATES = {"mean": mean, "median": median, "sum": sum, "min": min, "max": max}
+
+
+def scale_aggregation_rules(definition: dict) -> dict[str, dict]:
+    """返回方案显式声明的同位置跨尺度聚合合同，未声明时禁止隐式聚合。"""
+    rules = (definition.get("observation_alignment") or {}).get("scale_aggregations") or ()
+    return {row["variable_code"]: row for row in rules}
 
 
 def validate_sample_scope(study: dict, table: dict) -> None:
@@ -39,20 +49,27 @@ def target_sampling_kind(definition: dict) -> str:
 
 
 def validate_sampling_pairing(definition: dict) -> str:
-    """较细观测不能伪装成目标尺度，只有明确父级背景可以向下配对。"""
+    """较细观测不能伪装成目标尺度，只有明确父级背景或显式声明的聚合合同可配对。"""
     kind = target_sampling_kind(definition)
     allowed = {"field_season", kind}
     if kind in {"plant", "quadrat"}:
         allowed.add("point")
     if kind == "point":
         allowed.add("quadrat")
+    aggregations = scale_aggregation_rules(definition)
     needed = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
               for code in recipe.get("variable_codes", ())}
     for requirement in definition["collection_requirements"]:
-        if requirement["variable_code"] in needed and requirement["unit_kind"] not in allowed:
-            raise ValueError("Input %s cannot be paired to %s without an explicit sampling-scale transformation" % (
-                requirement["variable_code"], kind,
-            ))
+        code = requirement["variable_code"]
+        scale = requirement["unit_kind"]
+        if code not in needed or scale in allowed:
+            continue
+        rule = aggregations.get(code)
+        if rule and rule.get("source_scale") == scale and rule.get("target_scale") == kind:
+            continue
+        raise ValueError("Input %s cannot be paired to %s without an explicit sampling-scale transformation" % (
+            code, kind,
+        ))
     return kind
 
 
@@ -110,11 +127,38 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
                 anchors[identity] = row
     records, refs, used_targets = [], set(), set()
     provenance, excluded = [], []
+    aggregations = scale_aggregation_rules(definition)
+    by_location = defaultdict(list)
+    for key, row in indexed.items():
+        by_location[(key[0], key[1], key[2], key[3], key[5])].append((key[4], row))
     past_index = build_pairing_index(indexed, {key: stage_identity(row) for key, row in indexed.items()})
     for identity, anchor in sorted(anchors.items()):
         values, selected = {}, []
         for code in sorted(manual):
             scale = requirements[code]["unit_kind"]
+            agg_rule = aggregations.get(code)
+            if agg_rule and code not in targets and scale == agg_rule["source_scale"] and kind == agg_rule["target_scale"]:
+                matched = sorted(by_location.get((*identity[:4], code), ()), key=lambda item: str(item[0]))
+                if len(matched) < agg_rule["min_samples"]:
+                    if excludes_incomplete(definition):
+                        excluded.append({"identity": list(identity), "missing_indicator": code,
+                                         "sample_count": len(matched), "min_samples": agg_rule["min_samples"]})
+                        break
+                    raise ValueError("Accepted collection data has insufficient %s samples for %s at location %s (%s < %s)" % (
+                        scale, code, identity[3], len(matched), agg_rule["min_samples"],
+                    ))
+                agg_value = _SCALE_AGGREGATES[agg_rule["operation"]]([item[1]["value"] for item in matched])
+                sub_ids = sorted({ref for _, item in matched for ref in item["submission_ids"]})
+                values[code] = agg_value
+                selected.append((code, None, {
+                    "business_date": identity[1], "submission_ids": sub_ids,
+                    "scale_aggregation": agg_rule["operation"],
+                    "source_sample_refs": [item[0] for item in matched],
+                    "sample_count": len(matched),
+                    "source_observations": list({identity_sha256(original): original
+                        for _, source in matched for original in source.get("source_observations", [])}.values()),
+                }))
+                continue
             lookup = sample_input_identity(identity, scale, kind, target=code in targets)
             resolved = paired_key(indexed, lookup, code, definition, target=code in targets, past_index=past_index, anchor_stage=stage_identity(anchor))
             source = indexed.get(resolved)
@@ -129,15 +173,31 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
             continue
         for code, resolved, source in selected:
             refs.update(source["submission_ids"])
-            if code in targets:
+            if code in targets and resolved is not None:
                 used_targets.add(resolved)
-            provenance.append({"target_identity": list(identity), "variable_code": code,
+            entry = {"target_identity": list(identity), "variable_code": code,
                                "source_date": source["business_date"], "submission_ids": source["submission_ids"],
-                               "age_days": (date.fromisoformat(identity[1]) - date.fromisoformat(source["business_date"])).days})
+                               **({"source_observations": source["source_observations"]} if source.get("source_observations") else {}),
+                               "age_days": (date.fromisoformat(identity[1]) - date.fromisoformat(source["business_date"])).days}
+            if "source_sample_refs" in source:
+                entry.update(aggregation=source["scale_aggregation"], source_sample_refs=source["source_sample_refs"],
+                             sample_count=source["sample_count"])
+            provenance.append(entry)
         record = {"object": anchor["object"], "business_date": anchor["business_date"], "values": values}
         if kind != "field_season":
             record["sample"] = {"kind": kind, "point_ref": anchor["point_ref"], "sample_ref": identity[4], "variety_no": anchor["variety_no"]}
         records.append(record)
+    lineage = []
+    for value in provenance:
+        if value.get("source_observations"):
+            identity = value["target_identity"]
+            target = next(row for row in records if identity_sha256(row["object"]) == identity[0]
+                and row["business_date"] == identity[1] and (row.get("sample") or {}).get("sample_ref") == identity[4])
+            lineage.append({"target": {key: target[key] for key in ("object", "business_date", "sample") if key in target},
+                "variable_code": value["variable_code"], "source_observations": value["source_observations"],
+                "adoption_paths": [{"submission_ids": value["submission_ids"]}]})
+    if lineage:
+        products["collection_lineage"] = {"format": "shared_collection_lineage_v1", "values": lineage}
     if target_keys != used_targets and not excludes_incomplete(definition):
         raise ValueError("Accepted targets do not pair one-to-one at the same sampling unit and date")
     if not records:

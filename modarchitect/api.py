@@ -231,6 +231,9 @@ def create_app(
     application.include_router(application_business)
     application.include_router(application_workspace)
     application.include_router(application_summaries)
+    from .collector_workspace import router as collector_workspace
+
+    application.include_router(collector_workspace)
     from .business_workspace import router as business_workspace
 
     application.include_router(business_workspace)

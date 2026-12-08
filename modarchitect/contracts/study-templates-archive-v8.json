@@ -1,0 +1,381 @@
+[
+  {
+    "id": "tomato-truss-morph-fruit-harvest",
+    "revision": 1,
+    "title": "番茄茎粗、果穗坐果与商品果批次采收估测",
+    "summary": "用田间无损调查的番茄单株茎粗、结果穗数与坐果数，能否提前估测样方商品果采收果数与商品果鲜重？",
+    "sources": [
+      "Scientia Horticulturae (2021) DOI: 10.1016/j.scienta.2021.110666",
+      "Smart Agricultural Technology (2025) DOI: 10.1016/j.atech.2025.101067"
+    ],
+    "operation": "train",
+    "data_kind": "user_supplied",
+    "output_description": "可复用的番茄商品果批次采收双目标模型（果数+鲜重）、预测值及留出误差报告。",
+    "limitations": [
+      "输入因素（茎粗、果穗数、坐果数）均为单株无损调查，目标为样方商品果分级采收实测。",
+      "单株形态（plant）与样方采收（quadrat）按业务日与对象汇总对齐，需保证固定代表株与采收样方处于同一管理小区。",
+      "不同品种单果重与商品果分级标准差异显著，模型仅适用于同品种及一致分级口径。"
+    ],
+    "definition": {
+      "schema_version": "1.5",
+      "name": "番茄茎粗、果穗坐果与商品果批次采收估测",
+      "question": "用田间无损调查的番茄单株茎粗、结果穗数与坐果数，能否提前估测样方商品果采收果数与商品果鲜重？",
+      "objective": "prediction",
+      "purpose": "train",
+      "variables": [
+        {
+          "code": "stem_diameter",
+          "name": "茎粗",
+          "definition_version": "1.0.0",
+          "description": "固定测量节位和量具。",
+          "value_type": "number",
+          "unit": "mm",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "fruit_truss_count",
+          "name": "果穗数",
+          "definition_version": "1.0.0",
+          "description": "按固定果穗状态计数单株果穗，保留生育阶段。",
+          "value_type": "number",
+          "unit": "count",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "fruit_set_count",
+          "name": "坐果数",
+          "definition_version": "1.0.0",
+          "description": "按固定坐果判据计数本株已坐果数量，留存观察范围。",
+          "value_type": "number",
+          "unit": "count",
+          "role": "covariate",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "marketable_fruit_count",
+          "name": "商品果数",
+          "definition_version": "1.0.0",
+          "description": "按明示分级标准对本次采收的样方商品果计数。",
+          "value_type": "number",
+          "unit": "count",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        },
+        {
+          "code": "marketable_fruit_fresh_mass_kg",
+          "name": "商品果鲜重",
+          "definition_version": "1.0.0",
+          "description": "按本次分级标准称量样方商品果，不合格果分开记录。",
+          "value_type": "number",
+          "unit": "kg",
+          "role": "target",
+          "minimum": 0.0,
+          "maximum": null,
+          "categories": []
+        }
+      ],
+      "collection_requirements": [
+        {
+          "code": "stem_diameter",
+          "variable_code": "stem_diameter",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "固定测量节位和量具。",
+            "evidence_required": true
+          },
+          "unit_kind": "plant",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "research_variable",
+            "code": "stem_diameter",
+            "definition_version": "1.0.0",
+            "contract_sha256": "384e9cdfadb16d08685b4c6e56f8361efcbc3490cf15fd7c9d35a6bd53f26cca",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "fruit_truss_count",
+          "variable_code": "fruit_truss_count",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按固定果穗状态计数单株果穗，保留生育阶段。",
+            "evidence_required": true
+          },
+          "unit_kind": "plant",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "fruit_truss_count",
+            "definition_version": "1.0.0",
+            "contract_sha256": "0ec9388690e3bfb6cc82c4518d0d3ad312dbf792003b4e2c86d06dc512d22b68",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "fruit_set_count",
+          "variable_code": "fruit_set_count",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按固定坐果判据计数本株已坐果数量，留存观察范围。",
+            "evidence_required": true
+          },
+          "unit_kind": "plant",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "fruit_set_count",
+            "definition_version": "1.0.0",
+            "contract_sha256": "478dad46b090d6c8311029f70c36be0e21f2d664cf7d7ca7b8ecd81caa75d9de",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "marketable_fruit_count",
+          "variable_code": "marketable_fruit_count",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按明示分级标准对本次采收的样方商品果计数。",
+            "evidence_required": true
+          },
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "marketable_fruit_count",
+            "definition_version": "1.0.0",
+            "contract_sha256": "05d882015b03d8152279e1e731eb1afca5f1740703f222142ca23b7a7a30b1a3",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        },
+        {
+          "code": "marketable_fruit_fresh_mass_kg",
+          "variable_code": "marketable_fruit_fresh_mass_kg",
+          "method": {
+            "protocol_code": "system_manual_record",
+            "protocol_version": "1.0.0",
+            "method_code": "standard_manual_entry",
+            "instructions": "按本次分级标准称量样方商品果，不合格果分开记录。",
+            "evidence_required": true
+          },
+          "unit_kind": "quadrat",
+          "requires_sampling_points": true,
+          "required_for": [
+            "train"
+          ],
+          "source": "manual",
+          "catalog_binding": {
+            "kind": "sampling_indicator",
+            "code": "marketable_fruit_fresh_mass_kg",
+            "definition_version": "1.0.0",
+            "contract_sha256": "e7c6c7cc8e0af117420384da45103a27bf45f69818be3da8e89ed6d5d0f6d277",
+            "value_nature": "observed",
+            "source_system": null,
+            "selectors": {}
+          },
+          "start_offset_days": 0,
+          "end_offset_days": null,
+          "interval_days": null,
+          "minimum_observations_per_unit": 1,
+          "minimum_independent_units": 1
+        }
+      ],
+      "composition": {
+        "schema_version": "1.0",
+        "object_scope": "field_crop_season",
+        "inputs": [
+          {
+            "code": "observations",
+            "name": "已知因素与目标实测",
+            "role": "context",
+            "data_type": {
+              "semantic": "research_observation_table",
+              "version": 1,
+              "shape": "table",
+              "unit": "column_definitions",
+              "alignment": "business_date"
+            }
+          },
+          {
+            "code": "regression_config",
+            "name": "多变量采样回归配置",
+            "role": "parameter",
+            "data_type": {
+              "semantic": "multivariate_regression_request",
+              "version": 1,
+              "shape": "bundle",
+              "unit": "native_contract",
+              "alignment": "context"
+            }
+          }
+        ],
+        "nodes": [
+          {
+            "code": "regression",
+            "component": {
+              "code": "random_forest_training",
+              "revision": 2
+            },
+            "bindings": [
+              {
+                "port": "observations",
+                "source": {
+                  "node": null,
+                  "port": "observations"
+                }
+              },
+              {
+                "port": "request",
+                "source": {
+                  "node": null,
+                  "port": "regression_config"
+                }
+              }
+            ],
+            "selections": {}
+          }
+        ],
+        "outputs": [
+          {
+            "code": "trained_model",
+            "source": {
+              "node": "regression",
+              "port": "trained_model"
+            }
+          },
+          {
+            "code": "predictions",
+            "source": {
+              "node": "regression",
+              "port": "predictions"
+            }
+          }
+        ]
+      },
+      "input_recipes": {
+        "observations": {
+          "kind": "observations",
+          "variable_codes": [
+            "stem_diameter",
+            "fruit_truss_count",
+            "fruit_set_count",
+            "marketable_fruit_count",
+            "marketable_fruit_fresh_mass_kg"
+          ]
+        },
+        "regression_config": {
+          "kind": "configuration",
+          "value": {
+            "features": [
+              "stem_diameter",
+              "fruit_truss_count",
+              "fruit_set_count"
+            ],
+            "targets": [
+              "marketable_fruit_count",
+              "marketable_fruit_fresh_mass_kg"
+            ]
+          },
+          "runtime_fields": {
+            "training_end": "training_holdout_cutoff_date"
+          }
+        }
+      },
+      "evaluation": {
+        "target_codes": [
+          "marketable_fruit_count",
+          "marketable_fruit_fresh_mass_kg"
+        ],
+        "purpose": "exploratory",
+        "split_unit": "time",
+        "success_criteria": "按地块、作物、种植季和业务日期留出实测，逐目标核对预测误差、覆盖率与观测对象数；重复观测不等于独立试验重复。",
+        "update_policy": "manual_candidate",
+        "numeric_gate": null
+      },
+      "layout": {},
+      "crop_code": "tomato"
+    },
+    "researcher": {
+      "category": "采收排产与产量",
+      "question": "用田间无损调查的番茄单株茎粗、结果穗数与坐果数，能否提前估测样方商品果采收果数与商品果鲜重？",
+      "needed": "单株茎粗、结果穗数、坐果数（单株无损）+ 样方商品果数、商品果鲜重（样方采收）",
+      "method": "默认随机森林多目标回归；可切换 20 种采样回归方法对比精度与稳健性。",
+      "outcome": "可复用的番茄商品果批次采收双目标模型（果数+鲜重）、预测值及留出误差报告。",
+      "limits": [
+        "输入因素（茎粗、果穗数、坐果数）均为单株无损调查，目标为样方商品果分级采收实测。",
+        "单株形态（plant）与样方采收（quadrat）按业务日与对象汇总对齐，需保证固定代表株与采收样方处于同一管理小区。",
+        "不同品种单果重与商品果分级标准差异显著，模型仅适用于同品种及一致分级口径。"
+      ],
+      "data_description": "单株编号可追溯的茎粗与果穗坐果调查记录，以及样方批次商品果分级计重数据。",
+      "data_usage": "坐果与采收期按计划下达单株生长调查与样方采收测产任务，验收后构表用于采收排产估测。",
+      "references": [
+        "Scientia Horticulturae (2021) Fruit truss and set indicators for greenhouse tomato harvest yield estimation, DOI: 10.1016/j.scienta.2021.110666",
+        "Smart Agricultural Technology (2025) Phenotypic truss-to-harvest prediction in tomato production, DOI: 10.1016/j.atech.2025.101067"
+      ]
+    },
+    "layout": {},
+    "icon_name": "phenotype-biomass-prediction",
+    "sha256": "cf57eaf1cf10a3068fac3bc59597c273a2f43bb7e78cf5ef07722c2186f37554"
+  }
+]

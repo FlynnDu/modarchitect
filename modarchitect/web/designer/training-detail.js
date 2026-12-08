@@ -1,5 +1,5 @@
 import { node, numeric, unit, objectKey, pairedRows, chart, legend } from "./training-charts.js?v=training-detail1";
-import { featureSelectionPanel } from "./training-scope.js?v=static-training1";
+import { featureSelectionPanel } from "./training-scope.js?v=independent-test1";
 
 const labels = { features: "输入因素 X", targets: "目标 Y", training_end: "训练截止日", fit_intercept: "拟合截距", alpha: "正则强度", n_estimators: "树数量", max_depth: "最大深度", random_state: "随机种子", learning_rate: "学习率", kernel: "核函数", C: "惩罚参数 C", epsilon: "误差容忍 ε", n_neighbors: "邻居数", n_components: "潜变量数", max_iter: "迭代上限" };
 const status = { succeeded: "已完成", failed: "失败", queued: "排队中", running: "执行中", submitted: "已调度", dispatching: "投递中", uncertain: "待对账" };
@@ -48,7 +48,14 @@ export function renderTrainingDetail(host, data) {
   const navigation = node("nav", "", "training-section-nav"); navigation.setAttribute("aria-label", "训练详情分区");
   for (const [id, text] of [["training-results", "结果与拟合诊断"], ["training-parameters", "训练参数"], ["training-history", "运行记录"]]) { const anchor = node("a", text); anchor.href = "#" + id; navigation.append(anchor); } heading.append(navigation); host.append(analysis, settings, records);
   const audit = card("数据集与运行追溯", "封存资料可用于复跑和核对，查看页面不会重新拟合。");
-  audit.append(table(["内容", "准确身份 / 说明"], [["训练运行", data.run?.run_id || "尚未开始"], ["数据集快照", data.training_detail?.dataset?.dataset_id || "尚未封存"], ["来源快照", data.training_detail?.dataset?.source_count ?? "未记录"], ["资料截止日", data.training_detail?.dataset?.through_date || "未记录"], ["保存模型", data.application?.model_id || "尚未保存"], ["数据性质", ({ user_supplied: "任务验收或用户提供的观测资料", synthetic: "合成验收资料" })[data.training_detail?.dataset?.data_kind] || data.evidence_kind || "未记录"], ["验证边界", "按日期留出；尚未提供独立地块 / 季节测试"], ["训练过程", "当前制品未记录逐轮损失或学习曲线，不能从最终误差反推"]])); host.append(audit);
+  audit.append(table(["内容", "准确身份 / 说明"], [["训练运行", data.run?.run_id || "尚未开始"], ["数据集快照", data.training_detail?.dataset?.dataset_id || "尚未封存"], ["来源快照", data.training_detail?.dataset?.source_count ?? "未记录"], ["资料截止日", data.training_detail?.dataset?.through_date || "未记录"], ["保存模型", data.application?.model_id || "尚未保存"], ["数据性质", ({ user_supplied: "任务验收或用户提供的观测资料", synthetic: "合成验收资料" })[data.training_detail?.dataset?.data_kind] || data.evidence_kind || "未记录"], ["验证边界", data.independent_validation && data.independent_validation.status !== "not_configured" ? "时间留出与独立测试地块分开评分" : "按日期留出；尚未提供独立地块 / 季节测试"], ["训练过程", "当前制品未记录逐轮损失或学习曲线，不能从最终误差反推"]])); host.append(audit);
+  if (data.independent_validation) {
+    const evidence = data.independent_validation, pane = card("独立地块验证", evidence.recommendation || "仅对已冻结独立测试资料只读评分。");
+    pane.append(node("p", ({not_configured: "未指定独立验证地块", pending: "等待独立验证", completed: "独立验证已完成", failed: "独立验证失败"})[evidence.status] || evidence.status));
+    pane.append(node("p", (evidence.fields || []).join("、") + " · " + (evidence.independent_test_rows || 0) + " 组独立测试样本", "caption"));
+    if (evidence.metric_details?.length) pane.append(table(["目标", "MAE", "RMSE", "R²", "覆盖"], evidence.metric_details.map((m) => [columns.get(m.target)?.name || m.target, numeric(m.mae) + " " + unit(m.unit), numeric(m.rmse) + " " + unit(m.unit), numeric(m.r2), m.rows + " / " + m.expected_rows])));
+    host.append(pane);
+  }
   if (!all.length) { controls.hidden = true; analysis.append(node("p", data.run?.status === "succeeded" ? "本历史运行没有保存训练拟合诊断，暂不能绘制可信的拟合曲线。" : "完成真实训练并取得诊断回执后，将显示拟合曲线、留出预测与误差分析。", "training-card empty")); const selections = (data.training?.nodes || []).map((entry) => entry.feature_selection).filter(Boolean); if (selections.length) analysis.append(featureSelectionPanel(selections, data.observations?.columns || [])); return; }
   function draw(reset = false) {
     analysis.replaceChildren(); const [key, code] = JSON.parse(target.value), entry = data.results.training_diagnostics[key];
@@ -64,7 +71,7 @@ export function renderTrainingDetail(host, data) {
     for (const [type, title, desc] of [["scatter", "实测与模型值对照", "越靠近理想一致线，配对误差越小"], ["residual", "残差与系统偏差", "残差 = 模型值 − 实测值；正值表示高估"]]) { const pane = card(title, desc); pane.append(plot(rows, type, entry.training_cutoff, scientificUnit)); grid.append(pane); } analysis.append(grid);
     const bottom = node("div", "", "training-chart-grid"), dataset = card("数据集与用途", "当前节点全部对象 · 统计实际诊断成员，不将留出称为独立测试");
     const ntrain = entry.fitted_values?.rows.length || 0, nhold = entry.holdout_values?.rows.length || 0, total = ntrain + nhold;
-    dataset.append(node("strong", total + " 组样本", "sample-total")); const bar = node("div", "", "sample-bar"); for (const [count, cls] of [[ntrain, "train"], [nhold, "holdout"]]) { const part = node("span", "", cls); part.style.flexGrow = count; bar.append(part); } dataset.append(bar, node("p", "训练 " + ntrain + " · 留出 " + nhold + " · 独立测试：未提供", "caption"), node("p", "训练截止 " + entry.training_cutoff, "caption"));
+    dataset.append(node("strong", total + " 组训练地块样本", "sample-total")); const bar = node("div", "", "sample-bar"); for (const [count, cls] of [[ntrain, "train"], [nhold, "holdout"]]) { const part = node("span", "", cls); part.style.flexGrow = count; bar.append(part); } dataset.append(bar, node("p", "训练 " + ntrain + " · 留出 " + nhold + " · 独立测试：" + (data.independent_validation?.status && data.independent_validation.status !== "not_configured" ? data.independent_validation.independent_test_rows + " 组（另行评分）" : "未提供"), "caption"), node("p", "训练截止 " + entry.training_cutoff, "caption"));
     const evaluation = card("同一留出集 · 模型与基线", "均值基线只使用训练目标均值，未使用留出标签拟合");
     evaluation.append(table(["范围 / 方法", "RMSE", "MAE", "R²"], [["训练拟合", numeric(train?.rmse), numeric(train?.mae), numeric(train?.r2)], ["留出预测", numeric(held?.rmse), numeric(held?.mae), numeric(held?.r2)], ["均值基线", numeric(base?.rmse), numeric(base?.mae), numeric(base?.r2)]])); bottom.append(dataset, evaluation); analysis.append(bottom);
     const details = card("配对样本明细", "当前对象 · 包含日期、实测、模型值、误差和数据用途"), use = node("select"); use.setAttribute("aria-label", "筛选样本用途");

@@ -5,7 +5,7 @@
 """直接业务关联、地块几何和种植事实合同，不把业务声明当作授权。"""
 
 from datetime import date, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, field_validator, model_serializer, model_validator
@@ -71,6 +71,17 @@ def field_geometry(value: dict) -> dict:
     return result
 
 
+def validate_non_overlapping_geometries(geometries):
+    """直接绑定与业务网关共用位置拓扑约束，几何不替代实际子样或有效采收面积。"""
+    shapes = [shape(value) for value in geometries]
+    for index, current in enumerate(shapes):
+        for other in shapes[index + 1:]:
+            if current.equals(other):
+                raise ValueError("Distinct sampling locations cannot share identical geometry")
+            if current.geom_type == "Polygon" and other.geom_type == "Polygon" and current.intersection(other).area > 1e-12:
+                raise ValueError("Sampling polygons cannot overlap in area")
+
+
 class SamplingLocation(Contract):
     """明确选择的地块内位置；点或区域都不替代真实样株/样方身份。"""
 
@@ -93,6 +104,15 @@ class CollectionCollector(Contract):
 
     point_ref: BusinessName | None = None
     collector_ref: BusinessName
+    repeat_ref: BusinessName | None = None
+
+    @model_serializer(mode="wrap")
+    def original_fields(self, handler) -> dict:
+        """独立复测意图须显式编号；旧未声明请求不新增空字段改变摘要。"""
+        result = handler(self)
+        if self.repeat_ref is None:
+            result.pop("repeat_ref", None)
+        return result
 
 
 class CollectionLocationSelection(Contract):
@@ -112,17 +132,23 @@ class CollectionLocationSelection(Contract):
         return result
 
 
-class DirectStudyStart(BusinessContext):
-    """直接接收业务方监测式请求；执行日期及频率只从准确方案读取。"""
-
-    design_id: UUID
-    design_version_id: UUID | None = None
+class DirectStudyBinding(BusinessContext):
+    """单地块与批次共用真实周期、几何、逐项位置和人员合同。"""
     crop_variety_no: Annotated[str, Field(strict=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")]
     sowing_date: date
     harvest_date: date | None = None
     geometry: dict
     sampling_points: Annotated[tuple[SamplingLocation, ...], Field(max_length=100)] = ()
     collection_locations: Annotated[tuple[CollectionLocationSelection, ...], Field(max_length=100)]
+    dataset_role: Literal["train", "independent_test"] | None = None
+
+    @model_serializer(mode="wrap")
+    def original_fields(self, handler) -> dict:
+        """未显式指定数据用途时不改变已有实施请求及摘要。"""
+        result = handler(self)
+        if self.dataset_role is None:
+            result.pop("dataset_role", None)
+        return result
 
     @field_validator("geometry", mode="before")
     @classmethod
@@ -153,13 +179,15 @@ class DirectStudyStart(BusinessContext):
         shapes = [shape(point.geometry) for point in self.sampling_points]
         if any(not boundary.covers(geom) for geom in shapes):
             raise ValueError("Sampling geometry is outside the field boundary")
-        for index, current in enumerate(shapes):
-            for other in shapes[index + 1:]:
-                if current.equals(other):
-                    raise ValueError("Distinct sampling locations cannot share identical geometry")
-                if current.geom_type == "Polygon" and other.geom_type == "Polygon" and current.intersection(other).area > 1e-12:
-                    raise ValueError("Sampling polygons cannot overlap in area")
+        validate_non_overlapping_geometries(point.geometry for point in self.sampling_points)
         return self
+
+
+class DirectStudyStart(DirectStudyBinding):
+    """直接接收业务方单地块请求；执行安排只从准确方案读取。"""
+
+    design_id: UUID
+    design_version_id: UUID | None = None
 
 
 def bind_business_context(definition: dict, value: dict | None, owner) -> dict:
@@ -205,7 +233,8 @@ def direct_study_context(owner, body: DirectStudyStart, definition: dict) -> dic
     season_ref = "season_" + identity_sha256([field_ref, body.entity_id, body.entity_info_id, body.crop_variety_no, str(body.sowing_date), str(body.harvest_date)])[:32]
     obj = {"field_ref": field_ref, "season_ref": season_ref, "crop_code": definition["crop_code"]}
     point = shape(body.geometry).representative_point()
-    return {"request_sha256": identity_sha256(payload), "business_context": business, "business_binding": payload,
+    return {**({"dataset_role": body.dataset_role} if body.dataset_role is not None else {}),
+            "request_sha256": identity_sha256(payload), "business_context": business, "business_binding": payload,
             "business_binding_sha256": identity_sha256(payload), "geometry": body.geometry,
             "evidence_kind": "user_supplied" if owner.company.source == "modarchitect_workspace" else "business",
             "objects": [{"object": obj, "reference_point": {"latitude": point.y, "longitude": point.x}}],
@@ -234,6 +263,16 @@ def collection_collector(context: dict, rule: dict, point_ref: str | None) -> st
     if person is None:
         raise ValueError("Collection location has no frozen collector")
     return person["collector_ref"]
+
+
+def collection_repeat(context: dict, rule: dict, point_ref: str | None) -> str | None:
+    """复测意图来自已封存分派，录入端不能临时改成独立重复增加统计样本。"""
+    item = next((row for row in context.get("collection_locations", ())
+        if (row["item_code"], row["item_version"]) == (rule["item_code"], rule["item_version"])), None)
+    if item is None:
+        return None
+    person = next((row for row in item.get("collectors", ()) if row["point_ref"] == point_ref), None)
+    return person.get("repeat_ref") if person else None
 
 
 def has_collection_scope(context: dict) -> bool:

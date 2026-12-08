@@ -1,9 +1,9 @@
 import { objectKey, pairedRows, chart, legend } from "./training-charts.js?v=training-detail1";
-import { renderTrainingDetail } from "./training-detail.js?v=training-detail1";
+import { renderTrainingDetail } from "./training-detail.js?v=independent-test1";
 import { openCollectionForm, groupedCalendarEvents } from "./collection-form-dialog.js?v=field-calendar1";
 import { researchLineagePanel, researchEvidencePanel } from "./research-lineage.js?v=research-lineage1";
 import { bindingForm } from "./collection-bindings.js?v=v0528";
-import { trainingScopePanel } from "./training-scope.js?v=static-training1";
+import { trainingScopePanel } from "./training-scope.js?v=independent-test1";
 import { collectionImport } from "./collection-import.js?v=collection-entry2";
 import { monthDays, monthGrid } from "./calendar-month.js?v=task-calendar2";
 export { monthDays } from "./calendar-month.js?v=task-calendar2";

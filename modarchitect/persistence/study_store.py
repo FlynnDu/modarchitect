@@ -4,6 +4,7 @@
 # @File    : study_store.py
 """在既有行级授权事务中创建和读取不可变研究实例。"""
 
+from contextlib import nullcontext
 from datetime import date
 from uuid import UUID
 
@@ -29,9 +30,11 @@ class StudyStore:
             return dict(row) if row is not None else None
 
     def create(self, owner: VerifiedPrincipal, design_id: UUID, version_id: UUID, key: str,
-               context: dict, start: date, end: date) -> dict:
+               context: dict, start: date, end: date, *, transaction=None) -> dict:
         """同一方案内的幂等键只可用于一个准确应用请求。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with nullcontext(transaction) if transaction is not None else self.store.transaction(owner) as tx:
             tx.lock_design(design_id)
             previous = tx.connection.execute(select(studies).where(
                 studies.c.design_id == design_id, studies.c.request_key == key,
