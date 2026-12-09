@@ -69,13 +69,16 @@ def test_enterprise_same_collector_cross_subject_one_job_and_private_research(
     )
     allowed = {
         "study_id",
+        "design_id",
+        "design_version_id",
+        "required_fields",
         "member_id",
         "task_id",
         "rule_code",
         "research_name",
         "status",
     }
-    assert all(set(m) <= allowed for row in shared for m in row["members"])
+    assert all(set(m) == allowed for row in shared for m in row["members"])
     assert (
         client.get(
             BASE + "/studies/" + second, params=SCOPE, headers=HEADERS
@@ -160,6 +163,7 @@ def test_private_workspace_subjects_do_not_merge(research_client):
     from modarchitect.persistence.design_store import DesignStore
     from modarchitect.persistence.shared_collection_tables import jobs as job_table
     from modarchitect.contracts.identifiers import identity_sha256
+    from modarchitect.shared_collection_rules import physical_bucket
     from modarchitect.persistence.shared_collection_registration import work_subject
 
     engine = create_engine(
@@ -199,6 +203,7 @@ def test_private_workspace_subjects_do_not_merge(research_client):
                         subject=owner.subject,
                         collector_ref="W01",
                         bucket_sha256=identity_sha256(signature),
+                        physical_sha256=physical_bucket(signature),
                         signature_json=signature,
                         crop_variety_no="sim-maize",
                         **identity,

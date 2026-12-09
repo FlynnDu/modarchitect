@@ -7,8 +7,9 @@
 from datetime import date, timedelta
 from uuid import UUID
 
-from .collection_archives import requires_unique_sample_per_date
+from .collection_archives import requires_unique_sample_per_date, sample_identity_mode
 from .collection_coverage import planned_model_coverage, require_activatable_coverage
+from .observation_alignment import default_alignment_settings, excludes_incomplete
 from .collection_tasks import BUSINESS_ZONE, CollectionTaskRequest, ResearchCollectionTasks, _freeze_rules
 from .collection_schedule import planned_growth_stage
 from .collection_groups import collection_group_id, sampling_occurrence
@@ -33,7 +34,7 @@ def _present_manual_rules(rules: list[dict]) -> list[dict]:
         base = {key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
         dates = [day.isoformat() for day in rule_dates(base)] if base.get("interval_days") else []
         presented.append({**base, "requires_unique_sample_per_date": requires_unique_sample_per_date(base),
-                          "planned_dates": dates})
+                          "sample_identity_mode": sample_identity_mode(base), "planned_dates": dates})
     return presented
 
 
@@ -137,12 +138,13 @@ class StudyCollectionLoop:
                 require_assigned_collection(origin["field_assignments"], binding.field_ref, binding.variety_no, collector_ref=binding.collector_ref)
         definition = version["definition"]["research_plan"]
         occurrences = expand_calendar(study, required["manual_rules"], required["automatic_rules"], body, definition=definition)
-        require_activatable_coverage(definition, planned_model_coverage(definition, study["context_json"], occurrences))
+        coverage = planned_model_coverage(definition, study["context_json"], occurrences)
+        require_activatable_coverage(definition, coverage)
         if required["manual_rules"]:
             stored_rules = [{key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
                             for rule in required["manual_rules"]]
             self.manual.store.save_plan(owner, study, stored_rules)
-        self.store.activate(owner, study, digest, {**body.model_dump(mode="json"),
+        self.store.activate(owner, study, digest, {**body.model_dump(mode="json"), **default_alignment_settings(coverage),
                                                  **({"collection_timing": version["definition"]["research_plan"]["collection_timing"]} if version["definition"]["research_plan"].get("collection_timing") else {}),
                                                  "occurrence_count": len(occurrences),
                                                  "automatic_rules": required["automatic_rules"],
@@ -535,9 +537,7 @@ class StudyCollectionLoop:
             if event["source_status"] == "succeeded":
                 sources.extend(event["snapshot_ids"])
         definition = version["definition"]["research_plan"]
-        from .observation_alignment import excludes_incomplete
-
-        if blocked and not excludes_incomplete(definition):
+        if blocked and not excludes_incomplete(self.studies.collection_dataset_definition(owner, study, definition)):
             return {"status": "waiting_collection", "through_date": end.isoformat(), "blocked_count": len(blocked),
                     "blocked": blocked[:50], "message": "当前截止日前仍有必需采集待完成，尚未开始训练。"}, None
         try:

@@ -32,6 +32,15 @@ def requires_unique_sample_per_date(rule: Mapping) -> bool:
     return isinstance(archive, Mapping) and archive.get("profile_code") in SINGLE_HARVEST_SAMPLE_PROFILES
 
 
+def sample_identity_mode(rule: Mapping) -> str:
+    """对外说明真实样株/样方的编号规则，不根据编号猜测物理身份。"""
+    if rule["unit_kind"] not in {"plant", "quadrat"}:
+        return "location_only"
+    if requires_unique_sample_per_date(rule):
+        return "unique_per_date"
+    return "stable_across_dates"
+
+
 class CollectionCatalogRows(list):
     """目录关系及其已登记标记共用一个只读快照，系统标记不进入映射摘要。"""
 

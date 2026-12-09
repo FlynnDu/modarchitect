@@ -19,8 +19,19 @@ from .contracts.research.plans import sampling_points_required
 from .study_calendar import expand_calendar, RULE_VIEW_ONLY_KEYS
 from .study_loop import StudyCollectionLoop
 from .collection_coverage import require_activatable_coverage
+from .observation_alignment import default_alignment_settings
 from .collection_task_preview import preview_collection
 from .persistence.design_store import DesignConflict
+from .collection_deduplication import deduplication_warnings
+
+
+class CollectionCoverageBlocked(ValueError):
+    """确认继续使用已有拒绝消息，批量预览还能读取已通过授权的诊断。"""
+
+    def __init__(self, message: str, preview: dict):
+        """保留可展示的覆盖失败证据，供批量响应使用。"""
+        super().__init__(message)
+        self.preview = preview
 
 
 @dataclass(frozen=True)
@@ -112,18 +123,29 @@ class ResearchApplications:
     def task_preview(self, owner, business, grant: dict, design_id: UUID, body, collection, *, offset=0, limit=200) -> dict:
         """复用相同预检与展开规则，不创建研究、日历、任务或取数。"""
         source, context, required = self.preview(owner, business, grant, design_id, body)
-        return preview_collection(source, context, required, collection, offset=offset, limit=limit)
+        occurrences = expand_calendar({"study_id": None, "context_json": context}, required["manual_rules"],
+                                      required["automatic_rules"], collection, definition=source["definition"]["research_plan"])
+        checked = preview_collection(source, context, required, collection, offset=offset, limit=limit, occurrences=occurrences)
+        checked["deduplication_warnings"] = deduplication_warnings(
+            self.studies.runtime.designs.store, business, context, occurrences)
+        return checked
 
-    def prepare_direct(self, owner, business, grant: dict, design_id: UUID, body, collection) -> PreparedImplementation:
+    def prepare_direct(self, owner, business, grant: dict, design_id: UUID, body, collection, *, include_warnings=False) -> PreparedImplementation:
         """先完整核验冻结对象与日历，再允许调用方选择单次或全批短事务。"""
         source, context, required = self.preview(owner, business, grant, design_id, body)
         definition = source["definition"]["research_plan"]
         if collection.auto_train and definition["purpose"] != "train":
             raise ValueError("Automatic initial training requires a training research plan")
-        checked = preview_collection(source, context, required, collection, limit=1)
-        require_activatable_coverage(definition, checked["model_data_coverage"])
         occurrences = expand_calendar({"study_id": None, "context_json": context},
             required["manual_rules"], required["automatic_rules"], collection, definition=definition)
+        checked = preview_collection(source, context, required, collection, limit=1, occurrences=occurrences)
+        if include_warnings:
+            checked["deduplication_warnings"] = deduplication_warnings(
+                self.studies.runtime.designs.store, business, context, occurrences)
+        try:
+            require_activatable_coverage(definition, checked["model_data_coverage"])
+        except ValueError as error:
+            raise CollectionCoverageBlocked(str(error), checked) from error
         return PreparedImplementation(body.model_copy(update={"design_version_id": source["design_version_id"]}),
             source, context, required, collection, checked, occurrences)
 
@@ -147,6 +169,7 @@ class ResearchApplications:
         digest = identity_sha256(collection.model_dump(mode="json", exclude={"daily_training_time"}
                                   if collection.daily_training_time is None else set()))
         settings = {**collection.model_dump(mode="json"), "occurrence_count": len(prepared.occurrences),
+                    **default_alignment_settings(prepared.preview["model_data_coverage"]),
                     "automatic_rules": required["automatic_rules"], "growth_stage_templates": required["growth_stage_templates"]}
         if definition.get("collection_timing"):
             settings["collection_timing"] = definition["collection_timing"]

@@ -804,15 +804,23 @@ def test_dual_target_point_and_quadrat_preview_matches_sample_model_table():
     )
     assert cov_excl["can_activate"] is True
 
-    # reject 模式：预览标记缺口并阻断下达，与 sample_model_table 拒绝孤立目标一致
-    cov_rej = planned_model_coverage(base_defn, ctx, events)
+    # 缺省模式允许排除只有一个目标的日期，但保留原计划缺口。
+    cov_default = planned_model_coverage(base_defn, ctx, events)
+    assert cov_default["can_activate"] is True
+    assert cov_default["incomplete_policy_source"] == "default_same_day"
+    assert cov_default["incomplete_rows"] == 1
+
+    # 显式 reject 原样维持双目标必须一一配对的预览和构表门禁。
+    defn_rej = deepcopy(defn_excl)
+    defn_rej["observation_alignment"]["incomplete_rows"] = "reject"
+    cov_rej = planned_model_coverage(defn_rej, ctx, events)
     assert (
         cov_rej["status"] == "gaps"
         and cov_rej["incomplete_rows"] == 1
         and cov_rej["can_activate"] is False
     )
     with pytest.raises(ValueError, match="do not pair one-to-one"):
-        sample_model_table(base_defn, deepcopy(products))
+        sample_model_table(defn_rej, deepcopy(products))
 
 
 def test_real_pg_0037_t3_scopes_and_create_task_cross_date_destructive_block():

@@ -1,8 +1,9 @@
 import { button, node } from "./portal.js?v=applications1";
 import { executionDay, monthGrid } from "./calendar-month.js?v=task-calendar2";
 import { groupedCalendarEvents } from "./collection-form-dialog.js?v=field-calendar1";
+import { frequencyAlignmentCard } from "./frequency-alignment.js?v=frequency1";
 
-export async function mountTaskPreview(host, { data, payload, request, url, onConfirm, onBack }) {
+export async function mountTaskPreview(host, { data, payload, request, url, onConfirm, onBack, editHref }) {
   const root = node("section", "", "task-preview"), tasks = [...data.items]; host.append(root);
   root.append(node("p", "正在核对完整采集日历…", "notice")); root.setAttribute("aria-busy", "true");
   try {
@@ -27,6 +28,8 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
   const indicators = (row) => (row.indicators || []).map((item) => item.name + " · " + item.unit).join("、");
   function render() {
     root.replaceChildren(node("h2", "采集任务预览"), node("p", "共 " + rows.length + " 次采集：人工 " + rows.filter((row) => row.kind === "manual").length + " 次，平台自动 " + rows.filter((row) => row.kind === "automatic").length + " 次。预览尚未下达。", "notice"));
+    const frequency = frequencyAlignmentCard(data.frequency_alignment, { editHref });
+    if (frequency) root.append(frequency);
     if (coverage?.date_note) root.append(node("p", coverage.date_note, "notice"));
     if (payload.collection) root.append(node("p", payload.collection.auto_train ? "训练安排：数据就绪并通过校验后，自动启动首轮训练。可返回调整采样与训练设置。" : "训练安排：本次不自动启动首轮训练。", "caption"));
     if (coverage) {
@@ -49,8 +52,9 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
         }
         if (coverage.threshold_summary?.length) {
           const details = node("details", "", "threshold-summary");
-          details.append(node("summary", "查看方案最低单元数对照（单地块实施可跨多地块补齐）"));
-          for (const row of coverage.threshold_summary) {
+          const paired = coverage.paired_threshold_summary;
+          details.append(node("summary", paired ? "查看预计配对后达到的方案采样门槛" : "查看方案最低单元数对照（单地块实施可跨多地块补齐）"));
+          for (const row of paired || coverage.threshold_summary) {
             const label = names.get(row.variable_code) || row.variable_code;
             const statusText = row.met_by_this_study ? "本次实施已满足" : "单地块未达总门槛（需多地块汇总补齐）";
             details.append(node("p", `${label}：本次计划 ${row.planned_independent_units} 个单元 / 每单元至少 ${row.min_planned_observations_per_unit} 次（方案要求 ≥ ${row.required_independent_units} 个单元 / ≥ ${row.required_observations_per_unit} 次）· ${statusText}`, "caption"));
@@ -105,7 +109,11 @@ export async function mountTaskPreview(host, { data, payload, request, url, onCo
             const card = button("", () => {
               details.hidden = false; details.replaceChildren(node("h3", row.business_date + " 数据覆盖"), node("p", "预计 " + row.planned_rows + " 条观测，可配对 " + row.complete_rows + " 条，缺项 " + row.incomplete_rows + " 条。"));
               for (const missing of row.missing) details.append(node("p", (names.get(missing.variable_code) || missing.variable_code) + "：" + missing.rows + " 条观测缺少对应记录", "notice warning"));
-              if (!row.missing.length) details.append(node("p", "计划中的指标日期已对齐，仍需完成采集与质量验收。", "notice"));
+              for (const source of row.past_input_sources || []) {
+                details.append(node("p", (names.get(source.variable_code) || source.variable_code) +
+                  "：预计采用 " + source.source_date + " 的实测输入（日龄 " + source.age_days + " 天）", "caption"));
+              }
+              if (!row.missing.length && !row.past_input_sources?.length) details.append(node("p", "计划中的指标日期已对齐，仍需完成采集与质量验收。", "notice"));
               details.append(button("关闭数据详情", () => { details.hidden = true; })); details.focus({ preventScroll: true }); details.scrollIntoView?.({ block: "nearest" });
             }, "calendar-event coverage-event " + (row.incomplete_rows ? "has-gaps" : "covered"));
             card.setAttribute("aria-label", row.business_date + "：预计可配对 " + row.complete_rows + " 条，缺项 " + row.incomplete_rows + " 条");

@@ -48,12 +48,14 @@ jobs = Table(
     Column("site_id", BigInteger, nullable=False),
     Column("crop_variety_no", Text, nullable=False),
     Column("bucket_sha256", String(64), nullable=False),
+    Column("physical_sha256", String(64), nullable=False),
     Column("signature_json", JSONB, nullable=False),
     Column(
         "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
     CheckConstraint("btrim(collector_ref) <> ''"),
     CheckConstraint("bucket_sha256 ~ '^[a-f0-9]{64}$'"),
+    CheckConstraint("physical_sha256 ~ '^[a-f0-9]{64}$'", name="ck_shared_job_physical_digest"),
     CheckConstraint(
         "company_id > 0 AND entity_id >= 0 AND entity_info_id >= 0 AND site_id >= 0",
         name="ck_shared_job_business_ids",
@@ -63,8 +65,10 @@ Index(
     "ix_collection_job_candidates",
     jobs.c.resource_scope_id,
     jobs.c.collector_ref,
-    jobs.c.bucket_sha256,
+    jobs.c.physical_sha256,
 )
+Index("ix_collection_job_site", jobs.c.resource_scope_id, jobs.c.site_id)
+Index("ix_collection_job_entity_info", jobs.c.resource_scope_id, jobs.c.entity_info_id)
 Index(
     "ix_collection_job_assignee_site",
     jobs.c.resource_scope_id,

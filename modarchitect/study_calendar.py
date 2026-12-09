@@ -22,7 +22,7 @@ from .collection_schedule import collection_dates, schedule_windows, manual_coll
 
 from .contracts.research.collection_application import ActivateCollection as ActivateCollection
 
-RULE_VIEW_ONLY_KEYS = frozenset({"requires_unique_sample_per_date", "planned_dates"})
+RULE_VIEW_ONLY_KEYS = frozenset({"requires_unique_sample_per_date", "sample_identity_mode", "planned_dates"})
 
 
 

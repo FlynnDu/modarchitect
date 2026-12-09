@@ -2,7 +2,7 @@ import { api, applicationsBase, button, cropNames, link, node, openApplied } fro
 import { bindingEditor } from "./collection-bindings.js?v=v0528";
 import { createErrorDialog } from "./feedback-dialog.js?v=binding-review1";
 import { mountCollectionLocations } from "./collection-locations.js?v=v0528";
-import { mountTaskPreview } from "./collection-task-preview.js?v=v0528";
+import { mountTaskPreview } from "./collection-task-preview.js?v=frequency1";
 import { businessIdValue, parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
 const json = (value) => JSON.stringify(value, null, 2);
@@ -105,7 +105,7 @@ export async function mountDirectBinding(main, { designId, request = api, source
     const showPreview = async (collection) => {
       const payload = { study, collection }, url = applicationsBase + "/plans/" + designId + "/collection-preview";
       const preview = await request(url, { method: "POST", body: payload });
-      const view = await mountTaskPreview(confirm, { data: preview, payload, request, url, onBack() { view.remove(); editor.form.hidden = false; heading.hidden = hint.hidden = false; heading.focus(); }, onConfirm: (checksum) => run(async () => {
+      const view = await mountTaskPreview(confirm, { data: preview, payload, request, url, editHref: "create.html?study=" + encodeURIComponent(designId) + "#sampling", onBack() { view.remove(); editor.form.hidden = false; heading.hidden = hint.hidden = false; heading.focus(); }, onConfirm: (checksum) => run(async () => {
         const confirmed = { ...payload, preview_sha256: checksum }, previous = storage.getItem(pendingKey), saved = previous ? parseBusinessJSON(previous) : null;
         if (saved && JSON.stringify(saved.payload) !== JSON.stringify(confirmed)) throw Error("上次下达结果尚未确认，请恢复原设置后重试。");
         const key = saved?.key || crypto.randomUUID(); storage.setItem(pendingKey, stringifyBusinessJSON({ payload: confirmed, key }));

@@ -6,7 +6,7 @@
 
 from sqlalchemy import text
 from ..contracts.identifiers import identity_sha256
-from ..shared_collection_rules import specimen_key
+from ..shared_collection_rules import physical_bucket, specimen_key
 
 
 def work_subject(owner):
@@ -33,7 +33,7 @@ def lock_descriptors(tx, descriptors):
                 str(scope_id),
                 work_subject(tx.principal),
                 person,
-                identity_sha256(signature),
+                physical_bucket(signature),
             ]
         )
     for key in sorted(

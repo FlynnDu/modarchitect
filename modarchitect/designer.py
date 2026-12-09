@@ -14,8 +14,9 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import Engine
 
 from .contracts.research.drafts import draft_file
+from .persistence.collection_catalog_store import CollectionCatalogStore
 from .validation import load_configuration
-from .inspection import check_adoptable_definition, inspect_definition
+from .inspection import check_adoptable_definition, draft_frequency_fields, inspect_definition
 
 class DesignerAssets(StaticFiles):
     """设计器更新时重新校验静态资源，避免旧页面与新模块混用。"""
@@ -58,18 +59,20 @@ async def _read_json(request: Request) -> dict:
     return value
 
 
-def _prepare(definition: dict, engine: Engine | None = None) -> dict:
+def _prepare(definition: dict, engine: Engine | None = None, collection: CollectionCatalogStore | None = None) -> dict:
     """生成可导出的草稿，并复用研究方案检查。"""
     configuration = draft_file(definition)
     check = check_adoptable_definition(definition, engine)
     return {"configuration": configuration, "check": check,
-            "inspection": inspect_definition(definition, check).model_dump(mode="json")}
+            "inspection": inspect_definition(definition, check).model_dump(mode="json"),
+            **draft_frequency_fields(definition, collection)}
 
 
 @router.post("/designer/validate")
-async def validate(request: Request) -> dict:
+async def validate(request: Request, include_frequency_alignment: bool = True) -> dict:
     """检查浏览器内的定义并返回完整草稿信封。"""
-    return await run_in_threadpool(_prepare, await _read_json(request), request.app.state.study_template_crop_engine)
+    collection = request.app.state.collection_catalog if include_frequency_alignment else None
+    return await run_in_threadpool(_prepare, await _read_json(request), request.app.state.study_template_crop_engine, collection)
 
 
 def _restore(file: dict, engine: Engine | None) -> dict:

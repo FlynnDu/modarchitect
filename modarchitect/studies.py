@@ -26,7 +26,7 @@ from .persistence.design_store import DesignConflict
 from .persistence.study_store import StudyStore
 from .persistence.collection_task_store import CollectionTaskStore
 from .observation_products import collection_products, daily_model_table, source_report_bindings, source_report_rows
-from .observation_alignment import excludes_incomplete
+from .observation_alignment import applied_collection_alignment, excludes_incomplete
 from .report_tasks.contracts import ReportObject, StudyPeriod
 from .runtime.contracts import ObservationTable, PredictionRequest
 from .runtime.preparation import prepare_observations, prepare_prediction
@@ -320,6 +320,18 @@ class ResearchStudies:
         result = self.runtime.datasets.store.save(owner, study["design_id"], content, study_id=study_id)
         return {"dataset_snapshot_id": result["dataset_id"]}
 
+    def collection_dataset_definition(self, owner: VerifiedPrincipal, study: dict, definition: dict) -> dict:
+        """构表和训练就绪读取同一份冻结实施资格，旧实施及手工任务沿原策略。"""
+        if definition.get("observation_alignment") is not None:
+            return definition
+        from .persistence.study_loop_store import StudyLoopStore
+
+        try:
+            application = StudyLoopStore(self.runtime.designs.store).read(owner, study["study_id"])
+        except LookupError:
+            return definition
+        return applied_collection_alignment(definition, application["settings_json"])
+
     def dataset_content(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
                         observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
                         through_date: date | None = None) -> tuple[dict, dict]:
@@ -340,9 +352,13 @@ class ResearchStudies:
                 raise ValueError("Sample-based business datasets require accepted collection tasks")
         refs = []
         report = {}
+        default_same_day = False
         if use_collection_tasks:
             if observations is not None or data_kind != "user_supplied":
                 raise ValueError("Task-based datasets cannot substitute uploaded or synthetic observations")
+            effective = self.collection_dataset_definition(owner, study, definition)
+            default_same_day = effective is not definition
+            definition = effective
             products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=not excludes_incomplete(definition))
             observations, refs = daily_model_table(definition, products)
             if summary_codes:
@@ -361,7 +377,17 @@ class ResearchStudies:
         if use_collection_tasks and products.get("alignment_evidence"):
             from .observation_alignment import finalize_evidence
 
-            content["observation_alignment"], refs = finalize_evidence(products["alignment_evidence"], content["observations"])
+            evidence, refs = finalize_evidence(products["alignment_evidence"], content["observations"])
+            if default_same_day:
+                evidence["policy_source"] = "default_same_day"
+                used_sources = {(entry["variable_code"], entry["source_date"], submission_id)
+                                for entry in evidence["values"] for submission_id in entry["submission_ids"]}
+                content["sampling_observations"] = [
+                    row for row in products["daily"]
+                    if any((row["variable_code"], row["business_date"], ref) in used_sources
+                           for ref in row["submission_ids"])
+                ]
+            content["observation_alignment"] = evidence
         if use_collection_tasks and products.get("collection_lineage"):
             from .datasets import record_key
 

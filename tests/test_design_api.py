@@ -591,7 +591,8 @@ def test_real_curl_and_business_reference_failure_recover_without_duplicate_desi
         status, preview = curl("POST", CATALOG + "/collection-items/resolve", selection.model_dump(mode="json"))
         assert status == 200 and not preview["unresolved"]
         definition["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],
-                                          **({"interval_days": 3} if not item["is_automatic"] else {})}
+                                          **({"interval_days": 3, "completion_window": {"duration_days": 1}}
+                                             if not item["is_automatic"] else {})}
                                          for category in preview["categories"] for item in category["items"]]
         status, configuration = curl("POST", ROOT + "/configurations/draft", definition)
         assert status == 200

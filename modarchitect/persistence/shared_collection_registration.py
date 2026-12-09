@@ -10,9 +10,11 @@ from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..shared_collection_rules import (
     compatible,
     member_window,
+    physical_bucket,
     physical_signature,
     specimen_key,
 )
+from .shared_collection_adoption import _active_job, _read_in
 from .shared_collection_locks import (
     lock_identity as lock_identity,
     lock_descriptors as lock_descriptors,
@@ -30,13 +32,34 @@ from .shared_collection_tables import (
 )
 
 
+def unstarted_jobs():
+    """已留观测、采用或复用授权的作业不能再自动添加研究订阅。"""
+    return select(jobs).where(
+        ~select(captures.c.capture_id)
+        .where(captures.c.job_id == jobs.c.job_id)
+        .exists(),
+        ~select(reuse_grants.c.grant_id)
+        .where(reuse_grants.c.target_job_id == jobs.c.job_id)
+        .exists(),
+        ~select(adoptions.c.task_id)
+        .join(members, adoptions.c.member_id == members.c.member_id)
+        .where(members.c.job_id == jobs.c.job_id)
+        .exists(),
+    )
+
+
+def pending_members(tx, job):
+    """跨研究员读取执行投影，仅取仍有效的订阅。"""
+    return _active_job(_read_in(tx, job["job_id"], job["collector_ref"]))["members"]
+
+
 def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
     """同人且全体相容才关联已有待办；已有采集事实的作业不自动接纳新研究。"""
     signature = physical_signature(study["context_json"], rule, scope)
     if signature is None:
         return None
     scope_id = scope_id or tx._scope_id()
-    digest = identity_sha256(signature)
+    digest = physical_bucket(signature)
     person = scope["collector_ref"]
     specimen = specimen_key(signature, rule, tx.principal)
     # 破坏性样本跨人也竞争同一把锁；普通作业只锁自己的人员桶。
@@ -56,8 +79,19 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
     }
     candidates = (
         tx.connection.execute(
-            select(jobs)
-            .where(jobs.c.bucket_sha256 == digest, jobs.c.collector_ref == person)
+            unstarted_jobs()
+            .where(
+                jobs.c.resource_scope_id == scope_id,
+                jobs.c.physical_sha256 == digest,
+                jobs.c.collector_ref == person,
+                select(members.c.member_id)
+                .where(
+                    members.c.job_id == jobs.c.job_id,
+                    members.c.start_date <= incoming["end_date"],
+                    members.c.end_date >= incoming["start_date"],
+                )
+                .exists(),
+            )
             .order_by(jobs.c.created_at, jobs.c.job_id)
             .limit(501)
         )
@@ -70,32 +104,8 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
         )
     selected = None
     for row in candidates:
-        previous = (
-            tx.connection.execute(
-                select(members).where(members.c.job_id == row["job_id"])
-            )
-            .mappings()
-            .all()
-        )
-        started = tx.connection.execute(
-            select(captures.c.capture_id)
-            .where(captures.c.job_id == row["job_id"])
-            .limit(1)
-        ).first()
-        if not started:
-            started = tx.connection.execute(
-                select(adoptions.c.task_id)
-                .join(members, adoptions.c.member_id == members.c.member_id)
-                .where(members.c.job_id == row["job_id"])
-                .limit(1)
-            ).first()
-        if not started:
-            started = tx.connection.execute(
-                select(reuse_grants.c.grant_id)
-                .where(reuse_grants.c.target_job_id == row["job_id"])
-                .limit(1)
-            ).first()
-        if not started and compatible(previous, incoming):
+        previous = pending_members(tx, row)
+        if previous and compatible(previous, incoming):
             selected = row["job_id"]
             break
     if selected is None:
@@ -106,7 +116,8 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
                 resource_scope_id=scope_id,
                 subject=tx.principal.subject,
                 collector_ref=person,
-                bucket_sha256=digest,
+                bucket_sha256=identity_sha256(signature),
+                physical_sha256=digest,
                 signature_json=signature,
                 crop_variety_no=scope["variety_no"],
                 **signature["business_context"],
@@ -161,19 +172,19 @@ def register_events(tx, study, rows):
             scope = _scope(study, rule, request, require_stage=False)
             signature = physical_signature(study["context_json"], rule, scope)
             if signature is not None:
-                prepared.append((identity_sha256(signature), event, scope))
+                prepared.append((physical_bucket(signature), event, scope, signature))
     scope_id = lock_descriptors(
         tx,
         [
             (
-                physical_signature(study["context_json"], event["spec"]["rule"], scope),
+                signature,
                 event["spec"]["rule"],
                 scope["collector_ref"],
             )
-            for _, event, scope in prepared
+            for _, event, scope, signature in prepared
         ],
     )
-    for _, event, scope in sorted(
+    for _, event, scope, _signature in sorted(
         prepared,
         key=lambda row: (row[0], row[1]["business_date"], str(row[1]["event_id"])),
     ):

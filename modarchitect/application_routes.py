@@ -21,6 +21,7 @@ from .contracts.model_center.components import Contract
 from .contracts.research.application_access import ApplicationGrant
 from .contracts.research.batch_implementation import BatchConfirmation, BatchPreview, BatchReceipt, BatchRequirements
 from .contracts.research.business_context import DirectStudyStart
+from .contracts.research.collection_diagnostics_openapi import BATCH_PREVIEW_RESPONSE, COLLECTION_PREVIEW_RESPONSE
 from .contracts.research.field_selection import FieldSelectionQuery
 from .research_applications import ResearchApplications
 from .batch_implementation import BatchImplementations
@@ -114,12 +115,14 @@ def collector_access(body: CollectorAccess, principal: Principal, response: Resp
 
 
 @business.get("/collection-jobs")
-def collection_jobs(principal: Principal, studies: Studies, collector_ref: str = Query(min_length=1, max_length=128),
+def collection_jobs(principal: Principal, studies: Studies,
                     start_date: date = Query(), end_date: date = Query(),
+                    collector_ref: str | None = Query(None, min_length=1, max_length=128),
                     offset: int = Query(0, ge=0, le=20000), limit: int = Query(100, ge=1, le=500),
-                    site_id: int | None = Query(None, ge=0)) -> dict:
-    """可信业务后端直接读取分给人员的全部研究日历，浏览器使用专属人员会话。"""
-    return SharedCollection(studies).list(principal, collector_ref, start_date, end_date, offset=offset, limit=limit, site_id=site_id)
+                    site_id: int | None = Query(None, ge=0), entity_info_id: int | None = Query(None, ge=0)) -> dict:
+    """可信业务后端按采集员或地块读取统一工作计划。"""
+    return SharedCollection(studies).list(principal, collector_ref, start_date, end_date,
+        offset=offset, limit=limit, site_id=site_id, entity_info_id=entity_info_id)
 
 
 @business.get("/collection-jobs/{job_id}")
@@ -156,7 +159,7 @@ def batch_requirements(body: BatchRequirements, principal: Principal, service: A
     return BatchImplementations(service).requirements(principal, body)
 
 
-@business.post("/study-batches/collection-preview")
+@business.post("/study-batches/collection-preview", responses=BATCH_PREVIEW_RESPONSE)
 def batch_preview(body: BatchPreview, principal: Principal, service: Applications) -> dict:
     """全量校验批次，每块地沿同一最小单元及科学合同展开。"""
     return BatchImplementations(service).preview(principal, body)
@@ -180,7 +183,7 @@ def business_requirements(body: DirectStudyStart, principal: Principal, service:
     return service.preview(principal, principal, {"mode": "business_direct"}, body.design_id, body)[2]
 
 
-@business.post("/studies/collection-preview")
+@business.post("/studies/collection-preview", responses=COLLECTION_PREVIEW_RESPONSE)
 def business_task_preview(body: DirectApplyResearch, principal: Principal, service: Applications,
                           offset: int = Query(0, ge=0, le=20000), limit: int = Query(200, ge=1, le=1000)) -> dict:
     """正式业务分页预览全部已验证任务，不写队列。"""
@@ -283,7 +286,7 @@ def activate(design_id: UUID, body: ApplyResearch, owner: Owner, access: Access,
     return service.activate(owner, access[0], access[1], design_id, body.study, body.collection, key, preview_sha256=body.preview_sha256)
 
 
-@workspace.post("/plans/{design_id}/collection-preview")
+@workspace.post("/plans/{design_id}/collection-preview", responses=COLLECTION_PREVIEW_RESPONSE)
 def task_preview(design_id: UUID, body: ApplyResearch, owner: Owner, access: Access, service: Applications,
                  offset: int = Query(0, ge=0, le=20000), limit: int = Query(200, ge=1, le=1000)) -> dict:
     """工作区分页预览完整任务，确认前不产生实施记录。"""

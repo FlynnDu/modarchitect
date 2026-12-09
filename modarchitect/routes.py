@@ -28,7 +28,8 @@ from .collection_catalog import (
 )
 from .crop_growth_stages import CropGrowthStages, read_crop_growth_stages
 from .crop_varieties import read_crop_varieties
-from .inspection import inspect_configuration, inspect_definition
+from .inspection import draft_frequency_fields, inspect_configuration, inspect_definition
+from .contracts.research.collection_diagnostics_openapi import FREQUENCY_RESPONSE, FREQUENCY_SCHEMA
 from .contracts.research.inspection import ResearchInspection
 from .contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 from .contracts.enterprise.business_scope import BusinessScope
@@ -409,13 +410,15 @@ def preflight_component(body: ComponentPackageManifest) -> ComponentPackageValid
 def validate_plan(body: ResearchPlan, request: Request) -> dict:
     """检查完整方案，返回科学摘要和采集要求。"""
     compiled = compile_plan(body, adopted=True)
-    check_study_methods(body.model_dump(mode="json"), request.app.state.study_template_crop_engine)
+    definition = body.model_dump(mode="json")
+    check_study_methods(definition, request.app.state.study_template_crop_engine)
     return {
         "plan_sha256": plan_sha256(body),
         "compiled": compiled,
         "collection_requirements": [
             requirement_payload(item) for item in body.collection_requirements
         ],
+        **draft_frequency_fields(definition, request.app.state.collection_catalog),
     }
 
 
@@ -428,7 +431,7 @@ def configuration_draft(body: dict) -> dict:
 @research.post("/configurations/check")
 def configuration_check(body: dict, request: Request) -> dict:
     """检查草稿完整性和科学合同，返回可定位问题。"""
-    return inspect_configuration(body, request.app.state.study_template_crop_engine)
+    return inspect_configuration(body, request.app.state.study_template_crop_engine, request.app.state.collection_catalog)
 
 
 @research.post("/definitions/inspect", response_model=ResearchInspection)
@@ -452,10 +455,14 @@ def resolve_fields(
 
 
 @research.post(
-    "/design-drafts", status_code=201, responses={200: {"description": "创建重放"}}
+    "/design-drafts", status_code=201, responses={
+        200: {**FREQUENCY_RESPONSE[200], "description": "创建重放"},
+        201: {"content": {"application/json": {"schema": FREQUENCY_SCHEMA}}},
+    }
 )
 def create_draft(
     body: dict,
+    request: Request,
     response: Response,
     owner: Principal,
     service: DesignService,
@@ -465,7 +472,7 @@ def create_draft(
     """幂等创建私有草稿。"""
     value, created = service.create(owner, key, body, version_name=version_name)
     response.status_code = 201 if created else 200
-    return value
+    return {**value, **draft_frequency_fields(value["configuration"]["definition"], request.app.state.collection_catalog)}
 
 
 @research.get("/design-drafts")
@@ -490,27 +497,31 @@ def get_save_receipt(request_id: UUID, owner: Principal, service: DesignService)
 
 
 @research.get("/design-drafts/{design_id}")
-def get_draft(design_id: UUID, owner: Principal, service: DesignService) -> dict:
+def get_draft(design_id: UUID, request: Request, owner: Principal, service: DesignService) -> dict:
     """按原身份重开私有草稿。"""
     result = service.read(owner, design_id)
-    return {**result, "inspection": inspect_definition(result["configuration"]["definition"]).model_dump(mode="json")}
+    definition = result["configuration"]["definition"]
+    return {**result, "inspection": inspect_definition(definition).model_dump(mode="json"),
+            **draft_frequency_fields(definition, request.app.state.collection_catalog)}
 
 
 @research.put("/design-drafts/{design_id}")
 def update_draft(
-    design_id: UUID, body: SaveDraft, owner: Principal, service: DesignService
+    design_id: UUID, body: SaveDraft, request: Request, owner: Principal, service: DesignService
 ) -> dict:
     """核对修订后保存草稿。"""
-    return service.save(owner, design_id, body.expected_revision, body.configuration, version_name=body.version_name,
-                        replace_candidate="version_name" in body.model_fields_set)
+    result = service.save(owner, design_id, body.expected_revision, body.configuration, version_name=body.version_name,
+                          replace_candidate="version_name" in body.model_fields_set)
+    return {**result, **draft_frequency_fields(result["configuration"]["definition"], request.app.state.collection_catalog)}
 
 
-@research.post("/design-drafts/{design_id}/check")
+@research.post("/design-drafts/{design_id}/check", responses=FREQUENCY_RESPONSE)
 def check_saved_draft(
     design_id: UUID, request: Request, owner: Principal, service: DesignService
 ) -> dict:
     """使用与配置检查相同的规则检查已保存草稿。"""
-    return inspect_configuration(service.read(owner, design_id)["configuration"], request.app.state.study_template_crop_engine)
+    return inspect_configuration(service.read(owner, design_id)["configuration"],
+                                 request.app.state.study_template_crop_engine, request.app.state.collection_catalog)
 
 
 @research.post("/design-drafts/{design_id}/publish")
@@ -552,6 +563,7 @@ def open_version_draft(version_id: UUID, owner: Principal, service: DesignServic
 )
 def create_design(
     body: DesignPublication,
+    request: Request,
     response: Response,
     owner: Principal,
     service: DesignService,
@@ -560,7 +572,7 @@ def create_design(
     """处理旧版直接创建方案首版。"""
     result, created = service.publish_direct(owner, body, key=key)
     response.status_code = 201 if created else 200
-    return result
+    return {**result, **draft_frequency_fields(result["definition"].get("research_plan", {}), request.app.state.collection_catalog)}
 
 
 @compatibility.get("/designs/{design_id}")
