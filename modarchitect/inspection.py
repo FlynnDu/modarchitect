@@ -8,6 +8,9 @@ from pydantic import ValidationError
 from sqlalchemy.engine import Engine
 
 from .catalog import catalog, research_request_schema
+from .collection_catalog import plan_selection, resolve_collection_items
+from .collection_frequency_diagnostics import draft_schedules, frequency_alignment
+from .persistence.collection_catalog_store import CollectionCatalogStore, CollectionCatalogUnavailable
 from .contracts.identifiers import identity_sha256
 from .contracts.research.evaluation import DEFAULT_TRAINING_PERCENT, PREDICTION_METRICS
 from .contracts.research.inspection import (
@@ -38,11 +41,28 @@ def check_adoptable_definition(definition: dict, engine: Engine | None) -> dict:
     return check
 
 
-def inspect_configuration(configuration: dict, engine: Engine | None) -> dict:
+def draft_frequency_fields(definition: dict, collection: CollectionCatalogStore | None) -> dict:
+    """使用当前可解析的准确归组补充预警，资料不全时保留原草稿与校验结果。"""
+    if collection is None or not definition.get("collection_plan") or not definition.get("crop_code"):
+        return {}
+    try:
+        selection = plan_selection(definition)
+        if selection:
+            resolved = resolve_collection_items(collection.read(row.key for row in selection.indicators), selection)
+            items = [item for category in resolved.categories for item in category.items]
+            return {"frequency_alignment": frequency_alignment(definition, draft_schedules(definition, items))}
+    except (KeyError, ValueError, TypeError, AttributeError, CollectionCatalogUnavailable):
+        # 诊断需要可信目录；结构错误仍交由原草稿检查返回。
+        pass
+    return {}
+
+
+def inspect_configuration(configuration: dict, engine: Engine | None, collection: CollectionCatalogStore | None = None) -> dict:
     """草稿检查的旧回执附加统一投影，保证同一次检查解释相同正文。"""
     definition = import_draft(configuration)["definition"]
     check = check_adoptable_definition(definition, engine)
-    return {**check, "inspection": inspect_definition(definition, check).model_dump(mode="json")}
+    return {**check, "inspection": inspect_definition(definition, check).model_dump(mode="json"),
+            **draft_frequency_fields(definition, collection)}
 
 
 def _flow_presentation(definition: dict, plan: ResearchPlan, materials: tuple, nodes: list,

@@ -15,7 +15,12 @@ __all__ = [
     "stage_identity",
     "build_pairing_index",
     "paired_key",
+    "past_input_max_ages",
+    "past_input_age",
     "excludes_incomplete",
+    "same_day_exclusion",
+    "default_alignment_settings",
+    "applied_collection_alignment",
     "finalize_evidence",
 ]
 
@@ -36,26 +41,59 @@ def build_pairing_index(indexed, stages: dict) -> dict:
     return {group: sorted(days) for group, days in groups.items()}
 
 
-def paired_key(indexed, lookup: tuple, code: str, definition: dict, *, target: bool = False, past_index: dict | None = None, anchor_stage: tuple = ()) -> tuple | None:
-    """索引为对象/日期/品种/位置/样本/指标；只允许日期向过去移动。"""
+def past_input_max_ages(definition: dict) -> dict[str, int]:
+    """读取已保存配置，目标始终只按实测当日匹配。"""
+    policy = definition.get("observation_alignment") or {}
+    targets = set(definition["evaluation"]["target_codes"])
+    return {row["variable_code"]: row["max_age_days"] for row in policy.get("past_inputs", ())
+            if row["variable_code"] not in targets}
+
+
+def past_input_age(source: date, target: date, max_age: int, source_stage: tuple, target_stage: tuple) -> int | None:
+    """不同日期须严格向过去、有明确日龄且引用同一封存阶段集合。"""
+    age = (target - source).days
+    return age if 0 < age <= max_age and target_stage and source_stage == target_stage else None
+
+
+def paired_key(indexed, lookup: tuple, code: str, *, max_age: int, past_index: dict, anchor_stage: tuple) -> tuple | None:
+    """同日优先，否则在准确对象、样本、指标与阶段内选最近合法过去日期。"""
     direct = (*lookup, code)
     if direct in indexed:
         return direct
-    policy = definition.get("observation_alignment") or {}
-    rule = next((row for row in policy.get("past_inputs", ()) if row["variable_code"] == code), None)
-    if target or rule is None or not anchor_stage or past_index is None:
+    if not max_age or not anchor_stage:
         return None
-    day = date.fromisoformat(lookup[1])
     days = past_index.get((lookup[0], *lookup[2:], code, anchor_stage), ())
     position = bisect_left(days, lookup[1]) - 1
-    if position < 0 or (day - date.fromisoformat(days[position])).days > rule["max_age_days"]:
+    if position < 0:
         return None
-    return (lookup[0], days[position], *lookup[2:], code)
+    source_day = days[position]
+    if past_input_age(date.fromisoformat(source_day), date.fromisoformat(lookup[1]), max_age, anchor_stage, anchor_stage) is None:
+        return None
+    return (lookup[0], source_day, *lookup[2:], code)
 
 
 def excludes_incomplete(definition: dict) -> bool:
-    """只有明确采用缺行排除的版本允许保留完整目标样本。"""
+    """读取当前用于构表的实际缺行策略。"""
     return (definition.get("observation_alignment") or {}).get("incomplete_rows") == "exclude"
+
+
+def same_day_exclusion(definition: dict) -> dict:
+    """临时应用同日缺行规则，原方案、请求摘要与历史快照维持原样。"""
+    return {**definition, "observation_alignment": {
+        "version": "1.0", "purpose": "retrospective", "incomplete_rows": "exclude", "past_inputs": [],
+    }}
+
+
+def default_alignment_settings(coverage: dict) -> dict:
+    """只封存通过预检的服务端默认资格，客户端无法在绑定请求声明。"""
+    return {"default_same_day_alignment": True} if coverage.get("incomplete_policy_source") == "default_same_day" else {}
+
+
+def applied_collection_alignment(definition: dict, settings: dict) -> dict:
+    """显式规则优先，未获得默认资格的老实施沿自身冻结状态。"""
+    if definition.get("observation_alignment") is None and settings.get("default_same_day_alignment") is True:
+        return same_day_exclusion(definition)
+    return definition
 
 
 def finalize_evidence(evidence: dict, table: dict) -> tuple[dict, list[str]]:

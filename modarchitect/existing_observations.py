@@ -29,7 +29,7 @@ from .shared_collection import (
     _view_in,
     validate_job_research,
 )
-from .shared_collection_rules import field_contracts
+from .shared_collection_rules import common_window, field_contracts
 
 
 class ExistingObservationAdoption(Contract):
@@ -44,7 +44,7 @@ def prepare_reuse(tx, target, source):
     """只采用同次准确事实，首次不支持链式、跨人员、部分混合或新旧样本拼接。"""
     if (
         target["job_id"] == source["job_id"]
-        or target["bucket_sha256"] != source["bucket_sha256"]
+        or target["physical_sha256"] != source["physical_sha256"]
         or target["collector_ref"] != source["collector_ref"]
     ):
         raise ValueError(
@@ -112,14 +112,24 @@ class ExistingObservations:
         """仅列有直接原观测且能完整满足新需求的候选，候选并非自动授权采用。"""
         with self.store.transaction(owner) as tx:
             target = _read_in(tx, job_id, person)
+            active = _active_job(target)
+            if not active["members"]:
+                return {"items": [], "has_more_candidates": False}
+            window = common_window(active["members"])
             found = (
                 tx.connection.execute(
                     select(jobs.c.job_id)
                     .where(
-                        jobs.c.bucket_sha256 == target["bucket_sha256"],
+                        jobs.c.physical_sha256 == target["physical_sha256"],
                         jobs.c.collector_ref == person,
                         jobs.c.job_id != job_id,
-                        jobs.c.job_id.in_(select(observations.c.job_id)),
+                        jobs.c.job_id.in_(
+                            select(observations.c.job_id).where(
+                                observations.c.observed_on.between(
+                                    window["start_date"], window["end_date"]
+                                )
+                            )
+                        ),
                     )
                     .order_by(jobs.c.job_id.desc())
                     .limit(21)

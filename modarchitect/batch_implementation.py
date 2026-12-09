@@ -15,6 +15,7 @@ from .contracts.research.batch_implementation import BatchReceipt, BatchReceiptE
 from .contracts.research.business_context import DirectStudyStart
 from .persistence.base import DesignConflict
 from .persistence.batch_implementation_store import BatchImplementationStore
+from .research_applications import CollectionCoverageBlocked
 
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,7 @@ class BatchImplementations:
             "binding_required": True,
         }
 
-    def _prepare(self, owner, body):
+    def _prepare(self, owner, body, *, include_warnings=False):
         """沿原实施权威规则准备全部成员，任何地块阻断都不丢弃或跳过。"""
         self.applications.source(owner, body.design_id, body.design_version_id)
         prepared, rows, total = [], [], 0
@@ -94,6 +95,7 @@ class BatchImplementations:
                     body.design_id,
                     self.direct(body, entry),
                     entry.collection,
+                    include_warnings=include_warnings,
                 )
                 total += item.preview["total"]
                 prepared.append((entry.client_item_id, item))
@@ -105,13 +107,17 @@ class BatchImplementations:
                     }
                 )
             except (ValueError, LookupError) as error:
-                rows.append(
-                    {
-                        "client_item_id": entry.client_item_id,
-                        "valid": False,
-                        "message": str(error),
-                    }
+                diagnostics = (
+                    {key: error.preview[key] for key in ("model_data_coverage", "frequency_alignment", "deduplication_warnings")
+                     if key in error.preview}
+                    if isinstance(error, CollectionCoverageBlocked) else {}
                 )
+                rows.append({
+                    "client_item_id": entry.client_item_id,
+                    "valid": False,
+                    "message": str(error),
+                    **diagnostics,
+                })
         if total > 20000:
             raise ValueError(
                 "Implementation batch exceeds 20000 total calendar occurrences"
@@ -142,7 +148,7 @@ class BatchImplementations:
 
     def preview(self, owner, body):
         """批次摘要只依据全量成员，子预览不因展示分页裁剪核验。"""
-        return self._prepare(owner, body)[0]
+        return self._prepare(owner, body, include_warnings=True)[0]
 
     def confirm(self, owner, body, key):
         """全批事务确认并封存回执；重放不重建研究或升级准确版本。"""

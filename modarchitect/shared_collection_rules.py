@@ -9,6 +9,81 @@ from .collection_schedule import manual_collection_window
 from .contracts.identifiers import identity_sha256
 
 
+def _geometry_positions(value, precision):
+    """经纬度末位舍入，消除 JSON 数值的符号零。"""
+    return tuple(
+        tuple(round(axis, precision) or 0 for axis in position) for position in value
+    )
+
+
+def _ring_identity(ring, precision):
+    """闭合环按顶点旋转及反向取同一表示。"""
+    positions = _geometry_positions(ring[:-1], precision)
+    minimum = min(positions)
+    return min(
+        order[index:] + order[:index]
+        for order in (positions, positions[::-1])
+        for index, point in enumerate(order)
+        if point == minimum
+    )
+
+
+def geometry_identity(geometry):
+    """只消除坐标尾差和无意义的 GeoJSON 表达差异，保留空间支撑。"""
+    if geometry is None:
+        return None
+    kind, coordinates = geometry["type"], geometry["coordinates"]
+    precision = 9
+    if kind == "Point":
+        canonical = _geometry_positions([coordinates], precision)[0]
+    elif kind in {"Polygon", "MultiPolygon"}:
+        polygons = coordinates if kind == "MultiPolygon" else [coordinates]
+        if any(
+            len(set(_geometry_positions(ring[:-1], precision)))
+            != len(set(map(tuple, ring[:-1])))
+            for polygon in polygons
+            for ring in polygon
+        ):
+            precision = 17
+        normalized = []
+        for polygon in polygons:
+            outer, *holes = [_ring_identity(ring, precision) for ring in polygon]
+            normalized.append(
+                tuple(ring + (ring[0],) for ring in (outer, *sorted(holes)))
+            )
+        canonical = (
+            tuple(sorted(normalized)) if kind == "MultiPolygon" else normalized[0]
+        )
+    else:
+        # 线要素保留方向；当前共享归档只接受点和地块多边形。
+        canonical = _geometry_positions(coordinates, precision)
+    return {"type": kind, "coordinates": canonical}
+
+
+def physical_bucket(signature):
+    """持久化相容键 v2 按物理身份分桶，规程的细粒度相容由冻结成员另行审查。"""
+    required = (
+        "business_context",
+        "object",
+        "crop_variety_no",
+        "point_ref",
+        "sample_ref",
+        "repeat_ref",
+        "profile_code",
+        "unit_kind",
+    )
+    if any(key not in signature for key in required):
+        return identity_sha256(["unverified_shared_observation", signature])
+    identity = {key: signature[key] for key in required}
+    return identity_sha256(
+        [
+            "shared_observation_v2",
+            identity,
+            geometry_identity(signature.get("geometry")),
+        ]
+    )
+
+
 def physical_signature(context, rule, scope):
     """人员和研究身份不冒充生物学样本；位置相同也保留真实子样、周期和方法边界。"""
     item = archive_item(rule["item_code"], rule["item_version"])

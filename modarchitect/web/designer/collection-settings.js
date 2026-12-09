@@ -1,7 +1,8 @@
 import { element } from "./visuals.js?v=continuous1";
 import { inputName } from "./input-provision.js?v=fixed-sampling1";
 import { mountObservationWindows } from "./observation-windows.js?v=static-training1";
-import { mountObservationAlignment } from "./observation-alignment.js?v=alignment1";
+import { mountObservationAlignment } from "./observation-alignment.js?v=frequency1";
+import { frequencyAlignmentCard } from "./frequency-alignment.js?v=frequency1";
 
 const reportAggregations = [["mean", "平均值"], ["median", "中位数"]];
 const dailyAggregationNames = { mean: "平均数", max: "最大数", min: "最小数", median: "中位数", std: "标准差" };
@@ -75,8 +76,39 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
     onDirty(value) { windowsDirty = value; updateControls(getDefinition()); } });
   const alignmentHost = element("section", "sampling-panel");
   byId("wizard-observation-windows").after(alignmentHost);
+  const frequencyHost = element("div");
+  alignmentHost.before(frequencyHost);
+  let frequencyKey = null, frequencyGeneration = 0;
   const alignment = mountObservationAlignment(alignmentHost, { getDefinition, onEdit,
     onDirty(value) { alignmentDirty = value; updateControls(getDefinition()); } });
+
+  function showFrequency(plan, matched) {
+    const hasModelPair = plan.evaluation.target_codes.length && Object.values(plan.input_recipes)
+      .some((recipe) => recipe.kind === "observations" && recipe.variable_codes?.some((code) => !plan.evaluation.target_codes.includes(code)));
+    const key = matched && hasModelPair && plan.collection_plan?.filter(isEnabled).length > 1
+      ? JSON.stringify([collectionSignature(plan), plan.collection_plan, plan.collection_timing,
+        plan.purpose, plan.objective, plan.input_recipes, plan.evaluation.target_codes, plan.observation_alignment]) : null;
+    if (key === frequencyKey) return;
+    frequencyKey = key;
+    const token = ++frequencyGeneration;
+    frequencyHost.replaceChildren();
+    alignment.setFrequencyGuidance(null);
+    if (!key || !request) return;
+    request("./validate?include_frequency_alignment=true", plan).then(({ frequency_alignment: data } = {}) => {
+      if (token !== frequencyGeneration) return;
+      const card = frequencyAlignmentCard(data, { onAction(action, code, input) {
+        if (action === "sync_intervals") {
+          const control = [...itemsHost.querySelectorAll("[data-collection-edit]")].find((button) =>
+            button.dataset.collectionEdit === input.item_code && button.dataset.collectionVersion === input.item_version);
+          control?.click();
+        } else alignment.open(action, code);
+      } });
+      frequencyHost.replaceChildren(...(card ? [card] : []));
+      alignment.setFrequencyGuidance(data);
+    }).catch(() => {
+      if (token === frequencyGeneration) frequencyKey = null;
+    });
+  }
 
   function edit(update) {
     const plan = structuredClone(getDefinition());
@@ -411,6 +443,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       const actions = element("td"), button = element("button", "button button-secondary", automatic ? "配置范围" : "编辑"); button.type = "button";
       for (const [cell, label] of [[mode, "方式"], [period, "频率 / 时间"], [scope, "采样对象"], [state, "状态"]]) cell.dataset.label = label;
       button.dataset.collectionEdit = item.item_code;
+      button.dataset.collectionVersion = item.item_version;
       button.setAttribute("aria-label", "编辑 " + (detail?.display_name || item.item_code));
       button.setAttribute("aria-pressed", String(active));
       button.addEventListener("click", () => {
@@ -545,6 +578,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       report.append(row);
     }
     const state = audit(plan), { matched, issues, stale } = state;
+    showFrequency(plan, matched && !issues.length && !stale);
     const partial = Boolean(issues.length);
     const items = partial ? activeRules(plan) : plan.collection_plan || [];
     if (!items.some((item) => itemKey(item) === selectedItem)) { selectedItem = items[0] && itemKey(items[0]); dirty = false; }
@@ -587,6 +621,7 @@ export function mountCollectionSettings({ getDefinition, onEdit, request, getInp
       regroupSession = null; conflictHost.hidden = true;
       windows.reset();
       alignment.reset();
+      frequencyGeneration++; frequencyKey = null; frequencyHost.replaceChildren();
       generation++; stageRequest++; stages = null;
       pendingRules.clear(); pending = false; dirty = false; selectedItem = null; selectedSignature = null; unresolved = []; resolvedItems = []; error = ""; editorKey = "";
     },

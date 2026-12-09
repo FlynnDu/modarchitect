@@ -235,6 +235,10 @@ body { font-size: 14px; }
 .sampling-table small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; }
 .sampling-table :is(th,td):nth-child(2) { white-space: nowrap; }
 .sampling-table .sampling-warning { color: #835821; }
+.frequency-alignment { margin-block: 16px; padding: 16px; border: 1px solid #cfdfd5; border-radius: 12px; background: #f8fbf9; }
+.frequency-alignment h3 { margin: 0 0 8px; }
+.frequency-alignment li + li { margin-block-start: 8px; }
+.frequency-alignment .sampling-warning, .alignment-input .sampling-warning { color: #835821; }
 .sampling-row-active { background: #f0f8f2; }
 .sampling-state { display: inline-block; padding: 1px 8px; border-radius: 6px; color: #596760; background: #f0f3f1; white-space: nowrap; }
 .sampling-state.is-enabled { color: #216542; background: #e8f4eb; }

@@ -41,7 +41,15 @@ def _read_in(tx, job_id, person):
         {"job": job_id, "person": person},
     ).scalars():
         member = dict(projected)
-        for key in ("member_id", "study_id", "event_id", "task_id", "adoption_id"):
+        for key in (
+            "member_id",
+            "study_id",
+            "design_id",
+            "design_version_id",
+            "event_id",
+            "task_id",
+            "adoption_id",
+        ):
             if member.get(key):
                 member[key] = UUID(member[key])
         for key in ("start_date", "end_date", "business_date"):

@@ -10,7 +10,7 @@ from statistics import mean, median
 
 from .contracts.identifiers import identity_sha256
 from .runtime.contracts import ObservationTable
-from .observation_alignment import paired_key, excludes_incomplete, stage_identity, build_pairing_index
+from .observation_alignment import paired_key, excludes_incomplete, stage_identity, build_pairing_index, past_input_max_ages
 
 _SCALE_AGGREGATES = {"mean": mean, "median": median, "sum": sum, "min": min, "max": max}
 
@@ -131,7 +131,8 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
     by_location = defaultdict(list)
     for key, row in indexed.items():
         by_location[(key[0], key[1], key[2], key[3], key[5])].append((key[4], row))
-    past_index = build_pairing_index(indexed, {key: stage_identity(row) for key, row in indexed.items()})
+    past = past_input_max_ages(definition)
+    past_index = build_pairing_index(indexed, {key: stage_identity(row) for key, row in indexed.items()}) if past else {}
     for identity, anchor in sorted(anchors.items()):
         values, selected = {}, []
         for code in sorted(manual):
@@ -160,7 +161,8 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
                 }))
                 continue
             lookup = sample_input_identity(identity, scale, kind, target=code in targets)
-            resolved = paired_key(indexed, lookup, code, definition, target=code in targets, past_index=past_index, anchor_stage=stage_identity(anchor))
+            resolved = paired_key(indexed, lookup, code, max_age=past.get(code, 0),
+                                  past_index=past_index, anchor_stage=stage_identity(anchor))
             source = indexed.get(resolved)
             if source is None:
                 if excludes_incomplete(definition):

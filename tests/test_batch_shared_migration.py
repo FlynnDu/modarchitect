@@ -57,16 +57,10 @@ def test_fresh_database_replays_all_migrations_and_matches_metadata():
             config = migration_config()
             config.attributes["connection"] = connection
             command.check(config)
-            assert (
-                connection.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0042"
-            )
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0043"
             with pytest.raises(RuntimeError, match="forward corrective"):
-                command.downgrade(config, "0041")
-            assert (
-                connection.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0042"
-            )
+                command.downgrade(config, "0042")
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0043"
         runtime = create_engine(application.set(database=name), hide_parameters=True)
         try:
             DesignStore(runtime).verify_runtime_role()
@@ -81,7 +75,7 @@ def test_fresh_database_replays_all_migrations_and_matches_metadata():
                 {
                     "database": name,
                     "port": 15457,
-                    "head": "0042",
+                    "head": "0043",
                     "metadata": "matched",
                     "runtime_role": "verified",
                     "original_data": "retained",

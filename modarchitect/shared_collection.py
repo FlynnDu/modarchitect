@@ -10,7 +10,8 @@ from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import Field
-from sqlalchemy import insert, select
+from sqlalchemy import Date, cast, column, func, insert, select, true
+from sqlalchemy.dialects.postgresql import JSONB
 
 from .collection_forms import RESULT_ENTRY, entry_form
 from .collection_tasks import (
@@ -37,7 +38,7 @@ from .persistence.shared_collection_tables import (
     task_links,
 )
 from .persistence.shared_observation_reader import adopted_task, job_observations
-from .shared_collection_rules import common_window, specimen_key
+from .shared_collection_rules import common_window, geometry_identity, specimen_key
 from .persistence.shared_collection_adoption import (
     _read_in as _read_in,
     _active_job as _active_job,
@@ -105,12 +106,28 @@ def _view_in(tx, job):
             ],
         }
     )
+    leader = (active["members"] or job["members"])[0]
+    signature = job["signature_json"]
     return {
         "job_id": job["job_id"],
         "collector_ref": job["collector_ref"],
         "window": window,
-        "field_name": (active["members"] or job["members"])[0]["field_name"],
-        "scope": job["signature_json"],
+        "field_name": leader["field_name"],
+        "scope": signature,
+        "physical_scope": {
+            **signature["business_context"],
+            "object": signature["object"],
+            "crop_variety_no": signature["crop_variety_no"],
+            "field_name": leader["field_name"],
+            "point_ref": signature["point_ref"],
+            "point_name": leader["point_name"],
+            "sample_ref": signature["sample_ref"],
+            "repeat_ref": signature["repeat_ref"],
+            "geometry": geometry_identity(signature.get("geometry")),
+            "profile_code": signature["profile_code"],
+            "unit_kind": signature["unit_kind"],
+            "display_name": leader["rule_json"]["display_name"],
+        },
         "revision_sha256": revision,
         "form": _form(active if active["members"] else job),
         "status": "not_applicable"
@@ -126,10 +143,15 @@ def _view_in(tx, job):
         "members": [
             {
                 "study_id": member["study_id"],
+                "design_id": member["design_id"],
+                "design_version_id": member["design_version_id"],
                 "member_id": member["member_id"],
                 "task_id": member["task_id"],
                 "rule_code": member["rule_code"],
                 "research_name": member["research_name"],
+                "required_fields": sorted(
+                    item["field_code"] for item in member["rule_json"]["indicators"]
+                ),
                 "status": "completed"
                 if member["member_id"] in completed
                 else "not_applicable"
@@ -260,7 +282,7 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
             str(job["resource_scope_id"]),
             work_subject(tx.principal),
             person,
-            job["bucket_sha256"],
+            job["physical_sha256"],
         ],
     )
     previous = (
@@ -533,8 +555,21 @@ class SharedCollection:
         self.studies = studies
         self.store = studies.runtime.designs.store
 
-    def list(self, owner, person, start, end, *, offset=0, limit=100, site_id=None):
-        """直接汇总分给本人的所有研究，稳定分页且不会伪装被截断为完整结果。"""
+    def list(
+        self,
+        owner,
+        person,
+        start,
+        end,
+        *,
+        offset=0,
+        limit=100,
+        site_id=None,
+        entity_info_id=None,
+    ):
+        """按人员或地块查询同一份作业；人员会话不能读取其他人的安排。"""
+        if person is None and site_id is None and entity_info_id is None:
+            raise ValueError("Specify collector_ref, site_id or entity_info_id")
         if getattr(owner, "collector_ref", person) != person:
             raise LookupError("Collection calendar is outside this collector session")
         if end < start or (end - start).days > 730:
@@ -546,34 +581,55 @@ class SharedCollection:
                 "A single-study ticket does not authorize a person calendar"
             )
         with self.store.transaction(owner) as tx:
-            query = (
-                select(jobs.c.job_id)
-                .join(members)
+            query = select(jobs.c.job_id, jobs.c.collector_ref).where(
+                select(members.c.member_id)
                 .where(
-                    jobs.c.collector_ref == person,
+                    members.c.job_id == jobs.c.job_id,
                     members.c.start_date <= end,
                     members.c.end_date >= start,
                 )
+                .exists()
             )
+            if person is not None:
+                query = query.where(jobs.c.collector_ref == person)
             if site_id is not None:
                 query = query.where(jobs.c.site_id == site_id)
-            ids = (
-                tx.connection.execute(
-                    query.distinct()
-                    .order_by(jobs.c.job_id)
-                    .offset(offset)
-                    .limit(limit + 1)
+            if entity_info_id is not None:
+                query = query.where(jobs.c.entity_info_id == entity_info_id)
+            execution = (
+                func.public.shared_job_execution_members(
+                    jobs.c.job_id, jobs.c.collector_ref
                 )
-                .scalars()
-                .all()
+                .table_valued(column("payload", JSONB))
+                .lateral()
             )
+            payload = execution.c.payload
+            eligible = ~func.coalesce(payload["event_status"].astext, "").in_(
+                ("not_applicable", "superseded")
+            ) & (
+                func.coalesce(payload["application_status"].astext, "active")
+                == "active"
+            )
+            starts = cast(payload["start_date"].astext, Date)
+            ends = cast(payload["end_date"].astext, Date)
+            first = func.coalesce(func.max(starts).filter(eligible), func.max(starts))
+            last = func.coalesce(func.min(ends).filter(eligible), func.min(ends))
+            rows = tx.connection.execute(
+                query.join(execution, true())
+                .group_by(jobs.c.job_id, jobs.c.collector_ref)
+                .having(first <= end, last >= start, first <= last)
+                .order_by(first, jobs.c.job_id)
+                .offset(offset)
+                .limit(limit + 1)
+            ).all()
             items = [
-                _view_in(tx, _read_in(tx, job_id, person)) for job_id in ids[:limit]
+                _view_in(tx, _read_in(tx, job_id, assignee))
+                for job_id, assignee in rows[:limit]
             ]
         return {
             "items": items,
             "offset": offset,
-            "has_more": len(ids) > limit,
+            "has_more": len(rows) > limit,
             "next_offset": offset + len(items),
         }
 

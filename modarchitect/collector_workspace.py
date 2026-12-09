@@ -145,6 +145,7 @@ def calendar(
     offset: int = Query(0, ge=0, le=20000),
     limit: int = Query(100, ge=1, le=500),
     site_id: int | None = Query(None, ge=0),
+    entity_info_id: int | None = Query(None, ge=0),
 ):
     """同一人员跨研究日历，实际过滤条件沿权威查询实现。"""
     principal, _ = owner
@@ -156,6 +157,7 @@ def calendar(
         offset=offset,
         limit=limit,
         site_id=site_id,
+        entity_info_id=entity_info_id,
     )
 
 

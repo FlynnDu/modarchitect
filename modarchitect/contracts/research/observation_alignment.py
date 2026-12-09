@@ -48,6 +48,24 @@ class ObservationAlignment(Contract):
         return result
 
 
+def supports_past_inputs(definition: dict, code: str | None = None, *, exclude_only: bool = False) -> bool:
+    """判断回顾性观测表是否允许排除缺行或对准确人工输入声明过去窗口。"""
+    recipes = definition["input_recipes"].values()
+    if (definition["purpose"] not in {"train", "fit", "explore"}
+            or not any(row["kind"] == "observations" for row in recipes)
+            or any(row["kind"] not in {"observations", "configuration"} for row in recipes)):
+        return False
+    if exclude_only:
+        return True
+    return (
+        definition.get("objective") != "treatment_effect"
+        and code not in definition["evaluation"]["target_codes"]
+        and any(row["kind"] == "observations" and code in row.get("variable_codes", ()) for row in recipes)
+        and any(row["variable_code"] == code and row["source"] == "manual" and row["unit_kind"] in {"point", "field_season"}
+                for row in definition["collection_requirements"])
+    )
+
+
 def validate_alignment(definition: dict) -> None:
     """明确限制为普通观测表，目标、第三方来源及独立子样不得跨日替代。"""
     policy = definition.get("observation_alignment")
@@ -67,8 +85,7 @@ def validate_alignment(definition: dict) -> None:
     if len(set(codes)) != len(codes):
         raise ValueError("Temporal alignment input rules must be unique")
     for code in codes:
-        req = requirements.get(code)
-        if code not in needed or code in targets or not req or req["source"] != "manual" or req["unit_kind"] not in {"point", "field_season"}:
+        if not supports_past_inputs(definition, code):
             raise ValueError("Past inputs require non-target manual point or field observations")
     agg_rules = policy.get("scale_aggregations") or ()
     agg_codes = [row["variable_code"] for row in agg_rules]

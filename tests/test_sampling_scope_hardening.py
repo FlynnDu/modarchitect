@@ -251,7 +251,7 @@ def test_non_single_harvest_and_legacy_rules_allow_repeated_sample_refs(profile_
 
 
 def test_disjoint_and_partial_gap_coverage_blocking_rules():
-    """T2-P1/P2/N1/N2 & T5-P1：零覆盖与严格模式缺口阻断，exclude 且有完整行放行，同时输出门槛对照。"""
+    """T2-P1/P2/N1/N2 & T5-P1：零覆盖及跨项点位错配阻断，训练门槛继续报告真实单元下界。"""
     study = _study_context(("P01", "P02"))
     ctx = study["context_json"]
     rule_x = _manual_rule("r_x", item_code="item_x", unit_kind="point", variable_code="x", window_start="2026-07-01", window_end="2026-07-01")
@@ -297,15 +297,17 @@ def test_disjoint_and_partial_gap_coverage_blocking_rules():
     cov_strict = planned_model_coverage(definition_strict, study_partial["context_json"], events_partial)
     assert cov_strict["complete_rows"] == 1 and cov_strict["incomplete_rows"] == 1
     assert cov_strict["can_activate"] is False
-    with pytest.raises(ValueError, match="严格完整行策略"):
+    assert cov_strict["unpaired_locations"] == [{"variable_code": "x", "point_refs": ["P02"]}]
+    with pytest.raises(ValueError, match="缺少采样位置"):
         require_activatable_coverage(definition_strict, cov_strict)
 
     definition_exclude = _plan_definition(purpose="train", incomplete_rows="exclude", min_units=5, min_obs=3)
     cov_exclude = planned_model_coverage(definition_exclude, study_partial["context_json"], events_partial)
-    assert cov_exclude["can_activate"] is True
-    require_activatable_coverage(definition_exclude, cov_exclude)
+    assert cov_exclude["can_activate"] is False
+    with pytest.raises(ValueError, match="缺少采样位置"):
+        require_activatable_coverage(definition_exclude, cov_exclude)
 
-    # T5-P1: 单地块未达总门槛仍放行，且 threshold_summary 准确提示
+    # T5-P1：即使阻断，threshold_summary 仍准确提示单地块的原规格差距
     by_var = {row["variable_code"]: row for row in cov_exclude["threshold_summary"]}
     assert by_var["x"]["planned_independent_units"] == 1
     assert by_var["x"]["required_independent_units"] == 5

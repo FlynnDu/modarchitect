@@ -7,10 +7,12 @@
 from collections import defaultdict
 from copy import deepcopy
 from datetime import date, timedelta
+from functools import lru_cache
+from itertools import combinations, product
 
 from .collection_schedule import planned_growth_stage
-from .observation_alignment import excludes_incomplete, stage_identity
-from .sample_datasets import sample_identity, sample_input_identity
+from .observation_alignment import excludes_incomplete, past_input_age, past_input_max_ages, stage_identity
+from .sample_datasets import sample_identity, sample_input_identity, scale_aggregation_rules
 
 
 class WindowSearchLimit(ValueError):
@@ -23,7 +25,8 @@ def feasible_projection(
     """有限约束搜索：每个人工作业最多择一个真实日期，所有目标必须满足原配对规则。"""
     targets = set(definition["evaluation"]["target_codes"])
     manual = {code for code, req in requirements.items() if req["source"] == "manual"}
-    primary = min(
+    past = past_input_max_ages(definition)
+    primary = (max if past else min)(
         {code for code in targets & manual if requirements[code]["unit_kind"] == kind},
         default=None,
     )
@@ -31,6 +34,8 @@ def feasible_projection(
         return None
     objects = {row["object"]["field_ref"]: row["object"] for row in context["objects"]}
     slots, index, anchors, target_events = {}, defaultdict(list), [], set()
+    aggregates = scale_aggregation_rules(definition)
+    aggregate_index = defaultdict(lambda: defaultdict(list))
     for number, event in enumerate(occurrences):
         if event["kind"] != "manual":
             continue
@@ -50,13 +55,15 @@ def feasible_projection(
         slots[number] = {
             "start": date.fromisoformat(window["start_date"]),
             "end": date.fromisoformat(window["end_date"]),
-            "row": row,
+            "rule": event["spec"]["rule"],
         }
         if codes & targets:
             target_events.add(number)
         for code in codes:
             identity = sample_identity(row, requirements[code]["unit_kind"])
             index[(identity[0], *identity[2:], code)].append(number)
+            if code in aggregates:
+                aggregate_index[(identity[0], *identity[2:4], code)][identity[4]].append(number)
         if primary in codes:
             anchors.append((number, sample_identity(row, kind)))
     if not anchors:
@@ -68,13 +75,12 @@ def feasible_projection(
             str(value[1]),
         )
     )
-    past = {
-        row["variable_code"]: row["max_age_days"]
-        for row in (definition.get("observation_alignment") or {}).get(
-            "past_inputs", []
-        )
-    }
     steps = [0]
+
+    @lru_cache(maxsize=None)
+    def phase(number, day):
+        """按各作业冻结的阶段范围检查候选采集日，与录入采用相同。"""
+        return stage_identity({"planned_growth_stage": planned_growth_stage(context, slots[number]["rule"], day)})
 
     def spend():
         """限制异常组合开销，保留明确未证明状态。"""
@@ -102,62 +108,61 @@ def feasible_projection(
                         impossible = True
                         break
                     continue
-                lookup = sample_input_identity(
-                    target_identity,
-                    requirement["unit_kind"],
-                    kind,
-                    target=code in targets,
-                )
+                aggregation = aggregates.get(code)
+                if aggregation:
+                    samples = aggregate_index[(identity[0], *identity[2:4], code)]
+                    groups = [tuple((source, day) for source in events if
+                                    slots[source]["start"] <= day <= slots[source]["end"]
+                                    and assigned.get(source, day) == day) for events in samples.values()]
+                    groups = [group for group in groups if group]
+                    if len(groups) < aggregation["min_samples"]:
+                        impossible = True
+                        break
+                    choices.append((groups, aggregation["min_samples"]))
+                    continue
+                try:
+                    lookup = sample_input_identity(
+                        target_identity, requirement["unit_kind"], kind, target=code in targets,
+                    )
+                except ValueError:
+                    impossible = True
+                    break
                 candidates = []
                 for source in index.get((lookup[0], *lookup[2:], code), []):
                     slot = slots[source]
                     earliest = max(
                         slot["start"],
-                        day
-                        - timedelta(
-                            days=past.get(code, 0) if code not in targets else 0
-                        ),
+                        day - timedelta(days=past.get(code, 0)),
                     )
                     latest = min(slot["end"], day)
                     for age in range(max(0, (latest - earliest).days + 1)):
                         actual = latest - timedelta(days=age)
                         if source in assigned and assigned[source] != actual:
                             continue
-                        if actual != day:
-                            phase = stage_identity(
-                                {
-                                    "planned_growth_stage": planned_growth_stage(
-                                        context, {}, day
-                                    )
-                                }
-                            )
-                            source_phase = stage_identity(
-                                {
-                                    "planned_growth_stage": planned_growth_stage(
-                                        context, {}, actual
-                                    )
-                                }
-                            )
-                            if not phase or source_phase != phase:
-                                continue
+                        if actual != day and past_input_age(
+                                actual, day, past.get(code, 0), phase(source, actual), phase(number, day)) is None:
+                            continue
                         candidates.append((source, actual))
                 if not candidates:
                     impossible = True
                     break
-                choices.append(candidates)
+                candidates.sort(key=lambda option: option[1], reverse=True)
+                choices.append(([candidates], 1))
             if impossible:
                 continue
-            choices.sort(key=len)
+            choices.sort(key=lambda choice: sum(map(len, choice[0])))
 
             def select(position, chosen):
                 """同一作业供应多个指标时只能采用同一个实际日期。"""
                 if position == len(choices):
                     yield chosen
                     return
-                for source, actual in choices[position]:
-                    spend()
-                    if source not in chosen or chosen[source] == actual:
-                        yield from select(position + 1, {**chosen, source: actual})
+                groups, minimum = choices[position]
+                for subset in combinations(groups, minimum):
+                    for members in product(*subset):
+                        spend()
+                        if all(chosen.get(source, actual) == actual for source, actual in members):
+                            yield from select(position + 1, {**chosen, **dict(members)})
 
             for chosen in select(0, {number: day}):
                 yield target_identity, chosen

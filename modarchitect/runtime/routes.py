@@ -35,7 +35,8 @@ from .service import ResearchRuntime
 from .workspace import owner, session
 from ..system_inputs import input_readiness
 from ..study_templates import featured_template_view, featured_template_views
-from ..inspection import inspect_definition
+from ..inspection import draft_frequency_fields, inspect_definition
+from ..contracts.research.collection_diagnostics_openapi import FREQUENCY_RESPONSE
 
 workspace = APIRouter(prefix="/api/v1/workspace", tags=["个人研究工作区"])
 internal = APIRouter(prefix="/internal/v1/research", tags=["可信研究执行"])
@@ -112,12 +113,13 @@ def run_template(body: TemplateExecutionRequest, principal: Owner, runtime: Runt
     return runtime.run_template(principal, body, key)
 
 
-@workspace.post("/plans")
+@workspace.post("/plans", responses=FREQUENCY_RESPONSE)
 def create_plan(
-    body: SavePlan, principal: Owner, runtime: Runtime, key: RequestKey
+    body: SavePlan, request: Request, principal: Owner, runtime: Runtime, key: RequestKey
 ) -> dict:
     """复用现有方案保存与幂等规则。"""
-    return runtime.save_plan(principal, body, key=key)
+    saved = runtime.save_plan(principal, body, key=key)
+    return {**saved, **draft_frequency_fields(saved["configuration"]["definition"], request.app.state.collection_catalog)}
 
 
 @workspace.post("/check-execution", response_model=ExecutionCheckResult, response_model_exclude_unset=True)
@@ -127,13 +129,14 @@ def check_execution(body: ExecutionCheckRequest, principal: Owner, runtime: Runt
 
 
 @workspace.get("/plans/{design_id}")
-def read_plan(design_id: UUID, principal: Owner, runtime: Runtime) -> dict:
+def read_plan(design_id: UUID, request: Request, principal: Owner, runtime: Runtime) -> dict:
     """按准确身份重新读取方案。"""
     saved = runtime.designs.read(principal, design_id)
     return {
         **saved,
         **runtime.store.data(principal, design_id),
         "inspection": inspect_definition(saved["configuration"]["definition"]).model_dump(mode="json"),
+        **draft_frequency_fields(saved["configuration"]["definition"], request.app.state.collection_catalog),
     }
 
 
@@ -146,10 +149,11 @@ def plan_input_readiness(design_id: UUID, principal: Owner, runtime: Runtime) ->
 
 @workspace.put("/plans/{design_id}")
 def update_plan(
-    design_id: UUID, body: SavePlan, principal: Owner, runtime: Runtime
+    design_id: UUID, body: SavePlan, request: Request, principal: Owner, runtime: Runtime
 ) -> dict:
     """保留修订比较，两个页面的并发编辑不会互相覆盖。"""
-    return runtime.save_plan(principal, body, design_id=design_id)
+    saved = runtime.save_plan(principal, body, design_id=design_id)
+    return {**saved, **draft_frequency_fields(saved["configuration"]["definition"], request.app.state.collection_catalog)}
 
 
 @workspace.post("/design-versions/{version_id}/drafts")

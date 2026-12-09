@@ -51,8 +51,14 @@ def verify_shared_runtime_role(engine):
           WHERE table_schema='public' AND table_name='research_collection_jobs' AND data_type='bigint'
           AND column_name IN ('company_id','entity_id','entity_info_id','site_id') AND is_nullable='NO'""")
         )
+        physical_key = connection.scalar(
+            text("""SELECT count(*) FROM information_schema.columns
+              WHERE table_schema='public' AND table_name='research_collection_jobs'
+              AND column_name='physical_sha256' AND is_nullable='NO'""")
+        )
     if (
         len(rows) != len(names)
+        or physical_key != 1
         or triggers != required_triggers
         or identity_columns != 4
         or any(
