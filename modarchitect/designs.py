@@ -430,13 +430,20 @@ class ResearchDesigns:
         version_id: UUID | None = None,
         design_id: UUID | None = None,
         revision: int | None = None,
+        include_dataset_snapshots: bool = False,
     ) -> dict:
         """读回精确版本并验证冻结节点绑定。"""
         with self.store.transaction(principal) as tx:
             row = tx.get_version(
                 version_id=version_id, design_id=design_id, revision=revision
             )
-            return _version_view(tx, row)
+            result = _version_view(tx, row)
+        if include_dataset_snapshots:
+            from .dataset_snapshot_history import snapshot_history
+
+            result["dataset_snapshots"] = snapshot_history(self.store, principal, result["design_id"],
+                version_id=result["design_version_id"])
+        return result
 
     def versions(self, principal: VerifiedPrincipal, design_id: UUID) -> list[dict]:
         """返回按修订倒序排列的方案版本。"""

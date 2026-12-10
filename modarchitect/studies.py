@@ -22,7 +22,7 @@ from .contracts.research.collection_settings import require_crop_match
 from .contracts.research.study_execution import StudyExecution as StudyExecution
 from .input_sources.contracts import AcquisitionRequest, AcquisitionWindow
 from .input_sources.service import prepare_acquisition
-from .persistence.design_store import DesignConflict
+from .persistence.design_store import DesignConflict, DesignTransaction
 from .persistence.study_store import StudyStore
 from .persistence.collection_task_store import CollectionTaskStore
 from .observation_products import collection_products, daily_model_table, source_report_bindings, source_report_rows
@@ -48,6 +48,15 @@ class WorkspaceStudyStart(StudyPeriod):
         if len({identity_sha256(item.object.model_dump(mode="json")) for item in self.objects}) != len(self.objects):
             raise ValueError("Study objects must be unique")
         return self
+
+
+def scope_training_identity(study_id: UUID, content: dict, include_diagnostics: bool) -> tuple[str, str]:
+    """联合训练沿真实训练输入幂等；封存前查询和实际运行使用同一身份。"""
+    from .datasets import training_input_digest
+
+    digest = identity_sha256({"study_id": str(study_id), "training_input": training_input_digest(content),
+        "operation": "train", "include_training_diagnostics": include_diagnostics})
+    return "scope-training:" + digest, digest
 
 
 class BusinessStudyStart(StudyPeriod):
@@ -334,7 +343,7 @@ class ResearchStudies:
 
     def dataset_content(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
                         observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
-                        through_date: date | None = None) -> tuple[dict, dict]:
+                        through_date: date | None = None, diagnostic_complete_rows: bool = False) -> tuple[dict, dict]:
         """只封存本实例来源以及属于已确权对象和日期的观测。"""
         study, version = self.applied(owner, study_id, for_execution=True)
         if has_collection_scope(study["context_json"]) and data_kind != "user_supplied":
@@ -358,6 +367,10 @@ class ResearchStudies:
                 raise ValueError("Task-based datasets cannot substitute uploaded or synthetic observations")
             effective = self.collection_dataset_definition(owner, study, definition)
             default_same_day = effective is not definition
+            if diagnostic_complete_rows:
+                # 只读失败诊断提取完整行，不改变实际构建/执行所用的冻结策略。
+                effective = {**effective, "observation_alignment": {
+                    **(effective.get("observation_alignment") or {}), "incomplete_rows": "exclude"}}
             definition = effective
             products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=not excludes_incomplete(definition))
             observations, refs = daily_model_table(definition, products)
@@ -430,27 +443,26 @@ class ResearchStudies:
                 **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
                    if key in content}}
 
-    def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str) -> dict:
+    def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str,
+            *, transaction: DesignTransaction | None = None) -> dict:
         """读取冻结版本和本实例数据集，并登记可回查的运行。"""
         study, version = self.applied(owner, study_id, for_execution=True)
         digest = identity_sha256({"study_id": str(study_id), **body.model_dump(mode="json")})
         request_key = "study:" + identity_sha256([str(study_id), key])
-        dataset = self.runtime.datasets.store.read(owner, body.dataset_snapshot_id)
+        dataset = self.runtime.datasets.store.read(owner, body.dataset_snapshot_id, transaction=transaction)
         if dataset["study_id"] != study_id:
             raise DesignConflict("Dataset belongs to a different research study")
         content = dataset["content_json"]
         if body.operation in {"train", "calibrate"} and (study["context_json"].get("dataset_role") == "independent_test" or content.get("independent_validation")):
             raise ValueError("Independent test data cannot enter model fitting")
+        if body.operation in {"train", "calibrate"} and content.get("prediction_input"):
+            raise ValueError("Prediction input snapshots cannot enter model fitting")
         from .training_scope import resolve_dataset_sources
 
         sources = resolve_dataset_sources(self, owner, study_id, content)
         if content.get("training_scope") and body.operation == "train":
-            from .datasets import training_input_digest
-
-            digest = identity_sha256({"study_id": str(study_id), "training_input": training_input_digest(content),
-                "operation": body.operation, "include_training_diagnostics": body.include_training_diagnostics})
-            request_key = "scope-training:" + digest
-        prior = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
+            request_key, digest = scope_training_identity(study_id, content, body.include_training_diagnostics)
+        prior = self.runtime.store.replay(owner, study["design_id"], request_key, digest, transaction=transaction)
         if prior is not None:
             return prior
         definition = content["training_scope"]["definition"] if content.get("training_scope") else version["definition"]["research_plan"]
@@ -467,9 +479,10 @@ class ResearchStudies:
             from .runtime.training_diagnostics import enable_training_diagnostics
 
             enable_training_diagnostics(payload)
-        return self.runtime.store.enqueue(owner, study["design_id"], study["design_version_id"],
+        result = self.runtime.store.enqueue(owner, study["design_id"], study["design_version_id"],
                                           body.operation, request_key, payload, study_id=study_id,
-                                          dataset_snapshot_id=body.dataset_snapshot_id)
+                                          dataset_snapshot_id=body.dataset_snapshot_id, transaction=transaction)
+        return result
 
     def read_run(self, owner: VerifiedPrincipal, study_id: UUID, run_id: UUID) -> dict:
         """读取本实例的运行，拒绝把同企业其他实例的运行当成本实例证据。"""
@@ -512,6 +525,8 @@ class ResearchStudies:
             model, ObservationTable.model_validate(content["observations"]), content["data_kind"], owner.subject,
             profiles(), self.runtime.sources.resolve(owner, source_ids, study_id=study_id),
         )
+        if body.dataset_snapshot_id is None:
+            content = {**content, "prediction_input": True}
         with self.runtime.designs.store.transaction(owner) as tx:
             dataset = self.runtime.datasets.store.save(owner, study["design_id"], content,
                                                        transaction=tx, study_id=study_id)

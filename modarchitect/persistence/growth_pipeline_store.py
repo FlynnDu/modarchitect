@@ -7,7 +7,7 @@
 from sqlalchemy import select
 
 from .dataset_store import datasets
-from .schema import studies
+from .schema import studies, versions
 from .collection_tables import submissions
 from .source_store import acquisitions
 from .shared_collection_tables import adoptions
@@ -24,13 +24,18 @@ class GrowthPipelineStore:
     def records(self, owner, design_id):
         """完整受权设计内稳定排序，不受页面选择研究或版本重编号。"""
         with self.store.transaction(owner) as tx:
-            snapshots = tx.connection.execute(select(datasets, studies.c.design_version_id).join(
-                studies, studies.c.study_id == datasets.c.study_id).where(datasets.c.design_id == design_id)
+            snapshots = tx.connection.execute(select(datasets, studies.c.design_version_id,
+                versions.c.contract_json.label("version_definition")).join(
+                studies, studies.c.study_id == datasets.c.study_id).join(
+                versions, versions.c.design_version_id == studies.c.design_version_id).where(datasets.c.design_id == design_id,
+                    select(runs.c.run_id).where(runs.c.dataset_snapshot_id == datasets.c.dataset_id,
+                        runs.c.kind == "train").exists())
                 .order_by(datasets.c.created_at, datasets.c.dataset_id)).mappings().all()
             training = tx.connection.execute(select(runs, models.c.model_id).outerjoin(
                 models, models.c.run_id == runs.c.run_id).where(runs.c.design_id == design_id, runs.c.kind == "train")
                 .order_by(runs.c.created_at, runs.c.run_id)).mappings().all()
-        return [dict(row) for row in snapshots if not row["content_json"].get("independent_validation")], [dict(row) for row in training]
+        return [dict(row) for row in snapshots if not (row["content_json"].get("independent_validation")
+            or row["content_json"].get("prediction_input"))], [dict(row) for row in training]
 
     def has_newer_observations(self, owner, study_ids, frozen_at):
         """采集回执或成功来源后到时只提示，不修改历史行数。"""

@@ -94,7 +94,8 @@ def training_definition(studies, owner, version: dict, method: ComponentReferenc
     return definition
 
 
-def combine_members(parts: list[tuple[dict, dict]], scope: dict, through_date: str, independent_parts: list[tuple[dict, dict]] = ()) -> dict:
+def combine_members(parts: list[tuple[dict, dict]], scope: dict, through_date: str, independent_parts: list[tuple[dict, dict]] = (),
+                    *, require_cutoff: bool = True) -> dict:
     """合并已各自验收的资料，拒绝同一对象日样本及原记录重复计数。"""
     rows, seen, sources, submissions, members, alignments = [], {}, set(), set(), [], []
     original_sources, lineage, scientific = {}, {}, {}
@@ -185,7 +186,7 @@ def combine_members(parts: list[tuple[dict, dict]], scope: dict, through_date: s
         result["training_scope"]["validation_basis"] = "independent_fields_and_temporal_holdout"
         result["dataset_summary"] = dataset_summary(result, scope["scope_json"]["definition"])
         result["dataset_summary"]["unmatched_count"] = partition_unmatched(parts) + partition_unmatched(independent_parts)
-        if result["dataset_summary"]["training_cutoff"] is None:
+        if require_cutoff and result["dataset_summary"]["training_cutoff"] is None:
             raise ValueError("Independent dataset summary requires an unambiguous training cutoff")
     return result
 
@@ -259,19 +260,11 @@ def start_scope_training(loop, owner, study_id: UUID) -> dict:
     return enqueue_scope_training(loop, owner, study, evidence, dataset)
 
 
-def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict) -> dict:
+def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict, *, scheduled_date=None) -> dict:
     """页面与定时共用封存路径；运行身份由真实训练输入决定，沿用首次数据集。"""
-    from .contracts.research.study_execution import StudyExecution
+    from .dataset_snapshots import enqueue_training
 
-    study_id = study["study_id"]
-    sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
-    run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=sealed["dataset_id"], operation="train", include_training_diagnostics=True),
-        "scope-training:" + identity_sha256([evidence["training_scope"]["scope_id"], evidence["training_input_sha256"]]))
-    if run["dataset_snapshot_id"] != sealed["dataset_id"]:
-        sealed = loop.studies.runtime.datasets.store.read(owner, run["dataset_snapshot_id"])
-    return {**evidence, "dataset_sha256": sealed["content_sha256"],
-            "through_date": sealed["content_json"]["collection_through_date"],
-            "status": run["status"], "run_id": run["run_id"], "dataset_snapshot_id": run["dataset_snapshot_id"]}
+    return enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=scheduled_date)
 
 
 def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None) -> tuple[dict, dict | None]:

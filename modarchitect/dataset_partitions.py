@@ -107,7 +107,11 @@ def dataset_summary(content: dict, definition: dict, *, cutoff: str | None = Non
     if "dataset_summary" in content:
         return content["dataset_summary"]
     rows = content["observations"]["rows"]
-    cutoff = cutoff or training_cutoff(definition, content["observations"])
+    try:
+        cutoff = cutoff or training_cutoff(definition, content["observations"])
+    except ValueError:
+        # 历史草量快照可能尚不能确定留出边界；未知不冒充零行或回写历史。
+        cutoff = None
     training = sum(row["business_date"] <= cutoff for row in rows) if cutoff else None
     kinds = {(row.get("sample") or {}).get("kind", "field_season") for row in rows}
     unit = next(iter(kinds)) if len(kinds) == 1 else "mixed"

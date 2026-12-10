@@ -73,11 +73,11 @@ def test_test_only_batch_can_collect_and_candidates_echo_role(research_client):
     assert readiness["status"] == "independent_test_only"
 
 
-def implement_fields(client, *, count=3):
+def implement_fields(client, *, count=3, definition=None):
     """同一准确方案实施不重叠的模拟地块，最后一块明确留作独立测试。"""
     from uuid import uuid4
 
-    saved, version = publish(client)
+    saved, version = publish(client, definition)
     base = 1000 + uuid4().int % 1000000
     result = []
     for index in range(count):
@@ -275,11 +275,15 @@ def test_growth_without_independent_partition_and_new_observations(research_clie
     from modarchitect.studies import ResearchStudies
     from modarchitect.persistence.base import internal_principal
     from test_shared_collection_jobs import jobs
-    from test_research_runtime import profiles_file
+    from test_research_runtime import profiles_file, WORKER, ScientificRunner, calculate_next
+    from batch_shared_fixtures import plan_case
 
     client = research_client
     monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "profiles.json")))
-    saved, ids, site = implement_fields(client, count=2)
+    monkeypatch.setenv("MODARCHITECT_WORKER_KEY", WORKER["X-Research-Worker-Key"])
+    definition = plan_case()
+    definition["input_recipes"]["regression_config"]["value"]["training_end"] = "2025-04-08"
+    saved, ids, site = implement_fields(client, count=2, definition=definition)
     study_id = ids[0]
     for job in jobs(client, site=site):
         if job["window"]["start_date"] > "2025-04-10":
@@ -297,6 +301,13 @@ def test_growth_without_independent_partition_and_new_observations(research_clie
     _, data = loop.readiness(owner, UUID(study_id), through_date=date(2025, 4, 10), _member_only=True)
     assert data
     frozen = loop.studies.runtime.datasets.store.save(owner, UUID(saved["design_id"]), data["content_json"], study_id=UUID(study_id))
+    path = "/designs/" + saved["design_id"] + "/growth-pipeline"
+    # 未关联训练的通用旧输入不授予D号；真实旧训练关联后仍可只读统计缺summary内容。
+    assert get(client, path, study_id=study_id).raise_for_status().json()["dataset_snapshots"] == []
+    started = post(client, "/studies/" + study_id + "/runs", {
+        "dataset_snapshot_id": str(frozen["dataset_id"]), "operation": "train", "include_training_diagnostics": True}).raise_for_status().json()
+    completed, _ = calculate_next(client, ScientificRunner())
+    assert completed["run_id"] == started["run_id"] and completed["status"] == "succeeded"
     # v0.5.28未绑定实施/快照的历史失败运行仍合法存在；不得拿其null快照生成D/V。
     from sqlalchemy import insert
     from uuid import uuid4
@@ -310,7 +321,6 @@ def test_growth_without_independent_partition_and_new_observations(research_clie
             input_json={}, input_sha256=identity_sha256({}), status="failed", error="Historical unbound run",
             created_at=now(), updated_at=now()))
     assert "independent_test" not in frozen["content_json"] and "dataset_summary" not in frozen["content_json"]
-    path = "/designs/" + saved["design_id"] + "/growth-pipeline"
     before = get(client, path, study_id=study_id).raise_for_status().json()
     assert before["dataset_card"]["total_rows"] == 10
     assert before["independent_validation_card"]["status"] == "not_configured"

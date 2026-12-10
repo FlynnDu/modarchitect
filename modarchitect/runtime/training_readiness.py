@@ -12,6 +12,29 @@ from ..contracts.research.feature_selection import select_training_features
 from .executor import configuration
 from ..sampling_requirements import sampling_readiness
 
+MINIMUM_HOLDOUT_ROWS = 2
+
+
+def minimum_training_rows(code: str, features: list) -> int:
+    """同一保守操作门槛供真实就绪检查与无资料诊断使用，不是统计功效承诺。"""
+    return max(8, len(features) + 2) if code == "multivariate_linear_training" else 8
+
+
+def training_thresholds(plan: dict) -> dict:
+    """尚无可划分日期时从准确组件配置报告门槛，不伪造观测或截止日。"""
+    minimums = []
+    for node in plan["composition"]["nodes"]:
+        capability = execution_capability(node["component"])
+        if capability is None or "train" not in capability.operations or capability.state_output is None:
+            continue
+        recipes = [plan["input_recipes"][binding["source"]["port"]] for binding in node["bindings"]
+                   if binding["source"].get("node") is None]
+        recipe = next((value for value in recipes if value["kind"] == "configuration"), None)
+        if recipe:
+            minimums.append(minimum_training_rows(node["component"]["code"], recipe.get("value", {}).get("features", [])))
+    return {"minimum_required_training_rows": max(minimums) if minimums else None,
+            "minimum_required_dev_validation_rows": MINIMUM_HOLDOUT_ROWS if minimums else None}
+
 
 def training_readiness(payload: dict) -> dict:
     """按实际划分和节点参数检查数量、留出成员及线性可辨识性。"""
@@ -51,9 +74,9 @@ def training_readiness(payload: dict) -> dict:
             except ValueError:
                 selection_error = "invalid_feature_values"
         # 8 是首轮应用的保守操作门槛，不是统计功效或田间精度的承诺。
-        minimum = max(8, len(features) + 2) if code == "multivariate_linear_training" else 8
+        minimum = minimum_training_rows(code, features)
         reason = None
-        if len(history) < minimum or len(holdout) < 2:
+        if len(history) < minimum or len(holdout) < MINIMUM_HOLDOUT_ROWS:
             reason = "insufficient_data"
         if code == "multivariate_linear_training" and history and features and all(set(features) <= row["values"].keys() for row in history):
             matrix = np.array([[1, *(row["values"][feature] for feature in features)] for row in history], dtype=float)
@@ -68,7 +91,7 @@ def training_readiness(payload: dict) -> dict:
             reason = selection_error
         results.append({"node": node["code"], "component": node["component"], "ready": reason is None,
                         **({"feature_selection": selection} if selection is not None else {}),
-                        "reason": reason, "minimum_training_rows": minimum, "minimum_holdout_rows": 2,
+                        "reason": reason, "minimum_training_rows": minimum, "minimum_holdout_rows": MINIMUM_HOLDOUT_ROWS,
                         "training_rows": len(history), "holdout_rows": len(holdout), "training_cutoff": cutoff,
                         "training_dates": sorted({row["business_date"] for row in history}),
                         "holdout_dates": sorted({row["business_date"] for row in holdout})})

@@ -73,14 +73,12 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
         if dataset["content_json"].get("training_scope"):
             from .training_scope import enqueue_scope_training
 
-            run = enqueue_scope_training(loop, owner, study, evidence, dataset)
-            progress = {**run, "run_id": str(run["run_id"]), "dataset_snapshot_id": str(run["dataset_snapshot_id"])}
-            loop.store.daily_training(owner, study_id, day, progress,
-                dataset_id=run["dataset_snapshot_id"], run_id=run["run_id"])
+            enqueue_scope_training(loop, owner, study, evidence, dataset, scheduled_date=day)
             return
-        sealed = loop.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
-        row = loop.store.daily_training(owner, study_id, day,
-            {**evidence, "dataset_sha256": sealed["content_sha256"], "status": "preparing"}, dataset_id=sealed["dataset_id"])
+        from .dataset_snapshots import enqueue_training
+
+        enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=day)
+        return
     run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
         include_training_diagnostics=True), "daily-training:" + day.isoformat())
     loop.store.daily_training(owner, study_id, day, {**row["training_json"], "status": run["status"]},

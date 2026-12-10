@@ -22,7 +22,6 @@ from .runtime.preparation import ExecutionRejected, prepare_observations
 from .runtime.service import execution_profiles
 from .runtime.store import now
 from .runtime.training_readiness import training_readiness
-from .studies import StudyExecution
 from .study_calendar import RULE_VIEW_ONLY_KEYS, ActivateCollection, StageConfirmation, automatic_rules, expand_calendar, rule_dates
 from .contracts.research.business_context import has_collection_scope
 
@@ -504,7 +503,31 @@ class StudyCollectionLoop:
         self.store.ticked(owner, study_id)
         return {**self.view(owner, study_id), "has_pending_work": more or len(retries) == 50 or issued == 500}
 
+    def collection_progress(self, owner, study_id: UUID, start: date, end: date) -> tuple[list, list, list]:
+        """就绪与失败诊断共享必需任务状态及真实来源判定，不把报告项当训练阻断。"""
+        rows = self.store.progress(owner, study_id, start, end) if start <= end else []
+        blocked, sources = [], []
+        for event in rows:
+            if event["spec"]["rule"].get("use") == "report":
+                continue
+            state = ("completed" if event["submission_id"] or event["source_status"] == "succeeded" else
+                     event["source_status"] or event["status"])
+            if state not in {"completed", "not_applicable", "superseded"}:
+                blocked.append({"event_id": str(event["event_id"]), "status": state, "business_date": event["business_date"].isoformat()})
+            if event["source_status"] == "succeeded":
+                sources.extend(event["snapshot_ids"])
+        return rows, blocked, sources
+
     def readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False) -> tuple[dict, dict | None]:
+        """只读检查统一输出三组数和门槛，内部成员构表不提前施加联合训练门槛。"""
+        evidence, dataset = self._readiness(owner, study_id, through_date=through_date, _member_only=_member_only)
+        if _member_only:
+            return evidence, dataset
+        from .dataset_snapshots import describe_readiness
+
+        return describe_readiness(self, owner, study_id, evidence, dataset, through_date), dataset
+
+    def _readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False) -> tuple[dict, dict | None]:
         """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""
         if not _member_only:
             scope = self.scopes.read(owner, study_id)
@@ -525,17 +548,7 @@ class StudyCollectionLoop:
             end = through_date
         if end < study["observation_start"]:
             return {"status": "collecting_data", "message": "尚无已结束的采集业务日，尚未开始训练。"}, None
-        rows = self.store.progress(owner, study_id, study["observation_start"], end)
-        required = [event for event in rows if event["spec"]["rule"].get("use") != "report"]
-        blocked = []
-        sources = []
-        for event in required:
-            state = ("completed" if event["submission_id"] or event["source_status"] == "succeeded" else
-                     event["source_status"] or event["status"])
-            if state not in {"completed", "not_applicable", "superseded"}:
-                blocked.append({"event_id": str(event["event_id"]), "status": state, "business_date": event["business_date"].isoformat()})
-            if event["source_status"] == "succeeded":
-                sources.extend(event["snapshot_ids"])
+        rows, blocked, sources = self.collection_progress(owner, study_id, study["observation_start"], end)
         definition = version["definition"]["research_plan"]
         if blocked and not excludes_incomplete(self.studies.collection_dataset_definition(owner, study, definition)):
             return {"status": "waiting_collection", "through_date": end.isoformat(), "blocked_count": len(blocked),
@@ -576,16 +589,18 @@ class StudyCollectionLoop:
                     "message": "采集资料尚不能组成完整训练样本。"}, None
 
     def start_training(self, owner, study_id: UUID) -> dict:
-        """首轮数据集先绑定再入原运行队列，重复推进复用相同运行。"""
+        """首轮检查、冻结和队列绑定一体化，重复推进复用相同运行。"""
+        from .dataset_snapshots import enqueue_training, training_view
+
         study, _ = self.studies.applied(owner, study_id)
         if study["context_json"].get("dataset_role") == "independent_test":
-            raise ValueError("Independent test studies cannot initiate training")
+            return training_view(self, owner, study_id, self.readiness(owner, study_id)[0])
         row = self.store.read(owner, study_id)
         if row["settings_json"].get("daily_training_time"):
             from .daily_training import advance_daily_training
 
             advance_daily_training(self, owner, study_id, now())
-            return self.view(owner, study_id)
+            return training_view(self, owner, study_id)
         if self.scopes.read(owner, study_id) is not None:
             from .training_scope import start_scope_training
 
@@ -596,7 +611,7 @@ class StudyCollectionLoop:
             return result
         if row["run_id"]:
             if row["model_id"] is not None and row["training_json"].get("status") == "succeeded":
-                return self.view(owner, study_id)
+                return training_view(self, owner, study_id)
             run = self.studies.read_run(owner, study_id, row["run_id"])
             model_id = row["model_id"]
             if run["status"] == "succeeded" and model_id is None:
@@ -604,17 +619,9 @@ class StudyCollectionLoop:
                 model_id = UUID(str(model["model_id"]))
             self.store.training(owner, study_id, {**row["training_json"], "status": run["status"], "run_id": str(row["run_id"]), "error": run["error"]},
                                 run_id=row["run_id"], model_id=model_id)
-            return self.view(owner, study_id)
-        study, _ = self.studies.applied(owner, study_id)
-        if row["dataset_id"] is None:
-            evidence, dataset = self.readiness(owner, study_id)
-            if evidence["status"] != "ready":
-                self.store.training(owner, study_id, evidence)
-                return self.view(owner, study_id)
-            sealed = self.studies.runtime.datasets.store.save(owner, study["design_id"], dataset["content_json"], study_id=study_id)
-            row = self.store.training(owner, study_id, {**evidence, "dataset_sha256": sealed["content_sha256"]}, dataset_id=sealed["dataset_id"])
-        evidence = row["training_json"]
-        run = self.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
-                                                              include_training_diagnostics=True), "initial-training")
-        self.store.training(owner, study_id, {**evidence, "status": run["status"]}, dataset_id=row["dataset_id"], run_id=run["run_id"])
-        return self.view(owner, study_id)
+            return training_view(self, owner, study_id)
+        evidence, dataset = self.readiness(owner, study_id)
+        if evidence["status"] != "ready":
+            return training_view(self, owner, study_id, evidence)
+        submitted = enqueue_training(self, owner, study, evidence, dataset, initial=True)
+        return training_view(self, owner, study_id, submitted)

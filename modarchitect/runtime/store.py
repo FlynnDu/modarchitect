@@ -345,10 +345,13 @@ class RuntimeStore:
             return payload["plan"] if "plan" in payload else payload["pipeline"]["plan"]
 
     def replay(
-        self, owner: VerifiedPrincipal, design_id: UUID, key: str, request_sha: str
+        self, owner: VerifiedPrincipal, design_id: UUID, key: str, request_sha: str,
+        *, transaction: DesignTransaction | None = None,
     ) -> dict | None:
         """优先识别原请求，草稿后来修改仍可重放原运行身份。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with self.store.transaction(owner) if transaction is None else nullcontext(transaction) as tx:
             row = (
                 tx.connection.execute(
                     select(runs).where(
