@@ -44,6 +44,12 @@ class CollectionImportResult(BaseModel):
     items: list[CollectionImportItem] = Field(default_factory=list)
 
 
+class TrainingStartRequest(BaseModel):
+    """训练只接收空体；拒绝旧快照或外部资料覆盖当前采用范围。"""
+
+    model_config = {"extra": "forbid"}
+
+
 def collection_loop(studies: Studies) -> StudyCollectionLoop:
     """复用已验证的研究实例服务。"""
     return StudyCollectionLoop(studies)
@@ -149,6 +155,13 @@ def collection_routes(owner_dependency) -> APIRouter:
         """返回真实完整样本与划分门槛，数据不足不创建训练运行。"""
         return service.readiness(owner, study_id, through_date=through_date)[0]
 
+    @router.get("/dataset-snapshots")
+    def snapshots(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+        """列出当前实施的准确冻结记录及各自三组样本数。"""
+        from .dataset_snapshots import list_snapshots
+
+        return list_snapshots(service, owner, study_id)
+
     @router.get("/training-scope")
     def training_scope(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
         """显示已明确采用的成员及方法，不自动加入后来新增实施。"""
@@ -168,7 +181,8 @@ def collection_routes(owner_dependency) -> APIRouter:
         return adopt_scope(service, owner, study_id, body)
 
     @router.post("/scope-training", status_code=202)
-    def scope_training(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+    def scope_training(study_id: UUID, owner: owner_dependency, service: Loop,
+                       body: Annotated[TrainingStartRequest | None, Body()] = None) -> dict:
         """当前已采用范围构表训练，同一资料幂等，历史训练保持可回查。"""
         from .training_scope import start_scope_training
 
@@ -188,9 +202,13 @@ def collection_routes(owner_dependency) -> APIRouter:
 
 
     @router.post("/initial-training", status_code=202)
-    def train(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+    def train(study_id: UUID, owner: owner_dependency, service: Loop, response: Response,
+              body: Annotated[TrainingStartRequest | None, Body()] = None) -> dict:
         """明确请求首轮训练；未就绪时返回等待原因，同一研究只产生一轮。"""
-        return service.start_training(owner, study_id)
+        result = service.start_training(owner, study_id)
+        if result.get("training_status") == "independent_test_only":
+            response.status_code = 422
+        return result
 
     @router.get("/training")
     def training(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:

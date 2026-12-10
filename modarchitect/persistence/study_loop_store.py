@@ -55,10 +55,13 @@ class StudyLoopStore:
         if count != 4:
             raise RuntimeError("Collection application row security is not configured")
 
-    def read(self, owner, study_id: UUID) -> dict:
+    def read(self, owner, study_id: UUID, *, transaction=None, lock=False) -> dict:
         """回读当前主体能够访问的执行设置。"""
-        with self.store.transaction(owner) as tx:
-            row = tx.connection.execute(select(applications).where(applications.c.study_id == study_id)).mappings().one_or_none()
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with self.store.transaction(owner) if transaction is None else nullcontext(transaction) as tx:
+            query = select(applications).where(applications.c.study_id == study_id)
+            row = tx.connection.execute(query.with_for_update() if lock else query).mappings().one_or_none()
             if row is None:
                 raise LookupError("Study collection application was not found")
             return dict(row)
@@ -201,15 +204,16 @@ class StudyLoopStore:
                     select(tasks, *columns).outerjoin(submissions, tasks.c.task_id == submissions.c.task_id)
                     .where(tasks.c.study_id == study_id, tasks.c.task_id.in_(task_ids))
                 ).mappings().all()
+                from .shared_observation_reader import adopted_tasks
+
+                adopted = adopted_tasks(tx, [row["task_id"] for row in task_rows if row["submission_id"] is None])
                 for row in task_rows:
                     data = dict(row)
                     receipt = {key: data.pop(key) for key in ("submission_id", "submitted_at")}
                     if receipt["submission_id"] is None:
-                        from .shared_observation_reader import adopted_task
-
-                        adopted = adopted_task(tx, data["task_id"])
-                        if adopted is not None:
-                            receipt = {"submission_id": adopted["submission_id"], "submitted_at": adopted["created_at"]}
+                        shared = adopted.get(data["task_id"])
+                        if shared is not None:
+                            receipt = {"submission_id": shared["submission_id"], "submitted_at": shared["created_at"]}
                     tasks_by_id[data["task_id"]] = (data, receipt if receipt["submission_id"] is not None else None)
             if acq_ids:
                 acq_rows = tx.connection.execute(
@@ -261,9 +265,11 @@ class StudyLoopStore:
                     raise DesignConflict("Calendar event already uses different execution evidence")
             tx.connection.execute(update(events).where(events.c.event_id == event_id).values(**values))
 
-    def training(self, owner, study_id: UUID, evidence: dict, *, dataset_id=None, run_id=None, model_id=None) -> dict:
+    def training(self, owner, study_id: UUID, evidence: dict, *, dataset_id=None, run_id=None, model_id=None, transaction=None) -> dict:
         """首轮数据集和运行只绑定一次，竞争者复用先封存的身份。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with self.store.transaction(owner) if transaction is None else nullcontext(transaction) as tx:
             row = tx.connection.execute(select(applications).where(applications.c.study_id == study_id).with_for_update()).mappings().one()
             if dataset_id is not None and row["dataset_id"] is not None and row["dataset_id"] != dataset_id:
                 return dict(row)
@@ -285,9 +291,11 @@ class StudyLoopStore:
                 training_cycles.c.study_id == study_id).order_by(training_cycles.c.scheduled_date.desc())
                 .limit(limit)).mappings()]
 
-    def daily_training(self, owner, study_id: UUID, day: date, evidence: dict, *, dataset_id=None, run_id=None, model_id=None, recheck_waiting=False) -> dict:
+    def daily_training(self, owner, study_id: UUID, day: date, evidence: dict, *, dataset_id=None, run_id=None, model_id=None, recheck_waiting=False, transaction=None) -> dict:
         """按研究锁合并同日周期，首个封存身份获胜，拒绝运行覆盖。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with self.store.transaction(owner) if transaction is None else nullcontext(transaction) as tx:
             tx.connection.execute(select(applications).where(applications.c.study_id == study_id).with_for_update()).mappings().one()
             query = select(training_cycles).where(training_cycles.c.study_id == study_id, training_cycles.c.scheduled_date == day)
             old = tx.connection.execute(query).mappings().one_or_none()

@@ -7,6 +7,7 @@
 from uuid import UUID
 
 from .dataset_partitions import dataset_summary
+from .dataset_snapshot_history import snapshot_history
 from .independent_validation import validation_view
 from .persistence.growth_pipeline_store import GrowthPipelineStore
 
@@ -67,6 +68,8 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
             raise LookupError("Research study was not found")
     store = GrowthPipelineStore(runtime.designs.store)
     snapshots, training = store.records(owner, design_id)
+    history = snapshot_history(runtime.designs.store, owner, design_id, version_id=design_version_id,
+        study_id=study_id, records=(snapshots, training))
     codes = {row["dataset_id"]: "D%02d" % (index + 1) for index, row in enumerate(snapshots)}
     successful = [row for row in training if row["status"] == "succeeded"]
     versions = {row["run_id"]: "V%s" % (index + 1) for index, row in enumerate(successful)}
@@ -92,7 +95,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
                                 "model_version_code": None, "model_stage": None, "training_rows": 0, "dev_validation_rows": 0,
                                 "training_fields": [], "validation_basis": "temporal_holdout_only", "can_start_training": False,
                                 "recommendation": "先选择训练地块并检查资料。"},
-              "independent_validation_card": empty_independent}
+              "independent_validation_card": empty_independent, "dataset_snapshots": history}
     if snapshot:
         frozen = runtime.datasets.store.read(owner, snapshot["dataset_id"])
         content = frozen["content_json"]
@@ -140,9 +143,18 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
                                   primary_metric=metric, delta_vs_previous=metric_delta(metric, old_metric))
     anchor_id = study_id or (latest["study_id"] if latest else None) or (snapshot["study_id"] if snapshot else None)
     if anchor_id:
-        evidence, preview = loop.readiness(owner, anchor_id)
-        result["training_card"]["can_start_training"] = evidence["status"] == "ready"
+        from .dataset_snapshots import unchanged_snapshot_readiness
+
         scope = loop.scopes.read(owner, anchor_id)
+        evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, snapshot, latest, scope,
+            newer=result["dataset_card"]["has_newer_observations"])
+        preview = None
+        if evidence is None:
+            evidence, preview = loop.readiness(owner, anchor_id)
+        result["training_card"]["can_start_training"] = evidence["status"] == "ready"
+        result["training_card"]["recommendation"] = (
+            "当前范围资料已就绪，发起训练将一体化冻结并绑定运行；历史快照仅供回查。"
+            if evidence["status"] == "ready" else evidence["message"])
         if not latest and scope and scope["scope_json"].get("independent_test_study_ids"):
             result["independent_validation_card"].update(status="pending", recommendation="已选择独立测试地块，等待冻结资料与成功训练。")
         if not snapshot and preview:

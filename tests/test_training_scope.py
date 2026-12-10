@@ -88,9 +88,9 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     original_read = loop.store.read
     instant = datetime(2025, 5, 2, 10, tzinfo=ZoneInfo("Asia/Shanghai"))
 
-    def scheduled_settings(principal, identity):
+    def scheduled_settings(principal, identity, **transaction_options):
         """只提供独立的调度时钟边界，成员、数据集和运行仍走实际数据库。"""
-        value = original_read(principal, identity)
+        value = original_read(principal, identity, **transaction_options)
         return {**value, "created_at": instant.replace(month=4, day=1),
             "settings_json": {**value["settings_json"], "auto_train": True, "daily_training_time": "09:00"}}
 

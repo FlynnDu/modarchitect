@@ -27,7 +27,7 @@ from modarchitect.persistence.shared_collection_tables import (
     jobs as job_table,
     members,
 )
-from modarchitect.persistence.shared_observation_reader import adopted_task
+from modarchitect.persistence.shared_observation_reader import adopted_task, adopted_tasks
 
 from batch_shared_fixtures import (
     research_client as research_client,
@@ -257,7 +257,8 @@ def test_database_cannot_adopt_another_person_original_to_complete_task(
     )
 
 
-def test_missing_typed_result_never_falls_back_to_receipt_json(research_client):
+@pytest.mark.parametrize("batch_reader", [False, True])
+def test_missing_typed_result_never_falls_back_to_receipt_json(research_client, batch_reader):
     """仅本任务隔离库、仅本事务暂时模拟类型行损坏，低权读取拒绝后完整回滚。"""
     address = os.getenv("MODARCHITECT_TEST_MIGRATION_DATABASE_URL")
     if not address:
@@ -310,10 +311,9 @@ def test_missing_typed_result_never_falls_back_to_receipt_json(research_client):
                     {"source": SCOPE["provider_name"]},
                 )
                 with pytest.raises(DesignConflict, match="typed result"):
-                    adopted_task(
-                        DesignTransaction(connection, backend_owner()),
-                        UUID(job["members"][0]["task_id"]),
-                    )
+                    tx = DesignTransaction(connection, backend_owner())
+                    task_id = UUID(job["members"][0]["task_id"])
+                    adopted_tasks(tx, [task_id]) if batch_reader else adopted_task(tx, task_id)
             finally:
                 transaction.rollback()
     finally:

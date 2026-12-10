@@ -541,7 +541,7 @@ def list_applicable_versions(design_id: UUID, owner: Principal, service: DesignS
 @research.get("/design-versions/{version_id}")
 def get_design_version(version_id: UUID, owner: Principal, service: DesignService) -> dict:
     """按系统 UUID 回读准确版本名称、修订及冻结定义。"""
-    return service.version(owner, version_id=version_id)
+    return service.version(owner, version_id=version_id, include_dataset_snapshots=True)
 
 
 @research.get("/design-versions/{version_id}/configuration")
@@ -578,7 +578,7 @@ def create_design(
 @compatibility.get("/designs/{design_id}")
 def get_design(design_id: UUID, owner: Principal, service: DesignService) -> dict:
     """读取当前主体的最新发布方案。"""
-    return service.version(owner, design_id=design_id)
+    return service.version(owner, design_id=design_id, include_dataset_snapshots=True)
 
 
 @compatibility.get("/designs")
@@ -607,7 +607,7 @@ def get_version(
     service: DesignService,
 ) -> dict:
     """读取准确历史版本。"""
-    return service.version(owner, design_id=design_id, revision=revision)
+    return service.version(owner, design_id=design_id, revision=revision, include_dataset_snapshots=True)
 
 
 @compatibility.post(

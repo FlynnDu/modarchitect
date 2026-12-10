@@ -86,7 +86,7 @@ class DatasetStore:
                 )
                 .on_conflict_do_nothing(constraint="uq_research_dataset_content")
             )
-            return dict(
+            row = dict(
                 tx.connection.execute(
                     select(datasets).where(
                         datasets.c.design_id == design_id,
@@ -96,10 +96,13 @@ class DatasetStore:
                 .mappings()
                 .one()
             )
+            return row
 
-    def read(self, owner: VerifiedPrincipal, identity: UUID) -> dict:
+    def read(self, owner: VerifiedPrincipal, identity: UUID, *, transaction: DesignTransaction | None = None) -> dict:
         """按方案行级安全读取，篡改摘要视为存储冲突。"""
-        with self.store.transaction(owner) as tx:
+        if transaction is not None:
+            self.store.validate_transaction(owner, transaction)
+        with self.store.transaction(owner) if transaction is None else nullcontext(transaction) as tx:
             row = (
                 tx.connection.execute(
                     select(datasets).where(datasets.c.dataset_id == identity)

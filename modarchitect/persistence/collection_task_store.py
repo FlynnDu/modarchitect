@@ -20,7 +20,7 @@ from .collection_catalog_store import CollectionCatalogUnavailable
 from .collection_tables import applications, events, plans, submissions, tasks
 from .design_store import DesignStore
 from .shared_collection_tables import adoptions
-from .shared_observation_reader import adopted_task, adoption_records
+from .shared_observation_reader import adopted_task, adopted_tasks, adoption_records
 
 
 class CollectionTaskStore:
@@ -181,11 +181,12 @@ class CollectionTaskStore:
             from .collection_archive_store import read_manual_archive
 
             rows = [dict(row) for row in tx.connection.execute(query).mappings()]
+            shared = adopted_tasks(tx, [row["task_id"] for row in rows if row["records"] is None])
             for row in rows:
                 if row["records"] is not None:
                     row["records"] = read_manual_archive(tx.connection, rules[row["rule_code"]], row, row)
                 else:
-                    adopted = adopted_task(tx, row["task_id"])
+                    adopted = shared.get(row["task_id"])
                     if adopted is not None:
                         row.update({key: adopted[key] for key in ("submission_id", "records", "request_sha256")})
         if len(rows) > 1000:

@@ -749,7 +749,8 @@ def test_legacy_direct_publication_retains_exact_version_history(
         client.post(path + "/versions", json=next_version, headers=AUTH).status_code
         == 200
     )
-    assert client.get(path + "/versions/1", headers=AUTH).json() == v1
+    # 详情只读追加快照历史；发布/幂等回执及原版本定义保持准确原样。
+    assert client.get(path + "/versions/1", headers=AUTH).json() == {**v1, "dataset_snapshots": []}
     history = client.get(path + "/versions", headers=AUTH).json()
     assert [item["revision"] for item in history["items"]] == [2, 1]
     listing = client.get(CATALOG + "/designs", headers=AUTH)
