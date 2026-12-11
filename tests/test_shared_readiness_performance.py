@@ -267,8 +267,9 @@ def test_batch_reader_preserves_checksum_rejection_in_real_rls_transaction(ready
     observation_id = UUID(before[0]["records"][0]["source_observation_id"])
     address = make_url(os.environ["MODARCHITECT_TEST_MIGRATION_DATABASE_URL"])
     application = make_url(os.environ["MODARCHITECT_TEST_DATABASE_URL"])
-    assert address.host == "127.0.0.1" and address.port == 15457
-    assert address.database.startswith("modarchitect_batch_shared_test_")
+    assert address.host == application.host == "127.0.0.1"
+    assert address.port == application.port and address.database == application.database
+    assert re.fullmatch(r"modarchitect_[a-z0-9_]*test[a-z0-9_]*", address.database)
     assert re.fullmatch(r"[a-z][a-z0-9_]+", application.username)
     engine = create_engine(address, hide_parameters=True)
     table = field_refs if damage == "field_checksum" else adoptions
@@ -276,7 +277,7 @@ def test_batch_reader_preserves_checksum_rejection_in_real_rls_transaction(ready
         with engine.connect() as connection:
             transaction = connection.begin()
             try:
-                connection.execute(text(f"ALTER TABLE public.{table.name} DISABLE TRIGGER preserve_shared_evidence"))
+                connection.execute(text("ALTER TABLE public.%s DISABLE TRIGGER preserve_shared_evidence" % table.name))
                 if damage == "field_checksum":
                     connection.execute(field_refs.update().where(field_refs.c.observation_id == observation_id).values(value_sha256="0" * 64))
                 else:

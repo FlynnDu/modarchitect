@@ -14,6 +14,7 @@ from batch_shared_fixtures import (
     post,
 )
 from test_shared_collection_jobs import implement, jobs, submit_job
+from historical_collection_fixtures import legacy_separate_study
 
 
 def test_new_study_explicitly_adopts_same_person_existing_observation(research_client):
@@ -25,7 +26,7 @@ def test_new_study_explicitly_adopts_same_person_existing_observation(research_c
     collected, _ = submit_job(client, source)
     assert collected.status_code == 200, collected.text
     original_ids = collected.json()["observation_ids"]
-    second = implement(client, site=site)
+    second = legacy_separate_study(client, site, source)
     target = next(
         row
         for row in jobs(client, site=site)

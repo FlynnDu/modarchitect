@@ -101,6 +101,10 @@ def test_late_observed_stage_adopts_only_measurements_on_its_actual_date(
         {"code": "early", "evidence_ref": "SIMULATED-FIELD-PHENOLOGY-20250401"},
     )
     assert confirmed.status_code == 200, confirmed.text
+    # 物候确认只提交持久派发信号；沿正式后台边界物化后再验收采用结果。
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(research_client, second)
     refreshed = next(
         row
         for row in jobs(research_client, site=site)
