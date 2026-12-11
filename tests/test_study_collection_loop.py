@@ -152,14 +152,16 @@ def test_application_calendar_and_initial_training_are_recoverable(maize, monkey
     assert ready["status"] == "ready", ready
     def start_training(_):
         """模拟页面重试与调度同时触发，不得重复创建首轮运行。"""
-        return maize.post(study + "/initial-training", headers=AUTH).raise_for_status().json()
+        return maize.post(study + "/initial-training", headers=AUTH)
 
     with ThreadPoolExecutor(max_workers=3) as executor:
         starts = list(executor.map(start_training, range(3)))
-    started = starts[0]
+    assert sorted(response.status_code for response in starts) == [202, 409, 409]
+    started = next(response.json() for response in starts if response.status_code == 202)
     assert started["run_id"]
-    assert {row["run_id"] for row in starts} == {started["run_id"]}
-    assert maize.post(study + "/initial-training", headers=AUTH).json()["run_id"] == started["run_id"]
+    assert {response.json()["training_submission"]["existing_run_id"] for response in starts
+            if response.status_code == 409} == {started["run_id"]}
+    assert maize.post(study + "/initial-training", headers=AUTH).json()["training_submission"]["existing_run_id"] == started["run_id"]
     dispatch_next = maize.app.state.research_runtime.store.next_dispatch
 
     def named_dispatch():

@@ -8,6 +8,8 @@ from collections.abc import Mapping
 from datetime import date
 from uuid import UUID
 
+from .read_context import request_read
+
 from .business import BusinessGateway, check_sampling
 from .inspection import inspect_definition
 from .catalog import catalog
@@ -423,6 +425,7 @@ class ResearchDesigns:
                 check_study_methods({}, self.store.engine, latest["contract_json"].get("research_plan"))
             return _append(tx, design_id, publication, latest)
 
+    @request_read
     def version(
         self,
         principal: VerifiedPrincipal,

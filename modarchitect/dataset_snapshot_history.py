@@ -20,9 +20,9 @@ def field_names(content: dict, *, independent: bool = False) -> list[str]:
     return names
 
 
-def snapshot_history(store, owner, design_id, *, version_id=None, study_id=None, records=None) -> list[dict]:
+def snapshot_history(store, owner, design_id, *, version_id=None, study_id=None, records=None, summary=False) -> list[dict]:
     """两次批量受权查询，禁止按快照逐次读取版本和运行。"""
-    snapshots, runs = records if records is not None else GrowthPipelineStore(store).records(owner, design_id)
+    snapshots, runs = records if records is not None else GrowthPipelineStore(store).records(owner, design_id, summary=summary)
     by_snapshot = {}
     for run in runs:
         by_snapshot.setdefault(run["dataset_snapshot_id"], []).append(run)
@@ -31,13 +31,16 @@ def snapshot_history(store, owner, design_id, *, version_id=None, study_id=None,
         if (version_id and row["design_version_id"] != version_id) or (study_id and row["study_id"] != study_id):
             continue
         content = row["content_json"]
-        if identity_sha256(content) != row["content_sha256"]:
-            raise DesignConflict("Research dataset checksum differs")
-        definition = content.get("training_scope", {}).get("definition", row["version_definition"]["research_plan"])
-        summary = dataset_summary(content, definition)
+        if row.get("_summary_verified"):
+            counts = content["dataset_summary"]
+        else:
+            if identity_sha256(content) != row["content_sha256"]:
+                raise DesignConflict("Research dataset checksum differs")
+            definition = content.get("training_scope", {}).get("definition", row["version_definition"]["research_plan"])
+            counts = dataset_summary(content, definition)
         associated = by_snapshot.get(row["dataset_id"], [])
         latest = associated[-1] if associated else {}
-        result.append({**summary, "dataset_snapshot_id": row["dataset_id"], "snapshot_code": "D%02d" % index,
+        result.append({**counts, "dataset_snapshot_id": row["dataset_id"], "snapshot_code": "D%02d" % index,
             "design_id": row["design_id"], "design_version_id": row["design_version_id"], "study_id": row["study_id"],
             "status": "frozen", "frozen_at": row["created_at"], "through_date": content.get("collection_through_date"),
             "content_sha256": row["content_sha256"],

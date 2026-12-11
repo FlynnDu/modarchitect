@@ -24,6 +24,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
+from ..read_context import request_read
 from .base import DesignConflict, now
 from .design_store import DesignStore, DesignTransaction
 from .schema import metadata
@@ -96,8 +97,19 @@ class DatasetStore:
                 .mappings()
                 .one()
             )
+            if study_id is not None:
+                from .schema import studies, versions
+                from .summary_store import save_dataset_summary
+
+                contract = tx.connection.execute(select(versions.c.contract_json).join(
+                    studies, studies.c.design_version_id == versions.c.design_version_id
+                ).where(studies.c.study_id == study_id)).scalar_one()
+                definition = content.get("training_scope", {}).get("definition", contract.get("research_plan"))
+                if definition is not None:
+                    save_dataset_summary(tx.connection, row, definition)
             return row
 
+    @request_read
     def read(self, owner: VerifiedPrincipal, identity: UUID, *, transaction: DesignTransaction | None = None) -> dict:
         """按方案行级安全读取，篡改摘要视为存储冲突。"""
         if transaction is not None:

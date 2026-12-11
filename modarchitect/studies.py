@@ -9,6 +9,8 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
+from .read_context import request_read
+
 from pydantic import Field, model_validator
 from shapely.geometry import shape
 
@@ -53,10 +55,9 @@ class WorkspaceStudyStart(StudyPeriod):
 def scope_training_identity(study_id: UUID, content: dict, include_diagnostics: bool) -> tuple[str, str]:
     """联合训练沿真实训练输入幂等；封存前查询和实际运行使用同一身份。"""
     from .datasets import training_input_digest
+    from .training_submission import scope_request_identity
 
-    digest = identity_sha256({"study_id": str(study_id), "training_input": training_input_digest(content),
-        "operation": "train", "include_training_diagnostics": include_diagnostics})
-    return "scope-training:" + digest, digest
+    return scope_request_identity(study_id, training_input_digest(content), include_diagnostics)
 
 
 class BusinessStudyStart(StudyPeriod):
@@ -215,6 +216,7 @@ class ResearchStudies:
         return study_view(self.store.create(owner, version["design_id"], body.design_version_id, key,
                                             context, start, end, transaction=transaction))
 
+    @request_read
     def applied(self, owner: VerifiedPrincipal, study_id: UUID, *, for_execution: bool = False) -> tuple[dict, dict]:
         """执行前复查选地授权，并从准确版本装配本次方案。"""
         study = self.store.read(owner, study_id)

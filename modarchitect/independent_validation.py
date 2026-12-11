@@ -20,14 +20,23 @@ def validation_key(run_id) -> str:
     return "independent-validation:" + str(run_id)
 
 
-def validation_run(runtime, owner, run_id):
+def validation_run(runtime, owner, run_id, *, design_id=None, summary=False):
     """仅查询当前受权训练对应的独立推理，不把普通预测混入。"""
     with runtime.designs.store.transaction(owner) as tx:
-        identity = tx.connection.scalar(select(runs.c.run_id).where(runs.c.request_key == validation_key(run_id)))
-    return runtime.store.read(owner, identity) if identity else None
+        query = select(runs.c.run_id).where(runs.c.request_key == validation_key(run_id))
+        if design_id is not None:
+            query = query.where(runs.c.design_id == design_id)
+        identity = tx.connection.scalar(query)
+    if identity is None:
+        return None
+    if summary:
+        from .persistence.growth_pipeline_store import GrowthPipelineStore
+
+        return GrowthPipelineStore(runtime.designs.store).run_summary(owner, identity)
+    return runtime.store.read(owner, identity)
 
 
-def validation_view(runtime, owner, training: dict, content: dict) -> dict:
+def validation_view(runtime, owner, training: dict, content: dict, *, summary=False) -> dict:
     """无配置明确标识；有配置但未触发或运行中只返回 pending，不伪造误差。"""
     partition = content.get("independent_test")
     base = {"status": "not_configured", "independent_test_rows": 0, "fields": [], "metrics": None,
@@ -37,7 +46,7 @@ def validation_view(runtime, owner, training: dict, content: dict) -> dict:
     names = [(member.get("business_context") or {}).get("name", member["study_id"]) for member in partition["members"]]
     base.update(status="pending", independent_test_rows=partition["rows"], fields=names,
                 recommendation="训练成功后提交独立验证；仅使用冻结测试地块进行只读评分。")
-    run = validation_run(runtime, owner, training["run_id"])
+    run = validation_run(runtime, owner, training["run_id"], design_id=training.get("design_id"), summary=summary)
     if run is None:
         return base
     base.update(run_id=run["run_id"], training_run_id=training["run_id"])

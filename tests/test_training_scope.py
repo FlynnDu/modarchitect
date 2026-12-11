@@ -59,8 +59,10 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
     assert readiness["status"] == "ready", readiness
     assert len(readiness["training_scope"]["members"]) == 2
     run = maize.post(anchor + "/scope-training", headers=AUTH).raise_for_status().json()
-    assert run["run_id"] == maize.post(anchor + "/scope-training", headers=AUTH).json()["run_id"]
-    assert maize.post(anchor + "/initial-training", headers=AUTH).raise_for_status().json()["run_id"] == run["run_id"]
+    for endpoint in ("/scope-training", "/initial-training"):
+        duplicate = maize.post(anchor + endpoint, headers=AUTH)
+        assert duplicate.status_code == 409
+        assert duplicate.json()["training_submission"]["existing_run_id"] == run["run_id"]
     manual = maize.post(anchor + "/runs", headers={**AUTH, "Idempotency-Key": str(uuid4())}, json={
         "dataset_snapshot_id": run["dataset_snapshot_id"], "operation": "train", "include_training_diagnostics": True}).raise_for_status().json()
     assert manual["run_id"] == run["run_id"]

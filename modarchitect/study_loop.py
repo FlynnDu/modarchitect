@@ -625,7 +625,7 @@ class StudyCollectionLoop:
             return {"status": "waiting_data", "through_date": end.isoformat(), "reason": str(exc),
                     "message": "采集资料尚不能组成完整训练样本。"}, None
 
-    def start_training(self, owner, study_id: UUID) -> dict:
+    def start_training(self, owner, study_id: UUID, *, reject_duplicates=False) -> dict:
         """首轮检查、冻结和队列绑定一体化，重复推进复用相同运行。"""
         from .dataset_snapshots import enqueue_training, training_view
 
@@ -641,12 +641,19 @@ class StudyCollectionLoop:
         if self.scopes.read(owner, study_id) is not None:
             from .training_scope import start_scope_training
 
-            result = start_scope_training(self, owner, study_id)
+            result = start_scope_training(self, owner, study_id, reject_duplicates=reject_duplicates)
             if result["status"] == "succeeded":
                 model = self.studies.save_model(owner, study_id, result["run_id"], "研究范围模型")
                 result["model_id"] = model["model_id"]
             return result
         if row["run_id"]:
+            if reject_duplicates:
+                from .training_submission import TrainingSubmissionConflict, blocked_training_submission
+
+                previous = self.studies.runtime.store.training_reference(owner, study["design_id"], run_id=row["run_id"])
+                if previous is None:
+                    raise LookupError("Initial training run was not found")
+                raise TrainingSubmissionConflict(blocked_training_submission(previous, initial=True))
             if row["model_id"] is not None and row["training_json"].get("status") == "succeeded":
                 return training_view(self, owner, study_id)
             run = self.studies.read_run(owner, study_id, row["run_id"])
@@ -660,5 +667,5 @@ class StudyCollectionLoop:
         evidence, dataset = self.readiness(owner, study_id)
         if evidence["status"] != "ready":
             return training_view(self, owner, study_id, evidence)
-        submitted = enqueue_training(self, owner, study, evidence, dataset, initial=True)
+        submitted = enqueue_training(self, owner, study, evidence, dataset, initial=True, reject_duplicates=reject_duplicates)
         return training_view(self, owner, study_id, submitted)

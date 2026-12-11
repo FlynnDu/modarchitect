@@ -18,6 +18,7 @@ from modarchitect.persistence import register_collection_archives
 from modarchitect.persistence import batch_implementation_store
 from modarchitect.persistence import training_scope_store
 from modarchitect.persistence import shared_collection_tables
+from modarchitect.persistence import summary_store
 
 
 def migrate() -> None:
@@ -34,6 +35,8 @@ def migrate() -> None:
     assert batch_implementation_store.batches.metadata is metadata
     assert training_scope_store.scopes.metadata is metadata
     assert all(table.metadata is metadata for table in shared_collection_tables.TABLES)
+    assert summary_store.dataset_summaries.metadata is metadata
+    assert summary_store.run_summaries.metadata is metadata
     context.configure(connection=connection, target_metadata=metadata)
     with context.begin_transaction():
         context.run_migrations()

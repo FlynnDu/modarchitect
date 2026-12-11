@@ -17,6 +17,7 @@
 - [业务接入、数据库字段与重试：curl](docs/business-api-integration.md)
 - [模型设计器API入口与完整闭环流程图](docs/model-designer-api-flow.md)
 - [研究方案版本与实例对接](docs/research-version-integration.md)
+- [v0.5.33 发布与对接变化](docs/release-notes-v0.5.33.md)
 -
 - [初始化设计](coding/project-bootstrap.md)
 - [Codex 项目规则](AGENTS.md)
@@ -50,7 +51,7 @@ python -m venv .venv
 2. 用迁移角色设置 `MODARCHITECT_MIGRATION_DATABASE_URL` 并运行 `modarchitect-db`，或运行 `python -m modarchitect.persistence.migrate`。连接串格式为 `postgresql+psycopg://用户:密码@地址/研究库`。
 3. 用数据库管理员为已创建的应用登录角色授权。下面以 `modarchitect_app` 为例，并假定应用已有该库的连接权限。
 
-执行，按实际角色名替换 `modarchitect_app`。本版迁移至 0015，包含方案版本名称、固定版本与研究实例关联，以及旧服务短时并行写入的兼容逻辑。应用角色仅可读取和新增保存回执。
+按实际角色名替换 `modarchitect_app` 并执行版本对应的最小授权。本版迁移至 0047；0046新增并回填冻结统计摘要，0047并发建立查询索引，须先于新服务启动完成。应用角色对新增摘要表仅授予 SELECT/INSERT，保持强制行级安全及原件不可变；升级和回退边界见[发布说明](docs/release-notes-v0.5.33.md)。
 
 4. 配置应用连接 `MODARCHITECT_DATABASE_URL`。设置 `MODARCHITECT_API_KEY`，默认`MODARCHITECT_AUTH_MODE=api_key`。企业范围由业务后端传`provider_name/company_id`；不调用用户登录身份端。启用选地时另配置 `MODARCHITECT_SELECTION_URL`、`MODARCHITECT_SELECTION_AUDIENCE`、`MODARCHITECT_SELECTION_KEY`。两个业务端点使用 HTTPS 和既有身份及选地协议。配置后重新启动应用。
 
