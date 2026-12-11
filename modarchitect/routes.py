@@ -5,7 +5,7 @@
 """声明版本化研究设计 HTTP 接口及可信身份依赖。"""
 
 from datetime import datetime, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import (
@@ -159,7 +159,8 @@ research = APIRouter(
 
 @research.get("/designs/{design_id}/growth-pipeline")
 def read_growth_pipeline(design_id: UUID, principal: Principal, request: Request,
-                         design_version_id: UUID | None = None, study_id: UUID | None = None) -> dict:
+                         design_version_id: UUID | None = None, study_id: UUID | None = None,
+                         view: Literal["full", "summary"] = "full") -> dict:
     """聚合当前主体准确方案的冻结统计，不执行模型或独立评分。"""
     from .growth_pipeline import growth_pipeline
     from .study_loop import StudyCollectionLoop
@@ -169,7 +170,7 @@ def read_growth_pipeline(design_id: UUID, principal: Principal, request: Request
     if runtime is None:
         raise HTTPException(503, "Study persistence is not configured")
     return growth_pipeline(StudyCollectionLoop(ResearchStudies(runtime)), principal, design_id,
-                           design_version_id=design_version_id, study_id=study_id)
+                           design_version_id=design_version_id, study_id=study_id, summary_view=view == "summary")
 
 
 @research.get("/study-templates", dependencies=[Depends(require_platform_template_access)])

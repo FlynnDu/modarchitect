@@ -115,8 +115,11 @@ def test_single_readiness_is_readonly_and_initial_training_returns_actual_snapsh
     assert started["snapshot_code"] == "D01" and started["dataset_id"] == started["dataset_snapshot_id"]
     assert started["training_json"]["status"] == "queued"
     assert (started["training_rows"], started["dev_validation_rows"], started["independent_test_rows"]) == (9, 3, 0)
-    replay = client.post(BASE + anchor + "/initial-training", headers=HEADERS, params=SCOPE).raise_for_status().json()
-    assert replay["run_id"] == started["run_id"] and replay["dataset_snapshot_id"] == started["dataset_snapshot_id"]
+    replay = client.post(BASE + anchor + "/initial-training", headers=HEADERS, params=SCOPE)
+    assert replay.status_code == 409
+    state = replay.json()["training_submission"]
+    assert state["code"] == "initial_training_already_started"
+    assert state["existing_run_id"] == started["run_id"] and state["existing_dataset_snapshot_id"] == started["dataset_snapshot_id"]
     assert len(history(client, anchor)) == 1 and history(client, anchor)[0]["run_count"] == 1
     finished, _ = calculate_next(client, ScientificRunner())
     assert finished["run_id"] == started["run_id"] and finished["status"] == "succeeded"
@@ -140,8 +143,10 @@ def test_joint_check_freeze_train_and_independent_score_are_one_pipeline(ready_c
     assert (started["total_rows"], started["training_rows"], started["dev_validation_rows"], started["independent_test_rows"]) == (36, 18, 6, 12)
     assert stored_counts(client, anchor) == (1, 1, 1)
     assert detail_histories(client, started)[0]["latest_run_id"] == started["run_id"]
-    replay = post(client, anchor + "/scope-training", {}).raise_for_status().json()
-    assert replay["run_id"] == started["run_id"] and replay["snapshot_code"] == "D01"
+    replay = post(client, anchor + "/scope-training", {})
+    assert replay.status_code == 409
+    state = replay.json()["training_submission"]
+    assert state["existing_run_id"] == started["run_id"] and state["existing_dataset_snapshot_id"] == started["dataset_snapshot_id"]
     assert stored_counts(client, anchor) == (1, 1, 1)
     completed, _ = calculate_next(client, ScientificRunner())
     assert completed["run_id"] == started["run_id"] and completed["status"] == "succeeded"
@@ -177,7 +182,11 @@ def test_failed_check_and_initial_training_do_not_persist(ready_client, days, po
     assert (checked["minimum_required_training_rows"], checked["minimum_required_dev_validation_rows"]) == (8, 2)
     assert "发起训练" in checked["message"]
     failed = post(client, anchor + "/initial-training", {}).raise_for_status().json()
-    assert failed["training_json"]["status"] == status and failed["readiness"] == checked
+    assert checked["training_submission"]["can_submit_training"] is False
+    assert checked["training_submission"]["has_new_training_input"] is None
+    assert checked["training_submission"]["code"] == status
+    assert failed["training_json"]["status"] == status and failed["readiness"] == {
+        key: value for key, value in checked.items() if key != "training_submission"}
     assert get(client, anchor + "/collection-application").json() == before
     assert stored_counts(client, anchor) == (0, 0, 0)
 
@@ -225,6 +234,14 @@ def test_single_date_predictions_new_legacy_and_training_reuse_do_not_change_his
     summary = dataset_summary(predicted["content_json"], definition)
     assert summary["training_cutoff"] is None and summary["training_rows"] is None
     assert summary["dev_validation_rows"] is None
+    from modarchitect.persistence.summary_store import dataset_summaries
+    from sqlalchemy import select
+
+    with runtime.designs.store.transaction(owner) as tx:
+        persisted = tx.connection.execute(select(dataset_summaries).where(
+            dataset_summaries.c.dataset_id == predicted["dataset_id"])).mappings().one()
+        assert persisted["training_rows"] is None and persisted["dev_validation_rows"] is None
+        assert persisted["summary_json"]["dataset_summary"] == summary
     # 从合法预测事实恢复无标记历史格式，再经正式预测入口登记关联，模拟线上存量。
     legacy_content = {key: value for key, value in predicted["content_json"].items() if key != "prediction_input"}
     legacy = runtime.datasets.store.save(owner, UUID(started["design_id"]), legacy_content, study_id=UUID(ids[0]))
@@ -274,7 +291,9 @@ def test_failed_scope_counts_adopted_independent_member_in_its_actual_partition(
         checked["available_independent_test_rows"]) == (17, 5, 0, 12)
     assert (checked["total_rows"], checked["training_rows"], checked["dev_validation_rows"], checked["independent_test_rows"]) == (17, 5, 0, 12)
     assert "不够支持发起训练" in checked["message"]
-    assert post(client, anchor + "/scope-training", {}).raise_for_status().json() == checked
+    assert checked["training_submission"]["can_submit_training"] is False
+    assert post(client, anchor + "/scope-training", {}).raise_for_status().json() == {
+        key: value for key, value in checked.items() if key != "training_submission"}
     assert stored_counts(client, anchor) == (0, 0, 0)
 
 
@@ -331,12 +350,15 @@ def test_concurrent_training_is_idempotent_without_orphan_snapshots(ready_client
         post(client, anchor + "/training-scope", {"study_ids": [anchor.rsplit("/", 1)[-1]]}).raise_for_status()
     path = anchor + ("/scope-training" if scoped else "/initial-training")
     with ThreadPoolExecutor(max_workers=2) as pool:
-        responses = list(pool.map(lambda _: post(client, path, {}).raise_for_status().json(), range(2)))
-    assert responses[0]["run_id"] == responses[1]["run_id"]
-    assert responses[0]["snapshot_code"] == responses[1]["snapshot_code"] == "D01"
+        responses = list(pool.map(lambda _: post(client, path, {}), range(2)))
+    assert sorted(response.status_code for response in responses) == [202, 409]
+    created = next(response.json() for response in responses if response.status_code == 202)
+    conflict = next(response.json() for response in responses if response.status_code == 409)["training_submission"]
+    assert conflict["existing_run_id"] == created["run_id"]
+    assert conflict["existing_dataset_snapshot_id"] == created["dataset_snapshot_id"] and created["snapshot_code"] == "D01"
     assert stored_counts(client, anchor) == (1, 1, 1)
     completed, _ = calculate_next(client, ScientificRunner())
-    assert completed["run_id"] == responses[0]["run_id"] and completed["status"] == "succeeded"
+    assert completed["run_id"] == created["run_id"] and completed["status"] == "succeeded"
 
 
 @pytest.mark.parametrize("scoped", [False, True])
@@ -356,8 +378,9 @@ def test_real_queue_failure_rolls_back_snapshot_run_queue_and_initial_binding(re
     path = anchor + ("/scope-training" if scoped else "/initial-training")
     before = get(client, anchor + "/collection-application").raise_for_status().json()
     address = make_url(os.environ["MODARCHITECT_TEST_MIGRATION_DATABASE_URL"])
-    assert address.host == "127.0.0.1" and address.port == 15457
-    assert address.database.startswith("modarchitect_batch_shared_test_")
+    assert address.host == "127.0.0.1"
+    assert ((address.port == 15457 and address.database.startswith("modarchitect_batch_shared_test_"))
+        or (address.port == 15458 and address.database.startswith("modarchitect_summary_test_")))
     engine = create_engine(address)
     name = "test_atomic_queue_" + uuid4().hex
     try:

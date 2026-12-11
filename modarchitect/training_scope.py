@@ -249,7 +249,7 @@ def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict
     return loop.scopes.save(owner, anchor, content, body.expected_scope_id)
 
 
-def start_scope_training(loop, owner, study_id: UUID) -> dict:
+def start_scope_training(loop, owner, study_id: UUID, *, reject_duplicates=False) -> dict:
     """封存当前已采用范围的资料并幂等提交，API只负责授权和协议。"""
     study, _ = loop.studies.applied(owner, study_id, for_execution=True)
     if loop.scopes.read(owner, study_id) is None:
@@ -257,14 +257,14 @@ def start_scope_training(loop, owner, study_id: UUID) -> dict:
     evidence, dataset = loop.readiness(owner, study_id)
     if evidence["status"] != "ready":
         return evidence
-    return enqueue_scope_training(loop, owner, study, evidence, dataset)
+    return enqueue_scope_training(loop, owner, study, evidence, dataset, reject_duplicates=reject_duplicates)
 
 
-def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict, *, scheduled_date=None) -> dict:
+def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict, *, scheduled_date=None, reject_duplicates=False) -> dict:
     """页面与定时共用封存路径；运行身份由真实训练输入决定，沿用首次数据集。"""
     from .dataset_snapshots import enqueue_training
 
-    return enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=scheduled_date)
+    return enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=scheduled_date, reject_duplicates=reject_duplicates)
 
 
 def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None) -> tuple[dict, dict | None]:

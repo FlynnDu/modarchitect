@@ -121,6 +121,17 @@ def _template_rows(filename: str) -> list[dict]:
     return rows
 
 
+@lru_cache(maxsize=1)
+def _template_index() -> tuple[dict, dict]:
+    """安装包内容只校验一次，按准确身份索引；不缓存数据库采用资格。"""
+    exact, latest = {}, {}
+    for filename in (*CURRENT_CATALOGS, *ARCHIVED_CATALOGS):
+        for row in _template_rows(filename):
+            exact.setdefault((row["id"], row["sha256"]), row)
+            latest.setdefault(row["id"], row)
+    return exact, latest
+
+
 def _current_template_rows() -> list[dict]:
     """新旧主题共用目录资格和准确摘要回读。"""
     return [row for filename in CURRENT_CATALOGS for row in _template_rows(filename)]
@@ -152,13 +163,10 @@ def _adoptable_template_keys() -> frozenset[tuple[str, str]]:
 
 def template(template_id: str, checksum: str | None = None) -> dict:
     """稳定身份和准确摘要共同解析历史版本，不静默替换保存过的研究。"""
-    for row in _current_template_rows():
-        if row["id"] == template_id and (checksum is None or row["sha256"] == checksum):
-            return row
-    for filename in ARCHIVED_CATALOGS:
-        for row in _template_rows(filename):
-            if row["id"] == template_id and (checksum is None or row["sha256"] == checksum):
-                return row
+    exact, latest = _template_index()
+    row = exact.get((template_id, checksum)) if checksum is not None else latest.get(template_id)
+    if row is not None:
+        return deepcopy(row)
     raise LookupError("Study template was not found")
 
 

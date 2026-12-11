@@ -40,10 +40,10 @@ def metric_delta(current: dict | None, previous: dict | None) -> float | None:
     return (current["value"] - previous["value"]) / abs(previous["value"]) * 100
 
 
-def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dict) -> dict:
+def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dict, *, summary_view=False) -> dict:
     """dashboard 与方案聚合共享冻结行数及独立结果，不读实时训练行。"""
     summary = dataset_summary(dataset, definition)
-    independent = validation_view(runtime, owner, run, dataset)
+    independent = validation_view(runtime, owner, run, dataset, summary=summary_view)
     members = dataset.get("training_scope", {}).get("members", [])
     names = [(row.get("business_context") or {}).get("name", row["study_id"]) for row in members]
     if not names and dataset.get("business_context"):
@@ -54,7 +54,7 @@ def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dic
     return {"dataset_summary": summary, "training_summary": training, "independent_validation": independent}
 
 
-def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None, study_id: UUID | None = None) -> dict:
+def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None, study_id: UUID | None = None, summary_view=False) -> dict:
     """方案、版本和研究过滤均在准确授权内；查询无写入或投递副作用。"""
     runtime = loop.studies.runtime
     runtime.designs.read(owner, design_id)
@@ -67,12 +67,17 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         if study["design_id"] != design_id or (design_version_id and study["design_version_id"] != design_version_id):
             raise LookupError("Research study was not found")
     store = GrowthPipelineStore(runtime.designs.store)
-    snapshots, training = store.records(owner, design_id)
+    snapshots, training = store.records(owner, design_id, summary=summary_view)
     history = snapshot_history(runtime.designs.store, owner, design_id, version_id=design_version_id,
         study_id=study_id, records=(snapshots, training))
     codes = {row["dataset_id"]: "D%02d" % (index + 1) for index, row in enumerate(snapshots)}
     successful = [row for row in training if row["status"] == "succeeded"]
     versions = {row["run_id"]: "V%s" % (index + 1) for index, row in enumerate(successful)}
+    by_snapshot = {row["dataset_id"]: row for row in snapshots}
+
+    def frozen_snapshot(identity):
+        """复用本次历史查询已校验的原件或投影，避免卡片再次读取同一快照。"""
+        return by_snapshot[identity] if identity in by_snapshot else runtime.datasets.store.read(owner, identity)
 
     def selected(row):
         """序号分配后过滤，不使同一快照在不同入口拥有不同编号。"""
@@ -97,7 +102,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
                                 "recommendation": "先选择训练地块并检查资料。"},
               "independent_validation_card": empty_independent, "dataset_snapshots": history}
     if snapshot:
-        frozen = runtime.datasets.store.read(owner, snapshot["dataset_id"])
+        frozen = frozen_snapshot(snapshot["dataset_id"])
         content = frozen["content_json"]
         _, version = loop.studies.applied(owner, frozen["study_id"])
         definition = content.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
@@ -112,7 +117,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
             key: summary[key] for key in ("training_rows", "dev_validation_rows", "independent_test_rows")})
     if latest and latest["dataset_snapshot_id"] is None:
         # v0.5.28工作区运行可能只有封存运行输入，没有研究实施快照；不可拿实时数据补号。
-        run = runtime.store.read(owner, latest["run_id"])
+        run = store.run_summary(owner, latest["run_id"]) if summary_view else runtime.store.read(owner, latest["run_id"])
         result["training_card"].update(run_id=run["run_id"], run_status=run["status"], model_id=latest["model_id"],
             model_version_code=versions.get(run["run_id"]), model_stage="candidate" if run["status"] == "succeeded" else None,
             training_rows=None, dev_validation_rows=None,
@@ -120,20 +125,28 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         result["summary"].update(version_stage=result["training_card"]["model_stage"] or "none",
                                   primary_metric=primary_metric(run["result_json"], empty_independent))
     elif latest:
-        run = loop.studies.read_run(owner, latest["study_id"], latest["run_id"])
-        frozen = runtime.datasets.store.read(owner, run["dataset_snapshot_id"])
+        run = store.run_summary(owner, latest["run_id"]) if summary_view else runtime.store.read(owner, latest["run_id"])
+        frozen = frozen_snapshot(run["dataset_snapshot_id"])
         content = frozen["content_json"]
+        if content.get("training_scope"):
+            from .training_scope import resolve_dataset_sources
+
+            resolve_dataset_sources(loop.studies, owner, latest["study_id"], content)
         _, version = loop.studies.applied(owner, latest["study_id"])
         definition = content.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
-        details = training_summaries(runtime, owner, run, content, definition)
+        details = training_summaries(runtime, owner, run, content, definition, summary_view=summary_view)
         independent = details["independent_validation"]
         metric = primary_metric(run["result_json"], independent)
         previous = next((row for row in reversed(training[:-1]) if row["status"] == "succeeded"), None)
         old_metric = None
         if previous:
-            prior = loop.studies.read_run(owner, previous["study_id"], previous["run_id"])
-            prior_content = runtime.datasets.resolve(owner, prior["dataset_snapshot_id"])
-            old_metric = primary_metric(prior["result_json"], validation_view(runtime, owner, prior, prior_content))
+            prior = store.run_summary(owner, previous["run_id"]) if summary_view else runtime.store.read(owner, previous["run_id"])
+            prior_content = frozen_snapshot(prior["dataset_snapshot_id"])["content_json"]
+            if prior_content.get("training_scope"):
+                from .training_scope import resolve_dataset_sources
+
+                resolve_dataset_sources(loop.studies, owner, previous["study_id"], prior_content)
+            old_metric = primary_metric(prior["result_json"], validation_view(runtime, owner, prior, prior_content, summary=summary_view))
         result["training_card"].update(**details["training_summary"], dataset_snapshot_code=codes.get(run["dataset_snapshot_id"]),
             run_status=run["status"], model_id=latest["model_id"], model_version_code=versions.get(run["run_id"]),
             model_stage="candidate" if run["status"] == "succeeded" else None,
@@ -146,7 +159,8 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         from .dataset_snapshots import unchanged_snapshot_readiness
 
         scope = loop.scopes.read(owner, anchor_id)
-        evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, snapshot, latest, scope,
+        qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
+        evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, qualification_snapshot, latest, scope,
             newer=result["dataset_card"]["has_newer_observations"])
         preview = None
         if evidence is None:
@@ -163,4 +177,4 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
             summary = dataset_summary(content, content.get("training_scope", {}).get("definition", version["definition"]["research_plan"]))
             result["dataset_card"].update(**summary, status="draft_preview", recommendation="当前为只读预览，尚未冻结。")
             result["summary"].update(snapshot_status="draft_preview", **{key: summary[key] for key in ("training_rows", "dev_validation_rows", "independent_test_rows")})
-    return result
+    return {**result, **({"view": "summary"} if summary_view else {})}

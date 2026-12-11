@@ -408,7 +408,7 @@ def test_legacy_member_without_business_name_remains_readable(monkeypatch):
     content = {"dataset_summary": {"training_rows": 8, "dev_validation_rows": 2},
                "training_scope": {"members": [{"study_id": "legacy", "business_context": None}]},
                "independent_test": {"rows": 2, "members": [{"study_id": "C", "business_context": None}]}}
-    monkeypatch.setattr("modarchitect.independent_validation.validation_run", lambda *args: None)
+    monkeypatch.setattr("modarchitect.independent_validation.validation_run", lambda *args, **kwargs: None)
     result = training_summaries(None, None, {"run_id": "run"}, content, {})
     assert result["training_summary"]["training_fields"] == ["legacy"]
     assert result["independent_validation"]["fields"] == ["C"]

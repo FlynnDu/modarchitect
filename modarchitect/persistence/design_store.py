@@ -75,6 +75,9 @@ class DesignStore:
         from .manual_dispatch_store import verify_manual_dispatch_runtime_role
 
         verify_manual_dispatch_runtime_role(self.engine)
+        from .summary_store import verify_summary_runtime_role
+
+        verify_summary_runtime_role(self.engine)
 
     def validate_transaction(
         self, principal: VerifiedPrincipal, transaction: "DesignTransaction"

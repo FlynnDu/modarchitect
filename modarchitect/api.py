@@ -43,6 +43,7 @@ from .collection_workspace import router as collection_page
 from .report_tasks.service import ReportTasks
 from .persistence.report_store import ReportStore
 from .persistence.study_loop_store import StudyLoopStore
+from .training_submission import TrainingSubmissionConflict
 from .application_routes import business as application_business, workspace as application_workspace, summaries as application_summaries
 
 
@@ -83,7 +84,10 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
     else:
         status, detail = 422, str(exc)
     body = {"detail": detail}
-    if isinstance(exc, (ExecutionRejected, DesignValidationError)):
+    if isinstance(exc, TrainingSubmissionConflict):
+        body.update(detail=exc.state.message, code=exc.state.code, created=False,
+                    training_submission=exc.state.model_dump(mode="json"))
+    elif isinstance(exc, (ExecutionRejected, DesignValidationError)):
         body["issues"] = exc.issues
     elif isinstance(exc, ContractViolation):
         body["issues"] = [exc.issue()]
@@ -147,6 +151,16 @@ def create_app(
             }}},
         }},
     )
+
+    @application.middleware("http")
+    async def reuse_authorized_reads(request: Request, call_next):
+        """仅在单次GET中复用准确版本和快照；写请求不保留可变状态。"""
+        from .read_context import read_context
+
+        if request.method == "GET":
+            with read_context():
+                return await call_next(request)
+        return await call_next(request)
 
     @application.middleware("http")
     async def restore_proxy_prefix(request: Request, call_next):

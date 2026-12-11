@@ -9,6 +9,7 @@ from sqlalchemy import Column, DateTime, ForeignKey, Index, JSON, String, Table,
 from .schema import metadata
 from .base import DesignConflict, now
 from ..contracts.identifiers import identity_sha256, new_uuid7
+from ..read_context import request_read
 
 scopes = Table("research_training_scopes", metadata,
     Column("scope_id", Uuid, primary_key=True),
@@ -35,6 +36,7 @@ class TrainingScopeStore:
             raise DesignConflict("Training scope checksum differs")
         return dict(row)
 
+    @request_read
     def read(self, owner, study_id, scope_id=None):
         """可读取准确历史范围；未指定时读取最近一次明确采用。"""
         query = select(scopes).where(scopes.c.study_id == study_id)

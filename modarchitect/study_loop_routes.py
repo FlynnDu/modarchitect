@@ -21,6 +21,7 @@ from .collection_spreadsheets import CollectionSpreadsheets, MEDIA_TYPE
 from .collection_workspace import ViewerPermission, issue_ticket, router as page_sessions, viewer_owner
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.research.collection_settings import CollectionSchedulerInstance
+from .contracts.research.training_submission import TrainingSubmissionConflictResponse
 from .routes import Principal, require_key
 from .runtime.routes import worker_key
 from .persistence.collection_catalog_store import CollectionCatalogUnavailable
@@ -153,14 +154,18 @@ def collection_routes(owner_dependency) -> APIRouter:
     @router.get("/training-readiness")
     def readiness(study_id: UUID, owner: owner_dependency, service: Loop, through_date: date | None = None) -> dict:
         """返回真实完整样本与划分门槛，数据不足不创建训练运行。"""
-        return service.readiness(owner, study_id, through_date=through_date)[0]
+        from .training_submission import inspect_training_submission
+
+        evidence, dataset = service.readiness(owner, study_id, through_date=through_date)
+        state = inspect_training_submission(service, owner, study_id, evidence, dataset)
+        return {**evidence, "training_submission": state.model_dump(mode="json")}
 
     @router.get("/dataset-snapshots")
-    def snapshots(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
+    def snapshots(study_id: UUID, owner: owner_dependency, service: Loop, view: Literal["full", "summary"] = "full") -> dict:
         """列出当前实施的准确冻结记录及各自三组样本数。"""
         from .dataset_snapshots import list_snapshots
 
-        return list_snapshots(service, owner, study_id)
+        return list_snapshots(service, owner, study_id, summary=view == "summary")
 
     @router.get("/training-scope")
     def training_scope(study_id: UUID, owner: owner_dependency, service: Loop) -> dict:
@@ -180,13 +185,13 @@ def collection_routes(owner_dependency) -> APIRouter:
         """按相同准确方案与当前授权封存训练成员，变更形成新采用记录。"""
         return adopt_scope(service, owner, study_id, body)
 
-    @router.post("/scope-training", status_code=202)
+    @router.post("/scope-training", status_code=202, responses={409: {"model": TrainingSubmissionConflictResponse}})
     def scope_training(study_id: UUID, owner: owner_dependency, service: Loop,
                        body: Annotated[TrainingStartRequest | None, Body()] = None) -> dict:
         """当前已采用范围构表训练，同一资料幂等，历史训练保持可回查。"""
         from .training_scope import start_scope_training
 
-        return start_scope_training(service, owner, study_id)
+        return start_scope_training(service, owner, study_id, reject_duplicates=True)
 
     @router.post("/scope-training/{run_id}/model", status_code=201)
     def scope_model(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop) -> dict:
@@ -201,11 +206,11 @@ def collection_routes(owner_dependency) -> APIRouter:
         return start_validation(service.studies, owner, study_id, run_id)
 
 
-    @router.post("/initial-training", status_code=202)
+    @router.post("/initial-training", status_code=202, responses={409: {"model": TrainingSubmissionConflictResponse}})
     def train(study_id: UUID, owner: owner_dependency, service: Loop, response: Response,
               body: Annotated[TrainingStartRequest | None, Body()] = None) -> dict:
         """明确请求首轮训练；未就绪时返回等待原因，同一研究只产生一轮。"""
-        result = service.start_training(owner, study_id)
+        result = service.start_training(owner, study_id, reject_duplicates=True)
         if result.get("training_status") == "independent_test_only":
             response.status_code = 422
         return result

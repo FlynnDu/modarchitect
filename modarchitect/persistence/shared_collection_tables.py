@@ -200,6 +200,8 @@ adoptions = Table(
     ),
 )
 
+Index("ix_collection_adoptions_study_created", adoptions.c.study_id, adoptions.c.created_at)
+
 specimens = Table(
     "research_collection_specimen_uses",
     metadata,

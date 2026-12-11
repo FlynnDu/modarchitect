@@ -28,11 +28,11 @@ def _match_scope(current, frozen):
         raise DesignConflict("Dataset training scope differs from the currently adopted scope")
 
 
-def list_snapshots(loop, owner, study_id) -> dict:
+def list_snapshots(loop, owner, study_id, *, summary=False) -> dict:
     """仅列已关联训练运行的历史；设计内编号后过滤实施。"""
     study, _ = loop.studies.applied(owner, study_id)
-    items = snapshot_history(loop.studies.runtime.designs.store, owner, study["design_id"], study_id=study_id)
-    return {"items": items, "total": len(items)}
+    items = snapshot_history(loop.studies.runtime.designs.store, owner, study["design_id"], study_id=study_id, summary=summary)
+    return {"items": items, "total": len(items), **({"view": "summary"} if summary else {})}
 
 
 def _closed_members(loop, owner, study, scope, end):
@@ -178,7 +178,7 @@ def training_view(loop, owner, study_id, evidence=None):
         "training_status": evidence["status"], "training_json": evidence, "readiness": evidence}
 
 
-def enqueue_training(loop, owner, study, evidence, dataset, *, initial=False, scheduled_date=None):
+def enqueue_training(loop, owner, study, evidence, dataset, *, initial=False, scheduled_date=None, reject_duplicates=False):
     """同一授权事务提交快照、运行、队列和绑定；重放先查运行，失败全回滚。"""
     storage = loop.studies.runtime.datasets.store
     study_id, content = study["study_id"], dataset["content_json"]
@@ -196,6 +196,10 @@ def enqueue_training(loop, owner, study, evidence, dataset, *, initial=False, sc
         if run is None and content.get("training_scope"):
             key, digest = scope_training_identity(study_id, content, True)
             run = loop.studies.runtime.store.replay(owner, study["design_id"], key, digest, transaction=tx)
+        if run is not None and reject_duplicates:
+            from .training_submission import TrainingSubmissionConflict, blocked_training_submission
+
+            raise TrainingSubmissionConflict(blocked_training_submission(run, initial=not bool(content.get("training_scope"))))
         if run is None:
             if initial and application["dataset_id"]:
                 sealed = storage.read(owner, application["dataset_id"], transaction=tx)
@@ -219,12 +223,18 @@ def enqueue_training(loop, owner, study, evidence, dataset, *, initial=False, sc
     return {**evidence, **metadata, "status": run["status"], "run_id": run["run_id"]}
 
 
-def frozen_readiness(loop, owner, study_id, snapshot_id):
-    """仅校验封存输入与当前授权范围，绝不读取实时观测重新构表。"""
+def frozen_readiness(loop, owner, study_id, snapshot_id, *, sealed=None):
+    """复用同次受权查询的原件时仍复核身份/SHA；当前范围与资格继续完整校验。"""
     study, version = loop.studies.applied(owner, study_id, for_execution=True)
     if study["context_json"].get("dataset_role") == "independent_test":
         raise ValueError("Independent test studies cannot initiate training")
-    sealed = loop.studies.runtime.datasets.store.read(owner, snapshot_id)
+    if sealed is None:
+        sealed = loop.studies.runtime.datasets.store.read(owner, snapshot_id)
+    else:
+        from .contracts.identifiers import identity_sha256
+
+        if sealed["dataset_id"] != snapshot_id or identity_sha256(sealed["content_json"]) != sealed["content_sha256"]:
+            raise DesignConflict("Research dataset checksum or identity differs")
     if sealed["study_id"] != study_id or sealed["design_id"] != study["design_id"]:
         raise DesignConflict("Dataset belongs to a different research study or design version")
     content = sealed["content_json"]
@@ -292,7 +302,7 @@ def unchanged_snapshot_readiness(loop, owner, study_id, snapshot, run, scope, *,
             definition = loop.studies.collection_dataset_definition(owner, member, version["definition"]["research_plan"])
             if blocked and not excludes_incomplete(definition):
                 return None
-        _, _, evidence = frozen_readiness(loop, owner, study_id, snapshot["dataset_id"])
+        _, _, evidence = frozen_readiness(loop, owner, study_id, snapshot["dataset_id"], sealed=snapshot)
         return evidence if evidence["status"] == "ready" else None
     except ValueError:
         # 范围、绑定、制品或封存资格变化时，由原实时入口返回其准确状态/错误。

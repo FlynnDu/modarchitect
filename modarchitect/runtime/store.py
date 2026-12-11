@@ -16,6 +16,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
+    Index,
     JSON,
     String,
     Table,
@@ -79,6 +80,7 @@ runs = Table(
         name="ck_research_run_status",
     ),
 )
+Index("ix_research_runs_dataset_kind_created", runs.c.dataset_snapshot_id, runs.c.kind, runs.c.created_at.desc(), runs.c.run_id.desc())
 models = Table(
     "research_trained_models",
     metadata,
@@ -319,11 +321,22 @@ class RuntimeStore:
                 result["source_snapshot_ids"] = row["source_snapshot_ids"]
             return result
 
+    def training_reference(self, owner: VerifiedPrincipal, design_id: UUID, *,
+                           request_key: str | None = None, run_id: UUID | None = None) -> dict | None:
+        """受权索引定位训练身份，只取按钮状态所需小列，不读输入或成果。"""
+        if (request_key is None) == (run_id is None):
+            raise ValueError("Exactly one training reference selector is required")
+        selector = runs.c.request_key == request_key if request_key is not None else runs.c.run_id == run_id
+        with self.store.transaction(owner) as tx:
+            row = tx.connection.execute(select(runs.c.run_id, runs.c.study_id, runs.c.dataset_snapshot_id, runs.c.status)
+                .where(runs.c.design_id == design_id, runs.c.kind == "train", selector)).mappings().one_or_none()
+        return dict(row) if row else None
+
     def read(self, owner: VerifiedPrincipal, run_id: UUID) -> dict:
         """按行级安全读取一个运行。"""
         with self.store.transaction(owner) as tx:
             row = (
-                tx.connection.execute(select(runs).where(runs.c.run_id == run_id))
+                tx.connection.execute(select(*(column for column in runs.c if column.name != "input_json")).where(runs.c.run_id == run_id))
                 .mappings()
                 .first()
             )
@@ -648,6 +661,9 @@ class RuntimeStore:
                 .where(queue.c.run_id == run_id)
                 .values(status=stored["status"])
             )
+            from ..persistence.summary_store import save_run_summary
+
+            save_run_summary(tx.connection, stored)
             return run_view(stored)
 
     def heartbeat(self, run_id: UUID, attempt_id: UUID) -> None:
