@@ -36,6 +36,8 @@ def isolate_unfinished_source_requests():
     engine = create_engine(address, hide_parameters=True)
     with engine.connect() as connection:
         before = set(connection.execute(select(dispatch.c.acquisition_id)).scalars())
+    # 用例执行期间不占用空闲连接；隔离迁移可安全克隆该测试库，清理时再连接。
+    engine.dispose()
     try:
         yield
     finally:

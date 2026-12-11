@@ -124,7 +124,7 @@ class StudyCollectionLoop:
             if previous["request_sha256"] != digest:
                 raise DesignConflict("Applied collection settings are immutable")
             self.store.request_initial_dispatch(owner, study_id)
-            self.materialize(owner, study_id, limit=500)
+            self.store.manual_dispatch.request(owner, study_id)
             return self.view(owner, study_id)
         if body.auto_train and version["definition"]["research_plan"]["purpose"] != "train":
             raise ValueError("Automatic initial training requires a training research plan")
@@ -139,30 +139,31 @@ class StudyCollectionLoop:
         occurrences = expand_calendar(study, required["manual_rules"], required["automatic_rules"], body, definition=definition)
         coverage = planned_model_coverage(definition, study["context_json"], occurrences)
         require_activatable_coverage(definition, coverage)
-        if required["manual_rules"]:
-            stored_rules = [{key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
-                            for rule in required["manual_rules"]]
-            self.manual.store.save_plan(owner, study, stored_rules)
-        self.store.activate(owner, study, digest, {**body.model_dump(mode="json"), **default_alignment_settings(coverage),
-                                                 **({"collection_timing": version["definition"]["research_plan"]["collection_timing"]} if version["definition"]["research_plan"].get("collection_timing") else {}),
-                                                 "occurrence_count": len(occurrences),
-                                                 "automatic_rules": required["automatic_rules"],
-                                                 "growth_stage_templates": required["growth_stage_templates"]}, occurrences)
-        self.materialize(owner, study_id, limit=500)
+        with self.store.store.transaction(owner) as tx:
+            if required["manual_rules"]:
+                stored_rules = [{key: value for key, value in rule.items() if key not in RULE_VIEW_ONLY_KEYS}
+                                for rule in required["manual_rules"]]
+                self.manual.store.save_plan(owner, study, stored_rules, transaction=tx)
+            self.store.activate(owner, study, digest, {**body.model_dump(mode="json"), **default_alignment_settings(coverage),
+                                                     **({"collection_timing": version["definition"]["research_plan"]["collection_timing"]} if version["definition"]["research_plan"].get("collection_timing") else {}),
+                                                     "occurrence_count": len(occurrences),
+                                                     "automatic_rules": required["automatic_rules"],
+                                                     "growth_stage_templates": required["growth_stage_templates"]}, occurrences, transaction=tx)
         return self.view(owner, study_id)
 
     def materialize(self, owner, study_id: UUID, *, limit=500) -> int:
         """按封存品种日程下达；旧无时长依据的阶段安排仍等待原实测证据。"""
-        study, _ = self.studies.applied(owner, study_id, for_execution=True)
+        study, version = self.studies.applied(owner, study_id, for_execution=True)
         count = 0
         cursor = None
         offset = 0
         use_pushdown = isinstance(self.store, StudyLoopStore)
         while count < limit:
+            page_size = min(500, max(20, limit - count))
             if use_pushdown:
                 rows = self.store.pending_manual_events(
                     owner, study_id, study["observation_start"], study["observation_end"],
-                    after=cursor, limit=500,
+                    after=cursor, limit=page_size,
                 )
             else:
                 rows = self.store.list_events(
@@ -172,6 +173,18 @@ class StudyCollectionLoop:
             if not rows:
                 break
             cursor = (rows[-1]["business_date"], rows[-1]["event_id"])
+            if use_pushdown:
+                ready = [row for row in rows if not (row["status"] == "awaiting_stage" and row["stage_json"] is None
+                    and planned_growth_stage(study["context_json"], row["spec"]["rule"], row["business_date"]) is None)]
+                for index in range(0, min(len(ready), limit - count), 20):
+                    chunk = ready[index:index + min(20, limit - count)]
+                    self.manual.issue_events(owner, study_id, chunk, study_version=(study, version))
+                    count += len(chunk)
+                if count >= limit:
+                    return count
+                if len(rows) < page_size:
+                    break
+                continue
             for row in rows:
                 if row.get("task_id") is not None or row["status"] == "not_applicable":
                     continue
@@ -208,7 +221,6 @@ class StudyCollectionLoop:
             raise ValueError("Observed growth stage does not match the approved frozen crop template")
         stage = body.model_dump(mode="json")
         self.store.confirm_stages(owner, study_id, obj["field_ref"], event["business_date"], stage)
-        self.materialize(owner, study_id)
         return self.event_view(owner, self.store.event(owner, study_id, event_id))
 
     @staticmethod
@@ -294,14 +306,17 @@ class StudyCollectionLoop:
         return {"items": self.event_views(owner, study_id, rows[:limit]),
                 "next_offset": offset + limit if len(rows) > limit else None}
 
-    def view(self, owner, study_id: UUID) -> dict:
+    def view(self, owner, study_id: UUID, *, include_dispatch=True) -> dict:
         """实施和训练摘要只公开业务身份，不返回内部执行主体。"""
         row = self.store.read(owner, study_id)
         if row["settings_json"].get("daily_training_time"):
             cycles = self.store.daily_cycles(owner, study_id, limit=1)
             if cycles:
                 row.update({key: cycles[0][key] for key in ("dataset_id", "run_id", "model_id", "training_json")})
-        return {key: row[key] for key in ("study_id", "status", "settings_json", "dataset_id", "run_id", "model_id", "training_json", "created_at", "updated_at")}
+        result = {key: row[key] for key in ("study_id", "status", "settings_json", "dataset_id", "run_id", "model_id", "training_json", "created_at", "updated_at")}
+        if include_dispatch and isinstance(self.store, StudyLoopStore):
+            result["dispatch"] = self.store.manual_dispatch.progress(owner, [study_id])[study_id]
+        return result
 
     def dashboard(self, owner, study_id: UUID, *, include_results: bool = True) -> dict:
         """读取实际训练事件及原始成员，模型状态保留在原模型接口。"""
@@ -451,6 +466,28 @@ class StudyCollectionLoop:
             return {"advanced": False, "study_id": str(study_id), "status": "blocked"}
         self.store.finish_initial_dispatch(owner, study_id, lease, done=not more)
         return {"advanced": True, "study_id": str(study_id), "has_pending_work": more}
+
+    def dispatch_manual(self) -> dict:
+        """独立消费手工待下发信号，每次仅推进有界批次，不等待自动来源环境。"""
+        from sqlalchemy.exc import OperationalError
+        from .contracts.enterprise.identity import EnterpriseAccessError
+        from .business import BusinessUnavailable
+
+        entry = self.store.manual_dispatch.claim()
+        if entry is None:
+            return {"advanced": False}
+        owner, study_id, lease = entry
+        try:
+            application = self.store.read(owner, study_id)
+            if application["status"] != "active":
+                self.store.manual_dispatch.finish(owner, study_id, lease)
+                return {"advanced": False, "study_id": str(study_id), "status": "inactive"}
+            issued = self.materialize(owner, study_id, limit=20)
+        except (ValueError, LookupError, EnterpriseAccessError, BusinessUnavailable, OperationalError):
+            self.store.manual_dispatch.finish(owner, study_id, lease, error="manual_dispatch_unavailable")
+            return {"advanced": False, "study_id": str(study_id), "status": "failed"}
+        self.store.manual_dispatch.finish(owner, study_id, lease, more=issued == 20)
+        return {"advanced": True, "study_id": str(study_id), "issued_count": issued, "has_pending_work": issued == 20}
 
     def retry_source(self, owner, study_id: UUID, event_id: UUID, previous_id: UUID) -> dict:
         """只重试已明确失败或取消的尝试；结果未知必须先对账，历史不覆盖。"""

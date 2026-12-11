@@ -201,7 +201,6 @@ class ResearchApplications:
                 raise DesignConflict("Collection preview changed; generate and confirm the current preview")
             with self.studies.runtime.designs.store.transaction(owner) as tx:
                 study = self.write_prepared(owner, prepared, request_key, tx)
-            self.loop.materialize(owner, study["study_id"], limit=500)
             return {"study": study, "application": self.loop.view(owner, study["study_id"])}
         source, context, required = self.preview(owner, business, grant, design_id, body)
         checked = preview_collection(source, context, required, collection, limit=1)

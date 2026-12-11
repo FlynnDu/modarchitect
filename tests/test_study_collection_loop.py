@@ -23,6 +23,7 @@ from test_collection_tasks_api import _actual_values, _approved_for_test, _study
 from test_design_api import AUTH, live_design_api as live_design_api
 from test_research_runtime import WORKER, ScientificRunner, calculate_next, profiles_file
 from test_input_acquisition import weather_response
+from manual_dispatch_fixtures import materialize_study
 
 
 def _record_exchange(method, path, request, response):
@@ -54,7 +55,10 @@ def _application(client, study):
 
 
 def _calendar(client, study):
-    """逐页读取完整日历，验证不因默认分页丢任务。"""
+    """先显式推进后台步骤，再逐页GET核对完整日历；GET本身不驱动物化。"""
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(client, study.rsplit("/", 1)[-1])
     rows, offset = [], 0
     while offset is not None:
         result = client.get(study + "/collection-calendar", headers=AUTH, params={
@@ -343,6 +347,9 @@ def test_observed_stage_applies_atomically_to_field_day_and_rejects_future(maize
     rows = _calendar(maize, study)
     event = rows[0]
     assert event["status"] == "awaiting_stage" and "task_id" not in event
+    dispatch = maize.get(study + "/collection-application", headers=AUTH).raise_for_status().json()["dispatch"]
+    assert dispatch["status"] == "waiting_stage" and dispatch["awaiting_stage_count"] > 0
+    assert dispatch["pending_executable_count"] == 0 and dispatch["last_error"] is None
     observed = {"code": "leaf_development", "evidence_ref": "observed-field-day-01"}
     from test_collection_tasks_api import _order
 
@@ -356,7 +363,9 @@ def test_observed_stage_applies_atomically_to_field_day_and_rejects_future(maize
     stage_response = maize.post(path, headers=AUTH, json=observed).raise_for_status()
     _record_exchange("POST", path, observed, stage_response)
     confirmed = stage_response.json()
-    assert confirmed["status"] == "pending" and confirmed["task_id"]
+    assert confirmed["status"] == "planned" and "task_id" not in confirmed
+    dispatch = maize.get(study + "/collection-application", headers=AUTH).raise_for_status().json()["dispatch"]
+    assert dispatch["pending_executable_count"] > 0
     assert maize.post(path, headers=AUTH, json=observed).status_code == 200
     assert maize.post(path, headers=AUTH, json={**observed, "code": "sowing"}).status_code == 409
     related = [row for row in _calendar(maize, study) if row["business_date"] == event["business_date"] and row["field_ref"] == event["field_ref"]]
@@ -432,6 +441,9 @@ def test_collection_page_sessions_are_scoped_and_read_only_by_default(maize, mon
     assert maize.post(base + "/collection-application", json=_application(maize, study)).status_code == 403
     applied = maize.post(base + "/collection-application", headers=headers, json={**_application(maize, study), "auto_train": False})
     assert applied.status_code == 201, applied.text
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(maize, study.rsplit("/", 1)[-1])
 
 
 @pytest.mark.parametrize("crop", ["potato", "sugarbeet", "maize", "tomato"])
@@ -479,6 +491,7 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
     body = {"bindings": bindings, "auto_train": True}
     applied = client.post(study + "/collection-application", headers=AUTH, json=body)
     assert applied.status_code == 201, applied.text
+    materialize_study(client, study.rsplit("/", 1)[-1])
     end = max(row["business_date"] for row in table["rows"])
     rows = client.get(study + "/collection-calendar", headers=AUTH, params={"start_date": "2025-04-01", "end_date": end, "limit": 200}).raise_for_status().json()["items"]
     if crop == "potato":
@@ -486,6 +499,7 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
         for event in identities.values():
             client.post(study + "/collection-calendar/" + event["event_id"] + "/observed-stage", headers=AUTH,
                         json={"code": "tuber_formation", "evidence_ref": "simulated-" + event["business_date"]}).raise_for_status()
+        materialize_study(client, study.rsplit("/", 1)[-1])
         rows = client.get(study + "/collection-calendar", headers=AUTH, params={"start_date": "2025-04-01", "end_date": end, "limit": 200}).raise_for_status().json()["items"]
     for index, task in enumerate(rows):
         actual = next(row for row in table["rows"] if row["business_date"] == task["business_date"] and row["object"] == task["object"]

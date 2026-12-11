@@ -21,6 +21,7 @@ from .shared_collection_locks import (
     work_subject as work_subject,
 )
 from .base import DesignConflict
+from .bulk_insert import insert_rows
 from .shared_collection_tables import (
     adoptions,
     captures,
@@ -184,6 +185,8 @@ def register_events(tx, study, rows):
             for _, event, scope, signature in prepared
         ],
     )
+    if _register_fresh_events(tx, study, prepared, scope_id):
+        return
     for _, event, scope, _signature in sorted(
         prepared,
         key=lambda row: (row[0], row[1]["business_date"], str(row[1]["event_id"])),
@@ -197,6 +200,51 @@ def register_events(tx, study, rows):
             event_id=event["event_id"],
             scope_id=scope_id,
         )
+
+
+def _register_fresh_events(tx, study, prepared, scope_id):
+    """新物理桶且窗口不相交时批量登记；需要共享决策的情况仍走原权威登记。"""
+    if not prepared:
+        return True
+    grouped = {}
+    data = []
+    for digest, event, scope, signature in sorted(prepared,
+            key=lambda row: (row[0], row[1]["business_date"], str(row[1]["event_id"]))):
+        rule = event["spec"]["rule"]
+        window = member_window(rule, event["business_date"])
+        bucket = (digest, scope["collector_ref"])
+        previous = grouped.setdefault(bucket, [])
+        if any(row["start_date"] <= window["end_date"] and row["end_date"] >= window["start_date"] for row in previous):
+            return False
+        previous.append(window)
+        data.append((event, scope, signature, digest, rule, window))
+    existing = tx.connection.execute(unstarted_jobs().where(jobs.c.resource_scope_id == scope_id,
+        jobs.c.physical_sha256.in_([row[3] for row in data]),
+        jobs.c.collector_ref.in_([row[1]["collector_ref"] for row in data])).limit(1)).first()
+    if existing:
+        return False
+    job_rows, member_rows, specimen_rows = [], [], []
+    for event, scope, signature, digest, rule, window in data:
+        job_id = new_uuid7()
+        job_rows.append({"job_id": job_id, "resource_scope_id": scope_id, "subject": tx.principal.subject,
+            "collector_ref": scope["collector_ref"], "bucket_sha256": identity_sha256(signature),
+            "physical_sha256": digest, "signature_json": signature, "crop_variety_no": scope["variety_no"],
+            **signature["business_context"]})
+        member_rows.append({"member_id": new_uuid7(), "job_id": job_id, "study_id": study["study_id"],
+            "event_id": event["event_id"], "rule_code": rule["rule_code"], "rule_json": rule, **window})
+        specimen = specimen_key(signature, rule, tx.principal)
+        if specimen:
+            specimen_rows.append({"resource_scope_id": scope_id, "specimen_sha256": specimen, "job_id": job_id})
+    if specimen_rows:
+        keys = [row["specimen_sha256"] for row in specimen_rows]
+        if len(set(keys)) != len(keys) or tx.connection.execute(select(specimens.c.job_id).where(
+                specimens.c.resource_scope_id == scope_id, specimens.c.specimen_sha256.in_(keys)).limit(1)).first():
+            raise DesignConflict("Physical destructive sample already has a different collection occurrence or assignee")
+    insert_rows(tx.connection, jobs, job_rows)
+    insert_rows(tx.connection, members, member_rows)
+    if specimen_rows:
+        insert_rows(tx.connection, specimens, specimen_rows)
+    return True
 
 
 def prelock_batch(tx, prepared):
@@ -321,3 +369,41 @@ def _adopt_existing_for_link(tx, member_id):
     from .shared_collection_adoption import adopt_materialized_member
 
     adopt_materialized_member(tx, member_id)
+
+
+def link_tasks(tx, plan, tasks_and_events):
+    """批量关联已登记成员；只有确有采集事实的作业才进入原采用验证器。"""
+    ids = [event_id for _, event_id in tasks_and_events if event_id]
+    registered = {row["event_id"]: dict(row) for row in tx.connection.execute(
+        select(members.c.event_id, members.c.member_id, members.c.rule_json, jobs.c.job_id,
+               jobs.c.signature_json, jobs.c.collector_ref).join(jobs, jobs.c.job_id == members.c.job_id)
+        .where(members.c.study_id == plan["study_id"], members.c.event_id.in_(ids))).mappings()}
+    lock_descriptors(tx, [(row["signature_json"], row["rule_json"], row["collector_ref"]) for row in registered.values()])
+    existing = set(tx.connection.execute(select(task_links.c.task_id).where(
+        task_links.c.task_id.in_([task["task_id"] for task, _ in tasks_and_events]))).scalars())
+    links, linked = [], []
+    for task, event_id in tasks_and_events:
+        member = registered.get(event_id)
+        if member is None:
+            # 无具名共享合同的历史任务保持原登记和破坏性样本预留路径。
+            link_task(tx, plan, task, event_id)
+            rule = next(row for row in plan["rules"] if row["rule_code"] == task["rule_code"])
+            from ..collection_archives import requires_unique_sample_per_date
+
+            if requires_unique_sample_per_date(rule) and tx.connection.execute(select(task_links.c.task_id).where(
+                    task_links.c.task_id == task["task_id"])).first() is None:
+                reserve_legacy_specimen(tx, plan, task)
+            continue
+        linked.append(member)
+        if task["task_id"] not in existing:
+            links.append({"task_id": task["task_id"], "member_id": member["member_id"], "study_id": plan["study_id"]})
+    if links:
+        insert_rows(tx.connection, task_links, links)
+    job_ids = {row["job_id"] for row in linked}
+    observed = set(tx.connection.execute(select(captures.c.job_id).where(captures.c.job_id.in_(job_ids))
+        .union(select(reuse_grants.c.target_job_id).where(reuse_grants.c.target_job_id.in_(job_ids)))).scalars()) if job_ids else set()
+    handled = set()
+    for member in linked:
+        if member["job_id"] in observed and member["job_id"] not in handled:
+            _adopt_existing_for_link(tx, member["member_id"])
+            handled.add(member["job_id"])

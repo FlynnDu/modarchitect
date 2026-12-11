@@ -13,6 +13,7 @@ from sqlalchemy import Date, and_, cast, func, insert, or_, select, text, update
 
 from ..contracts.identifiers import new_uuid7
 from .base import DesignConflict, internal_principal, now
+from .bulk_insert import insert_rows
 from .collection_tables import (
     applications,
     events,
@@ -43,6 +44,9 @@ class StudyLoopStore:
     def __init__(self, store):
         """共享准确方案的企业行级事务。"""
         self.store = store
+        from .manual_dispatch_store import ManualDispatchStore
+
+        self.manual_dispatch = ManualDispatchStore(store)
 
     def verify_role(self) -> None:
         """启动时确认新采集链表由非所有者身份访问并启用强制行级授权。"""
@@ -91,13 +95,14 @@ class StudyLoopStore:
                                                      "status": "awaiting_stage" if event["spec"]["rule"].get("growth_stages") else "planned"}
                                                     for event in occurrences]
             if calendar_rows:
-                tx.connection.execute(insert(events), calendar_rows)
+                insert_rows(tx.connection, events, calendar_rows)
                 from .shared_collection_registration import register_events
 
                 register_events(tx, study, calendar_rows)
             tx.connection.execute(insert(execution_index).values(study_id=study["study_id"],
                 owner_json={"source": owner.company.source, "company_id": owner.company.company_id, "subject": owner.subject},
                 last_tick=now(),
+                manual_dispatch_after=now() if any(event["kind"] == "manual" for event in occurrences) else None,
                 initial_collection_until=row["created_at"] if any(event["kind"] == "automatic" for event in occurrences) else None,
                 initial_dispatch_after=now() if any(event["kind"] == "automatic" for event in occurrences) else None))
             return dict(row)
@@ -169,7 +174,7 @@ class StudyLoopStore:
             events.c.kind == "manual",
             events.c.business_date.between(start, end),
             events.c.task_id.is_(None),
-            events.c.status != "not_applicable",
+            events.c.status.not_in(("not_applicable", "superseded")),
         )
         if after is not None:
             after_day, after_id = after
@@ -335,6 +340,8 @@ class StudyLoopStore:
                 allowed = stage["code"] in row["spec"]["rule"]["growth_stages"]["stage_codes"]
                 tx.connection.execute(update(events).where(events.c.event_id == row["event_id"])
                                       .values(stage_json=stage, status="planned" if allowed else "not_applicable"))
+            if application["status"] == "active":
+                self.manual_dispatch.request_in(tx, study_id, wake=True)
 
     def progress(self, owner, study_id: UUID, start: date, end: date) -> list[dict]:
         """批量读取回执与来源状态，避免就绪检查逐项访问数据库。"""

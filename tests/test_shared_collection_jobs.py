@@ -34,6 +34,9 @@ def implement(client, *, site, collector="C1", definition=None):
         ),
     )
     assert response.status_code == 201, response.text
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(client, response.json()["study"]["study_id"])
     return response.json()["study"]["study_id"]
 
 
