@@ -4,23 +4,27 @@
 # @File    : shared_collection_registration.py
 """在原实施/任务事务内登记共享作业，空候选也锁定稳定物理命名空间。"""
 
-from sqlalchemy import insert, select
+import json
+
+from sqlalchemy import insert, select, text
 
 from ..contracts.identifiers import identity_sha256, new_uuid7
+from ..collection_conflicts import PhysicalSampleConflict
 from ..shared_collection_rules import (
     compatible,
+    field_contracts,
     member_window,
     physical_bucket,
     physical_signature,
     specimen_key,
 )
 from .shared_collection_adoption import _active_job, _read_in
+from .shared_observation_reader import job_observations
 from .shared_collection_locks import (
     lock_identity as lock_identity,
     lock_descriptors as lock_descriptors,
     work_subject as work_subject,
 )
-from .base import DesignConflict
 from .bulk_insert import insert_rows
 from .shared_collection_tables import (
     adoptions,
@@ -34,7 +38,7 @@ from .shared_collection_tables import (
 
 
 def unstarted_jobs():
-    """已留观测、采用或复用授权的作业不能再自动添加研究订阅。"""
+    """仅筛出尚无观测、采用或历史授权的作业，供未开始作业提示使用。"""
     return select(jobs).where(
         ~select(captures.c.capture_id)
         .where(captures.c.job_id == jobs.c.job_id)
@@ -54,8 +58,28 @@ def pending_members(tx, job):
     return _active_job(_read_in(tx, job["job_id"], job["collector_ref"]))["members"]
 
 
+def recorded_job_accepts(tx, job, previous, incoming):
+    """已开始作业只接纳原合同内需求，实际观测日须满足新窗口，原数值不变。"""
+    contracts = {}
+    for member in previous:
+        contracts.update(field_contracts(member["rule_json"]))
+    if any(contracts.get(code) != digest
+           for code, digest in field_contracts(incoming["rule_json"]).items()):
+        return False
+    originals = job_observations(tx, job["job_id"])
+    return bool(originals) and all(incoming["start_date"] <= row["observed_on"] <= incoming["end_date"]
+                                   for row in originals)
+
+
+def specimen_conflict(tx, previous, scope, day):
+    """仅在真实冲突分支补读原采集人，正常登记不增加查询。"""
+    job_id = previous["job_id"] if previous else None
+    person = tx.connection.scalar(select(jobs.c.collector_ref).where(jobs.c.job_id == job_id)) if job_id else None
+    return PhysicalSampleConflict(scope, day, existing_job_id=job_id, existing_collector_ref=person)
+
+
 def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
-    """同人且全体相容才关联已有待办；已有采集事实的作业不自动接纳新研究。"""
+    """同人同次相容需求复用原作业；已有事实经新研究合同核验后追加采用。"""
     signature = physical_signature(study["context_json"], rule, scope)
     if signature is None:
         return None
@@ -80,7 +104,10 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
     }
     candidates = (
         tx.connection.execute(
-            unstarted_jobs()
+            select(jobs, (
+                select(captures.c.capture_id).where(captures.c.job_id == jobs.c.job_id).exists()
+                | select(reuse_grants.c.grant_id).where(reuse_grants.c.target_job_id == jobs.c.job_id).exists()
+            ).label("has_originals"))
             .where(
                 jobs.c.resource_scope_id == scope_id,
                 jobs.c.physical_sha256 == digest,
@@ -106,7 +133,8 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
     selected = None
     for row in candidates:
         previous = pending_members(tx, row)
-        if previous and compatible(previous, incoming):
+        if previous and compatible(previous, incoming) and (
+                not row["has_originals"] or recorded_job_accepts(tx, row, previous, incoming)):
             selected = row["job_id"]
             break
     if selected is None:
@@ -136,9 +164,7 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
             .one_or_none()
         )
         if previous is not None and previous["job_id"] != selected:
-            raise DesignConflict(
-                "Physical destructive sample already has a different collection occurrence or assignee"
-            )
+            raise specimen_conflict(tx, previous, scope, day)
         if previous is None:
             tx.connection.execute(
                 insert(specimens).values(
@@ -218,9 +244,21 @@ def _register_fresh_events(tx, study, prepared, scope_id):
             return False
         previous.append(window)
         data.append((event, scope, signature, digest, rule, window))
-    existing = tx.connection.execute(unstarted_jobs().where(jobs.c.resource_scope_id == scope_id,
-        jobs.c.physical_sha256.in_([row[3] for row in data]),
-        jobs.c.collector_ref.in_([row[1]["collector_ref"] for row in data])).limit(1)).first()
+    # 一个绑定参数传入准确桶/人员/窗口，避免不相交旧日历触发逐条登记或大批参数超限。
+    windows = [{"physical_sha256": digest, "collector_ref": person,
+        "start_date": window["start_date"].isoformat(), "end_date": window["end_date"].isoformat()}
+        for (digest, person), ranges in grouped.items() for window in ranges]
+    existing = tx.connection.execute(text("""
+        SELECT 1 FROM jsonb_to_recordset(CAST(:windows AS jsonb))
+            AS requested(physical_sha256 text, collector_ref text, start_date date, end_date date)
+        JOIN research_collection_jobs job ON job.resource_scope_id=:scope
+            AND job.physical_sha256=requested.physical_sha256
+            AND job.collector_ref=requested.collector_ref
+        WHERE EXISTS (SELECT 1 FROM research_collection_job_members member
+            WHERE member.job_id=job.job_id AND member.start_date<=requested.end_date
+                AND member.end_date>=requested.start_date)
+        LIMIT 1
+    """), {"windows": json.dumps(windows, separators=(",", ":")), "scope": scope_id}).first()
     if existing:
         return False
     job_rows, member_rows, specimen_rows = [], [], []
@@ -237,9 +275,18 @@ def _register_fresh_events(tx, study, prepared, scope_id):
             specimen_rows.append({"resource_scope_id": scope_id, "specimen_sha256": specimen, "job_id": job_id})
     if specimen_rows:
         keys = [row["specimen_sha256"] for row in specimen_rows]
-        if len(set(keys)) != len(keys) or tx.connection.execute(select(specimens.c.job_id).where(
-                specimens.c.resource_scope_id == scope_id, specimens.c.specimen_sha256.in_(keys)).limit(1)).first():
-            raise DesignConflict("Physical destructive sample already has a different collection occurrence or assignee")
+        claimed = {}
+        for event, scope, signature, *_ in data:
+            key = specimen_key(signature, event["spec"]["rule"], tx.principal)
+            if key:
+                if key in claimed:
+                    raise specimen_conflict(tx, None, scope, event["business_date"])
+                claimed[key] = (scope, event["business_date"])
+        previous = tx.connection.execute(select(specimens).where(
+            specimens.c.resource_scope_id == scope_id, specimens.c.specimen_sha256.in_(keys)).limit(1)).mappings().one_or_none()
+        if previous:
+            scope, day = claimed[previous["specimen_sha256"]]
+            raise specimen_conflict(tx, previous, scope, day)
     insert_rows(tx.connection, jobs, job_rows)
     insert_rows(tx.connection, members, member_rows)
     if specimen_rows:
@@ -313,9 +360,7 @@ def reserve_legacy_specimen(tx, plan, task):
         .one_or_none()
     )
     if previous is not None and previous["task_id"] != task["task_id"]:
-        raise DesignConflict(
-            "Physical destructive sample already belongs to a different collection assignment"
-        )
+        raise specimen_conflict(tx, previous, task["scope"], task["business_date"])
     if previous is None:
         tx.connection.execute(
             insert(specimens).values(

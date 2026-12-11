@@ -438,12 +438,17 @@ def test_late_materialization_also_adopts_granted_originals(
 ):
     """历史授权先满足已物化成员，晚物化成员沿同一授权补采用。"""
     client = research_client
+    from historical_collection_fixtures import legacy_separate_study
+
     site = 1000 + uuid4().int % 1000000
     implement(client, site=site)
     source = jobs(client, site=site)[0]
     accepted, _ = submit_job(client, source)
     assert accepted.status_code == 200
-    second = implement(client, site=site)
+    second = legacy_separate_study(client, site, source)
+    legacy_target = next(row for row in jobs(client, site=site)
+        if row["scope"] == source["scope"] and row["window"] == source["window"]
+        and {m["study_id"] for m in row["members"]} == {second})
     original = StudyCollectionLoop.materialize
     captured = {}
 
@@ -452,7 +457,9 @@ def test_late_materialization_also_adopts_granted_originals(
         return 0
 
     monkeypatch.setattr(StudyCollectionLoop, "materialize", defer)
-    third = implement(client, site=site)
+    from uuid import UUID
+
+    third = legacy_separate_study(client, site, source, target_job_id=UUID(legacy_target["job_id"]))
     target = next(
         row
         for row in jobs(client, site=site)

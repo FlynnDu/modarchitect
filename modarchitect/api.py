@@ -44,6 +44,7 @@ from .report_tasks.service import ReportTasks
 from .persistence.report_store import ReportStore
 from .persistence.study_loop_store import StudyLoopStore
 from .training_submission import TrainingSubmissionConflict
+from .collection_conflicts import PhysicalSampleConflict
 from .application_routes import business as application_business, workspace as application_workspace, summaries as application_summaries
 
 
@@ -87,6 +88,15 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
     if isinstance(exc, TrainingSubmissionConflict):
         body.update(detail=exc.state.message, code=exc.state.code, created=False,
                     training_submission=exc.state.model_dump(mode="json"))
+    elif isinstance(exc, PhysicalSampleConflict):
+        conflict = exc.conflict
+        sample = conflict["sample_ref"] or "当前样本"
+        if exc.code == "physical_sample_assignment_conflict":
+            message = "样本“%s”已安排由采集人员%s采集，本次指定为%s，不能重复分配。请复用已有采集安排，或先处理人员调整。" % (
+                sample, conflict["existing_collector_ref"], conflict["requested_collector_ref"])
+        else:
+            message = "样本“%s”已有采集安排，本次采集日期或测量要求与原安排不相容。请核对后复用已有作业，避免重复采收。" % sample
+        body.update(detail=message, message=message, code=exc.code, conflict=conflict)
     elif isinstance(exc, (ExecutionRejected, DesignValidationError)):
         body["issues"] = exc.issues
     elif isinstance(exc, ContractViolation):
