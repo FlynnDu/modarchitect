@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     JSON,
     String,
     Table,
@@ -126,8 +127,14 @@ execution_index = Table(
     Column("last_tick", DateTime(timezone=True), nullable=False),
     Column("initial_collection_until", DateTime(timezone=True)),
     Column("initial_dispatch_after", DateTime(timezone=True)),
+    Column("manual_dispatch_after", DateTime(timezone=True)),
+    Column("manual_dispatch_attempts", Integer, nullable=False, server_default="0"),
+    Column("manual_dispatch_error", String(64)),
+    CheckConstraint("manual_dispatch_attempts >= 0", name="ck_manual_dispatch_attempts"),
     CheckConstraint("(initial_collection_until IS NULL) = (initial_dispatch_after IS NULL)", name="ck_collection_initial_dispatch"),
 )
+Index("ix_manual_dispatch_due", execution_index.c.manual_dispatch_after, execution_index.c.study_id,
+      postgresql_where=execution_index.c.manual_dispatch_after.is_not(None))
 
 training_cycles = Table(
     "research_daily_training", metadata,

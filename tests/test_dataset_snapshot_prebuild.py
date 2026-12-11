@@ -261,6 +261,9 @@ def test_failed_scope_counts_adopted_independent_member_in_its_actual_partition(
         response = post(client, "/studies/implement", application_payload(client,
             {**binding(saved, version, site=site + offset), "dataset_role": "train"})).raise_for_status().json()
         ids.append(response["study"]["study_id"])
+        from manual_dispatch_fixtures import materialize_study
+
+        materialize_study(client, response["study"]["study_id"])
     collect_days(client, site, range(1, 6))
     collect_model_inputs(client, site + 1)
     anchor = "/studies/" + ids[0]
@@ -291,6 +294,9 @@ def test_default_same_day_tolerance_ready_with_pending_jobs_checks_and_trains(to
     payload = _tomato_application(client, saved, version, site=site, harvest="2025-07-31",
         plants=("TOMATO-P01-PLANT01", "TOMATO-P01-PLANT02", "TOMATO-P01-PLANT03"))
     implemented = post(client, "/studies/implement", payload).raise_for_status().json()
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(client, implemented["study"]["study_id"])
     study = implemented["study"]["study_id"]
     anchor = "/studies/" + study
     calendar = get(client, "/collection-jobs", collector_ref="C1", site_id=site,

@@ -208,6 +208,9 @@ def test_replay_real_template_from_preview_to_dataset(tomato_client, past, accep
     response = post(client, "/studies/implement", {**payload, "preview_sha256": preview["preview_sha256"]})
     assert response.status_code == 201, response.text
     study = response.json()["study"]["study_id"]
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(client, study)
     _submit_all(client, site)
     snapshot = dataset(client, study)["dataset_snapshot_id"]
     result = client.get(BASE + "/studies/" + study + "/datasets/" + snapshot, params=SCOPE, headers=HEADERS).raise_for_status().json()
@@ -433,6 +436,9 @@ def test_default_tolerance_freezes_only_complete_same_day_rows_and_trains(tomato
     result = post(client, "/studies/implement", {**payload, "preview_sha256": checked["preview_sha256"]})
     assert result.status_code == 201, result.text
     study = result.json()["study"]["study_id"]
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(client, study)
     assert result.json()["application"]["settings_json"]["default_same_day_alignment"] is True
     path = BASE + "/studies/" + study
     frozen = client.get(path + "/plan", params=SCOPE, headers=HEADERS).raise_for_status().json()

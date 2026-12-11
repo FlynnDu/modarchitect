@@ -68,6 +68,9 @@ def test_initial_failure_stays_recoverable_without_training(failure):
 def test_dispatcher_initial_dependency_failure_does_not_block_source_queue(monkeypatch):
     """初始请求服务短暂失败时，已有来源作业仍提交海豚并记录真实回执。"""
     from modarchitect.runtime import scheduler as module
+    from contextlib import nullcontext
+
+    monkeypatch.setattr(module, "manual_dispatcher", lambda *args: nullcontext())
 
     submitted = Mock(return_value="123")
     scheduler = SimpleNamespace(source_workflow="10", prepare_source_environment=Mock(),
@@ -81,6 +84,8 @@ def test_dispatcher_initial_dependency_failure_does_not_block_source_queue(monke
     def response(request):
         """只替换API传输，不替换dispatcher的循环和投递判断。"""
         calls.append(request.url.path)
+        if request.url.path.endswith("manual-dispatch"):
+            return httpx.Response(200, json={"advanced": False})
         if request.url.path.endswith("initial-dispatch"):
             return httpx.Response(503)
         if request.url.path.endswith("/dispatch/next"):

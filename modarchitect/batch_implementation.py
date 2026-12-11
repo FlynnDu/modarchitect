@@ -4,11 +4,9 @@
 # @File    : batch_implementation.py
 """批次协调逐地块原始绑定，复用单次实施准备及受权事务写入。"""
 
-import logging
 from uuid import UUID
 
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
 
 from .contracts.identifiers import identity_sha256, new_uuid7
 from .contracts.research.batch_implementation import BatchReceipt, BatchReceiptEntry
@@ -16,9 +14,6 @@ from .contracts.research.business_context import DirectStudyStart
 from .persistence.base import DesignConflict
 from .persistence.batch_implementation_store import BatchImplementationStore
 from .research_applications import CollectionCoverageBlocked
-
-
-logger = logging.getLogger(__name__)
 
 
 class BatchImplementations:
@@ -205,26 +200,21 @@ class BatchImplementations:
                 entries=tuple(entries),
             )
             self.store.save(owner, tx, key, digest, receipt)
-        # 提交后的执行失败不伪装成全批回滚；原execution_index保留下一次物化/投递资格。
-        for entry in receipt.entries:
-            try:
-                self.applications.loop.materialize(owner, entry.study_id, limit=500)
-            except (ValueError, LookupError, OperationalError):
-                logger.warning(
-                    "Committed batch member awaits collection recovery: %s",
-                    entry.study_id,
-                )
+        # 日历和持久待下发信号已原子提交，HTTP不再等待逐条任务生成。
         return receipt.model_dump(mode="json")
 
     def read(self, owner, batch_id):
         """固定回执不变，逐实例实时状态通过原应用视图回读。"""
         row = self.store.read(owner, batch_id)
+        progress = self.applications.loop.store.manual_dispatch.progress(owner,
+            [UUID(entry["study_id"]) for entry in row["receipt_json"]["entries"]])
         entries = [
             {
                 "client_item_id": entry["client_item_id"],
                 "study_id": entry["study_id"],
+                "dispatch": progress[UUID(entry["study_id"])],
                 "application": self.applications.loop.view(
-                    owner, UUID(entry["study_id"])
+                    owner, UUID(entry["study_id"]), include_dispatch=False
                 ),
             }
             for entry in row["receipt_json"]["entries"]

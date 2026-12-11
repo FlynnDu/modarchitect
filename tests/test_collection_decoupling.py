@@ -196,6 +196,9 @@ def _implement(client, body, company):
     """确认实施并返回真实应用研究成员身份。"""
     response = post(client, "/studies/implement", body, company=company)
     assert response.status_code == 201, response.text
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(client, response.json()["study"]["study_id"])
     return response.json()["study"]["study_id"]
 
 

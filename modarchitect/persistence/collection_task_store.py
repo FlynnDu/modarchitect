@@ -8,8 +8,7 @@ from contextlib import nullcontext
 from datetime import date, timedelta
 from uuid import UUID
 
-from sqlalchemy import insert, or_, select
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy import Uuid, column, insert, or_, select, update, values
 from sqlalchemy.exc import ProgrammingError
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
@@ -21,6 +20,12 @@ from .collection_tables import applications, events, plans, submissions, tasks
 from .design_store import DesignStore
 from .shared_collection_tables import adoptions
 from .shared_observation_reader import adopted_task, adopted_tasks, adoption_records
+
+
+def _specimen_identity(row):
+    """保留原研究内破坏性样本去重的完整对象和点位身份。"""
+    scope = row["scope"]
+    return identity_sha256([row["rule_code"], scope["object"], scope["point_ref"], scope.get("sample_ref")])
 
 
 class CollectionTaskStore:
@@ -56,57 +61,94 @@ class CollectionTaskStore:
     def create_task(self, owner: VerifiedPrincipal, plan: dict, rule_code: str, business_date: date, scope: dict,
                     *, unique_sample_per_date=False) -> dict:
         """用业务对象和日窗去重，拒绝相同任务的品种或作用域变更。"""
+        return self.create_tasks(owner, plan, [(rule_code, business_date, scope, unique_sample_per_date)])[0]
+
+    def create_tasks(self, owner, plan, entries, *, context=None, link_calendar=False, event_ids=None):
+        """同一短事务核对全部窗口、物候和破坏性样本，批量写任务及共享关联。"""
+        from .schema import studies
+        from .shared_collection_registration import link_tasks
+
+        if not entries:
+            return []
         with self.store.transaction(owner) as tx:
             tx.lock_design(plan["design_id"])
-            identity = [rule_code, scope["object"], scope["point_ref"], business_date.isoformat()]
-            if "sample_ref" in scope:
-                identity.append(scope["sample_ref"])
-            window = identity_sha256(identity)
-            query = select(tasks).where(tasks.c.study_id == plan["study_id"], tasks.c.window_sha256 == window)
-            found = tx.connection.execute(query).mappings().one_or_none()
-            if found is not None:
-                if found["scope"] != scope:
-                    raise DesignConflict("Collection task window already uses a different scope")
-                return dict(found)
-            if unique_sample_per_date and scope.get("sample_ref"):
-                previous = tx.connection.execute(select(tasks.c.scope).where(tasks.c.study_id == plan["study_id"],
-                    tasks.c.rule_code == rule_code, tasks.c.business_date != business_date)).scalars()
-                if any(all(row.get(key) == scope.get(key) for key in ("object", "point_ref", "sample_ref")) for row in previous):
-                    raise ValueError("Destructive harvest cannot reuse the same sample_ref across different collection dates")
-            event = None
+            prepared = []
+            for rule_code, business_date, scope, unique in entries:
+                identity = [rule_code, scope["object"], scope["point_ref"], business_date.isoformat()]
+                if "sample_ref" in scope:
+                    identity.append(scope["sample_ref"])
+                prepared.append({"rule_code": rule_code, "business_date": business_date,
+                    "scope": scope, "window_sha256": identity_sha256(identity), "unique": unique})
+            found = {row["window_sha256"]: dict(row) for row in tx.connection.execute(select(tasks).where(
+                tasks.c.study_id == plan["study_id"], tasks.c.window_sha256.in_([row["window_sha256"] for row in prepared]))).mappings()}
             application = tx.connection.execute(select(applications.c.status).where(applications.c.study_id == plan["study_id"])).scalar_one_or_none()
+            calendar = {}
             if application is not None:
-                expected = {"rule_code": rule_code, "business_date": business_date.isoformat(),
-                            "field_ref": scope["object"]["field_ref"], "point_ref": scope["point_ref"],
-                            "sample_ref": scope.get("sample_ref"), "variety_no": scope["variety_no"]}
-                event = tx.connection.execute(select(events).where(events.c.study_id == plan["study_id"],
-                    events.c.kind == "manual", events.c.spec["request"].cast(JSONB).contains(expected)).with_for_update()).mappings().one_or_none()
-                if application != "active" or event is None or event["status"] == "not_applicable":
-                    raise ValueError("Collection task is outside the frozen applied calendar")
-                if event["spec"]["rule"].get("growth_stages"):
-                    if event["stage_json"] is not None:
-                        if scope.get("growth_stage") != event["stage_json"]:
-                            raise ValueError("Collection task differs from the calendar's observed-stage evidence")
-                    else:
-                        from .schema import studies
-
-                        context = tx.connection.execute(select(studies.c.context_json).where(studies.c.study_id == plan["study_id"])).scalar_one()
-                        planned = planned_growth_stage(context, event["spec"]["rule"], business_date)
-                        if planned is None or scope.get("planned_growth_stage") != planned:
-                            raise ValueError("Collection task requires a permitted frozen reference stage or observed-stage evidence")
-            values = {"study_id": plan["study_id"], "rule_code": rule_code, "business_date": business_date,
-                      "window_sha256": window, "task_id": new_uuid7(), "scope": scope}
-            task = dict(tx.connection.execute(insert(tasks).values(**values).returning(tasks)).mappings().one())
-            from .shared_collection_registration import link_task
-
-            link_task(tx, plan, task, event["event_id"] if event is not None else None)
-            if unique_sample_per_date:
-                from .shared_collection_registration import reserve_legacy_specimen
-                from .shared_collection_tables import task_links
-
-                if tx.connection.execute(select(task_links.c.task_id).where(task_links.c.task_id == task["task_id"])).first() is None:
-                    reserve_legacy_specimen(tx, plan, task)
-            return task
+                query = select(events).where(events.c.study_id == plan["study_id"],
+                        events.c.kind == "manual", events.c.business_date.in_([row["business_date"] for row in prepared]),
+                        events.c.spec["request"]["rule_code"].as_string().in_([row["rule_code"] for row in prepared]))
+                if event_ids is not None:
+                    query = query.where(events.c.event_id.in_(event_ids))
+                for event in tx.connection.execute(query.order_by(events.c.event_id).with_for_update()).mappings():
+                    request = event["spec"]["request"]
+                    key = tuple(request.get(key) for key in ("rule_code", "business_date", "field_ref", "point_ref", "sample_ref", "variety_no"))
+                    if key in calendar:
+                        raise DesignConflict("Collection calendar contains an ambiguous task window")
+                    calendar[key] = event
+                if context is None:
+                    context = tx.connection.execute(select(studies.c.context_json).where(studies.c.study_id == plan["study_id"])).scalar_one()
+            destructive_rules = {row["rule_code"] for row in prepared if row["unique"]}
+            specimens = {}
+            if destructive_rules:
+                for row in tx.connection.execute(select(tasks.c.rule_code, tasks.c.business_date, tasks.c.scope).where(
+                        tasks.c.study_id == plan["study_id"], tasks.c.rule_code.in_(destructive_rules))).mappings():
+                    specimens[_specimen_identity(row)] = row["business_date"]
+            new, links, results, transitions = {}, [], [], []
+            for row in prepared:
+                scope, day = row["scope"], row["business_date"]
+                key = (row["rule_code"], day.isoformat(), scope["object"]["field_ref"], scope["point_ref"], scope.get("sample_ref"), scope["variety_no"])
+                event = calendar.get(key)
+                task = found.get(row["window_sha256"]) or new.get(row["window_sha256"])
+                if task is not None and task["scope"] != scope:
+                    raise DesignConflict("Collection task window already uses a different scope")
+                if application is not None:
+                    if application != "active" or event is None or event["status"] in {"not_applicable", "superseded"}:
+                        raise ValueError("Collection task is outside the frozen applied calendar")
+                    if event["spec"]["rule"].get("growth_stages"):
+                        if event["stage_json"] is not None:
+                            if scope.get("growth_stage") != event["stage_json"]:
+                                raise ValueError("Collection task differs from the calendar's observed-stage evidence")
+                        else:
+                            planned = planned_growth_stage(context, event["spec"]["rule"], day)
+                            if planned is None or scope.get("planned_growth_stage") != planned:
+                                raise ValueError("Collection task requires a permitted frozen reference stage or observed-stage evidence")
+                if row["unique"] and scope.get("sample_ref"):
+                    identity = _specimen_identity(row)
+                    if identity in specimens and specimens[identity] != day:
+                        raise ValueError("Destructive harvest cannot reuse the same sample_ref across different collection dates")
+                    specimens[identity] = day
+                if task is None:
+                    task = {key: row[key] for key in ("rule_code", "business_date", "scope", "window_sha256")}
+                    task.update(study_id=plan["study_id"], task_id=new_uuid7())
+                    new[row["window_sha256"]] = task
+                if event is not None:
+                    if event["task_id"] not in (None, task["task_id"]):
+                        raise DesignConflict("Calendar event already uses different execution evidence")
+                    transitions.append({"target_event": event["event_id"], "linked_task": task["task_id"]})
+                links.append((task, event["event_id"] if event is not None else None))
+                results.append(task)
+            if new:
+                saved = {row["window_sha256"]: dict(row) for row in tx.connection.execute(insert(tasks).returning(tasks), list(new.values())).mappings()}
+                for row in results:
+                    if row["window_sha256"] in saved:
+                        row.update(saved[row["window_sha256"]])
+            link_tasks(tx, plan, links)
+            if link_calendar and transitions:
+                linked = values(column("event", Uuid), column("task", Uuid), name="linked").data(
+                    [(row["target_event"], row["linked_task"]) for row in transitions])
+                tx.connection.execute(update(events).where(events.c.study_id == plan["study_id"],
+                    events.c.event_id == linked.c.event).values(task_id=linked.c.task, status="issued"))
+            return results
 
     def task(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID) -> tuple[dict, dict | None]:
         """原子读取同一实例下的任务与回执摘要。"""

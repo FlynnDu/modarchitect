@@ -36,8 +36,9 @@ def lock_descriptors(tx, descriptors):
                 physical_bucket(signature),
             ]
         )
-    for key in sorted(
-        {int(identity_sha256(value)[:16], 16) - 2**63 for value in values}
-    ):
-        tx.connection.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
+    keys = sorted({int(identity_sha256(value)[:16], 16) - 2**63 for value in values})
+    if keys:
+        # 有序数组在服务端逐键加锁，锁身份与顺序不变，只合并网络往返。
+        tx.connection.execute(text("SELECT pg_advisory_xact_lock(lock_key) FROM "
+            "(SELECT unnest(CAST(:keys AS bigint[])) AS lock_key ORDER BY lock_key) ordered_keys"), {"keys": keys})
     return scope_id

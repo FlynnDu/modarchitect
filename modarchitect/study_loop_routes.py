@@ -284,6 +284,12 @@ def initial_dispatch(service: Loop) -> dict:
     return service.dispatch_initial()
 
 
+@internal.post("/manual-dispatch")
+def manual_dispatch(service: Loop) -> dict:
+    """已有dispatcher有界领取手工派发，身份只能由服务端持久索引恢复。"""
+    return service.dispatch_manual()
+
+
 @internal.post("/tick")
 def tick(body: CalendarTick, service: Loop) -> dict:
     """真实海豚分钟回调恢复持久进度，重复回调不重复下达或训练。"""

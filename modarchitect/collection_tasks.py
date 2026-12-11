@@ -372,6 +372,27 @@ class ResearchCollectionTasks:
             unique_sample_per_date=requires_unique_sample_per_date(rule))
         return self.detail(owner, study_id, task["task_id"])
 
+    def issue_events(self, owner, study_id, rows, *, study_version=None):
+        """后台一次核权和读取冻结规则，每条仍使用原对象/阶段合同，短事务批量落地。"""
+        from .collection_coverage import requires_location_matched_quadrat
+        from .collection_archives import requires_unique_sample_per_date
+
+        study, version = study_version or self.studies.applied(owner, study_id, for_execution=True)
+        plan = self.plan(owner, study_id)
+        paired = requires_location_matched_quadrat(version["definition"]["research_plan"])
+        entries = []
+        for row in rows:
+            request = dict(row["spec"]["request"])
+            if row["stage_json"]:
+                request["growth_stage"] = row["stage_json"]
+            body = CollectionTaskRequest.model_validate(request)
+            rule = _rule(plan, body.rule_code)
+            if rule["unit_kind"] == "quadrat" and paired and body.sample_ref != body.point_ref:
+                raise ValueError("Point-and-quadrat paired studies require quadrat sample_ref to match its assigned point_ref")
+            entries.append((body.rule_code, body.business_date, _scope(study, rule, body), requires_unique_sample_per_date(rule)))
+        return self.store.create_tasks(owner, plan, entries, context=study["context_json"], link_calendar=True,
+                                       event_ids=[row["event_id"] for row in rows])
+
     def detail(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID) -> dict:
         """读取授权范围内某一次任务和其实际状态。"""
         plan = self.plan(owner, study_id)

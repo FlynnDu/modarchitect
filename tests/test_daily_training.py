@@ -134,6 +134,9 @@ def test_legacy_candidate_digest_skips_unchanged_candidate_with_real_daily_cycle
                    end=today.isoformat(), component_revision=2)
     maize.post(study + "/collection-application", headers=AUTH,
                json={**_application(maize, study), "daily_training_time": "00:00"}).raise_for_status()
+    from manual_dispatch_fixtures import materialize_study
+
+    materialize_study(maize, study.rsplit("/", 1)[-1])
     rows = maize.get(study + "/collection-calendar", headers=AUTH, params={
         "start_date": start.isoformat(), "end_date": yesterday.isoformat(), "limit": 200}).raise_for_status().json()["items"]
     for row in rows:

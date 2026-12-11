@@ -10,6 +10,7 @@ import os
 import time
 
 import httpx
+from .manual_dispatch import manual_dispatcher
 from .environments import read_environment
 from .scheduler_workflows import scoped_workflow
 
@@ -103,7 +104,10 @@ def main() -> None:
             base_url=os.environ["MODARCHITECT_INTERNAL_API"].rstrip("/"),
             headers={"X-Research-Worker-Key": os.environ["MODARCHITECT_WORKER_KEY"]},
             timeout=20,
-        ) as client:
+        ) as client, manual_dispatcher(
+            os.environ["MODARCHITECT_INTERNAL_API"].rstrip("/"),
+            {"X-Research-Worker-Key": os.environ["MODARCHITECT_WORKER_KEY"]},
+        ):
             while True:
                 try:
                     queues = [("/internal/v1/research", "run_id", scheduler.submit, "/runs/")]

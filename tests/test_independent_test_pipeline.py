@@ -87,6 +87,9 @@ def implement_fields(client, *, count=3, definition=None):
             field["dataset_role"] = "independent_test"
         response = post(client, "/studies/implement", application_payload(client, field))
         assert response.status_code == 201, response.text
+        from manual_dispatch_fixtures import materialize_study
+
+        materialize_study(client, response.json()["study"]["study_id"])
         result.append(response.json()["study"]["study_id"])
     return saved, result, base
 
