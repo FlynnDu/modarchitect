@@ -23,6 +23,7 @@ from .contracts.identifiers import identity_sha256, new_uuid7
 from .contracts.model_center.components import Contract
 from .persistence.base import DesignConflict
 from .persistence.shared_collection_registration import (
+    claim_tuber_receipt,
     lock_descriptors,
     lock_identity,
     work_subject,
@@ -323,6 +324,8 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
         raise ValueError("Collection job has no qualified issued task yet")
     validated = _validate_partial(job, body)
     originals = _prepare_originals(tx, job, validated)
+    if specimen and signature.get("item_code") == "manual_potato_tuber_harvest":
+        claim_tuber_receipt(tx, job, specimen, preview=preview)
     capture_id = new_uuid7()
     profile = signature["profile_code"]
     for row in originals:
