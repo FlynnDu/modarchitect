@@ -182,7 +182,18 @@ def test_validation_uses_saved_training_state_and_only_frozen_west_features(grow
         runtime.designs.store.transaction.side_effect = lambda owner: nullcontext(stage)
         runtime.store = RuntimeStore(runtime.designs.store)
         runtime.datasets.resolve.return_value = content
-        runtime.datasets.store.save.return_value = {"dataset_id": test_snapshot}
+        def save_scoring_snapshot(owner, design_id, frozen, **kwargs):
+            """实际保存会先为评分快照构造摘要，不能把独立行计入拟合或再次排除。"""
+            from modarchitect.persistence.summary_store import dataset_projection
+
+            assert "observation_alignment" not in frozen
+            counts = dataset_projection(frozen, training["plan"])["dataset_summary"]
+            assert counts["total_rows"] == counts["independent_test_rows"] == len(west_table.rows)
+            assert counts["training_rows"] == counts["dev_validation_rows"] == counts["unmatched_count"] == 0
+            assert counts["training_cutoff"] is None and counts["organization_unit"] == "quadrat"
+            return {"dataset_id": test_snapshot}
+
+        runtime.datasets.store.save.side_effect = save_scoring_snapshot
         studies = ResearchStudies(runtime)
         studies.applied = Mock(return_value=({"design_version_id": version, "design_id": design}, {}))
         studies.read_run = Mock(return_value=runtime.store.read(owner, run_id))
