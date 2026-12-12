@@ -5,7 +5,7 @@
 """同一准确方案的显式训练成员与合并规则，单实施授权边界仍逐项执行。"""
 
 from copy import deepcopy
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import Field, model_serializer, model_validator
@@ -23,6 +23,8 @@ class TrainingScopeRequest(Contract):
     method: ComponentReference | None = None
     expected_scope_id: UUID | None = None
     independent_test_study_ids: Annotated[tuple[UUID, ...], Field(max_length=32)] = ()
+    exploration: Literal["potato_growth_v1"] | None = Field(default=None,
+        description="仅限符合条件的马铃薯探索训练，需一块训练田与一块独立测试田。省略沿用普通规则。")
 
     @model_serializer(mode="wrap")
     def original_fields(self, handler) -> dict:
@@ -30,6 +32,8 @@ class TrainingScopeRequest(Contract):
         result = handler(self)
         if not self.independent_test_study_ids:
             result.pop("independent_test_study_ids", None)
+        if self.exploration is None:
+            result.pop("exploration", None)
         return result
 
     @model_validator(mode="after")
@@ -39,6 +43,8 @@ class TrainingScopeRequest(Contract):
             raise ValueError("Training scope members must be unique")
         if len(set(self.independent_test_study_ids)) != len(self.independent_test_study_ids) or set(self.study_ids) & set(self.independent_test_study_ids):
             raise ValueError("Training and independent test members must be unique and disjoint")
+        if self.exploration and (self.method or len(self.study_ids) != 1 or len(self.independent_test_study_ids) != 1):
+            raise ValueError("马铃薯探索训练只接受原方法、一块训练田和一块独立测试田。")
         return self
 
 
@@ -158,6 +164,11 @@ def combine_members(parts: list[tuple[dict, dict]], scope: dict, through_date: s
               "training_scope": {"scope_id": str(scope["scope_id"]), "scope_sha256": scope["scope_sha256"],
                                  "definition": scope["scope_json"]["definition"], "members": members,
                                  "validation_basis": "temporal_holdout_only"}}
+    if profile := scope["scope_json"].get("exploration"):
+        if len(parts) != 1 or parts[0][1].get("exploration", {}).get("profile") != profile:
+            raise ValueError("探索范围与成员数据不一致。")
+        result["training_scope"]["exploration"] = profile
+        result["exploration"] = parts[0][1]["exploration"]
     if lineage:
         result["collection_lineage"] = {"format": "shared_collection_lineage_v1", "values": list(lineage.values())}
     if field_units:
@@ -181,20 +192,28 @@ def combine_members(parts: list[tuple[dict, dict]], scope: dict, through_date: s
         if test["observations"]["columns"] != columns:
             raise ValueError("Independent test columns differ from training columns")
         result["independent_test"] = {key: test[key] for key in (
-            "observations", "source_snapshot_ids", "collection_submission_ids", "field_units", "observation_alignment", "collection_lineage") if key in test}
+            "observations", "source_snapshot_ids", "collection_submission_ids", "field_units", "observation_alignment", "collection_lineage", "exploration") if key in test}
         result["independent_test"].update(members=test["training_scope"]["members"], rows=len(test["observations"]["rows"]), unmatched_count=partition_unmatched(independent_parts))
         result["training_scope"]["validation_basis"] = "independent_fields_and_temporal_holdout"
         result["dataset_summary"] = dataset_summary(result, scope["scope_json"]["definition"])
         result["dataset_summary"]["unmatched_count"] = partition_unmatched(parts) + partition_unmatched(independent_parts)
         if require_cutoff and result["dataset_summary"]["training_cutoff"] is None:
             raise ValueError("Independent dataset summary requires an unambiguous training cutoff")
+        if profile and (cutoff := result["dataset_summary"]["training_cutoff"]):
+            rows = result["exploration"]["rows"]
+            fitting = {row["soil_observation_id"] for row in rows if row["business_date"] <= cutoff}
+            if any(row["business_date"] > cutoff and row["soil_observation_id"] in fitting for row in rows):
+                raise ValueError("同一土壤原始观测不能同时用于拟合和时间留出。")
     return result
 
 
-def resolve_dataset_sources(studies, owner, anchor_id: UUID, content: dict) -> list[dict]:
+def resolve_dataset_sources(studies, owner, anchor_id: UUID, content: dict, *,
+                            independent_sources: list[dict] | None = None) -> list[dict]:
     """由服务端封存成员逐项解析来源，禁止把客户端列表当授权并取消study隔离。"""
     scope = content.get("training_scope")
     if scope is None:
+        if "exploration" in content:
+            raise ValueError("探索数据必须绑定已采用的训练范围。")
         return studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in content["source_snapshot_ids"]), study_id=anchor_id)
     members = scope["members"]
     from .persistence.training_scope_store import TrainingScopeStore
@@ -207,28 +226,71 @@ def resolve_dataset_sources(studies, owner, anchor_id: UUID, content: dict) -> l
     independent_ids = tuple(UUID(member["study_id"]) for member in independent)
     if set(stored["scope_json"].get("independent_test_study_ids", [])) != {str(value) for value in independent_ids}:
         raise ValueError("Dataset independent members differ from the adopted record")
-    _, _, authorized = validate_members(studies, owner, anchor_id, tuple(UUID(member["study_id"]) for member in members), independent_ids)
+    _, version, authorized = validate_members(studies, owner, anchor_id, tuple(UUID(member["study_id"]) for member in members), independent_ids)
     authorized.extend(studies.applied(owner, identity, for_execution=True)[0] for identity in independent_ids)
+    profile = stored["scope_json"].get("exploration")
+    if (profile != scope.get("exploration") or any(part.get("exploration", {}).get("profile") != profile
+            for part in (content, content.get("independent_test", {})))):
+        raise ValueError("封存数据的探索规则与采用记录不一致。")
+    if profile:
+        from .potato_growth import build_growth
+        from .dataset_partitions import validate_partition_originals
+
+        if scope["definition"] != _growth_plan(version, authorized, independent_ids, profile):
+            raise ValueError("探索训练的准确合同已变化。")
+        validate_partition_originals(content, content["independent_test"])
     contexts = {str(member["study_id"]): identity_sha256(member["context_json"]) for member in authorized}
     result = []
     for member in [*members, *independent]:
         if contexts[member["study_id"]] != member["context_sha256"]:
             raise ValueError("Training member context differs from the frozen dataset")
-        resolved = studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in member["source_snapshot_ids"]), study_id=UUID(member["study_id"]))
+        raw = member["source_snapshot_ids"]
+        ids = raw
+        if profile:
+            partition = content if member in members else content["independent_test"]
+            if sorted(raw) != sorted(partition["source_snapshot_ids"]):
+                raise ValueError("探索分区原始来源与封存成员不一致。")
+            ids = dict.fromkeys([*raw, *partition["exploration"]["source_snapshot_ids"]])
+        resolved = studies.runtime.sources.resolve(owner, tuple(UUID(value) for value in ids), study_id=UUID(member["study_id"]))
+        if profile:
+            study = next(row for row in authorized if str(row["study_id"]) == member["study_id"])
+            rebuilt = build_growth(scope["definition"], study, partition, resolved)
+            if identity_sha256(rebuilt) != identity_sha256(partition["exploration"]):
+                raise ValueError("马铃薯探索特征无法由原始观测和已授权气象快照重现。")
+            resolved = [row for row in resolved if row["snapshot_id"] in raw]
         if member in members:
             result.extend(resolved)
+        elif independent_sources is not None:
+            independent_sources.extend(resolved)
+    if independent_sources is not None and sorted(row["snapshot_id"] for row in independent_sources) != sorted(
+            content.get("independent_test", {}).get("source_snapshot_ids", [])):
+        raise ValueError("独立验证来源与封存成员不一致。")
     if sorted(row["snapshot_id"] for row in result) != sorted(content["source_snapshot_ids"]):
         raise ValueError("Training scope sources differ from its frozen members")
     return result
+
+
+def _growth_plan(version, members, test_ids, profile):
+    """仅在准确马铃薯合同及两个独立地块角色都满足时生成范围内规则。"""
+    from .potato_growth import PROFILE, growth_definition
+
+    if (profile != PROFILE or len(members) != 2 or len(test_ids) != 1 or any(
+            row["context_json"].get("dataset_role") != ("independent_test" if row["study_id"] in test_ids else "train")
+            for row in members)):
+        raise ValueError("探索训练必须使用已指定训练和独立测试角色的两个地块。")
+    return growth_definition(version["definition"]["research_plan"])
 
 
 def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict:
     """确认后追加范围；所有成员先授权，方法先检查，不执行采集或模型训练。"""
     anchor, version, members = validate_members(loop.studies, owner, study_id, body.study_ids, body.independent_test_study_ids)
     definition = training_definition(loop.studies, owner, version, body.method)
-    for member in [*members, *(loop.studies.applied(owner, identity, for_execution=True)[0] for identity in body.independent_test_study_ids)]:
+    participants = [*members, *(loop.studies.applied(owner, identity, for_execution=True)[0] for identity in body.independent_test_study_ids)]
+    for member in participants:
         loop.store.read(owner, member["study_id"])
-    if body.independent_test_study_ids:
+    if body.exploration:
+        definition = _growth_plan(version, participants, body.independent_test_study_ids, body.exploration)
+    elif body.independent_test_study_ids:
         from .dataset_partitions import validate_partition_originals
 
         ready = {}
@@ -246,6 +308,17 @@ def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict
     if body.independent_test_study_ids:
         content.update(independent_test_study_ids=sorted(str(value) for value in body.independent_test_study_ids),
                        validation_basis="independent_fields_and_temporal_holdout")
+    if body.exploration:
+        content["exploration"] = body.exploration
+        previous = loop.scopes.read(owner, study_id)
+        if previous and previous["scope_json"] == content:
+            return loop.scopes.save(owner, anchor, content, body.expected_scope_id)
+        # 采用前跑同一条只读构表与就绪检查，未通过不留下已激活的半成品。
+        candidate = {"scope_id": UUID(int=0), "scope_json": content, "scope_sha256": identity_sha256(content)}
+        status, _ = scope_readiness(loop, owner, study_id, candidate)
+        if status["status"] != "ready":
+            reason = status.get("reason") or next((item["reason"] for item in status.get("members", []) if item.get("reason")), None)
+            raise ValueError("未采用马铃薯探索训练规则。" + (reason or status["message"]))
     return loop.scopes.save(owner, anchor, content, body.expected_scope_id)
 
 
@@ -283,8 +356,12 @@ def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None)
     from .dataset_partitions import PartitionViolation
 
     test_ids = tuple(UUID(value) for value in scope["scope_json"].get("independent_test_study_ids", []))
-    _, _, members = validate_members(loop.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]), test_ids)
+    _, version, members = validate_members(loop.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]), test_ids)
     members.extend(loop.studies.applied(owner, identity, for_execution=True)[0] for identity in test_ids)
+    profile = scope["scope_json"].get("exploration")
+    if profile and scope["scope_json"]["definition"] != _growth_plan(version, members, test_ids, profile):
+        raise ValueError("探索规则与原方案不匹配。")
+    training_sources = []
     cutoff = through_date or now().astimezone(BUSINESS_ZONE).date() - timedelta(days=1)
     parts, independent_parts, waiting = [], [], []
     for member in members:
@@ -292,20 +369,26 @@ def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None)
         if end < member["observation_start"]:
             waiting.append({"study_id": str(member["study_id"]), "status": "collecting_data"})
             continue
-        status, dataset = loop.readiness(owner, member["study_id"], through_date=end, _member_only=True)
+        window = []
+        status, dataset = loop.readiness(owner, member["study_id"], through_date=end, _member_only=True,
+                                         **({"_growth_sources": window} if profile else {}))
         if dataset is None:
             waiting.append({"study_id": str(member["study_id"]), **status})
         else:
             (independent_parts if member["study_id"] in test_ids else parts).append((member, dataset["content_json"]))
+            if profile and member["study_id"] not in test_ids:
+                raw = set(dataset["content_json"]["source_snapshot_ids"])
+                training_sources.extend(row for row in window if row["snapshot_id"] in raw)
     if waiting:
         return {"status": "waiting_collection", "members": waiting, "message": "所选实施仍有未就绪资料，未静默排除成员。"}, None
     try:
         content = combine_members(parts, scope, cutoff.isoformat(), independent_parts)
-        sources = resolve_dataset_sources(loop.studies, owner, study_id, content)
+        sources = training_sources if profile else resolve_dataset_sources(loop.studies, owner, study_id, content)
         definition = scope["scope_json"]["definition"]
         content["input_sources"] = seal_input_sources(definition, content["observations"], "user_supplied", owner.subject, source_snapshots=sources)
         prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
             "user_supplied", owner.subject, execution_profiles, source_snapshots=sources,
+            exploration=content.get("exploration"),
             alignment_evidence=content.get("observation_alignment"), scientific_contexts=content.get("scientific_contexts", ()),
             field_units=content.get("field_units", ()), sampling_observations=content.get("sampling_observations", ()))
         enable_training_diagnostics(prepared.payload)
@@ -313,6 +396,8 @@ def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None)
                     "dataset_sha256": identity_sha256(content), "training_input_sha256": training_input_digest(content),
                     "training_scope": {"scope_id": str(scope["scope_id"]), "members": content["training_scope"]["members"],
                                        "validation_basis": content["training_scope"]["validation_basis"]}}
+        if profile:
+            evidence["training_scope"]["exploration"] = profile
         return evidence, {"content_json": content}
     except ExecutionRejected as exc:
         return {"status": "insufficient_data", "issues": exc.issues, "message": "联合资料尚未满足准确训练合同。"}, None

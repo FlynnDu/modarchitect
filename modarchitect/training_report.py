@@ -20,7 +20,10 @@ def training_configuration(plan: dict, result: dict | None) -> list[dict]:
             source = binding["source"]
             recipe = plan.get("input_recipes", {}).get(source["port"], {}) if source["node"] is None else {}
             if recipe.get("kind") == "configuration":
-                configurations.append({"port": binding["port"], "values": recipe.get("value") or {},
+                values = recipe.get("value") or {}
+                if pipeline.get("exploration") and "features" in values:
+                    values = {**values, "features": pipeline["exploration"]["features"]}
+                configurations.append({"port": binding["port"], "values": values,
                                        "runtime_fields": recipe.get("runtime_fields") or {}})
         diagnostic = diagnostics.get(entry["code"], {})
         state = pipeline.get("states", {}).get(entry["code"], {})
@@ -35,6 +38,7 @@ def training_configuration(plan: dict, result: dict | None) -> list[dict]:
                                          "terms": [{"feature": column, "coefficient": value}
                                                    for column, value in zip(features, values[1:], strict=True)]})
         records.append({"node": entry["code"], "component": reference, "name": definition.name,
+                        **({"exploration": pipeline["exploration"]} if pipeline.get("exploration") else {}),
                         "configurations": configurations, "training_cutoff": diagnostic.get("training_cutoff"),
                         "learned_coefficients": coefficients})
     return records
@@ -43,6 +47,8 @@ def training_configuration(plan: dict, result: dict | None) -> list[dict]:
 def training_record(run: dict, model_id) -> dict:
     """运行列表只展示身份与评价证据，不传递完整pipeline或调度输入。"""
     diagnostics = (run.get("result_json") or {}).get("training_diagnostics", {})
+    exploration = (run.get("result_json") or {}).get("pipeline", {}).get("exploration")
     return {**{key: run[key] for key in ("run_id", "dataset_snapshot_id", "status", "scheduler_id", "created_at", "updated_at")},
+            **({"exploration": exploration} if exploration else {}),
             "model_id": model_id, "evaluation": [{"node": code, "metrics": entry.get("holdout_metrics", [])}
                                                      for code, entry in diagnostics.items()]}

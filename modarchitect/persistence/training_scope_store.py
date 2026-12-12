@@ -4,6 +4,8 @@
 # @File    : training_scope_store.py
 """训练范围采用记录只追加，旧数据集引用原范围不随新成员漂移。"""
 
+from uuid import UUID
+
 from sqlalchemy import Column, DateTime, ForeignKey, Index, JSON, String, Table, Uuid, insert, select
 
 from .schema import metadata
@@ -58,6 +60,16 @@ class TrainingScopeStore:
                 return previous
             if (previous["scope_id"] if previous else None) != expected_id:
                 raise DesignConflict("Training scope has changed; reload before adopting members")
+            if previous and previous["scope_json"].get("exploration"):
+                raise DesignConflict("该实施已采用探索训练范围，请勿用普通范围覆盖已确认的探索规则。")
+            if content.get("exploration"):
+                from .dataset_store import datasets
+                from ..runtime.store import runs
+
+                members = [UUID(value) for value in (*content["study_ids"], *content["independent_test_study_ids"])]
+                if any(tx.connection.scalar(select(table.c.study_id).where(table.c.study_id.in_(members)).limit(1))
+                       for table in (datasets, runs)):
+                    raise DesignConflict("任一地块已有冻结数据集或运行，不能更改其首次训练配对规则。")
             return dict(tx.connection.execute(insert(scopes).values(scope_id=new_uuid7(), study_id=study["study_id"],
                 scope_json=content, scope_sha256=digest, created_at=now()).returning(scopes)).mappings().one())
 

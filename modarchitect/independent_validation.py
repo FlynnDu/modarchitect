@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from .contracts.identifiers import identity_sha256
 from .runtime.contracts import ObservationTable
-from .runtime.preparation import prepare_prediction
+from .runtime.preparation import prepare_growth_validation, prepare_prediction
 from .runtime.profiles import profiles
 from .runtime.store import runs
 
@@ -77,12 +77,19 @@ def start_validation(studies, owner, study_id: UUID, run_id: UUID) -> dict:
         return validation_view(runtime, owner, training, content)
     from .training_scope import resolve_dataset_sources
 
-    resolve_dataset_sources(studies, owner, study_id, content)
-    sources = [source for member in partition["members"] for source in runtime.sources.resolve(
-        owner, tuple(UUID(value) for value in member["source_snapshot_ids"]), study_id=UUID(member["study_id"]))]
+    sources = []
+    resolve_dataset_sources(studies, owner, study_id, content, independent_sources=sources)
     saved = studies.save_model(owner, study_id, run_id, "独立验证候选模型")
-    prepared = prepare_prediction(saved, ObservationTable.model_validate(partition["observations"]),
-                                  content["data_kind"], owner.subject, profiles(), sources)
+    if "exploration" in content:
+        if (saved["study_id"] != study_id or saved["run_id"] != run_id
+                or saved["design_version_id"] != study["design_version_id"]
+                or saved["dataset_snapshot_id"] != training["dataset_snapshot_id"]
+                or saved["model_sha256"] != identity_sha256(training["result_json"]["pipeline"])):
+            raise ValueError("探索模型必须来自同一次训练及其原始冻结快照。")
+        prepared = prepare_growth_validation(saved, content, owner.subject, profiles(), sources)
+    else:
+        prepared = prepare_prediction(saved, ObservationTable.model_validate(partition["observations"]),
+                                      content["data_kind"], owner.subject, profiles(), sources)
     declaration = {"training_run_id": str(run_id), "dataset_snapshot_id": str(training["dataset_snapshot_id"]),
                    "model_id": str(saved["model_id"]), "model_sha256": saved["model_sha256"],
                    "partition_sha256": identity_sha256(partition), "fields": [
@@ -90,6 +97,10 @@ def start_validation(studies, owner, study_id: UUID, run_id: UUID) -> dict:
     frozen = {"format": "research_dataset_v1", "data_kind": content["data_kind"],
               "observations": partition["observations"], "source_snapshot_ids": partition["source_snapshot_ids"],
               "independent_validation": declaration}
+    if "exploration" in content:
+        declaration.update(training_projection_sha256=identity_sha256(content["exploration"]),
+                           projection_sha256=identity_sha256(partition["exploration"]))
+        frozen["exploration"] = partition["exploration"]
     # 预测专用快照不能经普通训练入口进入拟合，原训练快照和模型均不更新。
     with runtime.designs.store.transaction(owner) as tx:
         dataset = runtime.datasets.store.save(owner, study["design_id"], frozen, study_id=study_id, transaction=tx)

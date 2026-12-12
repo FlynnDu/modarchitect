@@ -66,7 +66,8 @@ def _diagnostic_content(loop, owner, scope, contexts, end):
                 tuple(UUID(value) for value in dict.fromkeys(sources)), None, "user_supplied",
                 use_collection_tasks=any(row["kind"] == "manual" for row in events),
                 through_date=cutoff if any(row["kind"] == "manual" for row in events) else None,
-                diagnostic_complete_rows=True)
+                diagnostic_complete_rows=True,
+                **({"growth_sources": []} if scope and scope["scope_json"].get("exploration") else {}))
         except ValueError:
             continue
         (independent if str(member["study_id"]) in independent_ids else training).append((member, content))
@@ -251,6 +252,7 @@ def frozen_readiness(loop, owner, study_id, snapshot_id, *, sealed=None):
     definition = frozen_scope["definition"] if frozen_scope else version["definition"]["research_plan"]
     prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
         content["data_kind"], owner.subject, execution_profiles, source_snapshots=sources,
+        exploration=content.get("exploration"),
         alignment_evidence=content.get("observation_alignment"), scientific_contexts=content.get("scientific_contexts", ()),
         field_units=content.get("field_units", ()), sampling_observations=content.get("sampling_observations", ()))
     enable_training_diagnostics(prepared.payload)

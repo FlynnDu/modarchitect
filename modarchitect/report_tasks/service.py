@@ -157,6 +157,8 @@ class ReportTasks:
         execution_profiles(definition)
         if body.model_id is not None:
             model = self.runtime.store.model(owner, body.model_id)
+            if "exploration" in model["model_json"]:
+                raise ValueError("探索性模型仅限本轮冻结的独立地块评分，不能发布持续预测任务。")
             trained = self.runtime.store.read(owner, model["run_id"])
             if trained["design_version_id"] != body.design_version_id or model["model_json"]["plan"] != definition:
                 raise ValueError("Daily prediction model and exact plan version differ")

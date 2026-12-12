@@ -56,7 +56,9 @@ def original_references(content: dict) -> tuple[set, set, set]:
             for key in ("submission_id", "collection_submission_id", "capture_id"):
                 if source.get(key):
                     submissions.add(source[key])
-    return observations, submissions, set(content.get("source_snapshot_ids", []))
+    sources = set(content.get("source_snapshot_ids", []))
+    sources.update(content.get("exploration", {}).get("source_snapshot_ids", []))
+    return observations, submissions, sources
 
 
 def validate_partition_originals(training: dict, independent: dict) -> None:
@@ -89,6 +91,9 @@ def unmatched_rows(content: dict) -> int:
     """按未配成完整行的对象/日期/样本计数，避免一行缺多字段重复计数。"""
     values = content.get("observation_alignment", {}).get("excluded_source_values", [])
     identities = {identity_sha256(value["target_identity"]) for value in values}
+    if content.get("exploration"):
+        # 探索以真实采收为锚，向前未找到同阶段土检的采收也须逐样方计入。
+        identities.update(identity_sha256(row["identity"]) for row in content["observation_alignment"].get("excluded_rows", []))
     # 自动来源组装排除项是完整行记录；保留其精确身份，而非当作独立重复。
     identities.update(identity_sha256({key: value.get(key) for key in ("object", "business_date", "sample")})
                       for value in content.get("excluded_source_rows", []))
@@ -97,6 +102,8 @@ def unmatched_rows(content: dict) -> int:
 
 def partition_unmatched(parts: list[tuple[dict, dict]]) -> int:
     """汇集成员未配对证据后去重，不遗漏第三方来源装配时排除的行。"""
+    if len(parts) == 1 and parts[0][1].get("exploration"):
+        return unmatched_rows(parts[0][1])
     return unmatched_rows({"observation_alignment": {"excluded_source_values": [
         value for _, content in parts for value in content.get("observation_alignment", {}).get("excluded_source_values", [])]},
         "excluded_source_rows": [value for _, content in parts for value in content.get("excluded_source_rows", [])]})

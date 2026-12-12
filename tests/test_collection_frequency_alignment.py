@@ -99,10 +99,13 @@ def test_automatic_event_fetches_one_business_date_not_interval_coverage():
 def test_completed_tasks_with_missing_date_coverage_wait_for_data():
     """模拟任务全部完成，实际来源装配失败仍不能取得可训练数据集。"""
     definition, manual, weather = tables(scheduled_days(2))
-    boundary = SimpleNamespace(studies=Mock(), store=Mock(), scopes=Mock(), binding_issue=lambda *_: None)
+    boundary = StudyCollectionLoop(Mock())
+    boundary.store, boundary.scopes = Mock(), Mock()
+    boundary.binding_issue = lambda *_: None
+    study_id = uuid4()
     boundary.scopes.read.return_value = None
     boundary.studies.applied.return_value = (
-        {"observation_start": date(2025, 4, 1), "observation_end": date(2025, 4, 16)},
+        {"study_id": study_id, "context_json": {}, "observation_start": date(2025, 4, 1), "observation_end": date(2025, 4, 16)},
         {"definition": {"research_plan": definition}})
     boundary.store.progress.return_value = [
         {"kind": "manual", "spec": {"rule": {}}, "submission_id": "simulated-receipt", "source_status": None},
@@ -114,7 +117,7 @@ def test_completed_tasks_with_missing_date_coverage_wait_for_data():
         return {}, {"observations": assemble_tables([weather], base=manual)}
 
     boundary.studies.dataset_content.side_effect = prepare
-    evidence, dataset = StudyCollectionLoop.readiness(boundary, object(), uuid4())
+    evidence, dataset = boundary.readiness(SimpleNamespace(subject="simulated-subject"), study_id)
     assert evidence["status"] == "waiting_data" and dataset is None
     assert "cover every object, date and column" in evidence["reason"]
 

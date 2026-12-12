@@ -96,7 +96,10 @@ def _create_study(client, features, targets, *, points=(), start="2025-04-01", r
             plan["variables"].append(weather["variable"])
             plan["collection_requirements"].append(weather["requirement"])
             plan["report"]["summaries"].append({"variable_code": "precipitation_daily", "operation": "mean", "period": "week"})
+        # 此夹具复建旧版玉米整地块方案。按原表单的准确版本解析，避免新目录改用点位或样方合同。
+        historical_items = ["manual_obs_maize"] + (["third_party_weather"] if weather_report else [])
         preview = client.post("/api/v1/model-center/collection-items/resolve", json={
+            "item_refs": [{"item_code": code, "item_version": "2026-11-24.draft.1"} for code in historical_items],
             "crop_code": "maize", "indicators": [
                 {"key": "%s:%s@%s" % (req["catalog_binding"]["kind"], req["variable_code"],
                                     req["catalog_binding"]["definition_version"]),
@@ -105,6 +108,7 @@ def _create_study(client, features, targets, *, points=(), start="2025-04-01", r
             ],
         }).raise_for_status().json()
         items = [item for category in preview["categories"] for item in category["items"]]
+        assert not preview["unresolved"] and {item["item_code"] for item in items} == set(historical_items), preview["unresolved"]
         assert sum(item["is_automatic"] for item in items) == int(weather_report)
         plan["collection_plan"] = [{"item_code": item["item_code"], "item_version": item["item_version"],
                                      "interval_days": 3, "local_time": "09:00", "assignment": "field_manager",

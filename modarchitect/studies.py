@@ -345,12 +345,19 @@ class ResearchStudies:
 
     def dataset_content(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
                         observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
-                        through_date: date | None = None, diagnostic_complete_rows: bool = False) -> tuple[dict, dict]:
+                        through_date: date | None = None, diagnostic_complete_rows: bool = False,
+                        growth_sources: list[dict] | None = None) -> tuple[dict, dict]:
         """只封存本实例来源以及属于已确权对象和日期的观测。"""
         study, version = self.applied(owner, study_id, for_execution=True)
         if has_collection_scope(study["context_json"]) and data_kind != "user_supplied":
             raise ValueError("Business studies require observed or authorized source data")
         definition = version["definition"]["research_plan"]
+        if growth_sources is not None:
+            from .potato_growth import growth_definition
+
+            if not use_collection_tasks or growth_sources:
+                raise ValueError("探索性训练仅允许从已验收的本次采集任务构表。")
+            definition = growth_definition(definition)
         if through_date is not None and (not use_collection_tasks or not
                 study["observation_start"] <= through_date <= study["observation_end"]):
             raise ValueError("Dataset cutoff requires task-based data inside the study period")
@@ -380,6 +387,7 @@ class ResearchStudies:
                 report = {key: products[key] for key in ("report_summaries", "missing_report_indicators")}
         datasets = self.runtime.datasets
         content = datasets.prepare(owner, definition, source_ids, observations, data_kind, study_id=study_id,
+                                   **({"window_sources": growth_sources} if growth_sources is not None else {}),
                                    select_observation_sources=use_collection_tasks and observations is not None)
         if study["context_json"].get("business_binding"):
             content["business_context"] = study["context_json"]["business_context"]
@@ -429,6 +437,10 @@ class ResearchStudies:
         if set(StudyContext.model_fields) <= context.keys():
             content["scientific_contexts"] = [StudyContext.model_validate(
                 {key: context[key] for key in StudyContext.model_fields}).model_dump(mode="json")]
+        if growth_sources is not None:
+            from .potato_growth import build_growth
+
+            content["exploration"] = build_growth(definition, study, content, growth_sources)
         return study, content
 
     def read_dataset(self, owner: VerifiedPrincipal, study_id: UUID, dataset_id: UUID) -> dict:
@@ -442,7 +454,7 @@ class ResearchStudies:
 
             resolve_dataset_sources(self, owner, study_id, content)
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
+                **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "exploration", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
                    if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str,
@@ -471,6 +483,7 @@ class ResearchStudies:
         prepared = prepare_observations(
             definition, body.operation, ObservationTable.model_validate(content["observations"]), content["data_kind"],
             owner.subject, execution_profiles, source_snapshots=sources,
+            exploration=content.get("exploration"),
             alignment_evidence=content.get("observation_alignment"),
             scientific_contexts=content.get("scientific_contexts", ()),
             field_units=content.get("field_units", ()), sampling_observations=content.get("sampling_observations", ()),

@@ -347,6 +347,8 @@ class StudyCollectionLoop:
                              tuple(UUID(value) for value in scope["scope_json"].get("independent_test_study_ids", [])))
             result["training_scope"] = {"scope_id": scope["scope_id"], "scope_sha256": scope["scope_sha256"],
                                         "study_ids": scope["scope_json"]["study_ids"], "validation_basis": scope["scope_json"]["validation_basis"]}
+            if scope["scope_json"].get("exploration"):
+                result["training_scope"]["exploration"] = scope["scope_json"]["exploration"]
             if scope["scope_json"].get("independent_test_study_ids"):
                 result["training_scope"]["independent_test_study_ids"] = scope["scope_json"]["independent_test_study_ids"]
             recent = self.scopes.latest_run(owner, study_id, scope["scope_id"])
@@ -555,16 +557,19 @@ class StudyCollectionLoop:
                 sources.extend(event["snapshot_ids"])
         return rows, blocked, sources
 
-    def readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False) -> tuple[dict, dict | None]:
+    def readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False,
+                  _growth_sources: list[dict] | None = None) -> tuple[dict, dict | None]:
         """只读检查统一输出三组数和门槛，内部成员构表不提前施加联合训练门槛。"""
-        evidence, dataset = self._readiness(owner, study_id, through_date=through_date, _member_only=_member_only)
+        evidence, dataset = self._readiness(owner, study_id, through_date=through_date, _member_only=_member_only,
+                                            _growth_sources=_growth_sources)
         if _member_only:
             return evidence, dataset
         from .dataset_snapshots import describe_readiness
 
         return describe_readiness(self, owner, study_id, evidence, dataset, through_date), dataset
 
-    def _readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False) -> tuple[dict, dict | None]:
+    def _readiness(self, owner, study_id: UUID, *, through_date: date | None = None, _member_only: bool = False,
+                   _growth_sources: list[dict] | None = None) -> tuple[dict, dict | None]:
         """只采用结束业务日和全部应完成模型任务；未来日历不会影响当前训练。"""
         if not _member_only:
             scope = self.scopes.read(owner, study_id)
@@ -587,12 +592,15 @@ class StudyCollectionLoop:
             return {"status": "collecting_data", "message": "尚无已结束的采集业务日，尚未开始训练。"}, None
         rows, blocked, sources = self.collection_progress(owner, study_id, study["observation_start"], end)
         definition = version["definition"]["research_plan"]
+        if _growth_sources is not None and (not _member_only or blocked or end != study["observation_end"]):
+            return {"status": "waiting_collection", "message": "马铃薯探索训练需要本季采集计划结束且必需任务全部完成。"}, None
         if blocked and not excludes_incomplete(self.studies.collection_dataset_definition(owner, study, definition)):
             return {"status": "waiting_collection", "through_date": end.isoformat(), "blocked_count": len(blocked),
                     "blocked": blocked[:50], "message": "当前截止日前仍有必需采集待完成，尚未开始训练。"}, None
         try:
             _, content = self.studies.dataset_content(owner, study_id, tuple(UUID(value) for value in dict.fromkeys(sources)),
                                           None, "user_supplied", use_collection_tasks=any(event["kind"] == "manual" for event in rows),
+                                          **({"growth_sources": _growth_sources} if _growth_sources is not None else {}),
                                           through_date=end if any(event["kind"] == "manual" for event in rows) else None)
             if _member_only:
                 return {"status": "ready", "through_date": end.isoformat()}, {"content_json": content}
