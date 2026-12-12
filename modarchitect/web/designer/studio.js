@@ -5,7 +5,7 @@ import {
 import { describe, inspect, issueMessage, renderFlowSummary, resources } from "./panels.js?v=model-settings2";
 import { defaults } from "./schema-fields.js?v=continuous1";
 import { createGraph, element } from "./visuals.js?v=continuous1";
-import { mountResearch } from "./research.js?v=flow-api1";
+import { mountResearch } from "./research.js?v=exploration1";
 import { applicationPath } from "./http-path.js?v=proxy1";
 import { mountModeling } from "./modeling-view.js?v=flow-contracts1";
 import { mountSystemInputs } from "./system-inputs.js?v=work-groups2";

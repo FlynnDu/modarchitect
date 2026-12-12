@@ -42,6 +42,89 @@ function environment() {
   return dom;
 }
 
+test("探索模型只读展示，切回普通模型恢复预测，保存探索模型不引导用户预测", async () => {
+  const dom = environment(), previous = globalThis.fetch, writes = [];
+  const byId = (id) => document.getElementById(id);
+  const example = historicalRows.find((row) => row.id === "growth-trend-and-environment");
+  const plan = example.definition, data = example.observations;
+  const pipeline = { plan, input_columns: data.columns, last_input: data.rows.at(-1), states: {} };
+  const normal = { model_id: "normal", name: "历史模型", model_json: pipeline };
+  const trial = { model_id: "trial", name: "马铃薯阶段测产", model_json: {
+    ...pipeline, exploration: { profile: "potato_growth_v1" },
+  } };
+  const run = { run_id: "train", kind: "train", status: "succeeded", result_json: {
+    pipeline: trial.model_json, outputs: {}, metrics: [],
+  } };
+  globalThis.fetch = async (url, { method, body }) => {
+    const path = String(url).split("/workspace/").at(-1);
+    if (method === "POST") writes.push({ path, body: JSON.parse(body) });
+    if (path.endsWith("/research-rules")) return Response.json({ rules: [] });
+    if (path === "models") return Response.json(method === "POST" ? trial : { items: [normal, trial] });
+    if (path === "models/trial") return Response.json(trial);
+    if (path === "models/normal") return Response.json(normal);
+    if (path === "runs") return Response.json({ items: [run] });
+    if (path === "runs/train") return Response.json(run);
+    if (path === "predictions") return Response.json({ ...run, run_id: "forecast", kind: "predict" });
+    return Response.json({ items: [] });
+  };
+  const change = async (id, value) => {
+    byId(id).value = value;
+    assert.equal(byId(id).value, value);
+    byId(id).dispatchEvent(new window.Event("change"));
+    if (id === "cloud-models") {
+      assert.equal(byId(id).disabled, true);
+      assert.equal(byId("prediction-panel").hidden, true);
+    }
+    await new Promise(setImmediate);
+    assert.equal(byId(id).disabled, false);
+  };
+  try {
+    mountResearch({ getDefinition: () => plan });
+    await new Promise(setImmediate);
+    assert.equal(byId("research-runtime").hidden, true);
+    await change("cloud-models", "normal");
+    const form = byId("prediction-form"), predict = byId("run-prediction");
+    assert.ok(form.elements.namedItem("business_date"));
+    await change("cloud-models", "trial");
+    assert.equal(byId("prediction-panel").hidden, false);
+    assert.equal(byId("prediction-title").textContent, "探索模型的适用范围");
+    assert.match(byId("model-source").textContent, /独立验证.*不支持未来预测/);
+    assert.equal(predict.hidden, true);
+    assert.equal(form.elements.length, 0);
+    assert.equal(form.hidden, true);
+    assert.equal(form.previousElementSibling.hidden, true);
+    predict.dispatchEvent(new window.Event("click"));
+    await new Promise(setImmediate);
+    const daily = document.querySelector("#continuous-research .daily-settings");
+    for (const input of daily.querySelectorAll("input[required]")) {
+      input.value = input.type === "date" ? "2026-06-10" : "1";
+    }
+    assert.equal(daily.checkValidity(), true);
+    daily.querySelector("input[type=checkbox]").checked = true;
+    daily.requestSubmit();
+    await new Promise(setImmediate);
+    assert.match(byId("workspace-status").textContent, /探索模型.*每日预测/);
+    assert.deepEqual(writes, []);
+    await change("cloud-models", "normal");
+    assert.equal(byId("prediction-title").textContent, "使用已训练模型预测");
+    assert.equal(byId("model-source").textContent, "历史模型 · 使用已保存训练状态");
+    assert.equal(form.hidden || form.previousElementSibling.hidden || predict.hidden || predict.disabled, false);
+    assert.equal(form.elements.namedItem("business_date").value, pipeline.last_input.business_date);
+    predict.click();
+    await new Promise(setImmediate);
+    assert.deepEqual(writes.map(({ path, body }) => [path, body.model_id]), [["predictions", "normal"]]);
+    await change("cloud-runs", "train");
+    byId("save-trained-model").click();
+    await new Promise(setImmediate);
+    assert.deepEqual(writes.map(({ path }) => path), ["predictions", "models"]);
+    assert.equal(writes[1].body.run_id, "train");
+    assert.equal(byId("cloud-models").value, "trial");
+    assert.equal(predict.hidden, true);
+    assert.match(byId("workspace-status").textContent, /探索模型已保存.*独立验证/);
+    assert.doesNotMatch(byId("workspace-status").textContent, /可以输入新数据/);
+  } finally { globalThis.fetch = previous; dom.window.close(); }
+});
+
 test("旧页面导入的参数入口继续兼容，避免混合缓存阻断模块加载", async () => {
   const old = await import("../modarchitect/web/designer/schema-fields.js");
   const current = await import("../modarchitect/web/designer/request-schema.js?v=continuous1");

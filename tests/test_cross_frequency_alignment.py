@@ -482,8 +482,11 @@ def test_default_tolerance_freezes_only_complete_same_day_rows_and_trains(tomato
     executed, _ = calculate_next(client, runner)
     assert executed["run_id"] == queued["run_id"] and executed["status"] == "succeeded"
     assert "random_forest_training" in runner.calls
-    finished = post(client, "/studies/" + study + "/initial-training", {}).raise_for_status().json()
-    assert finished["model_id"] and finished["dataset_id"] == queued["dataset_id"]
+    duplicate = post(client, "/studies/" + study + "/initial-training", {})
+    assert duplicate.status_code == 409
+    assert duplicate.json()["training_submission"]["existing_run_id"] == queued["run_id"]
+    finished = post(client, "/studies/" + study + "/scope-training/" + queued["run_id"] + "/model", {}).raise_for_status().json()
+    assert finished["model_id"] and finished["dataset_snapshot_id"] == queued["dataset_id"]
     growth_path = BASE + "/designs/" + saved["design_id"] + "/growth-pipeline"
     growth = client.get(growth_path, params={**SCOPE, "study_id": study}, headers=HEADERS).raise_for_status().json()
     assert growth["dataset_card"]["snapshot_code"] == growth["training_card"]["dataset_snapshot_code"] == "D01"

@@ -10,6 +10,7 @@ from ..execution_contracts import execution_capability
 from ..catalog import catalog
 from ..contracts.research.feature_selection import select_training_features
 from .executor import configuration
+from .growth_projection import execution_inputs
 from ..sampling_requirements import sampling_readiness
 
 MINIMUM_HOLDOUT_ROWS = 2
@@ -41,6 +42,7 @@ def training_readiness(payload: dict) -> dict:
     table, plan = payload["observations"], payload["plan"]
     sampling = payload.get("sampling_requirements") or sampling_readiness(plan, table,
         scientific_contexts=payload.get("scientific_contexts", ()), alignment_evidence=payload.get("observation_alignment"))
+    plan, table = execution_inputs(payload, plan)
     results = []
     for node in plan["composition"]["nodes"]:
         capability = execution_capability(node["component"])

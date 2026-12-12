@@ -104,6 +104,8 @@ def training_input_digest(content: dict) -> str:
         selected["observation_alignment"] = {key: content["observation_alignment"][key] for key in ("policy", "values")}
     if content.get("training_scope"):
         selected["training_scope"] = {key: content["training_scope"][key] for key in ("scope_id", "scope_sha256")}
+    if "exploration" in content:
+        selected["exploration"] = content["exploration"]
     return identity_sha256(selected)
 
 
@@ -146,6 +148,7 @@ class ResearchDatasets:
         study_id: UUID | None = None,
         allow_prior_unbound: bool = False,
         select_observation_sources: bool = False,
+        window_sources: list[dict] | None = None,
     ) -> dict:
         """事务外解析不可变来源并准备准确内容，交给普通或批次原子事务保存。"""
         sources = self.sources.resolve(owner, source_ids, study_id=study_id, allow_prior_unbound=allow_prior_unbound)
@@ -162,6 +165,9 @@ class ResearchDatasets:
             sources = [item for item in sources if not any(
                 item["snapshot"]["binding"] == binding for binding in report_bindings.values()
             )]
+        if window_sources is not None:
+            # 仅供本次构表使用，保留前期窗口来源，不扩大当日观测表的授权清单。
+            window_sources.extend(sources)
         if select_observation_sources:
             if study_id is None or observations is None:
                 raise ValueError("Source selection requires task observations from an applied study")

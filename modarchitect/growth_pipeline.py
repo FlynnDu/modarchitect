@@ -49,6 +49,7 @@ def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dic
     if not names and dataset.get("business_context"):
         names = [dataset["business_context"]["name"]]
     training = {"run_id": run["run_id"], "training_rows": summary["training_rows"],
+                **({"exploration": dataset["exploration"]["profile"]} if dataset.get("exploration") else {}),
                 "dev_validation_rows": summary["dev_validation_rows"], "training_fields": names,
                 "validation_basis": dataset.get("training_scope", {}).get("validation_basis", "temporal_holdout_only")}
     return {"dataset_summary": summary, "training_summary": training, "independent_validation": independent}
@@ -77,7 +78,11 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
 
     def frozen_snapshot(identity):
         """复用本次历史查询已校验的原件或投影，避免卡片再次读取同一快照。"""
-        return by_snapshot[identity] if identity in by_snapshot else runtime.datasets.store.read(owner, identity)
+        row = by_snapshot.get(identity)
+        if row is None or (summary_view and row["content_json"].get("training_scope", {}).get("exploration")
+                           and "exploration" not in row["content_json"]):
+            by_snapshot[identity] = runtime.datasets.store.read(owner, identity)
+        return by_snapshot[identity]
 
     def selected(row):
         """序号分配后过滤，不使同一快照在不同入口拥有不同编号。"""
@@ -159,7 +164,10 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         from .dataset_snapshots import unchanged_snapshot_readiness
 
         scope = loop.scopes.read(owner, anchor_id)
-        qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
+        if summary_view and snapshot and snapshot["content_json"].get("training_scope", {}).get("exploration"):
+            qualification_snapshot = frozen_snapshot(snapshot["dataset_id"])
+        else:
+            qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
         evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, qualification_snapshot, latest, scope,
             newer=result["dataset_card"]["has_newer_observations"])
         preview = None
@@ -169,6 +177,9 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         result["training_card"]["recommendation"] = (
             "当前范围资料已就绪，发起训练将一体化冻结并绑定运行；历史快照仅供回查。"
             if evidence["status"] == "ready" else evidence["message"])
+        if scope and scope["scope_json"].get("exploration"):
+            result["training_card"]["exploration"] = scope["scope_json"]["exploration"]
+            result["training_card"]["recommendation"] = "仅供阶段测产探索与封存地块验证，不用于未来预测。" + result["training_card"]["recommendation"]
         if not latest and scope and scope["scope_json"].get("independent_test_study_ids"):
             result["independent_validation_card"].update(status="pending", recommendation="已选择独立测试地块，等待冻结资料与成功训练。")
         if not snapshot and preview:

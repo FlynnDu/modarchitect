@@ -20,6 +20,7 @@ from ..contracts.research.execution import PURPOSE_OPERATIONS
 from ..system_inputs import seal_input_sources
 from ..validation import compile_plan
 from .contracts import ObservationTable
+from .growth_projection import model_projection, validate_projection
 from ..catalog import catalog
 from ..sample_datasets import validate_sampling_pairing
 from ..sampling_requirements import require_sampling_readiness
@@ -118,7 +119,8 @@ def prepare_observations(definition: dict, operation: str,
                          subject: str, select_profiles: Callable,
                          *, strict_purpose: bool = True,
                          source_snapshots: list[dict] = (), alignment_evidence: dict | None = None,
-                         scientific_contexts: tuple | list = (), field_units=(), sampling_observations=()) -> PreparedRun:
+                         scientific_contexts: tuple | list = (), field_units=(), sampling_observations=(),
+                         exploration: dict | None = None) -> PreparedRun:
     """准备普通观测执行，真实来源、变量绑定和标签资格使用现有权威规则。"""
     policy = definition.get("observation_alignment") or {}
     if policy.get("past_inputs") and (alignment_evidence is None or alignment_evidence.get("policy") != policy):
@@ -160,6 +162,11 @@ def prepare_observations(definition: dict, operation: str,
     if any(TRAINING_CUTOFF in recipe.runtime_fields.values() for recipe in plan.input_recipes.values()):
         cutoff = _check("input_data", lambda: _training_cutoff(plan, table), ["observations"])
         payload["training_cutoff"] = cutoff
+    if exploration is not None:
+        if operation != "train" or data_kind != "user_supplied":
+            raise ExecutionRejected("operation", "探索性训练只能采用已验收的研究资料。")
+        _check("input_bindings", lambda: validate_projection(definition, table, exploration), ["exploration"])
+        payload["exploration"] = exploration
     payload.pop("variable_usages")
     payload.update(observations=table, data_kind=data_kind, input_sources=sources)
     return PreparedRun(payload)
@@ -211,8 +218,39 @@ def prepare_template(definition: dict, template_id: str, checksum: str,
 def prepare_prediction(model: dict, observations: ObservationTable, data_kind: str,
                        subject: str, registered: dict, source_snapshots: list[dict]) -> PreparedRun:
     """准确模型的纯推理准备供私有、持续和发布入口共用，不读取训练标签。"""
+    if "exploration" in model["model_json"]:
+        raise ValueError("探索性模型只支持本轮冻结的独立地块评分，不能用于普通预测或发布。")
     if (model["model_json"]["plan"].get("observation_alignment") or {}).get("past_inputs"):
         raise ValueError("采用跨日输入的回顾性模型暂不开放独立预测；预测输入须具备同一配对合同及逐值日期证据。")
+    return _prediction_inputs(model, observations, data_kind, subject, registered, source_snapshots)
+
+
+def prepare_growth_validation(model: dict, content: dict, subject: str, registered: dict,
+                              source_snapshots: list[dict]) -> PreparedRun:
+    """只接受已核权并重放的原训练快照，以其唯一独立分区和匹配模型进行回顾性评分。"""
+    pipeline = model["model_json"]
+    scope = content.get("training_scope") or {}
+    partition = content.get("independent_test") or {}
+    training, test = content.get("exploration"), partition.get("exploration")
+    if (not training or not test or content.get("data_kind") != "user_supplied"
+            or pipeline.get("exploration") != model_projection(training)
+            or pipeline["plan"] != scope.get("definition")
+            or scope.get("exploration") != training.get("profile")
+            or [m["study_id"] for m in scope.get("members", [])] != [training["study_id"]]
+            or [m["study_id"] for m in partition.get("members", [])] != [test["study_id"]]
+            or test["study_id"] == training["study_id"]
+            or (partition.get("observation_alignment") or {}).get("policy") != pipeline["plan"]["observation_alignment"]):
+        raise ValueError("独立地块、探索规则或模型与冻结训练范围不一致。")
+    validate_projection(pipeline["plan"], content["observations"], training)
+    prepared = _prediction_inputs(model, ObservationTable.model_validate(partition["observations"]),
+                                  content["data_kind"], subject, registered, source_snapshots)
+    validate_projection(pipeline["plan"], prepared.payload["observations"], test)
+    return PreparedRun({**prepared.payload, "exploration": test})
+
+
+def _prediction_inputs(model: dict, observations: ObservationTable, data_kind: str,
+                       subject: str, registered: dict, source_snapshots: list[dict]) -> PreparedRun:
+    """核验模型制品与原始观测，普通预测和受限评分走同一来源与尺度门槛。"""
     frozen = model["model_json"]["profiles"]
     if any(registered.get(code) != spec for code, spec in frozen.items()):
         raise ValueError("The model execution artifacts are no longer available")

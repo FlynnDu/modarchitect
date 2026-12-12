@@ -19,6 +19,7 @@ from .evaluation_ops import (
     table_key as table_key,
 )
 from .profiles import profile_key
+from .growth_projection import execution_inputs, model_projection
 from ..contracts.model_center.components import Composition
 from ..execution_contracts import compile_execution
 
@@ -56,8 +57,12 @@ def execute(
         pipeline["profiles"].pop(profile_key(payload["training_diagnostics"]["component"]))
     if not prediction and payload.get("input_sources") is not None:
         pipeline["input_sources"] = payload["input_sources"]
-    plan, table = pipeline["plan"], payload.get("observations")
-    if not prediction and table is not None:
+    plan, table = execution_inputs(payload, pipeline["plan"])
+    if not prediction and payload.get("exploration") is not None:
+        pipeline["exploration"] = model_projection(payload["exploration"])
+        pipeline["input_columns"] = table["columns"]
+        pipeline["last_input"] = max(table["rows"], key=lambda row: row["business_date"])
+    elif not prediction and table is not None:
         last = deepcopy(max(table["rows"], key=lambda row: row["business_date"]))
         last["business_date"] = (
             date.fromisoformat(last["business_date"]) + timedelta(days=1)

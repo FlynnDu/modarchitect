@@ -4,7 +4,7 @@ import { renderTableCurves } from "./observation-curves.js?v=flow-contracts1";
 import { renderEvaluation, renderSummary, renderCollectionReport, renderModelRelationships, runOperation } from "./result-views.js?v=flow-contracts1";
 import { researchTitle } from "./study-library.js?v=flow-api1";
 import { mountSourceData } from "./source-data.js?v=model-settings2";
-import { mountContinuousResearch } from "./continuous-research.js?v=flow-contracts1";
+import { mountContinuousResearch } from "./continuous-research.js?v=exploration1";
 import { mountDraftLifecycle } from "./draft-lifecycle.js?v=calculation1";
 import { parseBusinessJSON, stringifyBusinessJSON } from "./business-json.js?v=business-ids1";
 
@@ -149,12 +149,12 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
   async function guard(action) {
     if (state.busy) return;
     state.busy = true;
-    for (const id of ["cloud-save", "wizard-save-draft", "study-run", "study-multivariable", "study-chain", "study-analysis", "run-prediction", "save-trained-model"]) byId(id).disabled = true;
+    for (const id of ["cloud-save", "cloud-models", "wizard-save-draft", "study-run", "study-multivariable", "study-chain", "study-analysis", "run-prediction", "save-trained-model"]) byId(id).disabled = true;
     try { return await action(); }
     catch (error) { feedback(error.message || "操作未完成，请重试。", true); onError(error.message || "操作未完成，请重试。"); }
     finally {
       state.busy = false;
-      for (const id of ["cloud-save", "wizard-save-draft", "study-multivariable", "study-chain", "study-analysis", "run-prediction", "save-trained-model"]) byId(id).disabled = false;
+      for (const id of ["cloud-save", "cloud-models", "wizard-save-draft", "study-multivariable", "study-chain", "study-analysis", "run-prediction", "save-trained-model"]) byId(id).disabled = false;
       dataView();
     }
   }
@@ -330,6 +330,16 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
     renderModelRelationships(byId("model-relationships"), pipeline);
     const form = byId("prediction-form"); form.replaceChildren();
     byId("prediction-panel").hidden = false;
+    const exploratory = Boolean(pipeline.exploration);
+    byId("prediction-title").textContent = exploratory ? "探索模型的适用范围" : "使用已训练模型预测";
+    byId("run-prediction").hidden = exploratory;
+    form.hidden = exploratory;
+    form.previousElementSibling.hidden = exploratory;
+    if (exploratory) {
+      state.prediction = null;
+      byId("model-source").textContent = model.name + " · 仅供阶段测产探索和本轮封存地块的独立验证，不支持未来预测。";
+      return;
+    }
     byId("model-source").textContent = model.name + " · 使用已保存训练状态" + (pipeline.training_data_kind === "synthetic" ? " · 合成演示数据训练" : "");
     const columns = predictionColumns(pipeline, getRecords());
     const template = pipeline.plan.name === getDefinition().name && columns.every((column) => state.prediction?.columns.some((value) => value.code === column.code)) ? state.prediction : null;
@@ -382,12 +392,19 @@ export function mountResearch({ getDefinition, getRecords = () => new Map(), ope
   }));
   byId("cloud-plans").addEventListener("change", (event) => { if (event.target.value) guard(() => openStudy(event.target.value)); });
   byId("cloud-runs").addEventListener("change", (event) => { if (event.target.value) guard(async () => follow(await api("/runs/" + event.target.value))); });
-  byId("cloud-models").addEventListener("change", (event) => { if (event.target.value) guard(async () => predictionForm(await api("/models/" + event.target.value))); });
+  byId("cloud-models").addEventListener("change", (event) => guard(async () => {
+    state.model = null;
+    byId("prediction-panel").hidden = true;
+    if (event.target.value) predictionForm(await api("/models/" + event.target.value));
+  }));
   byId("save-trained-model").addEventListener("click", () => guard(async () => {
     const model = await api("/models", { method: "POST", body: { run_id: state.run.run_id, name: byId("trained-model-name").value } });
-    predictionForm(model); await refresh(); feedback("模型已保存，可以输入新数据进行预测。");
+    predictionForm(model); await refresh();
+    byId("cloud-models").value = model.model_id;
+    feedback(model.model_json.exploration ? "探索模型已保存，仅供本轮独立验证。" : "模型已保存，可以输入新数据进行预测。");
   }));
   byId("run-prediction").addEventListener("click", () => guard(async () => {
+    if (!state.model || state.model.model_json.exploration) return;
     const form = byId("prediction-form");
     if (!form.reportValidity()) return;
     const table = structuredClone(state.prediction), row = table.rows[0];

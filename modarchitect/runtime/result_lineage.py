@@ -10,6 +10,7 @@ import re
 
 from ..contracts.identifiers import identity_sha256
 from .containers import Artifact
+from .growth_projection import execution_inputs, model_projection, validate_growth_state
 
 
 def _require(condition: bool, field: str) -> None:
@@ -52,7 +53,11 @@ def _pipeline_identity(payload: dict, result: dict, plan: dict, profiles: dict, 
     if payload.get("input_sources") is not None:
         expected["input_sources"] = payload["input_sources"]
     table = payload.get("observations")
-    if table is not None:
+    if payload.get("exploration") is not None:
+        expected["exploration"] = model_projection(payload["exploration"])
+        expected["input_columns"] = table["columns"]
+        expected["last_input"] = max(table["rows"], key=lambda row: row["business_date"])
+    elif table is not None:
         last = deepcopy(max(table["rows"], key=lambda row: row["business_date"]))
         last["business_date"] = (date.fromisoformat(last["business_date"]) + timedelta(days=1)).isoformat()
         for column in table["columns"]:
@@ -186,8 +191,13 @@ def validate_result_lineage(payload: dict, result: dict) -> None:
         # 先报告完整方案偏离，避免同一篡改沿共享引用表现成不直观的回执错误。
         if isinstance(result["pipeline"], dict) and operation != "predict":
             _equal(result["pipeline"].get("plan"), plan, "pipeline.plan")
-        cutoffs, receipts = _receipts(payload, result, plan, profiles, order)
+        component_plan, table = execution_inputs(payload, plan)
+        if payload.get("exploration") is not None:
+            payload = {**payload, "observations": table}
+        cutoffs, receipts = _receipts(payload, result, component_plan, profiles, order)
         _pipeline_identity(payload, result, plan, profiles, order, cutoffs, state_ports)
+        if operation == "train" and payload.get("exploration") is not None:
+            validate_growth_state(result, table, payload["training_cutoff"])
         _diagnostics(payload, result, state_ports, cutoffs, receipts)
         if payload.get("independent_validation"):
             from .evaluation_ops import independent_evaluation

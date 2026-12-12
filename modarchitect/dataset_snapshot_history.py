@@ -41,6 +41,7 @@ def snapshot_history(store, owner, design_id, *, version_id=None, study_id=None,
         associated = by_snapshot.get(row["dataset_id"], [])
         latest = associated[-1] if associated else {}
         result.append({**counts, "dataset_snapshot_id": row["dataset_id"], "snapshot_code": "D%02d" % index,
+            **({"exploration": content["training_scope"]["exploration"]} if content.get("training_scope", {}).get("exploration") else {}),
             "design_id": row["design_id"], "design_version_id": row["design_version_id"], "study_id": row["study_id"],
             "status": "frozen", "frozen_at": row["created_at"], "through_date": content.get("collection_through_date"),
             "content_sha256": row["content_sha256"],

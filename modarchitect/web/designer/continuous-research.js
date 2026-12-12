@@ -94,10 +94,12 @@ export function mountContinuousResearch({ api, save, getModel, report, follow })
   }
   form.addEventListener("submit", (event) => { event.preventDefault(); guard(async () => {
     if (!form.reportValidity()) return;
+    const model = useModel.checked ? getModel() : null;
+    if (useModel.checked && !model) throw new Error("请先选择已保存的预测模型。");
+    if (model?.model_json?.exploration) throw new Error("探索模型仅供本轮独立验证，不能用于每日预测。");
     const saved = await save(), version = await api("/plans/"+saved.design_id+"/publish", { method: "POST", body: { expected_revision: saved.revision } });
-    const model = getModel(); if (useModel.checked && !model) throw new Error("请先选择已保存的预测模型。");
     const objects = [...scope.children].map((row) => { const read = (name) => row.querySelector(`[name=${name}]`).value; return { object: { field_ref: read("field_ref"), crop_code: read("crop_code"), season_ref: read("season_ref") }, reference_point: { latitude: Number(read("latitude")), longitude: Number(read("longitude")) } }; });
-    const task = await api("/report-tasks", { method: "POST", idempotent: true, body: { design_version_id: version.design_version_id, observation_start: start.value, observation_end: end.value, objects, ...(useModel.checked ? { model_id: model.model_id } : {}) } });
+    const task = await api("/report-tasks", { method: "POST", idempotent: true, body: { design_version_id: version.design_version_id, observation_start: start.value, observation_end: end.value, objects, ...(model ? { model_id: model.model_id } : {}) } });
     await refresh(); select.value = task.task_id; page = 1; await show(); setup.open = false;
   }); });
   select.addEventListener("change", () => guard(async () => { page = 1; await show(); })); reload.addEventListener("click", () => guard(refresh));
