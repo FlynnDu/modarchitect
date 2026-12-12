@@ -114,20 +114,25 @@ def dataset_summary(content: dict, definition: dict, *, cutoff: str | None = Non
     if "dataset_summary" in content:
         return content["dataset_summary"]
     rows = content["observations"]["rows"]
+    kinds = {(row.get("sample") or {}).get("kind", "field_season") for row in rows}
+    unit = next(iter(kinds)) if len(kinds) == 1 else "mixed"
+    labels = {"quadrat": "样方", "plant": "样株", "point": "采样点", "field_season": "地块种植季", "mixed": "混合观测单元"}
+    organization = {"organization_unit": unit, "organization_unit_label": "按 %s × 数据日期 组织" % labels[unit]}
+    if content.get("exploration") and content.get("independent_validation"):
+        # 评分专用快照只含训练时已选定的独立行。配对排除证据及时间切分仍属于原训练快照。
+        return {**organization, "total_rows": len(rows), "independent_test_rows": len(rows),
+                "training_rows": 0, "dev_validation_rows": 0, "unmatched_count": 0, "training_cutoff": None}
     try:
         cutoff = cutoff or training_cutoff(definition, content["observations"])
     except ValueError:
         # 历史草量快照可能尚不能确定留出边界；未知不冒充零行或回写历史。
         cutoff = None
     training = sum(row["business_date"] <= cutoff for row in rows) if cutoff else None
-    kinds = {(row.get("sample") or {}).get("kind", "field_season") for row in rows}
-    unit = next(iter(kinds)) if len(kinds) == 1 else "mixed"
-    labels = {"quadrat": "样方", "plant": "样株", "point": "采样点", "field_season": "地块种植季", "mixed": "混合观测单元"}
     independent = content.get("independent_test", {})
     test_rows = len(independent.get("observations", {}).get("rows", []))
     return {"total_rows": len(rows) + test_rows, "training_rows": training,
             "dev_validation_rows": len(rows) - training if training is not None else None,
             "independent_test_rows": test_rows,
             "unmatched_count": unmatched_rows(content) + independent.get("unmatched_count", 0),
-            "organization_unit": unit, "organization_unit_label": "按 %s × 数据日期 组织" % labels[unit],
+            **organization,
             "training_cutoff": cutoff}
