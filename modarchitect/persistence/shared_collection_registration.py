@@ -5,6 +5,7 @@
 """在原实施/任务事务内登记共享作业，空候选也锁定稳定物理命名空间。"""
 
 import json
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import insert, select, text
 
@@ -25,6 +26,7 @@ from .shared_collection_locks import (
     lock_descriptors as lock_descriptors,
     work_subject as work_subject,
 )
+from .base import now
 from .bulk_insert import insert_rows
 from .shared_collection_tables import (
     adoptions,
@@ -76,6 +78,77 @@ def specimen_conflict(tx, previous, scope, day):
     job_id = previous["job_id"] if previous else None
     person = tx.connection.scalar(select(jobs.c.collector_ref).where(jobs.c.job_id == job_id)) if job_id else None
     return PhysicalSampleConflict(scope, day, existing_job_id=job_id, existing_collector_ref=person)
+
+
+def tuber_receipt_key(specimen):
+    """实际采收记录的互斥键与原预约分开，同一实体不因人员或研究而变化。"""
+    return identity_sha256(["tuber_harvest_receipt_v1", specimen])
+
+
+def claim_tuber_receipt(tx, job, specimen, *, preview):
+    """在原样本事务锁内只允许同一作业补齐块茎原值，人员会话不可借冲突读取他人记录。"""
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+    scope_id = job["resource_scope_id"]
+    key = tuber_receipt_key(specimen)
+    current = tx.connection.scalar(select(specimens.c.job_id).where(
+        specimens.c.resource_scope_id == scope_id, specimens.c.specimen_sha256 == key))
+    if current == job["job_id"]:
+        return
+    if current is None:
+        if preview:
+            return
+        # 人员行权限可能隐藏另一人的归属，数据库主键在此仍保护全企业的一份事实。
+        inserted = tx.connection.scalar(pg_insert(specimens).values(
+            resource_scope_id=scope_id, specimen_sha256=key, job_id=job["job_id"]
+        ).on_conflict_do_nothing().returning(specimens.c.job_id))
+        if inserted is not None:
+            return
+    scope = {**job["signature_json"], "collector_ref": job["collector_ref"]}
+    raise PhysicalSampleConflict(scope, job["members"][0]["start_date"], recorded=True)
+
+
+def _reservation_rows(tx, scope_id, study_id, requests):
+    """锁内批量核对原预约，仅允许其他研究对已过期的同一次块茎采收补录。"""
+    if not requests:
+        return []
+    receipts = {key: tuber_receipt_key(key) for key, (_, _, _, rule, _) in requests.items()
+                if rule["item_code"] == "manual_potato_tuber_harvest"}
+    stored = {row["specimen_sha256"]: row for row in tx.connection.execute(
+        select(specimens).where(specimens.c.resource_scope_id == scope_id,
+                                specimens.c.specimen_sha256.in_([*requests, *receipts.values()]))).mappings()}
+    conflicts = {key: stored[key]["job_id"] for key, (job_id, *_) in requests.items()
+                 if key in stored and stored[key]["job_id"] != job_id}
+    prior = {}
+    if conflicts:
+        # 仅冲突时读取，旧单任务、不同人已录入、无准确窗口或未下发的安排一律不放行。
+        query = unstarted_jobs().with_only_columns(
+            jobs.c.job_id, jobs.c.collector_ref, jobs.c.physical_sha256, members.c.study_id,
+            members.c.rule_json, members.c.start_date, members.c.end_date, task_links.c.task_id
+        ).select_from(jobs.join(members).outerjoin(task_links, members.c.member_id == task_links.c.member_id)
+        ).where(jobs.c.job_id.in_(list(conflicts.values())))
+        for row in tx.connection.execute(query).mappings():
+            prior.setdefault(row["job_id"], []).append(row)
+    today = now().astimezone(ZoneInfo("Asia/Shanghai")).date()
+    result = []
+    for key, (job_id, scope, day, rule, digest) in requests.items():
+        recorded = stored.get(receipts.get(key))
+        if recorded and recorded["job_id"] != job_id:
+            raise PhysicalSampleConflict(scope, day, recorded=True)
+        if key not in stored:
+            result.append({"resource_scope_id": scope_id, "specimen_sha256": key, "job_id": job_id})
+        elif key in conflicts:
+            rows = prior.get(conflicts[key])
+            if not (key in receipts and rows and rule.get("completion_window") is not None
+                    and member_window(rule, day)["end_date"] < today and all(
+                        row["task_id"] and row["study_id"] != study_id
+                        and row["collector_ref"] != scope["collector_ref"]
+                        and row["physical_sha256"] == digest and row["start_date"] == day
+                        and row["rule_json"].get("item_code") == rule["item_code"]
+                        and row["end_date"] < today and row["rule_json"].get("completion_window") is not None
+                        and field_contracts(row["rule_json"]) == field_contracts(rule) for row in rows)):
+                raise specimen_conflict(tx, stored[key], scope, day)
+    return result
 
 
 def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
@@ -153,26 +226,10 @@ def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
             )
         )
     if specimen:
-        previous = (
-            tx.connection.execute(
-                select(specimens).where(
-                    specimens.c.resource_scope_id == scope_id,
-                    specimens.c.specimen_sha256 == specimen,
-                )
-            )
-            .mappings()
-            .one_or_none()
-        )
-        if previous is not None and previous["job_id"] != selected:
-            raise specimen_conflict(tx, previous, scope, day)
-        if previous is None:
-            tx.connection.execute(
-                insert(specimens).values(
-                    resource_scope_id=scope_id,
-                    specimen_sha256=specimen,
-                    job_id=selected,
-                )
-            )
+        reservations = _reservation_rows(tx, scope_id, study["study_id"],
+                                         {specimen: (selected, scope, day, rule, digest)})
+        if reservations:
+            tx.connection.execute(insert(specimens), reservations)
     tx.connection.execute(insert(members).values(job_id=selected, **incoming))
     return incoming["member_id"]
 
@@ -261,7 +318,7 @@ def _register_fresh_events(tx, study, prepared, scope_id):
     """), {"windows": json.dumps(windows, separators=(",", ":")), "scope": scope_id}).first()
     if existing:
         return False
-    job_rows, member_rows, specimen_rows = [], [], []
+    job_rows, member_rows, requests = [], [], {}
     for event, scope, signature, digest, rule, window in data:
         job_id = new_uuid7()
         job_rows.append({"job_id": job_id, "resource_scope_id": scope_id, "subject": tx.principal.subject,
@@ -272,21 +329,10 @@ def _register_fresh_events(tx, study, prepared, scope_id):
             "event_id": event["event_id"], "rule_code": rule["rule_code"], "rule_json": rule, **window})
         specimen = specimen_key(signature, rule, tx.principal)
         if specimen:
-            specimen_rows.append({"resource_scope_id": scope_id, "specimen_sha256": specimen, "job_id": job_id})
-    if specimen_rows:
-        keys = [row["specimen_sha256"] for row in specimen_rows]
-        claimed = {}
-        for event, scope, signature, *_ in data:
-            key = specimen_key(signature, event["spec"]["rule"], tx.principal)
-            if key:
-                if key in claimed:
-                    raise specimen_conflict(tx, None, scope, event["business_date"])
-                claimed[key] = (scope, event["business_date"])
-        previous = tx.connection.execute(select(specimens).where(
-            specimens.c.resource_scope_id == scope_id, specimens.c.specimen_sha256.in_(keys)).limit(1)).mappings().one_or_none()
-        if previous:
-            scope, day = claimed[previous["specimen_sha256"]]
-            raise specimen_conflict(tx, previous, scope, day)
+            if specimen in requests:
+                raise specimen_conflict(tx, None, scope, event["business_date"])
+            requests[specimen] = (job_id, scope, event["business_date"], rule, digest)
+    specimen_rows = _reservation_rows(tx, scope_id, study["study_id"], requests)
     insert_rows(tx.connection, jobs, job_rows)
     insert_rows(tx.connection, members, member_rows)
     if specimen_rows:

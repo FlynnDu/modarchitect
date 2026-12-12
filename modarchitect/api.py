@@ -91,7 +91,9 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
     elif isinstance(exc, PhysicalSampleConflict):
         conflict = exc.conflict
         sample = conflict["sample_ref"] or "当前样本"
-        if exc.code == "physical_sample_assignment_conflict":
+        if exc.code == "physical_sample_already_recorded":
+            message = "样本“%s”的块茎采收结果已录入，不能重复登记。请核对原始采收记录。" % sample
+        elif exc.code == "physical_sample_assignment_conflict":
             message = "样本“%s”已安排由采集人员%s采集，本次指定为%s，不能重复分配。请复用已有采集安排，或先处理人员调整。" % (
                 sample, conflict["existing_collector_ref"], conflict["requested_collector_ref"])
         else:
