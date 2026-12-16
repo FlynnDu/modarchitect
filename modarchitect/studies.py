@@ -322,10 +322,11 @@ class ResearchStudies:
 
     def dataset(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
                 observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
-                through_date: date | None = None) -> dict:
+                through_date: date | None = None, sharing=None) -> dict:
         """准备通过后封存；只读就绪检查复用准备过程而不产生数据库写入。"""
         study, content = self.dataset_content(owner, study_id, source_ids, observations, data_kind,
-                                             use_collection_tasks=use_collection_tasks, through_date=through_date)
+                                             use_collection_tasks=use_collection_tasks, through_date=through_date,
+                                             sharing=sharing)
         if study["context_json"].get("dataset_role") == "independent_test":
             raise ValueError("Independent test datasets must be sealed through their adopted training scope")
         result = self.runtime.datasets.store.save(owner, study["design_id"], content, study_id=study_id)
@@ -346,9 +347,11 @@ class ResearchStudies:
     def dataset_content(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
                         observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
                         through_date: date | None = None, diagnostic_complete_rows: bool = False,
-                        growth_sources: list[dict] | None = None) -> tuple[dict, dict]:
+                        growth_sources: list[dict] | None = None, sharing=None) -> tuple[dict, dict]:
         """只封存本实例来源以及属于已确权对象和日期的观测。"""
         study, version = self.applied(owner, study_id, for_execution=True)
+        if sharing and (not use_collection_tasks or not has_collection_scope(study["context_json"])):
+            raise ValueError("Sharing requires business collection tasks")
         if has_collection_scope(study["context_json"]) and data_kind != "user_supplied":
             raise ValueError("Business studies require observed or authorized source data")
         definition = version["definition"]["research_plan"]
@@ -381,7 +384,12 @@ class ResearchStudies:
                 effective = {**effective, "observation_alignment": {
                     **(effective.get("observation_alignment") or {}), "incomplete_rows": "exclude"}}
             definition = effective
-            products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=not excludes_incomplete(definition))
+            if sharing:
+                from .shared_sampling import shared_products
+
+                products, lineage = shared_products(self, owner, study, definition, sharing, through_date)
+            else:
+                products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=not excludes_incomplete(definition))
             observations, refs = daily_model_table(definition, products)
             if summary_codes:
                 report = {key: products[key] for key in ("report_summaries", "missing_report_indicators")}
@@ -397,6 +405,8 @@ class ResearchStudies:
             content["collection_through_date"] = through_date.isoformat()
         if use_collection_tasks:
             content["sampling_observations"] = products["daily"]
+        if sharing:
+            content["sharing"] = lineage
         if use_collection_tasks and products.get("alignment_evidence"):
             from .observation_alignment import finalize_evidence
 
@@ -415,8 +425,11 @@ class ResearchStudies:
             from .datasets import record_key
 
             included = {record_key(row) for row in content["observations"]["rows"]}
+            from .shared_sampling import adoption_paths
+
+            origins = {r["submission_id"]: r["study_id"] for r in content.get("sharing", {}).get("records", [])}
             content["collection_lineage"] = {**products["collection_lineage"], "values": [
-                {**value, "adoption_paths": [{**path, "study_id": str(study_id)} for path in value["adoption_paths"]]}
+                {**value, "adoption_paths": adoption_paths(value, origins, study_id)}
                 for value in products["collection_lineage"]["values"] if record_key(value["target"]) in included]}
         if refs:
             content["collection_submission_ids"] = refs
@@ -454,7 +467,7 @@ class ResearchStudies:
 
             resolve_dataset_sources(self, owner, study_id, content)
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "exploration", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
+                **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "exploration", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations", "sharing")
                    if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str,
@@ -467,6 +480,10 @@ class ResearchStudies:
         if dataset["study_id"] != study_id:
             raise DesignConflict("Dataset belongs to a different research study")
         content = dataset["content_json"]
+        if "sharing" in content or body.share_authorization:
+            from .shared_sampling import authorize_run
+
+            authorize_run(content.get("sharing"), body.share_authorization)
         if body.operation in {"train", "calibrate"} and (study["context_json"].get("dataset_role") == "independent_test" or content.get("independent_validation")):
             raise ValueError("Independent test data cannot enter model fitting")
         if body.operation in {"train", "calibrate"} and content.get("prediction_input"):
@@ -527,6 +544,8 @@ class ResearchStudies:
             if row["study_id"] != study_id:
                 raise ValueError("Prediction dataset belongs to a different study")
             content = row["content_json"]
+            if content.get("sharing"):
+                raise ValueError("Shared training observations cannot be reused as prediction inputs")
         else:
             content = self.runtime.datasets.prepare(
                 owner, version["definition"]["research_plan"], body.source_snapshot_ids,

@@ -192,7 +192,12 @@ class RunView(Contract):
         "succeeded",
         "failed",
         "uncertain",
+        "cancelling",
+        "cancelled",
     ]
+    elapsed_seconds: int | None = None
+    reason: str | None = None
+    actor_id: str | None = None
     attempt_id: UUID | None
     scheduler_id: str | None
     input_sha256: str
@@ -245,6 +250,7 @@ class Completion(Attempt):
     """当前执行尝试的完整成功成果或明确失败。"""
 
     result: dict | None = None
+    resources_released: bool = False
     error: Annotated[str, Field(max_length=1000)] | None = None
 
     @model_validator(mode="after")

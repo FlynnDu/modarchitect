@@ -239,11 +239,13 @@ def claim(body: DispatchRequest, runtime: Runtime) -> dict:
 @internal.post("/runs/{run_id}/heartbeat")
 def heartbeat(run_id: UUID, body: Attempt, runtime: Runtime) -> dict:
     """检查当前尝试并续租，实际结果由完成入口登记。"""
-    runtime.store.heartbeat(run_id, body.attempt_id)
+    if not runtime.store.heartbeat(run_id, body.attempt_id):
+        return {"accepted": False, "cancel_requested": True}
     return {"accepted": True}
 
 
 @internal.post("/runs/{run_id}/complete")
 def complete(run_id: UUID, body: Completion, runtime: Runtime) -> dict:
     """核对当前尝试并提交成功成果或失败。"""
-    return runtime.store.complete(run_id, body.attempt_id, body.result, body.error)
+    return runtime.store.complete(run_id, body.attempt_id, body.result, body.error,
+                                  resources_released=body.resources_released)
