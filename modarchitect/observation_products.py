@@ -58,6 +58,14 @@ def source_report_rows(bindings: dict[str, dict], sources: list[dict], start: da
     return list(rows.values())
 
 
+def required_model_rules(definition: dict, plan: dict) -> tuple[str, ...]:
+    """完整构表只检查实际进入模型的采集规则，报告任务不阻断。"""
+    codes = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
+             for code in recipe.get("variable_codes", ())}
+    return tuple(rule["rule_code"] for rule in plan["rules"]
+                 if any(item["code"] in codes for item in rule["indicators"]))
+
+
 def collection_products(definition: dict, plan: dict, accepted: list[dict], *, source_rows: Sequence[dict] = ()) -> dict:
     """以完整对象、品种、采样点及业务日聚合，保留所用回执。"""
     rules = {rule["rule_code"]: rule for rule in plan["rules"]}

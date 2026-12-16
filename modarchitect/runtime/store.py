@@ -488,17 +488,26 @@ class RuntimeStore:
             ).with_for_update()).mappings().first()
             if not row:
                 raise LookupError("Research study run was not found")
-            cancel = {"actor_id": body.actor_id, "reason": body.reason, "key": key}
+            cancel = {"actor_id": body.actor_id, "reason": body.reason}
+            digest = identity_sha256(cancel)
             if row["cancellation"]:
                 previous = row["cancellation"]
-                if previous["key"] == key and previous != cancel:
+                if key == previous["key"]:
+                    if any(previous[field] != value for field, value in cancel.items()):
+                        raise DesignConflict("Cancellation request differs")
+                    return run_view(row)
+                requests = previous.get("requests", {})
+                if key in requests and requests[key] != digest:
                     raise DesignConflict("Cancellation request differs")
+                if key not in requests:
+                    tx.connection.execute(update(runs).where(runs.c.run_id == body.run_id).values(
+                        cancellation={**previous, "requests": {**requests, key: digest}}))
                 return run_view(row)
             if row["kind"] != "train" or row["status"] in {"succeeded", "failed"}:
                 raise DesignConflict("Only outstanding training runs can be cancelled")
             state = "cancelling" if row["status"] == "running" else "cancelled"
             stored = tx.connection.execute(update(runs).where(runs.c.run_id == body.run_id)
-                .values(status=state, cancellation=cancel, updated_at=now(), error=None)
+                .values(status=state, cancellation={**cancel, "key": key}, updated_at=now(), error=None)
                 .returning(runs)).mappings().one()
             if state == "cancelled":
                 tx.connection.execute(update(queue).where(queue.c.run_id == body.run_id).values(status=state))

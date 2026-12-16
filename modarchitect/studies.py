@@ -27,7 +27,7 @@ from .input_sources.service import prepare_acquisition
 from .persistence.design_store import DesignConflict, DesignTransaction
 from .persistence.study_store import StudyStore
 from .persistence.collection_task_store import CollectionTaskStore
-from .observation_products import collection_products, daily_model_table, source_report_bindings, source_report_rows
+from .observation_products import collection_products, daily_model_table, required_model_rules, source_report_bindings, source_report_rows
 from .observation_alignment import applied_collection_alignment, excludes_incomplete
 from .report_tasks.contracts import ReportObject, StudyPeriod
 from .runtime.contracts import ObservationTable, PredictionRequest
@@ -75,6 +75,8 @@ def study_view(row: dict) -> dict:
         "objects": [entry["object"] for entry in context["objects"]],
         "sampling_points": context.get("sampling_points", []),
         **({"business_context": context["business_context"], "geometry": context["geometry"], "evidence_kind": context["evidence_kind"],
+            "sowing_date": context["business_binding"]["sowing_date"],
+            "harvest_date": context["business_binding"]["harvest_date"],
             "crop_variety_no": context.get("crop_variety_no", context["business_binding"]["crop_variety_no"]),
             **({"collection_locations": context["collection_locations"]} if "collection_locations" in context else {})}
            if context.get("business_binding") else {}),
@@ -311,10 +313,7 @@ class ResearchStudies:
         bindings = source_report_bindings(definition)
         if plan is None and not bindings:
             raise LookupError("Collection plan was not found")
-        model_codes = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
-                       for code in recipe.get("variable_codes", ())}
-        required = tuple(rule["rule_code"] for rule in plan["rules"]
-                         if any(indicator["code"] in model_codes for indicator in rule["indicators"])) if plan and require_complete_model else ()
+        required = required_model_rules(definition, plan) if plan and require_complete_model else ()
         accepted = storage.accepted(owner, study["study_id"], start, end, require_complete_rules=required) if plan is not None else []
         sources = self.runtime.sources.study_report_snapshots(owner, study["study_id"], set(bindings), start, end) if bindings else []
         rows = source_report_rows(bindings, sources, start, end)

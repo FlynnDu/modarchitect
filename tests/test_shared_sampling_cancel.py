@@ -6,13 +6,50 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
+from modarchitect.contracts.enterprise.identity import EnterpriseAccessError
+from modarchitect.contracts.research.business_context import DirectStudyStart, direct_study_context
+from modarchitect.shared_sampling import target_scope
+from batch_shared_fixtures import binding
+
 from test_collection_tasks_api import _actual_values, _approved_for_test, _order, _study, maize  # noqa: F401
 from test_design_api import AUTH, ROOT, live_design_api  # noqa: F401
 from test_research_runtime import INTERNAL, WORKER, profiles_file, calculate_next, ScientificRunner
+
+
+def test_business_team_seasons():
+    """两个真实绑定派生不同季次；只允许精确同季映射，不改原样本。"""
+    saved = {"design_id": str(uuid4()), "configuration": {"definition": {"collection_plan": [
+        {"item_code": "manual_obs_maize", "item_version": "1.0.0"}]}}}
+    payload = binding(saved, {"design_version_id": str(uuid4())})
+    owner = SimpleNamespace(company=SimpleNamespace(source=payload["provider_name"], company_id=payload["company_id"]))
+
+    def context(team):
+        body = DirectStudyStart.model_validate({**payload, "entity_info_id": team})
+        return direct_study_context(owner, body, {"crop_code": "maize"})
+
+    source, target = context(21), context(22)
+    original = source["objects"][0]["object"]
+    scope = {"object": original, "variety_no": "sim-maize", "point_ref": "P01", "sample_ref": "A"}
+    mapped = target_scope(source, target, scope, 21, 22)
+    assert mapped["object"] == target["objects"][0]["object"]
+    assert scope["object"]["season_ref"] != mapped["object"]["season_ref"]
+    assert mapped["sample_ref"] == "A"
+    with pytest.raises(EnterpriseAccessError):
+        target_scope(source, target, scope, 23, 22)
+    for key, value in (("sowing_date", "2025-04-02"), ("harvest_date", "2025-08-02"),
+                       ("crop_variety_no", "other"), ("site_id", 102), ("entity_id", 999)):
+        changed = deepcopy(target)
+        changed["business_binding"][key] = value
+        with pytest.raises(ValueError):
+            target_scope(source, changed, scope, 21, 22)
+    target["business_binding"]["sampling_points"][0]["geometry"]["coordinates"][0] += 0.001
+    with pytest.raises(ValueError):
+        target_scope(source, target, scope, 21, 22)
 
 
 def collect(client, kind, target, version):
@@ -20,7 +57,10 @@ def collect(client, kind, target, version):
     records = []
     for team, days in [(21, [1, 3]), (22, [5, 7, 9])]:
         study = _study(client, ["height_cm"], [target], points=["field-a-point", "field-b-point"],
-                       indicator_versions={target: version}, component_revision=2)
+                       indicator_versions={target: version}, component_revision=2,
+                       observation_alignment={"version": "1.0", "purpose": "retrospective",
+                                              "incomplete_rows": "exclude", "past_inputs": []}
+                       if kind == "quadrat" else None)
         rules = client.post(study + "/collection-plan", headers=AUTH).raise_for_status().json()["rules"]
         for day in days:
             date = f"2025-04-{day:02}"
@@ -93,6 +133,16 @@ def test_shared_sampling(maize, monkeypatch, tmp_path, kind, target, version):  
     assert maize.post(path, headers=AUTH, json={**body, "sharing": {**expired, "records": records}}).status_code == 403
     assert maize.post(study + "/runs", json={**run, "share_authorization": expired}, headers=headers).status_code == 403
     assert maize.get(read, headers=AUTH).json() == snapshot
+    if kind in {"plant", "quadrat"}:
+        plan = maize.get(study + "/collection-plan", headers=AUTH).raise_for_status().json()
+        rule = next(rule for rule in plan["rules"] if rule["unit_kind"] == "point")
+        pending = _order(rule, field_ref="field-b", point_ref="field-b-point")
+        assert maize.post(study + "/collection-tasks", headers=AUTH, json=pending).status_code == 201
+        retry = maize.post(path, headers=AUTH, json=body)
+        if kind == "plant":
+            assert retry.status_code == 422 and "must be accepted" in retry.text
+        else:
+            assert retry.status_code == 200 and retry.json() == frozen
     run["share_authorization"] = auth
     result = maize.post(study + "/runs", json=run, headers=headers)
     assert result.status_code == 202, result.text
@@ -130,6 +180,10 @@ def check_cancel(client, study, queued):
         "run_id": job["run_id"], "dispatch_token": job["dispatch_token"]}).raise_for_status().json()
     stopping = client.post(path, headers=headers, json=cancel)
     assert stopping.status_code == 202 and stopping.json()["status"] == "cancelling", stopping.text
+    second = {**headers, "Idempotency-Key": str(uuid4())}
+    again = {**cancel, "actor_id": "217"}
+    assert client.post(path, headers=second, json=again).json()["actor_id"] == "216"
+    assert client.post(path, headers=second, json=cancel).status_code == 409
     endpoint = INTERNAL + "/runs/" + queued["run_id"]
     attempt = {"attempt_id": claim["attempt_id"]}
     assert client.post(endpoint + "/heartbeat", headers=WORKER, json=attempt).json()["cancel_requested"]
@@ -139,6 +193,8 @@ def check_cancel(client, study, queued):
     assert complete.json()["status"] == "cancelled"
     stopped = client.post(path, headers=headers, json=cancel)
     assert stopped.status_code == 200 and stopped.json()["status"] == "cancelled"
+    assert client.post(path, headers=second, json=again).json() == stopped.json()
+    assert client.post(path, headers=second, json=cancel).status_code == 409
     client.post(endpoint + "/dispatch", headers=WORKER, json={"scheduler_id": "late"}).raise_for_status()
     late = client.post(endpoint + "/complete", headers=WORKER, json={**attempt, "result": {"late": True}})
     assert late.json()["status"] == "cancelled" and late.json()["result_json"] is None
