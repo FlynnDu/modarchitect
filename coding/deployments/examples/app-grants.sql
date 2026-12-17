@@ -48,9 +48,8 @@ GRANT UPDATE (published_version_id, closed_at) ON research_design_draft_sessions
 
 GRANT SELECT, INSERT ON research_runs, research_trained_models,
     research_design_data, research_dispatch_queue TO modarchitect_app;
-GRANT SELECT, INSERT ON research_dataset_summaries, research_run_summaries TO modarchitect_app;
 GRANT UPDATE (status, attempt_id, lease_until, scheduler_id, result_json,
-    result_sha256, error, updated_at, cancellation) ON research_runs TO modarchitect_app;
+    result_sha256, error, updated_at) ON research_runs TO modarchitect_app;
 GRANT UPDATE (status, claimed_at) ON research_dispatch_queue TO modarchitect_app;
 GRANT UPDATE (observations_json, observations_sha256, data_kind, draft_revision)
     ON research_design_data TO modarchitect_app;

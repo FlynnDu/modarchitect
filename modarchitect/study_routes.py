@@ -8,11 +8,7 @@ from typing import Annotated
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import Field
-
-from .contracts.model_center.definitions import Contract
-from .contracts.research.sharing import Actor
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .collection_tasks import (
     CollectionPlanView, CollectionSubmission, CollectionSubmissionView, CollectionTaskRequest,
@@ -39,27 +35,6 @@ def service(request: Request) -> ResearchStudies:
 
 
 Studies = Annotated[ResearchStudies, Depends(service)]
-
-
-class CancelTraining(Contract):
-    """管理员发起的停止请求，保留实际业务用户。"""
-
-    study_id: UUID
-    run_id: UUID
-    actor_id: Actor
-    reason: Annotated[str, Field(pattern=r"\S", max_length=500)]
-
-
-@business.post("/runs/cancel", responses={202: {"description": "等待 Worker 清理"}})
-def cancel_training(body: CancelTraining, request: Request, response: Response,
-                    owner: Principal, studies: Studies, key: RequestKey) -> dict:
-    """由持服务凭据的业务端核验管理员并注入授权，按当前企业锁定运行。"""
-    if request.headers.get("X-Research-Admin") != "true":
-        raise HTTPException(403, "Research administrator required")
-    run = studies.runtime.store.cancel_training(owner, body, key)
-    if run["status"] == "cancelling":
-        response.status_code = 202
-    return {name: run[name] for name in ("run_id", "status", "elapsed_seconds", "reason", "actor_id")}
 
 
 def manual_collection(studies: Studies) -> ResearchCollectionTasks:
@@ -143,17 +118,12 @@ def study_actions(owner_dependency) -> APIRouter:
     @router.post("/datasets")
     def dataset(study_id: UUID, body: CreateDataset, owner: owner_dependency, studies: Studies) -> dict:
         """用同一实例的来源快照和人工记录封存数据集。"""
-        if body.sharing and owner_dependency is not Principal:
-            raise HTTPException(403, "Sharing requires business authorization")
         return studies.dataset(owner, study_id, body.source_snapshot_ids, body.observations, body.data_kind,
-                               use_collection_tasks=body.use_collection_tasks, through_date=body.through_date,
-                               sharing=body.sharing)
+                               use_collection_tasks=body.use_collection_tasks, through_date=body.through_date)
 
     @router.post("/runs", status_code=202, response_model=RunView)
     def run(study_id: UUID, body: StudyExecution, owner: owner_dependency, studies: Studies, key: RequestKey) -> dict:
         """按固定方案及本实例封存数据提交运行。"""
-        if body.share_authorization and owner_dependency is not Principal:
-            raise HTTPException(403, "Sharing requires business authorization")
         return studies.run(owner, study_id, body, key)
 
     @router.get("/runs/{run_id}", response_model=RunReportView, response_model_exclude_unset=True)

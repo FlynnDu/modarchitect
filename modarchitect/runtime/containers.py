@@ -4,7 +4,6 @@
 # @File    : containers.py
 """通过本机 Docker 接口隔离执行准确组件，核对实际文件成果。"""
 
-from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from hashlib import sha256
 from io import BytesIO
@@ -84,8 +83,6 @@ class ContainerRunner:
 
     def __init__(self, socket: str = "/var/run/docker.sock"):
         """连接受信本机引擎，镜像来自已登记运行制品。"""
-        self.heartbeat = None
-        self.resources_released = True
         self.client = httpx.Client(
             transport=httpx.HTTPTransport(uds=socket),
             base_url="http://docker",
@@ -108,7 +105,6 @@ class ContainerRunner:
         files = invocation_files(component, parameters, inputs, invocation)
         if sum(map(len, files.values())) > MAX_BYTES:
             raise ValueError("Component input exceeds its byte budget")
-        self.resources_released = False
         response = self.client.post(
             "/containers/create",
             json={
@@ -145,11 +141,11 @@ class ContainerRunner:
                     path + "/archive", params={"path": directory}, content=content
                 )
                 copied.raise_for_status()
-            if self.heartbeat:
-                self.heartbeat()
             self.client.post(path + "/start").raise_for_status()
             try:
-                waited = self._wait(path)
+                waited = self.client.post(
+                    path + "/wait", params={"condition": "not-running"}
+                )
                 waited.raise_for_status()
             except httpx.TimeoutException as exc:
                 self.client.post(path + "/kill")
@@ -185,19 +181,6 @@ class ContainerRunner:
         finally:
             removed = self.client.delete(path, params={"force": "true", "v": "true"})
             removed.raise_for_status()
-            self.resources_released = True
-
-    def _wait(self, path):
-        """等待计算期间继续核验执行权，撤销时先停止进程再回收匿名卷。"""
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            pending = pool.submit(self.client.post, path + "/wait", params={"condition": "not-running"})
-            try:
-                while self.heartbeat and not wait([pending], timeout=2).done:
-                    self.heartbeat()
-            except (ValueError, httpx.HTTPError, OSError):
-                self.client.post(path + "/kill")
-                raise
-            return pending.result()
 
     def _outputs(
         self, raw: bytes, invocation: str, ports: list[str]

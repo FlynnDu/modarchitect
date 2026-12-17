@@ -13,7 +13,6 @@ from pydantic import Field
 
 from ..contracts.model_center.components import Contract
 from ..datasets import ResearchDatasets
-from ..contracts.research.sharing import Sharing
 from .contracts import ObservationTable
 from .routes import Owner
 
@@ -28,7 +27,6 @@ class CreateDataset(Contract):
     data_kind: Literal["synthetic", "user_supplied"] = "user_supplied"
     use_collection_tasks: bool = False
     through_date: date | None = None
-    sharing: Sharing | None = None
 
 
 def service(request: Request) -> ResearchDatasets:
@@ -45,7 +43,7 @@ Datasets = Annotated[ResearchDatasets, Depends(service)]
 @router.post("/plans/{design_id}/datasets")
 def create(design_id: UUID, body: CreateDataset, owner: Owner, datasets: Datasets) -> dict:
     """核验后内容寻址保存，重复相同内容返回同一身份。"""
-    if body.use_collection_tasks or body.through_date is not None or body.sharing:
+    if body.use_collection_tasks or body.through_date is not None:
         raise ValueError("Collection observations must be assembled from an applied study")
     value = datasets.create(owner, design_id, body.source_snapshot_ids, body.observations, body.data_kind)
     return {"dataset_snapshot_id": value["dataset_id"]}

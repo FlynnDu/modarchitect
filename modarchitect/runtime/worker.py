@@ -135,8 +135,6 @@ def execute_claim(body: DispatchRequest) -> dict:
         response.raise_for_status()
         claim = response.json()
         if claim["finished"]:
-            if claim["status"] == "cancelled":
-                return {"status": "cancelled", "replayed": True}
             if claim["status"] != "succeeded":
                 raise HTTPException(409, "The research run has already failed")
             return {"status": "succeeded", "replayed": True}
@@ -145,13 +143,9 @@ def execute_claim(body: DispatchRequest) -> dict:
 
         def heartbeat() -> None:
             """每个节点开始前检查执行权并延长租约。"""
-            reply = client.post(endpoint + "/heartbeat", json=attempt)
-            reply.raise_for_status()
-            if reply.json().get("cancel_requested"):
-                raise ValueError("Training cancellation requested")
+            client.post(endpoint + "/heartbeat", json=attempt).raise_for_status()
 
         runner = ContainerRunner()
-        runner.heartbeat = heartbeat
         try:
             payload = claim["input"]
             if identity_sha256(payload) != claim["input_sha256"]:
@@ -174,7 +168,6 @@ def execute_claim(body: DispatchRequest) -> dict:
             completion = {**attempt, "error": detail}
         finally:
             runner.close()
-        completion["resources_released"] = runner.resources_released
         completed = None
         for _ in range(3):
             try:
@@ -185,8 +178,6 @@ def execute_claim(body: DispatchRequest) -> dict:
                 continue
         if completed is None:
             raise HTTPException(503, "Research result acknowledgement is unavailable")
-        if completed.json()["status"] == "cancelled":
-            return {"status": "cancelled", "run_id": str(body.run_id)}
         if "error" in completion:
             raise HTTPException(422, completion["error"])
         return {

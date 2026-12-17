@@ -54,7 +54,6 @@ runs = Table(
     Column("result_json", JSON),
     Column("result_sha256", String(64)),
     Column("error", String(1000)),
-    Column("cancellation", JSON),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     UniqueConstraint("design_id", "request_key", name="uq_research_run_request"),
@@ -77,7 +76,7 @@ runs = Table(
         name="ck_research_run_kind",
     ),
     CheckConstraint(
-        "status IN ('queued','dispatching','submitted','running','succeeded','failed','uncertain','cancelling','cancelled')",
+        "status IN ('queued','dispatching','submitted','running','succeeded','failed','uncertain')",
         name="ck_research_run_status",
     ),
 )
@@ -121,7 +120,7 @@ def run_view(row: dict) -> dict:
         and identity_sha256(row["result_json"]) != row["result_sha256"]
     ):
         raise DesignConflict("Persisted run result checksum differs")
-    view = {
+    return {
         key: row[key]
         for key in (
             "run_id",
@@ -141,12 +140,6 @@ def run_view(row: dict) -> dict:
             "updated_at",
         )
     }
-    if row["kind"] == "train" and row["study_id"] is not None:
-        end = row["updated_at"] if row["status"] in {"succeeded", "failed", "cancelled"} else now()
-        view["elapsed_seconds"] = max(0, int((end - row["created_at"]).total_seconds()))
-    if cancellation := row.get("cancellation"):
-        view.update(actor_id=cancellation["actor_id"], reason=cancellation["reason"])
-    return view
 
 
 class RuntimeStore:
@@ -480,39 +473,6 @@ class RuntimeStore:
                 ).mappings()
             ]
 
-    def cancel_training(self, owner, body, key: str) -> dict:
-        """同一行锁决定领取、完成与取消的先后；队列在清理前保持占位。"""
-        with self.store.transaction(owner) as tx:
-            row = tx.connection.execute(select(runs).where(
-                runs.c.run_id == body.run_id, runs.c.study_id == body.study_id
-            ).with_for_update()).mappings().first()
-            if not row:
-                raise LookupError("Research study run was not found")
-            cancel = {"actor_id": body.actor_id, "reason": body.reason}
-            digest = identity_sha256(cancel)
-            if row["cancellation"]:
-                previous = row["cancellation"]
-                if key == previous["key"]:
-                    if any(previous[field] != value for field, value in cancel.items()):
-                        raise DesignConflict("Cancellation request differs")
-                    return run_view(row)
-                requests = previous.get("requests", {})
-                if key in requests and requests[key] != digest:
-                    raise DesignConflict("Cancellation request differs")
-                if key not in requests:
-                    tx.connection.execute(update(runs).where(runs.c.run_id == body.run_id).values(
-                        cancellation={**previous, "requests": {**requests, key: digest}}))
-                return run_view(row)
-            if row["kind"] != "train" or row["status"] in {"succeeded", "failed"}:
-                raise DesignConflict("Only outstanding training runs can be cancelled")
-            state = "cancelling" if row["status"] == "running" else "cancelled"
-            stored = tx.connection.execute(update(runs).where(runs.c.run_id == body.run_id)
-                .values(status=state, cancellation={**cancel, "key": key}, updated_at=now(), error=None)
-                .returning(runs)).mappings().one()
-            if state == "cancelled":
-                tx.connection.execute(update(queue).where(queue.c.run_id == body.run_id).values(status=state))
-            return run_view(stored)
-
     def next_dispatch(self) -> dict | None:
         """内部消费者在短事务内认领一个尚未发送的调度记录。"""
         from ..persistence.dispatch_capacity import worker_slot_available
@@ -577,13 +537,13 @@ class RuntimeStore:
                 update(queue)
                 .where(
                     queue.c.run_id == run_id,
-                    queue.c.status.in_(["queued", "dispatching", "submitted", "uncertain"]),
+                    queue.c.status.not_in(["running", "succeeded", "failed"]),
                 )
                 .values(status=state)
             )
             tx.connection.execute(
                 update(runs)
-                .where(runs.c.run_id == run_id, runs.c.status.not_in(["cancelled", "cancelling"]))
+                .where(runs.c.run_id == run_id)
                 .values(scheduler_id=scheduler_id)
             )
             tx.connection.execute(
@@ -615,9 +575,9 @@ class RuntimeStore:
                 .mappings()
                 .one()
             )
-            if row["status"] in {"succeeded", "failed", "cancelled"}:
+            if row["status"] in {"succeeded", "failed"}:
                 return {"finished": True, "status": row["status"]}
-            if row["status"] in {"running", "cancelling"}:
+            if row["status"] == "running":
                 raise DesignConflict("Research run already has an active attempt")
             if identity_sha256(row["input_json"]) != row["input_sha256"]:
                 raise DesignConflict("Sealed research input checksum differs")
@@ -644,8 +604,7 @@ class RuntimeStore:
             }
 
     def complete(
-        self, run_id: UUID, attempt_id: UUID, result: dict | None, error: str | None,
-        *, resources_released: bool = False
+        self, run_id: UUID, attempt_id: UUID, result: dict | None, error: str | None
     ) -> dict:
         """只接纳当前租约的回传，相同成功回执可重放。"""
         with self.store.engine.connect() as connection:
@@ -667,16 +626,6 @@ class RuntimeStore:
             )
             if row["attempt_id"] != attempt_id:
                 raise DesignConflict("Research attempt is no longer current")
-            if row["status"] == "cancelled":
-                return run_view(row)
-            if row["status"] == "cancelling":
-                if not resources_released:
-                    raise DesignConflict("Worker resource release is not confirmed")
-                stored = tx.connection.execute(update(runs).where(runs.c.run_id == run_id)
-                    .values(status="cancelled", updated_at=now(), lease_until=None)
-                    .returning(runs)).mappings().one()
-                tx.connection.execute(update(queue).where(queue.c.run_id == run_id).values(status="cancelled"))
-                return run_view(stored)
             if (
                 row["status"] in {"succeeded", "failed"}
                 and row["result_sha256"] == digest
@@ -717,7 +666,7 @@ class RuntimeStore:
             save_run_summary(tx.connection, stored)
             return run_view(stored)
 
-    def heartbeat(self, run_id: UUID, attempt_id: UUID) -> bool:
+    def heartbeat(self, run_id: UUID, attempt_id: UUID) -> None:
         """只有尚未到期的当前尝试可以延长自己的租约。"""
         with self.store.engine.connect() as connection:
             job = (
@@ -737,12 +686,7 @@ class RuntimeStore:
                 .values(lease_until=now() + timedelta(minutes=5), updated_at=now())
             )
             if changed.rowcount != 1:
-                if tx.connection.execute(select(runs.c.status).where(
-                    runs.c.run_id == run_id, runs.c.attempt_id == attempt_id
-                )).scalar() == "cancelling":
-                    return False
                 raise DesignConflict("Research attempt is no longer active")
-            return True
 
     def expire_inactive(self) -> None:
         """失联计算进入明确失败，未知投递留待对账，均不盲目重新启动。"""
