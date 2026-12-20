@@ -41,7 +41,7 @@ def study_template_crop_scopes(engine: Engine | None = None) -> CropScopes:
     if engine is None:
         return _bundled_scopes()
     scopes = defaultdict(list)
-    stmt = select(study_template_crops).order_by(study_template_crops.c.crop_code)
+    stmt = select(study_template_crops)
     try:
         with engine.connect() as connection:
             for template_id, checksum, crop in connection.execute(stmt):
@@ -50,4 +50,4 @@ def study_template_crop_scopes(engine: Engine | None = None) -> CropScopes:
         if getattr(exc.orig, "sqlstate", None) in {"42P01", "42501"}:
             raise StudyTemplateCropUnavailable("Study template crop directory is unavailable") from exc
         raise
-    return {key: tuple(values) for key, values in scopes.items()}
+    return {key: tuple(sorted(values)) for key, values in scopes.items()}

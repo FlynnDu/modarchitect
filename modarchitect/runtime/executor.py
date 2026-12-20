@@ -68,7 +68,7 @@ def execute(
             date.fromisoformat(last["business_date"]) + timedelta(days=1)
         ).isoformat()
         for column in table["columns"]:
-            if column["unit"] == "day":
+            if column["unit"] == "day" and last["values"].get(column["code"]) is not None:
                 last["values"][column["code"]] += 1
         pipeline["input_columns"] = table["columns"]
         pipeline["last_input"] = last
@@ -95,7 +95,7 @@ def execute(
             if recipe["kind"] == "configuration":
                 if not (prediction and profile.get("inference")):
                     parameters = configuration(recipe, plan, table, payload.get("execution_context"),
-                                               payload.get("training_cutoff"))
+                                               payload.get("training_cutoff"), payload.get("holdout_objects"))
             elif recipe["kind"] == "artifact":
                 inputs[port] = Artifact.encode(payload["artifact_inputs"][source["port"]])
             else:
@@ -159,9 +159,12 @@ def execute(
             raise ValueError("Frozen case output differs from its approved reference")
     if payload["kind"] == "train" and not pipeline["states"]:
         raise ValueError("Research graph did not produce a reusable training model")
-    independent = independent_evaluation(outputs, table, payload["independent_validation"]) if payload.get("independent_validation") else None
+    validation_key = "external_validation" if "external_validation" in payload else "independent_validation"
+    independent = independent_evaluation(outputs, payload.get("external_reference", table),
+                                         payload[validation_key]) if payload.get(validation_key) else None
     return {
-        **({"independent_validation": independent} if independent else {}),
+        **{key: payload[key] for key in ("prediction_mode", "source_label", "asset_lineage") if key in payload},
+        **({validation_key: independent} if independent else {}),
         **({"training_diagnostics": diagnostics} if diagnostics else {}),
         "outputs": outputs,
         "metrics": independent["metric_details"] if independent else evaluate(
@@ -173,6 +176,7 @@ def execute(
             },
             plan["evaluation"].get("metrics"),
             holdout_end=(plan["evaluation"].get("numeric_gate") or {}).get("holdout_end") if not prediction else None,
+            holdout_objects=payload.get("holdout_objects") if not prediction else None,
         ) if table is not None else [],
         "receipts": receipts,
         "pipeline": pipeline if prediction or pipeline["states"] else None,

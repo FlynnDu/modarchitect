@@ -47,5 +47,5 @@ def isolate_unfinished_source_requests():
         source = SourceStore(DesignStore(engine))
         for row in pending:
             if row["acquisition_id"] not in before:
-                source.cancel(internal_principal(row["owner_json"]), row["acquisition_id"])
+                source.cancel(internal_principal(row), row["acquisition_id"])
         engine.dispose()

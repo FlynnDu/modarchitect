@@ -14,12 +14,13 @@ from uuid import uuid4
 import pytest
 from psycopg.types.json import Jsonb
 from sqlalchemy import create_engine, text
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 from modarchitect.collection_catalog import CollectionResolutionRequest, crop_types, resolve_collection_items
 from modarchitect.collection_forms import RESULT_ENTRY, entry_form
 from modarchitect.collection_tasks import CollectionSubmission, _freeze_rules, _validate_records
 from modarchitect.persistence.collection_catalog_store import CollectionCatalogStore
+from modarchitect.persistence.platform_codes import item_reference
 from modarchitect.persistence.qualify_collection import qualify_collection, qualification_manifest
 from modarchitect.study_calendar import automatic_rules
 from modarchitect.system_inputs import input_catalog, configure_input
@@ -39,8 +40,8 @@ def qualified_catalog():
         pytest.skip("An isolated catalog database is required")
     engine = create_engine(url, hide_parameters=True)
     with engine.connect() as connection:
-        bindings = list(connection.execute(text("SELECT binding_id,binding_state,review_note FROM business_collection_draft.collection_item_indicators")).mappings())
-        items = list(connection.execute(text("SELECT item_code,item_version,state,published_at FROM business_collection_draft.collection_item_versions")).mappings())
+        bindings = list(connection.execute(text("SELECT binding_id,binding_state,review_note FROM collection_catalog.collection_item_indicators")).mappings())
+        items = list(connection.execute(text("SELECT item_code,item_version,state,published_at FROM collection_catalog.collection_item_versions")).mappings())
     try:
         assert qualify_collection(engine)["qualified"] == 379
         assert qualify_collection(engine)["promoted"] == 0
@@ -54,8 +55,8 @@ def qualified_catalog():
         yield engine, rows
     finally:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_indicators SET binding_state=:binding_state,review_note=:review_note WHERE binding_id=:binding_id"), [dict(row) for row in bindings])
-            connection.execute(text("UPDATE business_collection_draft.collection_item_versions SET state=:state,published_at=:published_at WHERE item_code=:item_code AND item_version=:item_version"), [dict(row) for row in items])
+            connection.execute(text("UPDATE collection_catalog.collection_item_indicators SET binding_state=:binding_state,review_note=:review_note WHERE binding_id=:binding_id"), [dict(row) for row in bindings])
+            connection.execute(text("UPDATE collection_catalog.collection_item_versions SET state=:state,published_at=:published_at WHERE item_code=:item_code AND item_version=:item_version"), [dict(row) for row in items])
         engine.dispose()
 
 
@@ -220,27 +221,29 @@ def test_application_role_cannot_approve_catalog_relationships(qualified_catalog
 def test_qualification_contract_drift_rolls_back_the_entire_batch(qualified_catalog, defect):
     """篡改来源时整批拒绝，不能先批准其他行再以部分成功返回。"""
     engine, _ = qualified_catalog
-    predicate = "item_code='manual_obs_potato' AND catalog_key='sampling_indicator:lai@1.1.0'"
-    field_predicate = "item_code='manual_obs_potato' AND field_code='lai_point'"
+    predicate = "item_code=41000276 AND catalog_key='sampling_indicator:lai@1.1.0'"
+    field_predicate = "item_code=41000276 AND field_code='lai_point'"
     with engine.connect() as connection:
-        original = connection.execute(text("SELECT source_sha256 FROM business_collection_draft.collection_item_indicators WHERE " + predicate)).scalar_one()
-        field = dict(connection.execute(text("SELECT unit_code,validation_schema FROM business_collection_draft.collection_item_fields WHERE " + field_predicate)).mappings().one())
+        field = dict(connection.execute(text("SELECT unit_code,validation_schema FROM collection_catalog.collection_item_fields WHERE " + field_predicate)).mappings().one())
+    if defect == "source":
+        with pytest.raises(IntegrityError, match="fk_platform_input_release"), engine.begin() as connection:
+            connection.execute(text("UPDATE collection_catalog.collection_item_indicators SET source_sha256=:digest WHERE " + predicate), {"digest": "0" * 64})
+        return
     try:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_indicators SET binding_state='source_matched' WHERE item_code=:item_code AND catalog_key=:catalog_key"), ENTRIES[0])
-            if defect == "source":
-                connection.execute(text("UPDATE business_collection_draft.collection_item_indicators SET source_sha256=:digest WHERE " + predicate), {"digest": "0" * 64})
-            elif defect == "unit":
-                connection.execute(text("UPDATE business_collection_draft.collection_item_fields SET unit_code='cm' WHERE " + field_predicate))
+            connection.execute(text("UPDATE collection_catalog.collection_item_indicators SET binding_state='source_matched' "
+                "WHERE item_code=:item_code AND item_version=:item_version AND catalog_key=:catalog_key"),
+                {**item_reference(ENTRIES[0]), "catalog_key": ENTRIES[0]["catalog_key"]})
+            if defect == "unit":
+                connection.execute(text("UPDATE collection_catalog.collection_item_fields SET unit_code=51000003 WHERE " + field_predicate))
             else:
-                connection.execute(text("UPDATE business_collection_draft.collection_item_fields SET validation_schema=jsonb_set(validation_schema,'{maximum}','16') WHERE " + field_predicate))
+                connection.execute(text("UPDATE collection_catalog.collection_item_fields SET validation_schema=jsonb_set(validation_schema,'{maximum}','16') WHERE " + field_predicate))
         before = [dict(row) for row in CollectionCatalogStore(engine).read()]
         with pytest.raises(ValueError, match="contract changed"):
             qualify_collection(engine)
         assert [dict(row) for row in CollectionCatalogStore(engine).read()] == before
     finally:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_indicators SET source_sha256=:digest WHERE " + predicate), {"digest": original})
-            connection.connection.driver_connection.execute("UPDATE business_collection_draft.collection_item_fields SET unit_code=%s,validation_schema=%s WHERE " + field_predicate,
+            connection.connection.driver_connection.execute("UPDATE collection_catalog.collection_item_fields SET unit_code=%s,validation_schema=%s WHERE " + field_predicate,
                                                           (field["unit_code"], Jsonb(field["validation_schema"])))
         qualify_collection(engine)

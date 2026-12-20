@@ -77,8 +77,8 @@ def test_explicit_scope_joins_authorized_studies_and_runs_new_contract(maize, mo
 
     runtime = maize.app.state.research_runtime
     with runtime.store.store.engine.connect() as connection:
-        owner = internal_principal(connection.execute(select(queue.c.owner_json).where(
-            queue.c.run_id == UUID(run["run_id"]))).scalar_one())
+        owner = internal_principal(connection.execute(select(queue).where(
+            queue.c.run_id == UUID(run["run_id"]))).mappings().one())
     previous = runtime.datasets.store.read(owner, UUID(run["dataset_snapshot_id"]))
     later = deepcopy(previous["content_json"])
     later["collection_through_date"] = "2025-05-02"

@@ -12,29 +12,31 @@ import os
 from pathlib import Path
 import re
 
-from sqlalchemy import CheckConstraint, Column, DateTime, MetaData, String, Table, create_engine, inspect, insert, select, text, tuple_, update
+from sqlalchemy import CheckConstraint, Column, DateTime, MetaData, SmallInteger, String, Table, create_engine, inspect, insert, select, text, tuple_, update
 from sqlalchemy.dialects.postgresql import DOMAIN, JSONB
 
-from ..collection_archives import archive_manifest, archive_profile
+from ..collection_archives import archive_manifest, archive_profile, current_manual_routes
 from ..collection_forms import freeze_form
 from ..contracts.identifiers import identity_sha256
 from .collection_catalog_store import _READ
 from .qualify_collection import IDENTITY, LIFECYCLE, qualification_manifest
 from .schema import metadata
+from .platform_codes import CATALOG_TYPES, item_reference
+from .classifications import Classification
+from .vocabulary import REGISTRATION
 
 
 registrations = Table(
     "research_collection_archive_registrations", metadata,
     Column("manifest_sha256", String(64), primary_key=True),
-    Column("version", String(128), nullable=False),
+    Column("version", CATALOG_TYPES["item_version"], nullable=False),
     Column("schema_sha256", String(64), nullable=False),
-    Column("state", String(16), nullable=False),
+    Column("state", REGISTRATION, nullable=False),
     Column("requirements_json", JSONB, nullable=False),
     Column("evidence_json", JSONB),
     Column("registered_at", DateTime(timezone=True), nullable=False),
     Column("approved_at", DateTime(timezone=True)),
     CheckConstraint("manifest_sha256 ~ '^[a-f0-9]{64}$' AND schema_sha256 ~ '^[a-f0-9]{64}$'"),
-    CheckConstraint("state IN ('staged','approved')"),
     CheckConstraint("(state='approved') = (evidence_json IS NOT NULL AND approved_at IS NOT NULL)"),
 )
 
@@ -59,21 +61,33 @@ def _require_engineering_database(connection) -> None:
         raise ValueError("Engineering archive qualification requires a local dedicated test database")
 
 
-def archive_schema_fingerprint(connection) -> str:
+def refresh_staged_archive_schema(connection, *, text_digest: bool, legacy_headers=True) -> None:
+    """仅迁移未审批且没有证据的待审指纹，已签证据保持原样。"""
+    pending = (registrations.c.state == "staged") & registrations.c.approved_at.is_(None) & registrations.c.evidence_json.is_(None)
+    if connection.scalar(select(registrations.c.manifest_sha256).where(pending).limit(1)):
+        digest = archive_schema_fingerprint(connection, text_digest=text_digest, legacy_headers=legacy_headers)
+        connection.execute(registrations.update().where(pending).values(schema_sha256=digest))
+
+
+def archive_schema_fingerprint(connection, *, text_digest: bool = False, legacy_headers=False) -> str:
     """反射真实表列、约束、触发器与强制RLS，结构不完整时拒绝资格指纹。"""
-    from .collection_archive_store import archive_tables
+    from .collection_archive_store import archive_source_indexes, archive_tables
 
     inspector = inspect(connection)
+    source_indexes = archive_source_indexes(connection)
     result = []
     for table in sorted(archive_tables().values(), key=lambda value: value.name):
         reflected = {row["name"]: row for row in inspector.get_columns(table.name, schema="public")}
-        if reflected.keys() != set(table.c.keys()):
+        if reflected.keys() != set(table.c.keys()) | ({"record_context", "reference_windows"} if legacy_headers else set()):
             raise ValueError("Collection archive physical columns differ: %s" % table.name)
         for column in table.c:
             actual = reflected[column.name]
-            if actual["nullable"] != column.nullable or actual["type"]._type_affinity is not column.type._type_affinity:
+            expected = String(64) if text_digest and column.name == "archive_contract_sha256" else column.type
+            if actual["nullable"] != column.nullable or actual["type"]._type_affinity is not expected._type_affinity:
                 raise ValueError("Collection archive physical column contract differs: %s / %s" % (table.name, column.name))
-            if any(getattr(actual["type"], attribute, None) != getattr(column.type, attribute, None)
+            if isinstance(column.type, Classification) and not isinstance(actual["type"], SmallInteger):
+                raise ValueError("Collection archive classification type differs: %s / %s" % (table.name, column.name))
+            if any(getattr(actual["type"], attribute, None) != getattr(expected, attribute, None)
                    for attribute in ("length", "timezone", "precision", "scale")):
                 raise ValueError("Collection archive physical column length differs: %s / %s" % (table.name, column.name))
         relation = connection.execute(text("SELECT c.relrowsecurity,c.relforcerowsecurity,pg_get_userbyid(c.relowner) AS owner,c.relacl::text AS privileges FROM pg_class c "
@@ -93,8 +107,10 @@ def archive_schema_fingerprint(connection) -> str:
             "FROM pg_trigger t JOIN pg_proc p ON p.oid=t.tgfoid "
             "WHERE t.tgrelid=to_regclass(:relation) AND NOT t.tgisinternal ORDER BY t.tgname"),
             {"relation": "public." + table.name}).mappings()]
+        checks = sum(isinstance(rule, CheckConstraint) for parent in (table, *table.c) for rule in parent.constraints)
         if (not policies or not any(row["contype"] == "p" for row in constraints)
-                or len([row for row in constraints if row["contype"] == "c"]) != sum(isinstance(row, CheckConstraint) for row in table.constraints)
+                or sum(row["contype"] == "c" for row in constraints) != checks
+                or sum(row["contype"] == "f" for row in constraints) != len(table.foreign_key_constraints)
                 or not {"immutable_research", "validate_archive"} <= {row["tgname"] for row in triggers}
                 or any(row["tgenabled"] != "O" for row in triggers)):
             raise ValueError("Collection archive physical safety contract is incomplete: %s" % table.name)
@@ -103,7 +119,8 @@ def archive_schema_fingerprint(connection) -> str:
             "LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum "
             "WHERE a.attrelid=to_regclass(:relation) AND a.attnum>0 AND NOT a.attisdropped ORDER BY a.attnum"),
             {"relation": "public." + table.name}).mappings()]
-        result.append({"table": table.name, "relation": dict(relation), "columns": columns, "constraints": constraints, "policies": policies, "triggers": triggers})
+        result.append({"table": table.name, "relation": dict(relation), "columns": columns, "constraints": constraints,
+                       "source_indexes": source_indexes[table.name], "policies": policies, "triggers": triggers})
     return identity_sha256(result)
 
 
@@ -127,7 +144,7 @@ def _qualified_parent(item: dict, mapping: dict, parents: dict, formal: dict) ->
     return parent, expected
 
 
-def _registration_entries(rows: list[dict], *, version: str | None = None) -> list[dict]:
+def _registration_entries(rows: list[dict], *, version: str | None = None, legacy: bool = False) -> list[dict]:
     """核对每个准确父映射及科学闭包，生成新项与受管路由合同。"""
     manifest = archive_manifest(version) if version is not None else archive_manifest()
     formal = {tuple(row[key] for key in IDENTITY): row for row in qualification_manifest()["mappings"]}
@@ -140,6 +157,8 @@ def _registration_entries(rows: list[dict], *, version: str | None = None) -> li
     result = []
     for item in manifest["items"]:
         profile = archive_profile(item["profile_code"])
+        pair = item["item_code"], item["item_version"]
+        relation = "public." + current_manual_routes().get(pair, profile["storage_table"])
         selected = {row["field_code"] for row in item["mappings"]}
         for mapping in item["mappings"]:
             parent, expected = _qualified_parent(item, mapping, parents, formal)
@@ -157,9 +176,10 @@ def _registration_entries(rows: list[dict], *, version: str | None = None) -> li
             child = {**parent, **{key: item[key] for key in ("item_code", "item_version", "display_name", "crop_code", "form_code", "form_version")},
                      "state": "draft", "binding_state": "source_matched", "eligible_for_new_plan": False}
             routing = {"item": item, "profile": profile, "mapping": mapping, "form_sha256": frozen["sha256"],
-                       "storage_relation": "public." + profile["storage_table"], "storage_column": mapping["field_code"]}
+                       "storage_relation": "public." + profile["storage_table"] if legacy else relation,
+                       "storage_column": mapping["field_code"]}
             requirement = {**{key: child[key] for key in IDENTITY}, "contract_sha256": identity_sha256(routing)}
-            result.append({"item": item, "profile": profile, "parent": parent, "child": child, "requirement": requirement})
+            result.append({"item": item, "relation": relation, "profile": profile, "parent": parent, "child": child, "requirement": requirement})
     if len(result) != 349:
         raise ValueError("Collection archive reviewed mapping membership changed")
     return result
@@ -194,24 +214,30 @@ def register_collection_archives(engine, *, qualification_evidence: dict | None 
     manifest_sha = identity_sha256(manifest)
     with engine.begin() as connection:
         connection.execute(text("SET LOCAL lock_timeout='5s'"))
-        connection.execute(text("LOCK TABLE business_collection_draft.collection_item_versions, "
-            "business_collection_draft.collection_item_fields,business_collection_draft.collection_item_indicators, "
+        connection.execute(text("LOCK TABLE collection_catalog.collection_item_versions, "
+            "collection_catalog.collection_item_fields,collection_catalog.collection_item_indicators, "
             "public.research_collection_archive_registrations IN SHARE ROW EXCLUSIVE MODE"))
         rows = [dict(row) for row in connection.execute(_READ, {"list_details": True, "keys": []}).mappings()]
         entries = _registration_entries(rows, version=version)
         requirements = [entry["requirement"] for entry in entries]
+        existing = connection.execute(select(registrations).where(registrations.c.manifest_sha256 == manifest_sha)).mappings().one_or_none()
+        if existing is not None and existing["requirements_json"] != requirements:
+            # 老登记只能核对原证据。旧签名不用于新批准，也不决定当前写入路由。
+            if qualification_evidence is not None and existing["state"] != "approved":
+                raise ValueError("Legacy staged registration requires a new qualification")
+            entries = _registration_entries(rows, version=version, legacy=True)
+            requirements = [entry["requirement"] for entry in entries]
         schema_sha = archive_schema_fingerprint(connection)
         environment_sha = archive_environment_fingerprint(connection)
         if qualification_evidence is not None:
             if qualification_evidence.get("kind") == "engineering_acceptance":
                 _require_engineering_database(connection)
             _validate_evidence(qualification_evidence, manifest_sha, schema_sha, environment_sha, requirements)
-        existing = connection.execute(select(registrations).where(registrations.c.manifest_sha256 == manifest_sha)).mappings().one_or_none()
         if existing is not None and (existing["schema_sha256"] != schema_sha or existing["requirements_json"] != requirements):
             raise ValueError("Collection archive registration contract changed")
         if existing is not None and existing["state"] == "approved" and qualification_evidence is not None and existing["evidence_json"] != qualification_evidence:
             raise ValueError("Collection archive approved evidence cannot be replaced")
-        catalog_meta = MetaData(schema="business_collection_draft")
+        catalog_meta = MetaData(schema="collection_catalog")
         items = Table("collection_item_versions", catalog_meta, autoload_with=connection)
         # PostgreSQL jsonb域的反射类型没有JSON适配器；显式保留底层JSONB绑定，约束仍由数据库域执行。
         fields = Table("collection_item_fields", catalog_meta, Column("validation_schema", JSONB), autoload_with=connection)
@@ -219,6 +245,8 @@ def register_collection_archives(engine, *, qualification_evidence: dict | None 
         # 适配器绑定使用域的底层类型；数据库中的原始域约束不变，也不屏蔽驱动警告。
         for table in (items, fields, mappings):
             for column in table.c:
+                if column.name in CATALOG_TYPES:
+                    column.type = CATALOG_TYPES[column.name]
                 while isinstance(column.type, DOMAIN):
                     column.type = column.type.data_type
         current = {tuple(row[key] for key in IDENTITY): row for row in rows}
@@ -241,8 +269,8 @@ def register_collection_archives(engine, *, qualification_evidence: dict | None 
                 stored_column = connection.execute(select(fields.c.storage_column).where(fields.c.item_code == child["item_code"],
                     fields.c.item_version == child["item_version"], fields.c.field_code == child["field_code"])).scalar_one()
                 correct_relation = connection.scalar(text("SELECT storage_relation=to_regclass(:relation) FROM "
-                    "business_collection_draft.collection_item_versions WHERE item_code=:code AND item_version=:version"),
-                    {"relation": "public." + profile["storage_table"], "code": child["item_code"], "version": child["item_version"]})
+                    "collection_catalog.collection_item_versions WHERE item_code=:item_code AND item_version=:item_version"),
+                    {"relation": entry["relation"], **item_reference(child)})
                 if stored_column != child["field_code"] or not correct_relation:
                     raise ValueError("Collection archive registered storage routing changed")
                 continue
@@ -255,7 +283,7 @@ def register_collection_archives(engine, *, qualification_evidence: dict | None 
                         raise ValueError("Collection archive registered item has missing mappings")
                 else:
                     connection.execute(insert(items).values(**{key: item[key] for key in ("item_code", "item_version", "display_name", "crop_code", "form_code", "form_version")},
-                        collection_kind="manual", storage_relation="public." + profile["storage_table"], validation_rules=parent["validation_rules"], state="draft"))
+                        collection_kind="manual", storage_relation=entry["relation"], validation_rules=parent["validation_rules"], state="draft"))
                 inserted_items.add(pair)
             if not connection.execute(select(fields.c.field_code).where(fields.c.item_code == pair[0], fields.c.item_version == pair[1], fields.c.field_code == child["field_code"])).first():
                 connection.execute(insert(fields).values(item_code=pair[0], item_version=pair[1], field_code=child["field_code"],

@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import (
+    Body,
     APIRouter,
     Depends,
     Header,
@@ -22,12 +23,13 @@ from pydantic import Field
 
 from .api_auth import api_key_header as api_key_header, local_simulation, require_key
 from .catalog import catalog, component
+from .contracts.platform_codes import Space, directory_key, indicator_number, platform_code
 from .collection_catalog import (
     POTATO_FIELD_SUMMARIES, CollectionDirectory, CollectionResolution, CollectionResolutionRequest,
     collection_directory, crop_types, resolve_collection_items,
 )
 from .crop_growth_stages import CropGrowthStages, read_crop_growth_stages
-from .crop_varieties import read_crop_varieties
+from .crop_varieties import PlanSeason, read_crop_varieties, read_plan_stage_schedules
 from .inspection import draft_frequency_fields, inspect_configuration, inspect_definition
 from .contracts.research.collection_diagnostics_openapi import FREQUENCY_RESPONSE, FREQUENCY_SCHEMA
 from .contracts.research.inspection import ResearchInspection
@@ -214,7 +216,12 @@ class ConfigureInput(Contract):
 @directory.get("/research-inputs")
 def list_research_inputs() -> dict:
     """公开四类标准定义和来源限制，不包含企业数据或凭据。"""
-    return input_catalog()
+    data = input_catalog()
+    return {**data, "items": [
+        dict(item, platform_code=indicator_number(item["key"]),
+             variable_platform_code=platform_code(Space.VARIABLE, item["variable"]["code"]))
+        for item in data["items"]
+    ]}
 
 
 @directory.get("/research-rules")
@@ -288,6 +295,15 @@ def crop_growth_stages(crop_code: Code) -> CropGrowthStages:
     return read_crop_growth_stages(crop_code)
 
 
+@directory.post("/collection-items/stage-schedules", dependencies=[Depends(require_key)])
+def plan_stage_schedules(seasons: Annotated[list[PlanSeason], Body(min_length=1, max_length=50)]) -> dict:
+    """按工作计划的品种和播种日核验预计生育阶段。"""
+    allowed = {item["crop_code"] for item in crop_types()["items"]}
+    if any(season.crop_code not in allowed for season in seasons):
+        raise LookupError("Research crop was not found")
+    return read_plan_stage_schedules(seasons)
+
+
 @directory.get("/crop-types/{crop_code}/varieties")
 def crop_varieties(crop_code: Code, request: Request) -> dict:
     """按当前作物读取MLGrowth品种，模拟目录只在明确本地预览中展示。"""
@@ -340,12 +356,13 @@ def get_component(
     code: str, revision: Annotated[int | None, Query(ge=1)] = None
 ) -> dict:
     """返回当前组件或指定的准确历史版本。"""
-    return component_record(component(code, revision))
+    return component_record(component(directory_key(Space.COMPONENT, code), revision))
 
 
 @directory.get("/components/{code}/versions")
 def component_versions(code: str) -> dict:
     """列出可用于历史解释的准确版本。"""
+    code = directory_key(Space.COMPONENT, code)
     component(code)
     items = [
         component_record(item) for (key, _), item in reversed(catalog().items()) if key == code
@@ -360,6 +377,7 @@ def compatible_inputs(
     revision: Annotated[int | None, Query(ge=1)] = None,
 ) -> dict:
     """只列出当前采用组件中数据合同相等的输入端口。"""
+    code = directory_key(Space.COMPONENT, code)
     definition = component(code, revision).definition
     source = next((item for item in definition.outputs if item.code == output), None)
     if source is None:

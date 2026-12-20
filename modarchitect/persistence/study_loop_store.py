@@ -9,8 +9,9 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 from uuid import UUID
 
-from sqlalchemy import Date, and_, cast, func, insert, or_, select, text, update
+from sqlalchemy import and_, func, insert, or_, select, text, update
 
+from .base import owner_fields
 from ..contracts.identifiers import new_uuid7
 from .base import DesignConflict, internal_principal, now
 from .bulk_insert import insert_rows
@@ -53,7 +54,7 @@ class StudyLoopStore:
         with self.store.engine.connect() as connection:
             count = connection.execute(text("""
                 SELECT count(*) FROM pg_class c WHERE c.relnamespace='public'::regnamespace
-                  AND c.relname IN ('research_collection_applications','research_collection_calendar','research_collection_source_retries','research_daily_training')
+                  AND c.relname IN ('research_collection_applications','research_collection_calendar','research_collection_source_retries','research_training_daily')
                   AND c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role(c.relowner,'MEMBER')
             """)).scalar_one()
         if count != 4:
@@ -100,11 +101,14 @@ class StudyLoopStore:
 
                 register_events(tx, study, calendar_rows)
             tx.connection.execute(insert(execution_index).values(study_id=study["study_id"],
-                owner_json={"source": owner.company.source, "company_id": owner.company.company_id, "subject": owner.subject},
+                **owner_fields(owner),
                 last_tick=now(),
                 manual_dispatch_after=now() if any(event["kind"] == "manual" for event in occurrences) else None,
                 initial_collection_until=row["created_at"] if any(event["kind"] == "automatic" for event in occurrences) else None,
                 initial_dispatch_after=now() if any(event["kind"] == "automatic" for event in occurrences) else None))
+            from .manual_dispatch_store import sync_progress_summary_in
+
+            sync_progress_summary_in(tx, study["study_id"])
             return dict(row)
 
     def request_initial_dispatch(self, owner, study_id: UUID) -> None:
@@ -132,7 +136,7 @@ class StudyLoopStore:
             lease = instant + timedelta(minutes=2)
             connection.execute(update(execution_index).where(execution_index.c.study_id == row["study_id"])
                 .values(initial_dispatch_after=lease))
-        return internal_principal(row["owner_json"]), row["study_id"], row["initial_collection_until"], lease
+        return internal_principal(row), row["study_id"], row["initial_collection_until"], lease
 
     def finish_initial_dispatch(self, owner, study_id: UUID, lease: datetime, *, done: bool, blocked: bool = False) -> None:
         """只结束本次租期；中断/迟到响应不能清掉后来认领的补投。"""
@@ -251,8 +255,7 @@ class StudyLoopStore:
         zone = ZoneInfo("Asia/Shanghai")
         lower = datetime.combine(start, time.min, zone)
         upper = datetime.combine(end + timedelta(days=1), time.min, zone)
-        overlap = and_(events.c.kind == "manual", cast(events.c.spec["collection_window"]["end_date"].as_string(), Date) >= start)
-        query = event_query().where(events.c.study_id == study_id, or_(events.c.scheduled_at >= lower, overlap), events.c.scheduled_at < upper)
+        query = event_query().where(events.c.study_id == study_id, or_(events.c.scheduled_at >= lower, events.c.window_end >= start), events.c.scheduled_at < upper)
         if kind:
             query = query.where(events.c.kind == kind)
         with self.store.transaction(owner) as tx:
@@ -269,6 +272,10 @@ class StudyLoopStore:
                 if key in values and row[key] is not None and row[key] != values[key]:
                     raise DesignConflict("Calendar event already uses different execution evidence")
             tx.connection.execute(update(events).where(events.c.event_id == event_id).values(**values))
+            if row["kind"] == "manual":
+                from .manual_dispatch_store import sync_progress_summary_in
+
+                sync_progress_summary_in(tx, study_id)
 
     def training(self, owner, study_id: UUID, evidence: dict, *, dataset_id=None, run_id=None, model_id=None, transaction=None) -> dict:
         """首轮数据集和运行只绑定一次，竞争者复用先封存的身份。"""
@@ -342,6 +349,9 @@ class StudyLoopStore:
                                       .values(stage_json=stage, status="planned" if allowed else "not_applicable"))
             if application["status"] == "active":
                 self.manual_dispatch.request_in(tx, study_id, wake=True)
+            from .manual_dispatch_store import sync_progress_summary_in
+
+            sync_progress_summary_in(tx, study_id)
 
     def progress(self, owner, study_id: UUID, start: date, end: date) -> list[dict]:
         """批量读取回执与来源状态，避免就绪检查逐项访问数据库。"""
@@ -409,18 +419,41 @@ class StudyLoopStore:
             # 此处尚未恢复企业主体；不能连接强制 RLS 的应用表，否则所有研究都不可见。
             # advance 在恢复受限主体后核验应用状态。
             rows = list(connection.execute(select(execution_index).order_by(execution_index.c.last_tick).limit(20)).mappings())
-        return [(internal_principal(row["owner_json"]), row["study_id"]) for row in rows]
+        return [(internal_principal(row), row["study_id"]) for row in rows]
 
-    def next_study(self, after: UUID | None) -> tuple | None:
+    def next_study(self, after: UUID | None, *, registered=None, require_scope: bool = False) -> tuple | None:
         """按不可变身份逐研究分页，不受推进时last_tick变化影响。"""
         query = select(execution_index).order_by(execution_index.c.study_id).limit(1)
+        if registered is not None:
+            query = query.where(execution_index.c.study_id.in_(registered), execution_index.c.overview_scope_id.is_not(None))
+        elif require_scope:
+            query = query.where(execution_index.c.overview_scope_id.is_not(None))
         if after is not None:
             query = query.where(execution_index.c.study_id > after)
         with self.store.engine.connect() as connection:
             row = connection.execute(query).mappings().one_or_none()
-        return (internal_principal(row["owner_json"]), row["study_id"]) if row else None
+        return (internal_principal(row), row["study_id"]) if row else None
 
     def ticked(self, owner, study_id: UUID) -> None:
         """完成一次有界推进后更新调度顺序。"""
         with self.store.transaction(owner) as tx:
             tx.connection.execute(update(execution_index).where(execution_index.c.study_id == study_id).values(last_tick=now()))
+
+    def pause(self, owner, study_id: UUID) -> dict:
+        """归档停用研究实施：保留全部不可变历史证据，仅停止后台清洗、概览刷新与调度轮询。"""
+        with self.store.transaction(owner) as tx:
+            row = tx.connection.execute(
+                select(applications).where(applications.c.study_id == study_id).with_for_update()
+            ).mappings().one_or_none()
+            if row is not None:
+                tx.connection.execute(
+                    update(applications)
+                    .where(applications.c.study_id == study_id)
+                    .values(status="paused", updated_at=now())
+                )
+                tx.connection.execute(
+                    update(execution_index)
+                    .where(execution_index.c.study_id == study_id)
+                    .values(overview_after=None, initial_dispatch_after=None, manual_dispatch_after=None)
+                )
+            return {"study_id": str(study_id), "status": "paused", "had_application": row is not None}

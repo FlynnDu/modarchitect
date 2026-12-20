@@ -27,16 +27,21 @@ from ..sampling_requirements import require_sampling_readiness
 
 
 def validate_sampling_units(definition: dict, table: dict) -> None:
-    """采用真实目标尺度核对整条计算链，旧组件不能隐式忽略样本身份。"""
+    """采用真实目标尺度或清洗规则显式聚合粒度核对整条计算链，旧组件不能隐式忽略样本身份。"""
     kinds = {row["sample"]["kind"] if row.get("sample") else "field_season" for row in table["rows"]}
-    expected = validate_sampling_pairing(definition)
+    cleaning = definition.get("cleaning_spec") or {}
+    if cleaning.get("row_grain") in {"plot_day", "field_season"}:
+        expected = "field_season"
+    else:
+        expected = validate_sampling_pairing(definition)
     if len(kinds) != 1 or expected not in kinds:
         raise ValueError("Observation sampling scale differs from the declared target sampling scale")
-    targets = set(definition["evaluation"]["target_codes"])
-    target_kinds = {row["unit_kind"] for row in definition["collection_requirements"] if row["variable_code"] in targets}
-    if target_kinds == {"point", "quadrat"} and any(
-            row["sample"]["sample_ref"] != row["sample"]["point_ref"] for row in table["rows"]):
-        raise ValueError("Mixed point and quadrat targets require the same sampling unit, not a subsample")
+    if expected != "field_season":
+        targets = set(definition["evaluation"]["target_codes"])
+        target_kinds = {row["unit_kind"] for row in definition["collection_requirements"] if row["variable_code"] in targets}
+        if target_kinds == {"point", "quadrat"} and any(
+                row["sample"]["sample_ref"] != row["sample"]["point_ref"] for row in table["rows"]):
+            raise ValueError("Mixed point and quadrat targets require the same sampling unit, not a subsample")
     for node in definition["composition"]["nodes"]:
         reference = node["component"]
         entry = catalog()[reference["code"], reference["revision"]]
@@ -122,6 +127,8 @@ def prepare_observations(definition: dict, operation: str,
                          scientific_contexts: tuple | list = (), field_units=(), sampling_observations=(),
                          exploration: dict | None = None) -> PreparedRun:
     """准备普通观测执行，真实来源、变量绑定和标签资格使用现有权威规则。"""
+    if data_kind in {"scenario", "external_observed", "asset_pool_observed"}:
+        raise ExecutionRejected("input_source", "Model application inputs are for prediction only")
     policy = definition.get("observation_alignment") or {}
     if policy.get("past_inputs") and (alignment_evidence is None or alignment_evidence.get("policy") != policy):
         raise ExecutionRejected("input_bindings", "跨日输入必须从本研究已验收任务构表并封存配对证据，不能用上传表替代。", ["observations"])
@@ -152,7 +159,12 @@ def prepare_observations(definition: dict, operation: str,
                 if observed_required and columns[code]["value_kind"] != "observed":
                     raise ValueError("Training labels require observed measurements")
                 for row in table["rows"]:
-                    variables[code].validate_value(row["values"][code])
+                    value = row["values"][code]
+                    if value is None:
+                        if observed_required:
+                            raise ValueError("Training target %s cannot be missing" % code)
+                        continue
+                    variables[code].validate_value(value)
 
     _check("input_bindings", check_columns, ["observations"])
     if operation in {"train", "calibrate"}:
@@ -160,8 +172,13 @@ def prepare_observations(definition: dict, operation: str,
             definition, table, scientific_contexts=scientific_contexts, alignment_evidence=alignment_evidence,
             source_snapshots=source_snapshots, field_units=field_units, sampling_observations=sampling_observations), ["observations"])
     if any(TRAINING_CUTOFF in recipe.runtime_fields.values() for recipe in plan.input_recipes.values()):
-        cutoff = _check("input_data", lambda: _training_cutoff(plan, table), ["observations"])
-        payload["training_cutoff"] = cutoff
+        if plan.evaluation.split_unit == "field_season":
+            cutoff, holdout_objects = _check("input_data", lambda: _field_season_holdout(plan, table), ["observations"])
+            payload["training_cutoff"] = cutoff
+            payload["holdout_objects"] = holdout_objects
+        else:
+            cutoff = _check("input_data", lambda: _training_cutoff(plan, table), ["observations"])
+            payload["training_cutoff"] = cutoff
     if exploration is not None:
         if operation != "train" or data_kind != "user_supplied":
             raise ExecutionRejected("operation", "探索性训练只能采用已验收的研究资料。")
@@ -170,6 +187,34 @@ def prepare_observations(definition: dict, operation: str,
     payload.pop("variable_usages")
     payload.update(observations=table, data_kind=data_kind, input_sources=sources)
     return PreparedRun(payload)
+
+
+def _field_season_holdout(plan: ResearchPlan, table: dict) -> tuple[str, list[dict]]:
+    """按独立地块种植季对象确定训练与留出集合，解决整季汇总同日采收无法按日期切分的问题。"""
+    objects = sorted({
+        (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"])
+        for row in table["rows"]
+    })
+    if len(objects) < 2:
+        raise ValueError("Field-season evaluation requires observations from at least two distinct field-seasons")
+    explicit = set(plan.evaluation.holdout_unit_refs)
+    if explicit:
+        holdout = [obj for obj in objects if obj[0] in explicit or f"{obj[0]}:{obj[2]}" in explicit]
+        train = [obj for obj in objects if obj not in set(holdout)]
+        if not train or not holdout:
+            raise ValueError("Configured holdout_unit_refs must leave both training and holdout field-seasons")
+    else:
+        percent = plan.evaluation.training_percent or DEFAULT_TRAINING_PERCENT
+        train_count = min(len(objects) - 1, max(1, len(objects) * percent // 100))
+        train, holdout = objects[:train_count], objects[train_count:]
+    train_set = set(train)
+    train_dates = [
+        row["business_date"] for row in table["rows"]
+        if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) in train_set
+    ]
+    cutoff = max(train_dates)
+    holdout_objects = [{"field_ref": f, "crop_code": c, "season_ref": s} for f, c, s in holdout]
+    return cutoff, holdout_objects
 
 
 def _training_cutoff(plan: ResearchPlan, table: dict) -> str:
@@ -216,13 +261,15 @@ def prepare_template(definition: dict, template_id: str, checksum: str,
 
 
 def prepare_prediction(model: dict, observations: ObservationTable, data_kind: str,
-                       subject: str, registered: dict, source_snapshots: list[dict]) -> PreparedRun:
+                       subject: str, registered: dict, source_snapshots: list[dict],
+                       *, external_validation: bool = False) -> PreparedRun:
     """准确模型的纯推理准备供私有、持续和发布入口共用，不读取训练标签。"""
     if "exploration" in model["model_json"]:
         raise ValueError("探索性模型只支持本轮冻结的独立地块评分，不能用于普通预测或发布。")
-    if (model["model_json"]["plan"].get("observation_alignment") or {}).get("past_inputs"):
+    if data_kind not in {"scenario", "external_observed"} and (model["model_json"]["plan"].get("observation_alignment") or {}).get("past_inputs"):
         raise ValueError("采用跨日输入的回顾性模型暂不开放独立预测；预测输入须具备同一配对合同及逐值日期证据。")
-    return _prediction_inputs(model, observations, data_kind, subject, registered, source_snapshots)
+    return _prediction_inputs(model, observations, data_kind, subject, registered, source_snapshots,
+                              external_validation=external_validation)
 
 
 def prepare_growth_validation(model: dict, content: dict, subject: str, registered: dict,
@@ -249,7 +296,8 @@ def prepare_growth_validation(model: dict, content: dict, subject: str, register
 
 
 def _prediction_inputs(model: dict, observations: ObservationTable, data_kind: str,
-                       subject: str, registered: dict, source_snapshots: list[dict]) -> PreparedRun:
+                       subject: str, registered: dict, source_snapshots: list[dict],
+                       *, external_validation: bool = False) -> PreparedRun:
     """核验模型制品与原始观测，普通预测和受限评分走同一来源与尺度门槛。"""
     frozen = model["model_json"]["profiles"]
     if any(registered.get(code) != spec for code, spec in frozen.items()):
@@ -259,17 +307,50 @@ def _prediction_inputs(model: dict, observations: ObservationTable, data_kind: s
     plan = ResearchPlan.model_validate(model["model_json"]["plan"])
     needed = external_input_codes(plan, "predict")
     columns = {column["code"]: column for column in table["columns"]}
+    application = data_kind in {"scenario", "external_observed", "asset_pool_observed"}
+    targets = set(plan.evaluation.target_codes) if external_validation else set()
+    required = needed | targets
+    if external_validation and (data_kind not in {"external_observed", "asset_pool_observed"}
+                                or not targets or targets & needed):
+        raise ValueError("外部实测目标必须与模型输入特征分离。")
+    if application and (source_snapshots or set(columns) != required):
+        raise ValueError("请按准确模型提供全部输入特征，只有外部验证须同时提供全部实测目标。")
+    if any(columns[code]["value_kind"] != "observed" for code in targets):
+        raise ValueError("外部验证目标必须为实测值。")
     for variable in plan.variables:
-        if variable.code not in needed:
+        if variable.code not in required:
             continue
         if variable.code not in columns or columns[variable.code]["unit"] != variable.unit:
             raise ValueError("Prediction variable or scientific unit differs: %s" % variable.code)
         for row in table["rows"]:
-            variable.validate_value(row["values"][variable.code])
+            value = row["values"][variable.code]
+            if value is None and not application:
+                continue
+            try:
+                variable.validate_value(value)
+            except ValueError as exc:
+                if not application:
+                    raise
+                bounds = "，".join(f"{label} {bound}" for label, bound in (
+                    ("最小值", variable.minimum), ("最大值", variable.maximum)) if bound is not None)
+                raise ValueError(f"指标 {variable.code} 必须是物理范围内的有限数值。{bounds}") from exc
     sources = seal_input_sources(model["model_json"]["plan"], table, data_kind, subject,
                                  allow_legacy=model["model_json"].get("input_sources") is None,
-                                 source_snapshots=source_snapshots)
-    return PreparedRun({"kind": "predict", "pipeline": model["model_json"], "observations": table,
+                                 source_snapshots=source_snapshots, prediction=True)
+    extra = {}
+    if data_kind == "scenario":
+        extra.update(prediction_mode="manual_scenario", source_label="情景推演（用户输入）")
+    elif data_kind == "asset_pool_observed" and not external_validation:
+        extra.update(prediction_mode="asset_pool_auto", source_label="资产池实证")
+    if external_validation:
+        # 原表作为验证凭据单独封存，推理组件及其输入摘要中均不含实测目标。
+        extra["external_reference"] = table
+        table = ObservationTable.model_validate({
+            "columns": [col for col in table["columns"] if col["code"] in needed],
+            "rows": [{**row, "values": {k: v for k, v in row["values"].items() if k in needed}}
+                     for row in table["rows"]],
+        }).sealed()
+    return PreparedRun({"kind": "predict", "pipeline": model["model_json"], "observations": table, **extra,
                         "profiles": frozen, "model_id": str(model["model_id"]),
                         "model_sha256": model["model_sha256"], "data_kind": data_kind,
                         "input_sources": sources})

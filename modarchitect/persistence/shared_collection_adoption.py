@@ -19,6 +19,7 @@ from ..collection_schedule import planned_growth_stage
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from .shared_collection_tables import jobs, members, adoptions
 from .shared_collection_locks import lock_descriptors
+from ..point_readings import accepts_series
 from .shared_observation_reader import job_observations
 
 
@@ -88,10 +89,13 @@ def _active_job(job):
 def _prepare_adoptions(tx, job, originals):
     """观测有效与各研究需求满足分别验证；未到齐字段的研究继续待办。"""
     result = []
+    has_series = any("series" in f for row in originals for f in row["source_fields"].values())
     for member in job["members"]:
         if member["task_id"] is None or member.get("adoption_id"):
             continue
         rule = member["rule_json"]
+        if has_series and not accepts_series(rule):
+            raise DesignConflict("Instrument series cannot be adopted under different aggregation rules")
         wanted = {item["field_code"] for item in rule["indicators"]}
         if any(not wanted <= row["measurements"].keys() for row in originals):
             continue
@@ -214,3 +218,6 @@ def adopt_materialized_member(tx, member_id):
             adoption["reuse_grant_id"] = originals[0]["reuse_grant_id"]
     if rows:
         tx.connection.execute(insert(adoptions), rows)
+        from .manual_dispatch_store import sync_progress_summary_in
+
+        sync_progress_summary_in(tx, [row["study_id"] for row in rows])

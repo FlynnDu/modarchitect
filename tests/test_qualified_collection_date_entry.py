@@ -162,10 +162,10 @@ def test_unreviewed_date_plan_cannot_freeze_or_issue_tasks(qualified_catalog, ma
                 "catalog_key": "sampling_indicator:lai@1.1.0"}
     with engine.connect() as connection:
         original = dict(connection.execute(text("SELECT binding_state,review_note FROM "
-            "business_collection_draft.collection_item_indicators WHERE " + predicate), identity).mappings().one())
+            "collection_catalog.collection_item_indicators WHERE " + predicate), identity).mappings().one())
     try:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_indicators "
+            connection.execute(text("UPDATE collection_catalog.collection_item_indicators "
                 "SET binding_state='source_matched' WHERE " + predicate), identity)
         [unreviewed] = [row for row in CollectionCatalogStore(engine).read([identity["catalog_key"]])
                        if all(row[key] == identity[key] for key in identity)]
@@ -186,7 +186,7 @@ def test_unreviewed_date_plan_cannot_freeze_or_issue_tasks(qualified_catalog, ma
                                       {"study_id": UUID(study.rsplit("/", 1)[1])}).scalar_one() == 0
     finally:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_indicators "
+            connection.execute(text("UPDATE collection_catalog.collection_item_indicators "
                 "SET binding_state=:binding_state,review_note=:review_note WHERE " + predicate), {**identity, **original})
     applied = maize.post(study + "/collection-application", headers=AUTH, json=application).raise_for_status().json()
     assert applied["settings_json"]["occurrence_count"] == 4

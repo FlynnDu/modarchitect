@@ -22,6 +22,8 @@ from .collection_tasks import (
 from .contracts.identifiers import identity_sha256, new_uuid7
 from .contracts.model_center.components import Contract
 from .persistence.base import DesignConflict
+from .point_readings import PointReadings
+from .persistence.shared_readings import insert_readings
 from .persistence.shared_collection_registration import (
     claim_tuber_receipt,
     lock_descriptors,
@@ -38,7 +40,11 @@ from .persistence.shared_collection_tables import (
     observations,
     task_links,
 )
-from .persistence.shared_observation_reader import adopted_task, job_observations
+from .persistence.shared_observation_reader import (
+    adopted_task,
+    job_observations,
+    job_observations_batch,
+)
 from .shared_collection_rules import common_window, geometry_identity, specimen_key
 from .persistence.shared_collection_adoption import (
     _read_in as _read_in,
@@ -75,9 +81,10 @@ def _form(job):
     return {**value, "sha256": identity_sha256(value)}
 
 
-def _view_in(tx, job):
+def _view_in(tx, job, *, originals=None):
     """从采用与原字段推导真实进度，人员履约不使用另一个可漂移状态字段。"""
-    originals = job_observations(tx, job["job_id"])
+    if originals is None:
+        originals = job_observations(tx, job["job_id"])
     active = _active_job(job)
     completed = {
         member["member_id"] for member in job["members"] if member.get("adoption_id")
@@ -174,9 +181,9 @@ def _view_in(tx, job):
     }
 
 
-def _validate_partial(job, body):
+def _validate_partial(job, records):
     """只在新版最终值协议允许完整字段子集，每条仍走原科学/单位/日期验证器。"""
-    supplied = {frozenset(row.measurements) for row in body.observations}
+    supplied = {frozenset(row.measurements) for row in records}
     if len(supplied) != 1:
         raise ValueError(
             "A partial collection command must provide the same complete measurement fields for each record"
@@ -211,7 +218,7 @@ def _validate_partial(job, body):
         sample_ref=scope["sample_ref"],
         variety_no=scope["crop_variety_no"],
         entry_format=RESULT_ENTRY,
-        observations=body.observations,
+        observations=records,
     )
     return _validate_records(base, window["start_date"], submission)
 
@@ -322,7 +329,15 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
         )
     if not any(member["task_id"] for member in job["members"]):
         raise ValueError("Collection job has no qualified issued task yet")
-    validated = _validate_partial(job, body)
+    series = None
+    if isinstance(body, PointReadings):
+        if view["status"] != "pending":
+            raise DesignConflict("Instrument readings require an unstarted job")
+        samples, series = body.prepare(job)
+        # 保留日均观测，最小和最大值只经过同一表单的单位、范围和日期校验。
+        validated, *_ = [_validate_partial(job, (sample,)) for sample in samples]
+    else:
+        validated = _validate_partial(job, body.observations)
     originals = _prepare_originals(tx, job, validated)
     if specimen and signature.get("item_code") == "manual_potato_tuber_harvest":
         claim_tuber_receipt(tx, job, specimen, preview=preview)
@@ -330,6 +345,8 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
     profile = signature["profile_code"]
     for row in originals:
         row["result_id"] = new_uuid7() if row["new_fields"] else None
+        if series:
+            series["result_id"] = str(row["result_id"])
         for code, value in row["new_fields"].items():
             row["source_fields"][code] = {
                 "result_id": str(row["result_id"]),
@@ -337,6 +354,7 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
                 "profile_code": profile,
                 "field_code": code,
                 "value_sha256": identity_sha256(value),
+                **({"series": series} if series else {}),
             }
     adoption_rows = _prepare_adoptions(tx, job, originals)
     receipt = {
@@ -368,6 +386,7 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
             request_sha256=digest,
             manifest_json={
                 "format": "shared_capture_v1",
+                **({"series": series} if series else {}),
                 "receipt": receipt,
                 "revision_sha256": body.revision_sha256,
                 "records": [
@@ -396,7 +415,9 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
                     }
                 )
             )
-        if row["new_fields"]:
+        if series:
+            insert_readings(tx, body, row, capture_id)
+        elif row["new_fields"]:
             tx.connection.execute(
                 insert(RESULT_TABLES[profile]).values(
                     result_id=row["result_id"],
@@ -408,6 +429,7 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
                     },
                 )
             )
+        if row["new_fields"]:
             tx.connection.execute(
                 insert(field_refs),
                 [
@@ -427,6 +449,9 @@ def persist_submission(tx, job, person, key, body, *, preview=False):
             )
     if adoption_rows:
         tx.connection.execute(insert(adoptions), adoption_rows)
+        from .persistence.manual_dispatch_store import sync_progress_summary_in
+
+        sync_progress_summary_in(tx, [row["study_id"] for row in adoption_rows])
     return receipt
 
 
@@ -625,9 +650,17 @@ class SharedCollection:
                 .offset(offset)
                 .limit(limit + 1)
             ).all()
+            page = rows[:limit]
+            observations_by_job = job_observations_batch(
+                tx, [job_id for job_id, _ in page]
+            )
             items = [
-                _view_in(tx, _read_in(tx, job_id, assignee))
-                for job_id, assignee in rows[:limit]
+                _view_in(
+                    tx,
+                    _read_in(tx, job_id, assignee),
+                    originals=observations_by_job[job_id],
+                )
+                for job_id, assignee in page
             ]
         return {
             "items": items,

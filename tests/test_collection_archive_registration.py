@@ -10,6 +10,10 @@ import os
 
 import pytest
 from sqlalchemy import create_engine, select, text
+from sqlalchemy.exc import DBAPIError
+
+from modarchitect.persistence.collection_archive_store import archive_tables
+from modarchitect.persistence.platform_codes import item_reference
 
 from modarchitect.collection_archives import archive_manifest
 from modarchitect.contracts.identifiers import identity_sha256
@@ -59,6 +63,15 @@ def catalog_registration():
         engine.dispose()
 
 
+def test_registration_requires_both_source_indexes(catalog_registration):
+    """目录登记不接受只剩另一种来源的唯一索引。外层事务会恢复索引。"""
+    adapter, connection = catalog_registration
+    table = archive_tables()["weather"]
+    next(index for index in table.indexes if "snapshot_id" in index.columns).drop(connection)
+    with pytest.raises(ValueError, match="source indexes differ"):
+        register_collection_archives(adapter)
+
+
 def evidence_for(report):
     """仅测试用工程证书；实际上线必须由逐项真实验收结果产生。"""
     return {"kind": "engineering_acceptance", "manifest_sha256": report["manifest_sha256"],
@@ -71,15 +84,15 @@ def test_stage_is_idempotent_preserves_parents_and_requires_explicit_evidence(ca
     """真实暂存318项349映射，不改父项，不直接复制旧批准资格。"""
     engine, connection = catalog_registration
     old = connection.scalar(text("SELECT md5(string_agg(row_to_json(i)::text,'' ORDER BY i.item_code,i.item_version)) "
-        "FROM business_collection_draft.collection_item_versions i"))
+        "FROM collection_catalog.collection_item_versions i"))
     first = register_collection_archives(engine)
     assert first["state"] == "staged" and first["inserted_items"] == 190 and first["inserted_mappings"] == 349
     second = register_collection_archives(engine)
     assert second["state"] == "staged" and second["inserted_items"] == 0 and second["inserted_mappings"] == 0
     assert first["qualification_requirements"] == second["qualification_requirements"]
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1') AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM collection_catalog.collection_item_indicators WHERE item_version IN (2,3,4) AND binding_state='approved'")) == 0
     current = connection.scalar(text("SELECT md5(string_agg(row_to_json(i)::text,'' ORDER BY i.item_code,i.item_version)) "
-        "FROM business_collection_draft.collection_item_versions i WHERE item_version NOT IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1')"))
+        "FROM collection_catalog.collection_item_versions i WHERE item_version NOT IN (2,3,4)"))
     assert old == current
 
 
@@ -104,7 +117,7 @@ def test_incomplete_or_different_evidence_never_promotes_partial_catalog(catalog
     with pytest.raises(ValueError):
         register_collection_archives(engine, qualification_evidence=evidence)
     assert connection.scalar(select(registrations.c.state)) == "staged"
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1') AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM collection_catalog.collection_item_indicators WHERE item_version IN (2,3,4) AND binding_state='approved'")) == 0
 
 
 def test_registered_marker_survives_missing_children_and_execution_adaptation(catalog_registration):
@@ -116,12 +129,12 @@ def test_registered_marker_survives_missing_children_and_execution_adaptation(ca
     engine, connection = catalog_registration
     register_collection_archives(engine)
     for table in ("collection_item_indicators", "collection_item_fields", "collection_item_versions"):
-        connection.execute(text("DELETE FROM business_collection_draft.%s WHERE item_version IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1')" % table))
+        connection.execute(text("DELETE FROM collection_catalog.%s WHERE item_version IN (2,3,4)" % table))
     rows = execution_rows(CollectionCatalogStore(engine).read(), {})
     assert rows.archive_installed is True
     result = resolve_collection_items(rows, CollectionResolutionRequest(crop_code="potato", indicators=[{"key": "sampling_indicator:lai@1.1.0"}]))
     assert not result.categories and result.unresolved[0].reason == "no_mapping_for_crop"
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1') AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM collection_catalog.collection_item_indicators WHERE item_version IN (2,3,4) AND binding_state='approved'")) == 0
 
 
 def test_successful_exact_engineering_evidence_promotes_once(catalog_registration):
@@ -132,7 +145,7 @@ def test_successful_exact_engineering_evidence_promotes_once(catalog_registratio
     promoted = register_collection_archives(engine, qualification_evidence=evidence)
     assert promoted["state"] == "approved"
     assert register_collection_archives(engine, qualification_evidence=evidence)["inserted_mappings"] == 0
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1') AND binding_state='approved'")) == 349
+    assert connection.scalar(text("SELECT count(*) FROM collection_catalog.collection_item_indicators WHERE item_version IN (2,3,4) AND binding_state='approved'")) == 349
     assert connection.scalar(select(registrations.c.evidence_json))["kind"] == "engineering_acceptance"
     changed = deepcopy(evidence)
     changed["mappings"][0]["evidence_sha256"] = "f" * 64
@@ -150,7 +163,7 @@ def test_trigger_function_body_change_invalidates_schema_bound_qualification(cat
     with pytest.raises(ValueError, match="does not match current contracts"):
         register_collection_archives(engine, qualification_evidence=evidence)
     assert connection.scalar(select(registrations.c.state)) == "staged"
-    assert connection.scalar(text("SELECT count(*) FROM business_collection_draft.collection_item_indicators WHERE item_version IN ('2026-12-02.1','2026-12-02.2','2026-12-03.1') AND binding_state='approved'")) == 0
+    assert connection.scalar(text("SELECT count(*) FROM collection_catalog.collection_item_indicators WHERE item_version IN (2,3,4) AND binding_state='approved'")) == 0
 
 
 def test_archive_privilege_change_invalidates_schema_bound_qualification(catalog_registration):
@@ -170,23 +183,24 @@ def test_mapping_drift_is_rejected_without_repairing_history(catalog_registratio
     engine, connection = catalog_registration
     register_collection_archives(engine)
     entry = archive_manifest()["items"][0]
-    if defect in {"parent_source", "automatic_parent_source"}:
-        if defect == "automatic_parent_source":
-            entry = archive_manifest()["automatic_items"][0]
-        connection.execute(text("UPDATE business_collection_draft.collection_item_indicators SET source_sha256=:sha WHERE item_code=:code AND item_version=:version"),
-            {"sha": "0" * 64, "code": entry["parent_item_code"], "version": entry["parent_item_version"]})
-    elif defect == "storage_route":
-        connection.execute(text("UPDATE business_collection_draft.collection_item_fields SET storage_column='invalid_route' WHERE item_code=:code AND item_version=:version"),
-            {"code": entry["item_code"], "version": entry["item_version"]})
-    elif defect == "missing_mapping":
-        connection.execute(text("DELETE FROM business_collection_draft.collection_item_indicators WHERE item_code=:code AND item_version=:version"),
-            {"code": entry["item_code"], "version": entry["item_version"]})
+    target = " WHERE item_code=:item_code AND item_version=:item_version"
+    if defect in {"parent_source", "automatic_parent_source", "extra_field"}:
+        # 源签名和字段归属在写入数据库时即被拒绝，不能等到重新登记才报错。
+        with pytest.raises(DBAPIError) as failed, connection.begin_nested():
+            if defect == "extra_field":
+                connection.execute(text("UPDATE collection_catalog.collection_item_fields "
+                    "SET field_code='unexpected_field'" + target), item_reference(entry))
+            else:
+                if defect == "automatic_parent_source":
+                    entry = archive_manifest()["automatic_items"][0]
+                parent = dict(item_code=entry["parent_item_code"], item_version=entry["parent_item_version"])
+                connection.execute(text("UPDATE collection_catalog.collection_item_indicators "
+                    "SET source_sha256=:sha" + target), {**item_reference(parent), "sha": "0" * 64})
+        assert failed.value.orig.sqlstate == ("P0001" if defect == "extra_field" else "23503")
     else:
-        connection.execute(text("INSERT INTO business_collection_draft.collection_item_fields "
-            "(item_code,item_version,field_code,field_role,field_label,storage_column,observation_scales,read_only,unit_code,unit_label,validation_schema) "
-            "SELECT item_code,item_version,'unexpected_field',field_role,field_label,'unexpected_field',observation_scales,read_only,unit_code,unit_label,validation_schema "
-            "FROM business_collection_draft.collection_item_fields WHERE item_code=:code AND item_version=:version LIMIT 1"),
-            {"code": entry["item_code"], "version": entry["item_version"]})
-    with pytest.raises(ValueError):
-        register_collection_archives(engine)
+        action = ("UPDATE collection_catalog.collection_item_fields SET storage_column='invalid_route'"
+                  if defect == "storage_route" else "DELETE FROM collection_catalog.collection_item_indicators")
+        connection.execute(text(action + target), item_reference(entry))
+        with pytest.raises(ValueError):
+            register_collection_archives(engine)
     assert connection.scalar(select(registrations.c.state)) == "staged"

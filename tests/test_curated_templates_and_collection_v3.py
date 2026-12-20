@@ -254,7 +254,7 @@ def test_real_pg_v3_resolve_and_regroup_merge_tomato_micro_environment():
         assert item["item_code"] == "manual_tomato_micro_environment"
         assert item["item_version"] == "2026-12-03.1"
         assert item["display_name"] == "番茄 · 微环境原位观测"
-        assert item["archive"]["storage_table"] == "research_obs_micro_environment"
+        assert item["archive"]["storage_table"] == "research_shared_micro_environment"
         assert {ind["key"] for ind in item["indicators"]} == set(MICRO_KEYS)
         assert len(item["independent_item_refs"]) == 3
 

@@ -71,7 +71,7 @@ def participants(monkeypatch):
 
     scope = SimpleNamespace(read=Mock(return_value=None), save=Mock(side_effect=lambda o, m, c, e: {
         "scope_id": uuid4(), "scope_json": c, "scope_sha256": identity_sha256(c)}))
-    studies = SimpleNamespace(applied=lambda o, sid, **kw: (members[sid], version))
+    studies = SimpleNamespace(runtime=SimpleNamespace(overview_studies=frozenset()), applied=lambda o, sid, **kw: (members[sid], version))
     loop = SimpleNamespace(studies=studies, scopes=scope, store=Mock(), readiness=read)
     request = TrainingScopeRequest(study_ids=[east], independent_test_study_ids=[west], exploration=PROFILE)
     return loop, SimpleNamespace(subject="synthetic-test"), request, members, datasets, original

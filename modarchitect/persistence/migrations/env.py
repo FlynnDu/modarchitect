@@ -18,7 +18,8 @@ from modarchitect.persistence import register_collection_archives
 from modarchitect.persistence import batch_implementation_store
 from modarchitect.persistence import training_scope_store
 from modarchitect.persistence import shared_collection_tables
-from modarchitect.persistence import summary_store
+from modarchitect.persistence import overview_store, summary_store
+from modarchitect.persistence import asset_sync_store
 
 
 def migrate() -> None:
@@ -37,7 +38,11 @@ def migrate() -> None:
     assert all(table.metadata is metadata for table in shared_collection_tables.TABLES)
     assert summary_store.dataset_summaries.metadata is metadata
     assert summary_store.run_summaries.metadata is metadata
-    context.configure(connection=connection, target_metadata=metadata)
+    assert overview_store.current.metadata is metadata
+    assert asset_sync_store.asset_observations.metadata is metadata
+    assert asset_sync_store.delivery_outbox.metadata is metadata
+    context.configure(connection=connection, target_metadata=metadata, include_schemas=True,
+                      include_name=lambda name, kind, parents: kind != "schema" or name in (None, "dataset"))
     with context.begin_transaction():
         context.run_migrations()
 

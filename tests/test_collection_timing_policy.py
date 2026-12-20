@@ -132,6 +132,7 @@ def test_item_policy_keeps_same_day_waiting_data_recheck(monkeypatch, policy):
     instant = datetime(2026, 11, 29, 12, tzinfo=BUSINESS_ZONE)
     monkeypatch.setattr("modarchitect.daily_training.now", lambda: instant)
     store, studies = Mock(), Mock()
+    studies.runtime.overview_studies = frozenset()
     store.read.return_value = {"status": "active", "created_at": instant - timedelta(days=10),
                               "settings_json": {"daily_training_time": "08:00", "auto_train": True,
                                                 "collection_timing": {"version": policy}}}
@@ -181,6 +182,31 @@ def test_past_input_uses_exact_sample_and_preserves_provenance():
     assert refs == ["receipt-x", "receipt-y"] and products["daily"] == original
     proof = next(row for row in products["alignment_evidence"]["values"] if row["variable_code"] == "x")
     assert proof["source_date"] == "2026-10-11" and proof["age_days"] == 2
+
+
+@pytest.mark.parametrize("change", [{"point_ref": "P2"}, {"variety_no": "v2"}])
+def test_lineage_retains_the_target_when_sample_names_repeat(change):
+    """同名子样跨点或跨品种时，每个值都要追溯到配对选中的目标。"""
+    definition, products = alignment_case()
+    original = products["daily"]
+    for row in original:
+        row["sample_ref"] = "S1"
+    products["daily"] = original + [{**row, **change} for row in original]
+    expected = {}
+    for index, row in enumerate(products["daily"]):
+        key = str(index)
+        row["submission_ids"] = [key]
+        row["source_observations"] = [{"observation_id": key, "revision": index + 1}]
+        expected[key] = row["point_ref"], row["variety_no"]
+    table, refs = sample_model_table(definition, products)
+    assert len(table.rows) == 2 and len(refs) == 4
+    entries = products["collection_lineage"]["values"]
+    assert len(entries) == 4
+    for entry in entries:
+        sample = entry["target"]["sample"]
+        source = entry["source_observations"][0]
+        assert (sample["point_ref"], sample["variety_no"]) == expected[source["observation_id"]]
+        assert entry["target"]["business_date"] == "2026-10-13"
 
 
 @pytest.mark.parametrize("mutation", ["future", "old", "point", "variety", "season", "stage", "missing_stage", "legacy"])
@@ -317,6 +343,7 @@ def test_daily_scheduler_requires_separate_verified_maintenance(monkeypatch, inv
 
     instant = datetime(2026, 11, 29, 12, tzinfo=BUSINESS_ZONE)
     monkeypatch.setattr('modarchitect.collection_scheduler.now', lambda: instant)
+    monkeypatch.delenv('MODARCHITECT_DS_OVERVIEW_TIME', raising=False)
     monkeypatch.setenv('MODARCHITECT_DS_COLLECTION_WORKFLOW', '11')
     monkeypatch.setenv('MODARCHITECT_DS_COLLECTION_VERSION', '1')
     monkeypatch.setenv('MODARCHITECT_DS_MAINTENANCE_WORKFLOW', '11' if invalid == 'same_workflow' else '22')
@@ -325,9 +352,10 @@ def test_daily_scheduler_requires_separate_verified_maintenance(monkeypatch, inv
 
     def response(request):
         """模拟海豚HTTP，不绕过生产校验分支。"""
-        maintenance = request.url.params['workflowDefinitionCode'] == '22'
+        workflow = request.url.params['workflowDefinitionCode']
+        maintenance = workflow == '22'
         row = {'releaseState': 'ONLINE', 'timezoneId': 'Asia/Shanghai',
-               'crontab': '0 15 * * * ?' if maintenance else '0 0 2 * * ?',
+               'crontab': {'33': '0 0 3 * * ?', '55': '0 7 13 * * ?', '22': '0 15 * * * ?'}.get(workflow, '0 0 2 * * ?'),
                'startTime': '2026-01-01T00:00:00', 'endTime': '2027-01-01T00:00:00'}
         if not maintenance:
             if invalid == 'timezone':
@@ -349,6 +377,23 @@ def test_daily_scheduler_requires_separate_verified_maintenance(monkeypatch, inv
             require_collection_schedule()
     else:
         assert require_collection_schedule()['cadence'] == 'daily_0200'
+        monkeypatch.setenv('MODARCHITECT_DS_OVERVIEW_VERSION', '1')
+        for code in ('11', '22', '44'):
+            monkeypatch.setenv('MODARCHITECT_DS_OVERVIEW_WORKFLOW', code)
+            with pytest.raises(BusinessUnavailable):
+                require_collection_schedule(purpose='overview')
+        monkeypatch.setenv('MODARCHITECT_DS_OVERVIEW_WORKFLOW', '33')
+        assert require_collection_schedule(purpose='overview')['cadence'] == 'daily_0300'
+        monkeypatch.setenv('MODARCHITECT_DS_OVERVIEW_TIME', '13:07')
+        with pytest.raises(BusinessUnavailable):
+            require_collection_schedule(purpose='overview')
+        assert require_collection_schedule()['cadence'] == 'daily_0200'
+        monkeypatch.setenv('MODARCHITECT_DS_OVERVIEW_WORKFLOW', '55')
+        assert require_collection_schedule(purpose='overview')['cadence'] == 'daily_1307'
+        for invalid_time in ('', '7:00', '24:00', '12:60', '03:00:00', '* *'):
+            monkeypatch.setenv('MODARCHITECT_DS_OVERVIEW_TIME', invalid_time)
+            with pytest.raises(BusinessUnavailable):
+                require_collection_schedule(purpose='overview')
 
 
 @pytest.mark.parametrize(('policy', 'scheduled', 'expected'), [("1.0", True, 1), ("2.0", True, 1), (None, True, 0), ("2.0", False, 0)])
@@ -477,6 +522,7 @@ def test_later_daily_cutoff_does_not_train_unchanged_inputs(monkeypatch, policy)
     previous = {'scheduled_date': date(2026, 11, 28), 'run_id': None, 'model_id': None,
                 'training_json': {'status': 'no_new_data', 'dataset_sha256': 'old-cutoff', 'training_input_sha256': 'same'}}
     store, studies = Mock(), Mock()
+    studies.runtime.overview_studies = frozenset()
     store.read.return_value = {'status': 'active', 'created_at': instant - timedelta(days=10),
                               'settings_json': {'daily_training_time': '08:00', 'auto_train': True, 'collection_timing': {'version': policy}}}
     store.daily_cycles.return_value = [previous]

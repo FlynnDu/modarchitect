@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import ProgrammingError
 
+from ..contracts.platform_codes import Space, platform_code
 from .schema import study_template_methods
 
 
@@ -39,13 +40,17 @@ def study_template_method_scope(key: tuple[str, str], engine: Engine | None) -> 
     """连接研究库时以精确查询为准，空范围表示无可采用方法。"""
     if engine is None:
         return bundled_template_methods().get(key, ())
+    try:
+        platform_code(Space.TEMPLATE, key[0])
+    except LookupError:
+        return ()
     table = study_template_methods.c
     stmt = select(table.method_code, table.method_revision).where(
         table.template_id == key[0], table.template_sha256 == key[1],
-    ).order_by(table.method_code, table.method_revision)
+    )
     try:
         with engine.connect() as connection:
-            return tuple((code, revision) for code, revision in connection.execute(stmt))
+            return tuple(sorted((code, revision) for code, revision in connection.execute(stmt)))
     except ProgrammingError as exc:
         if getattr(exc.orig, "sqlstate", None) in {"42P01", "42501"}:
             raise StudyTemplateMethodUnavailable("Study template method directory is unavailable") from exc

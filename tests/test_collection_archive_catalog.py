@@ -265,3 +265,32 @@ def test_legacy_weather_custom_schedule_is_not_replaced_when_static_soil_is_adde
     assert all((row["scheduled_at"].hour, row["scheduled_at"].minute) == (9, 0) for row in weather_events)
     assert len([row for row in events if row["spec"]["rule"].get("acquisition_mode") == "static_reference_v2"]) == 1
     assert updated["collection_plan"][0] == original["collection_plan"][0] and "collection_timing" not in updated
+
+
+def test_observation_design_allows_automatic_and_whole_field_items_and_rejects_superseded_manual_items(grouped_catalog):
+    """2.0 无排期观察设计放行第三方自动及整田人工来源，仍拦截已被替代的旧人工采集项。"""
+    _, manual_rows = grouped_catalog
+    irrigation_row = next(row for row in manual_rows if row["item_code"] == "manual_potato_irrigation_daily")
+    irrigation_selection = CollectionResolutionRequest(crop_code="potato", indicators=[{"key": KEYS[1]}])
+    check_plan_items(
+        manual_rows,
+        irrigation_selection,
+        [{"item_code": irrigation_row["item_code"], "item_version": irrigation_row["item_version"]}],
+        observations=True,
+    )
+
+    superseded_row = next(row for row in manual_rows if row["item_code"] == "manual_potato_soil_olsen_p")
+    superseded_selection = CollectionResolutionRequest(crop_code="potato", indicators=[{"key": KEYS[2]}])
+    with pytest.raises(ValueError, match="current collection items"):
+        check_plan_items(
+            manual_rows,
+            superseded_selection,
+            [{"item_code": superseded_row["item_code"], "item_version": superseded_row["item_version"]}],
+            observations=True,
+        )
+
+    catalog, _, _, _, updated = _automatic_rule_case("soil", "weather")
+    auto_selection = plan_selection(updated)
+    auto_refs = [{"item_code": row["item_code"], "item_version": row["item_version"]} for row in updated["collection_plan"]]
+    check_plan_items(catalog.read([]), auto_selection, auto_refs, observations=True)
+

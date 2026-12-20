@@ -14,6 +14,7 @@ from ..contracts.violations import ContractViolation
 from ..designs import ResearchDesigns
 from ..system_inputs import seal_input_sources, validate_input_bindings
 from ..execution_contracts import execution_capability, validate_execution_profile
+from ..contracts.platform_codes import Space, platform_code
 from ..persistence.source_store import SourceStore
 from ..persistence.dataset_store import DatasetStore
 from ..datasets import ResearchDatasets
@@ -34,6 +35,7 @@ def request_identity(request) -> str:
 def component_record(version: ComponentVersion) -> dict:
     """在纯组件合同上附加当前部署的实际执行可用性。"""
     record = version.record()
+    record["platform_code"] = platform_code(Space.COMPONENT, version.definition.code)
     capability = execution_capability(
         {"code": version.definition.code, "revision": version.definition.revision}
     )
@@ -85,6 +87,8 @@ class ResearchRuntime:
         self.store = store
         self.sources = SourceStore(store.store)
         self.datasets = ResearchDatasets(designs, DatasetStore(store.store), self.sources)
+        self.overviews = None
+        self.overview_studies = frozenset()
 
     def read_run(self, owner: VerifiedPrincipal, run_id: UUID, *, study_id: UUID | None = None) -> dict:
         """依照授权读回运行及其数据集冻结的报告附件。"""

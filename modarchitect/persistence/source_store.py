@@ -5,14 +5,21 @@
 """持久化独立采集执行和不可变来源快照，保持主体隔离与准确回执。"""
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from datetime import date, timedelta
 from secrets import compare_digest, token_urlsafe
 from uuid import UUID
+
+from .base import owner_columns, owner_fields
+from ..contracts.platform_codes import Space
+from .platform_codes import CatalogNumber
 
 from sqlalchemy import (
     CheckConstraint,
     Connection,
     Column,
+    Computed,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -31,8 +38,10 @@ from sqlalchemy import (
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..input_sources.contracts import instant, validate_acquisition_result
+from ..read_context import member_evidence
 from .base import DesignConflict, internal_principal
 from .design_store import DesignStore
+from .dispatch_capacity import ACQUISITION_STATUS
 from .schema import metadata
 
 acquisitions = Table(
@@ -45,7 +54,7 @@ acquisitions = Table(
     Column("request_sha256", String(64), nullable=False),
     Column("input_json", JSON, nullable=False),
     Column("input_sha256", String(64), nullable=False),
-    Column("status", String(24), nullable=False),
+    Column("status", ACQUISITION_STATUS, nullable=False),
     Column("attempt_id", Uuid),
     Column("lease_until", DateTime(timezone=True)),
     Column("scheduler_id", String(128)),
@@ -57,10 +66,6 @@ acquisitions = Table(
     UniqueConstraint("acquisition_id", "study_id", name="uq_acquisition_study_identity"),
     ForeignKeyConstraint(["study_id", "design_id"],
                          ["research_studies.study_id", "research_studies.design_id"], name="fk_acquisition_study"),
-    CheckConstraint(
-        "status IN ('queued','dispatching','submitted','running','succeeded','failed','uncertain','cancelled')",
-        name="ck_input_acquisition_status",
-    ),
     CheckConstraint(
         "input_sha256 ~ '^[a-f0-9]{64}$' AND request_sha256 ~ '^[a-f0-9]{64}$'",
         name="ck_input_acquisition_sha",
@@ -75,8 +80,11 @@ snapshots = Table(
         ForeignKey("input_acquisitions.acquisition_id"),
         nullable=False,
     ),
-    Column("variable_code", String(96), nullable=False),
+    Column("variable_code", CatalogNumber(Space.VARIABLE), nullable=False),
     Column("snapshot_json", JSON, nullable=False),
+    *(Column(key, Date, Computed("make_date(" + ",".join(
+        f"split_part(snapshot_json #>> '{{request,{key}}}', '-', {part})::int" for part in (1, 2, 3)
+    ) + ")", persisted=True)) for key in ("start_date", "end_date")),
     Column("snapshot_sha256", String(64), nullable=False),
     Column("archive_contract_sha256", String(64)),
     UniqueConstraint(
@@ -93,9 +101,9 @@ dispatch = Table(
         ForeignKey("input_acquisitions.acquisition_id"),
         primary_key=True,
     ),
-    Column("owner_json", JSON, nullable=False),
+    *owner_columns(),
     Column("dispatch_token", String(128), nullable=False),
-    Column("status", String(24), nullable=False),
+    Column("status", ACQUISITION_STATUS, nullable=False),
     Column("claimed_at", DateTime(timezone=True)),
 )
 
@@ -199,11 +207,7 @@ class SourceStore:
             tx.connection.execute(
                 insert(dispatch).values(
                     acquisition_id=identity,
-                    owner_json={
-                        "source": owner.company.source,
-                        "company_id": owner.company.company_id,
-                        "subject": owner.subject,
-                    },
+                    **owner_fields(owner),
                     dispatch_token=token_urlsafe(48),
                     status="queued",
                 )
@@ -278,12 +282,11 @@ class SourceStore:
     def study_report_snapshots(self, owner: VerifiedPrincipal, study_id: UUID,
                                codes: set[str], start: date, end: date) -> list[dict]:
         """读取实例范围内相交日期的已完成快照，继续使用主体的数据库权限。"""
-        request = snapshots.c.snapshot_json["request"]
         query = select(snapshots).join(acquisitions).where(
             acquisitions.c.study_id == study_id, acquisitions.c.status == "succeeded",
             snapshots.c.variable_code.in_(codes),
-            request["start_date"].as_string() <= end.isoformat(),
-            or_(request["end_date"].as_string() >= start.isoformat(),
+            snapshots.c.start_date <= end,
+            or_(snapshots.c.end_date >= start,
                 snapshots.c.snapshot_json["format"].as_string() == "static_source_snapshot_v2"),
         ).limit(1001)
         with self.store.transaction(owner) as tx:
@@ -304,6 +307,15 @@ class SourceStore:
             raise ValueError("Source snapshot references must be unique and bounded")
         if not identities:
             return []
+        cached, remember = member_evidence(self, owner, study_id, allow_prior_unbound)
+        missing = [key for key in identities if key not in cached] if cached else identities
+        fresh = self._resolve_batch(owner, missing, study_id, allow_prior_unbound) if missing else {}
+        if remember:
+            cached.update(deepcopy(fresh))
+        return [fresh[key] if key in fresh else deepcopy(cached[key]) for key in identities]
+
+    def _resolve_batch(self, owner, identities, study_id, allow_prior_unbound) -> dict[UUID, dict]:
+        """完整核验同一事务的查询结果，异常时不向其他批次暴露部分结果。"""
         allowed = (study_id, None) if allow_prior_unbound else (study_id,)
         with self.store.transaction(owner) as tx:
             rows = tx.connection.execute(select(snapshots).join(acquisitions).where(
@@ -314,11 +326,11 @@ class SourceStore:
             from .collection_archive_store import read_source_archives
 
             verified = read_source_archives(tx.connection, rows)
-            result = []
+            result = {}
             for identity in identities:
                 if identity not in found:
                     raise LookupError("Input source snapshot was not found")
-                result.append(self._snapshot_evidence({**found[identity], "snapshot_json": verified[identity]}))
+                result[identity] = self._snapshot_evidence({**found[identity], "snapshot_json": verified[identity]})
             return result
 
     def next_dispatch(self) -> dict | None:
@@ -350,7 +362,7 @@ class SourceStore:
                 .values(status="dispatching", claimed_at=claimed_at)
             )
         try:
-            with self.store.transaction(internal_principal(row["owner_json"])) as tx:
+            with self.store.transaction(internal_principal(row)) as tx:
                 acquisition = tx.connection.execute(select(acquisitions.c.study_id, acquisitions.c.input_json).where(
                     acquisitions.c.acquisition_id == row["acquisition_id"],
                 )).mappings().one()
@@ -386,7 +398,7 @@ class SourceStore:
             token is not None and not compare_digest(row["dispatch_token"], token)
         ):
             raise LookupError("Input acquisition dispatch was not found")
-        return internal_principal(row["owner_json"])
+        return internal_principal(row)
 
     def dispatch_result(
         self, identity: UUID, scheduler_id: str | None, error: str | None
@@ -585,7 +597,7 @@ class SourceStore:
                 .all()
             )
         for job in pending:
-            with self.store.transaction(internal_principal(job["owner_json"])) as tx:
+            with self.store.transaction(internal_principal(job)) as tx:
                 row = (
                     tx.connection.execute(
                         select(acquisitions)

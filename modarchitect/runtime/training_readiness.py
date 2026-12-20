@@ -54,14 +54,30 @@ def training_readiness(payload: dict) -> dict:
         if recipe is None:
             results.append({"node": node["code"], "ready": False, "reason": "training_configuration_unavailable"})
             continue
-        parameters = configuration(recipe, plan, table, training_cutoff=payload.get("training_cutoff"))
+        parameters = configuration(
+            recipe, plan, table,
+            training_cutoff=payload.get("training_cutoff"),
+            holdout_objects=payload.get("holdout_objects"),
+        )
         cutoff = parameters.get("training_end") or parameters.get("fit_through")
         if not cutoff:
             results.append({"node": node["code"], "ready": False, "reason": "training_cutoff_unavailable"})
             continue
-        history = [row for row in table["rows"] if row["business_date"] <= cutoff]
-        last = (plan["evaluation"].get("numeric_gate") or {}).get("holdout_end", "9999-12-31")
-        holdout = [row for row in table["rows"] if cutoff < row["business_date"] <= last]
+        holdout_objects = payload.get("holdout_objects")
+        if holdout_objects is not None:
+            holdout_set = {(obj["field_ref"], obj["crop_code"], obj["season_ref"]) for obj in holdout_objects}
+            history = [
+                row for row in table["rows"]
+                if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) not in holdout_set
+            ]
+            holdout = [
+                row for row in table["rows"]
+                if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) in holdout_set
+            ]
+        else:
+            history = [row for row in table["rows"] if row["business_date"] <= cutoff]
+            last = (plan["evaluation"].get("numeric_gate") or {}).get("holdout_end", "9999-12-31")
+            holdout = [row for row in table["rows"] if cutoff < row["business_date"] <= last]
         features = parameters.get("features", [])
         code = node["component"]["code"]
         entry = catalog()[code, node["component"]["revision"]]
@@ -80,14 +96,23 @@ def training_readiness(payload: dict) -> dict:
         reason = None
         if len(history) < minimum or len(holdout) < MINIMUM_HOLDOUT_ROWS:
             reason = "insufficient_data"
-        if code == "multivariate_linear_training" and history and features and all(set(features) <= row["values"].keys() for row in history):
-            matrix = np.array([[1, *(row["values"][feature] for feature in features)] for row in history], dtype=float)
+        if history and features and all(set(features) <= row["values"].keys() for row in history):
+            if any(all(row["values"][feature] is None for row in history) for feature in features):
+                reason = "all_missing_feature"
+        if reason is None and code == "multivariate_linear_training" and history and features and all(set(features) <= row["values"].keys() for row in history):
+            imputed = []
+            for feature in features:
+                vals = [row["values"][feature] for row in history]
+                finite = [float(v) for v in vals if v is not None]
+                med = float(np.median(finite)) if finite else 0.0
+                imputed.append([med if v is None else float(v) for v in vals])
+            matrix = np.column_stack([np.ones(len(history)), *imputed])
             if len(history) >= minimum and np.linalg.matrix_rank(matrix) != len(features) + 1:
                 reason = "unidentifiable_features"
         if code in {"gompertz_curve_training", "richards_curve_training"} and features:
             if not all(features[0] in row["values"] for row in history):
                 reason = "upstream_driver_requires_execution"
-            elif len({row["values"][features[0]] for row in history}) < 8:
+            elif len({row["values"][features[0]] for row in history if row["values"][features[0]] is not None}) < 8:
                 reason = "insufficient_distinct_driver_values"
         if selection_error:
             reason = selection_error

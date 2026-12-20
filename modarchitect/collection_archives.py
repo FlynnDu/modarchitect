@@ -112,6 +112,21 @@ def archive_profile(code: str) -> dict:
     return profile
 
 
+@cache
+def shared_result_table(profile_code: str) -> str:
+    """目录、计划和作业共用的正式人工结果表名，仅接受当前注册类型。"""
+    if profile_code not in {p["code"] for p in archive_manifest()["profiles"]}:
+        raise ValueError("Unknown shared collection profile")
+    return "research_shared_" + profile_code
+
+
+@cache
+def current_manual_routes() -> dict[tuple[str, str], str]:
+    """以完整采集项身份选表，旧版本即便同名也沿用原归档合同。"""
+    return {(i["item_code"], i["item_version"]): shared_result_table(i["profile_code"])
+            for i in archive_manifest()["items"]}
+
+
 def select_archive_rows(rows: Iterable[Mapping], item_refs: Iterable[Mapping] | None = None) -> list[Mapping]:
     """优先准确引用；登记新人工目录后仅新项可默认采用，撤销不回退父项。"""
     registered = getattr(rows, "archive_installed", False)

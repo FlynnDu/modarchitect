@@ -21,10 +21,16 @@ from .studies import scope_training_identity
 from .training_scope import combine_members, resolve_dataset_sources, validate_members
 
 
+def matches_training_scope(current, frozen) -> bool:
+    """当前概览和冻结共用准确采用身份，包含角色与规则的摘要。"""
+    if not current or not frozen:
+        return not current and not frozen
+    return str(current["scope_id"]) == frozen.get("scope_id") and current["scope_sha256"] == frozen.get("scope_sha256")
+
+
 def _match_scope(current, frozen):
-    """冻结事务内复核最新采用；不以旧范围绕过当前选择。"""
-    if bool(current) != bool(frozen) or (current and (
-            str(current["scope_id"]) != frozen.get("scope_id") or current["scope_sha256"] != frozen.get("scope_sha256"))):
+    """冻结事务内复核最新采用，不以旧范围绕过当前选择。"""
+    if not matches_training_scope(current, frozen):
         raise DesignConflict("Dataset training scope differs from the currently adopted scope")
 
 
@@ -43,8 +49,6 @@ def _closed_members(loop, owner, study, scope, end):
         _, _, members = validate_members(loop.studies, owner, study["study_id"],
             tuple(UUID(value) for value in body["study_ids"]),
             tuple(UUID(value) for value in body.get("independent_test_study_ids", [])))
-        members += [loop.studies.applied(owner, UUID(value), for_execution=True)[0]
-                    for value in body.get("independent_test_study_ids", [])]
     blocked, contexts = [], []
     for member in members:
         cutoff = min(end, member["observation_end"])
@@ -154,13 +158,13 @@ def describe_readiness(loop, owner, study_id, evidence, dataset, through_date=No
 
 def training_metadata(loop, owner, study_id, run):
     """只从实际运行绑定快照读回三组数与编号，禁止使用实时预览替代历史。"""
-    sealed = loop.studies.runtime.datasets.store.read(owner, run["dataset_snapshot_id"])
-    _, version = loop.studies.applied(owner, study_id)
-    content = sealed["content_json"]
-    summary = dataset_summary(content, content.get("training_scope", {}).get("definition", version["definition"]["research_plan"]))
-    entry = next(row for row in list_snapshots(loop, owner, study_id)["items"] if row["dataset_snapshot_id"] == run["dataset_snapshot_id"])
+    from .persistence.summary_store import COUNTS
+
+    entry = next(row for row in list_snapshots(loop, owner, study_id, summary=True)["items"]
+                 if row["dataset_snapshot_id"] == run["dataset_snapshot_id"])
+    summary = {key: entry[key] for key in (*COUNTS, "organization_unit", "organization_unit_label", "training_cutoff")}
     return {**{key: value for key, value in entry.items() if key != "status"}, "dataset_summary": summary,
-        "dataset_sha256": sealed["content_sha256"], "training_status": run["status"]}
+            "dataset_sha256": entry["content_sha256"], "training_status": run["status"]}
 
 
 def training_view(loop, owner, study_id, evidence=None):
@@ -179,15 +183,29 @@ def training_view(loop, owner, study_id, evidence=None):
         "training_status": evidence["status"], "training_json": evidence, "readiness": evidence}
 
 
-def enqueue_training(loop, owner, study, evidence, dataset, *, initial=False, scheduled_date=None, reject_duplicates=False):
+def enqueue_training(loop, owner, study, evidence, dataset, *, initial=False, scheduled_date=None,
+                     reject_duplicates=False, expected_generation=None):
     """同一授权事务提交快照、运行、队列和绑定；重放先查运行，失败全回滚。"""
     storage = loop.studies.runtime.datasets.store
-    study_id, content = study["study_id"], dataset["content_json"]
+    from .persistence.training_scope_store import registered_scope
+
+    study_id = study["study_id"]
+    runtime = loop.studies.runtime
     with storage.store.transaction(owner) as tx:
         tx.lock_design(study["design_id"])
-        _match_scope(loop.scopes.read(owner, study_id), content.get("training_scope"))
-        run, sealed = None, None
         application = loop.store.read(owner, study_id, transaction=tx, lock=True)
+        published_overview = (
+            study_id in runtime.overview_studies
+            or (runtime.overviews is not None and runtime.overviews.refresh and registered_scope(tx, study_id) is not None)
+        )
+        if published_overview:
+            evidence, content = runtime.overviews.training_material(tx, study_id, expected_generation)
+        elif expected_generation is not None or registered_scope(tx, study_id):
+            raise DesignConflict("Published training is disabled for this study")
+        else:
+            content = dataset["content_json"]
+        _match_scope(loop.scopes.read_in(tx, study_id), content.get("training_scope"))
+        run, sealed = None, None
         if initial and application["run_id"]:
             run = loop.studies.read_run(owner, study_id, application["run_id"])
         if scheduled_date is not None:
@@ -283,8 +301,6 @@ def unchanged_snapshot_readiness(loop, owner, study_id, snapshot, run, scope, *,
             _, version, members = validate_members(loop.studies, owner, study_id,
                 tuple(UUID(value) for value in body["study_ids"]),
                 tuple(UUID(value) for value in body.get("independent_test_study_ids", [])))
-            members.extend(loop.studies.applied(owner, UUID(value), for_execution=True)[0]
-                for value in body.get("independent_test_study_ids", []))
             frozen_members = {row["study_id"]: row for row in [
                 *content["training_scope"]["members"], *content.get("independent_test", {}).get("members", [])]}
         else:

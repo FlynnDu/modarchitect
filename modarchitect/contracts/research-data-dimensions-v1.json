@@ -45,6 +45,11 @@
       "dimension": "growth"
     },
     {
+      "code": "remote_sensing",
+      "name": "遥感与植被指数",
+      "dimension": "growth"
+    },
+    {
       "code": "weather",
       "name": "气象环境",
       "dimension": "environment"
@@ -119,11 +124,9 @@
       "water_management"
     ],
     "sampling_indicator:canopy_ppfd_observed@1.0.0": [
-      "canopy",
       "weather"
     ],
     "sampling_indicator:canopy_air_co2_ppm@1.0.0": [
-      "canopy",
       "weather"
     ],
     "sampling_indicator:substrate_water_content_observed@1.0.0": [
@@ -530,10 +533,10 @@
       "soil"
     ],
     "variable_source:sentinel2_red_reflectance@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:sentinel2_nir_reflectance@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:relative_humidity_mean_daily@1.0.0": [
       "weather"
@@ -548,91 +551,92 @@
       "weather"
     ],
     "variable_source:soil_temperature_0_7cm_daily@1.0.0": [
-      "weather"
+      "soil"
     ],
     "variable_source:soil_moisture_7_28cm_daily@1.0.0": [
-      "weather"
+      "soil",
+      "water_management"
     ],
     "variable_source:sentinel2_ndvi_neighborhood@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:sentinel2_gndvi_neighborhood@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:sentinel2_savi_neighborhood@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:sentinel2_evi2_neighborhood@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:sentinel2_ndre_neighborhood@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "variable_source:sentinel2_ndmi_neighborhood@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndvi_mean@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndvi_stddev@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndvi_min@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndvi_max@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_gndvi_mean@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_gndvi_stddev@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_gndvi_min@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_gndvi_max@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndre_mean@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndre_stddev@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndre_min@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_ndre_max@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_lci_mean@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_lci_stddev@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_lci_min@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_lci_max@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_osavi_mean@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_osavi_stddev@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_osavi_min@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_report_osavi_max@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ],
     "research_variable:growth_point_ndvi@1.0.0": [
-      "canopy"
+      "remote_sensing"
     ]
   }
 }

@@ -16,7 +16,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from alembic import command
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.engine import make_url
 
 from modarchitect.execution_contracts import execution_capability, reference_key
@@ -315,7 +315,9 @@ def test_incremental_template_migrations_preserve_exact_historical_scopes():
     def rows():
         """同时读取准确模板的两张关系表，逐行比较历史身份。"""
         with engine.connect() as connection:
-            return tuple(set(connection.execute(select(table)))
+            numbered = connection.scalar(text("SELECT to_regclass('public.platform_codes') IS NOT NULL"))
+            return tuple(set(connection.execute(select(table)) if numbered else
+                             connection.execute(text(f"SELECT * FROM {table.name}")))
                          for table in (study_template_crops, study_template_methods))
 
     try:

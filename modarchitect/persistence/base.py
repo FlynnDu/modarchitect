@@ -6,6 +6,8 @@
 
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy import BigInteger, Column, Text
+
 from ..contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 
 
@@ -20,6 +22,17 @@ class StudyVersionConflict(DesignConflict):
 def now() -> datetime:
     """运行与租约统一使用有时区的 UTC 时钟。"""
     return datetime.now(timezone.utc)
+
+
+def owner_columns():
+    """调度表使用相同的受信身份三元组。"""
+    return (Column("source", Text, nullable=False), Column("company_id", BigInteger, nullable=False),
+            Column("subject", Text, nullable=False))
+
+
+def owner_fields(owner: VerifiedPrincipal) -> dict:
+    """只取已核验的身份，不持久化委托凭据。"""
+    return dict(source=owner.company.source, company_id=owner.company.company_id, subject=owner.subject)
 
 
 def internal_principal(value: dict) -> VerifiedPrincipal:

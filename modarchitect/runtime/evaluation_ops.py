@@ -37,8 +37,8 @@ def observation_input(table: dict, variables: list[str]) -> Artifact:
 
 
 def configuration(recipe: dict, plan: dict, table: dict, context: dict | None = None,
-                  training_cutoff: str | None = None) -> dict:
-    """把显式运行槽位绑定到当次封存业务日及对象。"""
+                  training_cutoff: str | None = None, holdout_objects: list[dict] | None = None) -> dict:
+    """把显式运行槽位绑定到当次封存业务日及对象；按季次切分时传递冻结留出对象集。"""
     result = dict(recipe["value"])
     if not recipe.get("runtime_fields"):
         return result
@@ -59,10 +59,15 @@ def configuration(recipe: dict, plan: dict, table: dict, context: dict | None = 
         "season_start": (context or {}).get("period_start") or min(row["business_date"] for row in table["rows"]),
         "season_end": cutoff,
     }
+    uses_training_cutoff = False
     for key, slot in recipe.get("runtime_fields", {}).items():
-        if slot == TRAINING_CUTOFF and training_cutoff is None:
-            raise ValueError("Training cutoff was not sealed before execution")
+        if slot == TRAINING_CUTOFF:
+            if training_cutoff is None:
+                raise ValueError("Training cutoff was not sealed before execution")
+            uses_training_cutoff = True
         result[key] = training_cutoff if slot == TRAINING_CUTOFF else slots[slot]
+    if uses_training_cutoff and holdout_objects is not None:
+        result["holdout_objects"] = holdout_objects
     return result
 
 
@@ -83,7 +88,7 @@ def _reference_digest(actual: dict, keys: set, code: str, unit: str) -> str:
 def evaluate(
     outputs: dict[str, dict], observed: dict, cutoffs: dict[str, str | None],
     metric_codes: list[str] | None = None,
-    *, holdout_end: str | None = None,
+    *, holdout_end: str | None = None, holdout_objects: list[dict] | None = None,
 ) -> list[dict]:
     """只评价已产生预测且有同期实测的目标，逐目标保留覆盖和误差。"""
     observed = ObservationTable.model_validate(observed).model_dump(mode="json")
@@ -114,8 +119,15 @@ def evaluate(
             code = column["code"]
             reference = metadata.get(code)
             cutoff = cutoffs.get(output)
-            eligible = {key for key in actual if (cutoff is None or key[3] > cutoff)
-                        and (holdout_end is None or key[3] <= holdout_end)}
+            holdout_set = (
+                {(obj["field_ref"], obj["crop_code"], obj["season_ref"]) for obj in holdout_objects}
+                if holdout_objects is not None else None
+            )
+            if holdout_set is not None:
+                eligible = {key for key in actual if key[:3] in holdout_set}
+            else:
+                eligible = {key for key in actual if (cutoff is None or key[3] > cutoff)
+                            and (holdout_end is None or key[3] <= holdout_end)}
             if reference is None or reference["value_kind"] != "observed":
                 metrics.append(
                     {
@@ -147,12 +159,18 @@ def evaluate(
                 "rows": len(paired), "expected_rows": len(eligible),
                 "coverage": len(paired) / len(eligible) if eligible else 0.0,
                 "missing_prediction_rows": len(eligible - predictions.keys()),
-                "unmatched_prediction_rows": sum(key not in actual for key in predictions
-                                                 if (cutoff is None or key[3] > cutoff)
-                                                 and (holdout_end is None or key[3] <= holdout_end)),
-                "excluded_prediction_rows": sum((cutoff is not None and key[3] <= cutoff)
-                                                or (holdout_end is not None and key[3] > holdout_end)
-                                                for key in predictions),
+                "unmatched_prediction_rows": sum(
+                    key not in actual for key in predictions
+                    if (key[:3] in holdout_set if holdout_set is not None else (
+                        (cutoff is None or key[3] > cutoff) and (holdout_end is None or key[3] <= holdout_end)
+                    ))
+                ),
+                "excluded_prediction_rows": sum(
+                    (key[:3] not in holdout_set if holdout_set is not None else (
+                        (cutoff is not None and key[3] <= cutoff) or (holdout_end is not None and key[3] > holdout_end)
+                    ))
+                    for key in predictions
+                ),
                 # 观测对象数不等于已证明的独立试验重复，不能命名为 independent_units。
                 "observation_units": len({(*key[:3], key[4]) for key in paired}),
                 "reference_sha256": _reference_digest(actual, eligible, code, column["unit"]),
@@ -175,8 +193,12 @@ def evaluate(
 
 def independent_evaluation(outputs: dict, observed: dict, declaration: dict) -> dict:
     """独立地块全部日期评分，复用同一公式且保留逐目标覆盖与残差。"""
-    details = evaluate(outputs, observed, {key: None for key in outputs}, ["mae", "rmse", "r2"])
+    external = "validation_mode" in declaration
+    codes = ["mae", "rmse", "r2", "bias"] if external else ["mae", "rmse", "r2"]
+    details = evaluate(outputs, observed, {key: None for key in outputs}, codes)
     complete = bool(details) and all(row["status"] == "evaluated" and row["coverage"] == 1 for row in details)
+    if external:
+        complete = complete and {row["target"] for row in details} == set(declaration["target_codes"])
     actual = {table_key(row): row for row in observed["rows"]}
     residuals = []
     for metric in details:
@@ -194,6 +216,6 @@ def independent_evaluation(outputs: dict, observed: dict, declaration: dict) -> 
     # 不平均不同科学单位的目标；多目标调用方使用 metric_details 逐目标展示。
     primary = details[0] if len(details) == 1 and complete else None
     return {**declaration, "status": "completed" if complete else "failed",
-            "independent_test_rows": len(observed["rows"]), "metric_details": details,
-            "metrics": {key: primary.get(key) for key in ("mae", "rmse", "r2")} if primary else None,
+            ("external_rows" if external else "independent_test_rows"): len(observed["rows"]), "metric_details": details,
+            "metrics": {key: primary.get(key) for key in codes} if primary else None,
             "predictions": outputs, "residuals": residuals}

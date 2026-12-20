@@ -14,6 +14,8 @@ from sqlalchemy.engine import Engine
 from ..collection_forms import freeze_form
 from ..contracts.identifiers import identity_sha256
 from .collection_catalog_store import _READ
+from .classifications import SCALE
+from .platform_codes import item_reference
 
 LIFECYCLE = {"state", "binding_state", "eligible_for_new_plan"}
 IDENTITY = ("item_code", "item_version", "catalog_key", "field_code", "unit_kind")
@@ -29,9 +31,9 @@ def qualify_collection(engine: Engine) -> dict:
     manifest = qualification_manifest()
     with engine.begin() as connection:
         connection.execute(text("SET LOCAL lock_timeout='5s'"))
-        connection.execute(text("LOCK TABLE business_collection_draft.collection_item_versions, "
-                                "business_collection_draft.collection_item_fields, "
-                                "business_collection_draft.collection_item_indicators IN SHARE ROW EXCLUSIVE MODE"))
+        connection.execute(text("LOCK TABLE collection_catalog.collection_item_versions, "
+                                "collection_catalog.collection_item_fields, "
+                                "collection_catalog.collection_item_indicators IN SHARE ROW EXCLUSIVE MODE"))
         rows = list(connection.execute(_READ, {"list_details": True, "keys": []}).mappings())
         by_identity = {}
         for row in rows:
@@ -52,15 +54,16 @@ def qualify_collection(engine: Engine) -> dict:
             selected.append(row)
         promoted = 0
         for row in selected:
-            result = connection.execute(text("UPDATE business_collection_draft.collection_item_indicators "
+            result = connection.execute(text("UPDATE collection_catalog.collection_item_indicators "
                 "SET binding_state='approved', review_note=:note WHERE item_code=:item_code AND item_version=:item_version "
                 "AND catalog_key=:catalog_key AND field_code=:field_code AND unit_kind=:unit_kind AND binding_state<>'approved'"),
-                {**row, "note": "Exact relationship qualification %s / %s" % (manifest["version"], identity_sha256(manifest))})
+                {**row, **item_reference(row), "unit_kind": SCALE.codes[row["unit_kind"]],
+                 "note": "Exact relationship qualification %s / %s" % (manifest["version"], identity_sha256(manifest))})
             promoted += result.rowcount
         for item_code, item_version in sorted({(row["item_code"], row["item_version"]) for row in selected}):
-            connection.execute(text("UPDATE business_collection_draft.collection_item_versions "
-                "SET state='published', published_at=now() WHERE item_code=:code AND item_version=:version AND state='draft'"),
-                {"code": item_code, "version": item_version})
+            connection.execute(text("UPDATE collection_catalog.collection_item_versions "
+                "SET state='published', published_at=now() WHERE item_code=:item_code AND item_version=:item_version AND state='draft'"),
+                item_reference(dict(item_code=item_code, item_version=item_version)))
     return {"version": manifest["version"], "qualified": len(selected), "promoted": promoted,
             "manifest_sha256": identity_sha256(manifest)}
 

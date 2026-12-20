@@ -306,8 +306,8 @@ def test_automatic_calendar_waits_for_verified_tick_and_provider_receipt(maize, 
     from modarchitect.runtime.store import internal_principal
 
     with sources.store.engine.connect() as connection:
-        owner = internal_principal(connection.execute(select(execution_index.c.owner_json).where(
-            execution_index.c.study_id == UUID(study.rsplit("/", 1)[-1]))).scalar_one())
+        owner = internal_principal(connection.execute(select(execution_index).where(
+            execution_index.c.study_id == UUID(study.rsplit("/", 1)[-1]))).mappings().one())
     cancelled = queued[1]
     cancelled_id = UUID(cancelled["acquisition"]["acquisition_id"])
     sources.cancel(owner, cancelled_id)
@@ -450,7 +450,8 @@ def test_collection_page_sessions_are_scoped_and_read_only_by_default(maize, mon
 
 @pytest.mark.parametrize("crop", ["potato", "sugarbeet", "maize", "tomato"])
 def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(live_design_api, monkeypatch, tmp_path, crop):
-    """四类作物逐日期使用实际样本清单，原始表单到自动首轮训练和拟合诊断。"""
+    """四类作物逐日期使用实际样本清单，日期结果录入到自动首轮训练和拟合诊断。"""
+    from modarchitect.collection_forms import RESULT_ENTRY
     from test_four_crop_acceptance import adopt_methods, apply_study, approved_fixture, confirm_template_collection, crop_gateway, organ_case, potato_stage_fixture, submission
     from test_milestone_acceptance import _profiles
 
@@ -471,13 +472,16 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
         for item in plan["collection_plan"]:
             if item.get("interval_days") is not None:
                 item["interval_days"] = 1
+                item["completion_window"] = {"duration_days": 1}
 
     monkeypatch.setattr("test_four_crop_acceptance.confirm_template_collection", confirm_daily_collection)
     if crop == "potato":
         potato_stage_fixture(monkeypatch)
     study = apply_study(client, definition, max(row["business_date"] for row in table["rows"]))
     approved_fixture(monkeypatch, crop, definition)
-    required = client.get(study + "/collection-application/requirements", headers=AUTH).raise_for_status().json()
+    response = client.get(study + "/collection-application/requirements", headers=AUTH)
+    assert response.status_code == 200, response.text
+    required = response.json()
     assert {rule["interval_days"] for rule in required["manual_rules"]} == {1}
     bindings = []
     for rule in required["manual_rules"]:
@@ -488,7 +492,7 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
                 per_day.setdefault(row["business_date"], []).append(row["sample"]["sample_ref"])
             bindings.append({"rule_code": rule["rule_code"], "field_ref": obj["object"]["field_ref"],
                              "point_ref": selected[0]["sample"]["point_ref"], "variety_no": selected[0]["sample"]["variety_no"],
-                             "collector_ref": "simulated-collector", "local_time": "09:00",
+                             "collector_ref": "simulated-collector",
                              **({"samples_by_date": per_day} if rule["unit_kind"] != "point" else {})})
     body = {"bindings": bindings, "auto_train": True}
     applied = client.post(study + "/collection-application", headers=AUTH, json=body)
@@ -506,12 +510,18 @@ def test_four_crops_apply_daily_real_sample_lists_and_train_from_task_receipts(l
     for index, task in enumerate(rows):
         actual = next(row for row in table["rows"] if row["business_date"] == task["business_date"] and row["object"] == task["object"]
                       and (task["rule"]["unit_kind"] == "point" or row["sample"]["sample_ref"] == task["sample_ref"]))
-        payload = submission(actual, task["rule"])
+        payload = submission(actual, task["rule"], RESULT_ENTRY)
+        record = payload["observations"][0]
+        record.pop("observed_at")
+        record.pop("evidence_refs")
+        record["observed_on"] = task["business_date"]
         if index == 0:
             invalid = deepcopy(payload)
             invalid["observations"][0]["measurements"].pop(next(iter(invalid["observations"][0]["measurements"])))
             assert client.post(study + "/collection-tasks/" + task["task_id"] + "/submission", headers={**AUTH, "Idempotency-Key": str(uuid4())}, json=invalid).status_code == 422
-        client.post(study + "/collection-tasks/" + task["task_id"] + "/submission", headers={**AUTH, "Idempotency-Key": str(uuid4())}, json=payload).raise_for_status()
+        submitted = client.post(study + "/collection-tasks/" + task["task_id"] + "/submission",
+                                headers={**AUTH, "Idempotency-Key": str(uuid4())}, json=payload)
+        assert submitted.is_success, submitted.text
     ready = client.get(study + "/training-readiness", headers=AUTH).raise_for_status().json()
     assert ready["status"] == "ready", ready
     queued = client.post(study + "/collection-application/advance", headers=AUTH).raise_for_status().json()
@@ -538,7 +548,7 @@ def test_daily_pagination_issues_all_backlog_once_in_postgres(maize, monkeypatch
     sources = maize.app.state.research_runtime.sources
     identity = UUID(study.rsplit('/', 1)[-1])
     with sources.store.engine.connect() as connection:
-        owner = internal_principal(connection.execute(select(execution_index.c.owner_json).where(execution_index.c.study_id == identity)).scalar_one())
+        owner = internal_principal(connection.execute(select(execution_index).where(execution_index.c.study_id == identity)).mappings().one())
     monkeypatch.setattr(StudyLoopStore, 'next_study', lambda self, after: (owner, identity) if after is None else None)
     logical = datetime.now(timezone.utc).replace(second=0, microsecond=0)
     monkeypatch.setattr('modarchitect.study_loop_routes.require_collection_instance', lambda *args, **kwargs: logical)

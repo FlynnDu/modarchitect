@@ -10,6 +10,7 @@ from .dataset_partitions import dataset_summary
 from .dataset_snapshot_history import snapshot_history
 from .independent_validation import validation_view
 from .persistence.growth_pipeline_store import GrowthPipelineStore
+from .read_context import source_scope
 
 
 def primary_metric(result: dict | None, independent: dict) -> dict | None:
@@ -55,7 +56,8 @@ def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dic
     return {"dataset_summary": summary, "training_summary": training, "independent_validation": independent}
 
 
-def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None, study_id: UUID | None = None, summary_view=False) -> dict:
+def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None,
+                    study_id: UUID | None = None, summary_view=False, prepared=None) -> dict:
     """方案、版本和研究过滤均在准确授权内；查询无写入或投递副作用。"""
     runtime = loop.studies.runtime
     runtime.designs.read(owner, design_id)
@@ -69,7 +71,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
             raise LookupError("Research study was not found")
     store = GrowthPipelineStore(runtime.designs.store)
     snapshots, training = store.records(owner, design_id, summary=summary_view)
-    history = snapshot_history(runtime.designs.store, owner, design_id, version_id=design_version_id,
+    history = [] if prepared is not None else snapshot_history(runtime.designs.store, owner, design_id, version_id=design_version_id,
         study_id=study_id, records=(snapshots, training))
     codes = {row["dataset_id"]: "D%02d" % (index + 1) for index, row in enumerate(snapshots)}
     successful = [row for row in training if row["status"] == "succeeded"]
@@ -84,12 +86,29 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
             by_snapshot[identity] = runtime.datasets.store.read(owner, identity)
         return by_snapshot[identity]
 
+    def verify_sources(member_id, content):
+        """本次读取的历史快照先按冻结分区核验，供同范围的就绪检查复用。"""
+        if content.get("training_scope"):
+            from .training_scope import resolve_dataset_sources
+
+            with source_scope(content["training_scope"], remember=True):
+                resolve_dataset_sources(loop.studies, owner, member_id, content)
+
     def selected(row):
         """序号分配后过滤，不使同一快照在不同入口拥有不同编号。"""
         return (study_id is None or row["study_id"] == study_id) and (design_version_id is None or row["design_version_id"] == design_version_id)
 
     snapshots = [row for row in snapshots if selected(row)]
     training = [row for row in training if selected(row)]
+    if prepared is not None:
+        from .dataset_snapshots import matches_training_scope
+
+        if not study_id or not summary_view:
+            raise ValueError("Prepared overview requires an exact study and summary view")
+        scope = loop.scopes.read(owner, study_id)
+        snapshots = [row for row in snapshots if matches_training_scope(scope, row["content_json"].get("training_scope"))]
+        eligible = {row["dataset_id"] for row in snapshots}
+        training = [row for row in training if row["dataset_snapshot_id"] in eligible]
     latest = training[-1] if training else None
     snapshot = snapshots[-1] if snapshots else None
     empty_independent = {"status": "not_configured", "independent_test_rows": 0, "independent_fields": [], "metrics": None,
@@ -133,10 +152,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         run = store.run_summary(owner, latest["run_id"]) if summary_view else runtime.store.read(owner, latest["run_id"])
         frozen = frozen_snapshot(run["dataset_snapshot_id"])
         content = frozen["content_json"]
-        if content.get("training_scope"):
-            from .training_scope import resolve_dataset_sources
-
-            resolve_dataset_sources(loop.studies, owner, latest["study_id"], content)
+        verify_sources(latest["study_id"], content)
         _, version = loop.studies.applied(owner, latest["study_id"])
         definition = content.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
         details = training_summaries(runtime, owner, run, content, definition, summary_view=summary_view)
@@ -147,10 +163,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         if previous:
             prior = store.run_summary(owner, previous["run_id"]) if summary_view else runtime.store.read(owner, previous["run_id"])
             prior_content = frozen_snapshot(prior["dataset_snapshot_id"])["content_json"]
-            if prior_content.get("training_scope"):
-                from .training_scope import resolve_dataset_sources
-
-                resolve_dataset_sources(loop.studies, owner, previous["study_id"], prior_content)
+            verify_sources(previous["study_id"], prior_content)
             old_metric = primary_metric(prior["result_json"], validation_view(runtime, owner, prior, prior_content, summary=summary_view))
         result["training_card"].update(**details["training_summary"], dataset_snapshot_code=codes.get(run["dataset_snapshot_id"]),
             run_status=run["status"], model_id=latest["model_id"], model_version_code=versions.get(run["run_id"]),
@@ -163,16 +176,20 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
     if anchor_id:
         from .dataset_snapshots import unchanged_snapshot_readiness
 
-        scope = loop.scopes.read(owner, anchor_id)
-        if summary_view and snapshot and snapshot["content_json"].get("training_scope", {}).get("exploration"):
-            qualification_snapshot = frozen_snapshot(snapshot["dataset_id"])
-        else:
-            qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
-        evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, qualification_snapshot, latest, scope,
-            newer=result["dataset_card"]["has_newer_observations"])
-        preview = None
-        if evidence is None:
-            evidence, preview = loop.readiness(owner, anchor_id)
+        if prepared is None:
+            if anchor_id in runtime.overview_studies:
+                from .persistence.base import DesignConflict
+
+                raise DesignConflict("Use the published overview for this study")
+            scope = loop.scopes.read(owner, anchor_id)
+            if summary_view and snapshot and snapshot["content_json"].get("training_scope", {}).get("exploration"):
+                qualification_snapshot = frozen_snapshot(snapshot["dataset_id"])
+            else:
+                qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
+            evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, qualification_snapshot, latest, scope,
+                newer=result["dataset_card"]["has_newer_observations"])
+            prepared = (evidence, None) if evidence is not None else loop.readiness(owner, anchor_id)
+        evidence, preview = prepared
         result["training_card"]["can_start_training"] = evidence["status"] == "ready"
         result["training_card"]["recommendation"] = (
             "当前范围资料已就绪，发起训练将一体化冻结并绑定运行；历史快照仅供回查。"
@@ -183,9 +200,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         if not latest and scope and scope["scope_json"].get("independent_test_study_ids"):
             result["independent_validation_card"].update(status="pending", recommendation="已选择独立测试地块，等待冻结资料与成功训练。")
         if not snapshot and preview:
-            content = preview["content_json"]
-            _, version = loop.studies.applied(owner, anchor_id)
-            summary = dataset_summary(content, content.get("training_scope", {}).get("definition", version["definition"]["research_plan"]))
+            summary = evidence["dataset_summary"]
             result["dataset_card"].update(**summary, status="draft_preview", recommendation="当前为只读预览，尚未冻结。")
             result["summary"].update(snapshot_status="draft_preview", **{key: summary[key] for key in ("training_rows", "dev_validation_rows", "independent_test_rows")})
     return {**result, **({"view": "summary"} if summary_view else {})}

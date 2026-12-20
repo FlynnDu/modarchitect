@@ -13,7 +13,8 @@ from jsonschema import Draft202012Validator, ValidationError
 
 from .business import BusinessUnavailable
 from .contracts.identifiers import identity_sha256
-from .crop_growth_stages import growth_stages_from_template
+from .crop_growth_stages import growth_stages_from_template, is_tuber_formation
+from .contracts.model_center.components import Code, Contract
 
 VARIETY_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
 
@@ -24,6 +25,48 @@ class VarietyStagesUnavailable(BusinessUnavailable):
 
 class VarietyStageAnchorRequired(ValueError):
     """品种生产周期不能仅凭播种日期确定所有阶段起点。"""
+
+
+class PlanSeason(Contract):
+    """工作计划已核验的作物、品种号和本茬播种日。"""
+
+    crop_code: Code
+    variety_no: str
+    sowing_date: date
+
+
+def read_plan_stage_schedules(seasons: list[PlanSeason]) -> dict:
+    """仅返回品种预计日期，不创建研究、任务或实测物候。"""
+    items = []
+    registrations = {}
+    seen = set()
+    for season in seasons:
+        crop, variety, day = season.crop_code, season.variety_no, season.sowing_date
+        if (crop, variety, day) in seen:
+            continue
+        seen.add((crop, variety, day))
+        row = season.model_dump(mode="json")
+        try:
+            if (crop, variety) not in registrations:
+                registrations[crop, variety] = read_variety_registration(crop, variety)
+            reg = registrations[crop, variety]
+            schedule = read_variety_stage_schedule(crop, variety, day, reg["template_sha256"], registration=reg)
+            catalog = schedule.pop("stage_catalog")
+            row.update(schedule)
+            harvest, _ = derive_harvest_date(crop, variety, day, reg)
+            row["estimated_harvest_date"] = harvest.isoformat()
+            if crop == "potato":
+                row["potato_tuber_formation_codes"] = [
+                    stage["code"] for stage in catalog["items"] if is_tuber_formation(stage.get("bbch_code"))
+                ]
+        except VarietyStagesUnavailable:
+            row["issue"] = "品种阶段服务暂不可用，请稍后重试"
+        except VarietyStageAnchorRequired:
+            row["issue"] = "该品种需要独立的生产周期起点"
+        except (ValueError, KeyError, TypeError):
+            row["issue"] = "品种编号、参考时长或阶段模板未通过核对"
+        items.append(row)
+    return {"items": items}
 
 
 def read_crop_varieties(crop_code: str, *, simulation: bool = False) -> dict:
@@ -120,6 +163,11 @@ def derive_harvest_date(crop_code: str, variety_no: str, sowing_date: date, regi
         totals = registration["reference_cycle_totals_days"]
         if len(totals) == 1:
             only_days = next(iter(totals.values()))
+            cycles = registration.get("reference_cycles")
+            if cycles is not None and (not isinstance(cycles, dict) or cycles.keys() != totals.keys()
+                    or any(not isinstance(days, dict) or not days or any(type(n) is not int or n < 0 for n in days.values())
+                           or sum(days.values()) != totals[key] for key, days in cycles.items())):
+                raise ValueError("MLGrowth 品种参考周期与阶段天数不一致。")
             if type(only_days) is int and 1 <= only_days <= 730:
                 cycle_days, source_field = only_days, "reference_cycle_totals_days"
     elif isinstance(durations, dict) and durations and all(type(v) is int and v >= 0 for v in durations.values()):
@@ -127,13 +175,9 @@ def derive_harvest_date(crop_code: str, variety_no: str, sowing_date: date, regi
         if 1 <= total <= 730:
             cycle_days, source_field = total, "stage_durations_days"
     if cycle_days is None:
-        max_cycle = registration.get("max_growth_cycle")
-        if type(max_cycle) is int and 1 <= max_cycle <= 730:
-            cycle_days, source_field = max_cycle, "max_growth_cycle"
-    if cycle_days is None:
         raise ValueError("未填写预计或实际收获日期，且 MLGrowth 品种信息缺少可用的参考种植周期（1–730 天），请手动填写预计收获日期。")
-    derived = sowing_date + timedelta(days=max(cycle_days - 1, 1))
-    if not 0 < (derived - sowing_date).days <= 730:
+    derived = sowing_date + timedelta(days=cycle_days - 1)
+    if not 0 <= (derived - sowing_date).days <= 730:
         raise ValueError("按品种参考种植周期推算出的预计收获日期超出支持的单季种植范围（1–730 天），请手动填写。")
     return derived, {
         "source": "variety_reference_cycle",

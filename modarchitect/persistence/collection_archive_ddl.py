@@ -21,8 +21,12 @@ def install_archive_tables(connection, manifest: dict, tables: dict) -> None:
     def execute(statement):
         """按SQLAlchemy文本执行，保留格式字符串的原始百分号。"""
         connection.execute(text(statement))
-    for code, table in tables.items():
-        table.create(connection)
+    # 0033–0036 的物理定义必须先按旧类型安装，再由 0064 统一转换。
+    from .collection_archive_store import _build_tables
+    original = _build_tables(legacy=True)
+    for code in tables:
+        table = original[code]
+        table.create(connection, checkfirst=True)
         relation = "public." + table.name
         definitions = {}
         for item in (*manifest["items"], *manifest["automatic_items"]):

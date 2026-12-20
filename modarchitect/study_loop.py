@@ -47,7 +47,7 @@ class StudyCollectionLoop:
         self.store = StudyLoopStore(studies.runtime.designs.store)
         from .persistence.training_scope_store import TrainingScopeStore
 
-        self.scopes = TrainingScopeStore(studies.runtime.designs.store)
+        self.scopes = TrainingScopeStore(studies.runtime.designs.store, studies.runtime.overview_studies)
 
     @staticmethod
     def binding_issue(study: dict, version: dict) -> dict | None:
@@ -486,7 +486,7 @@ class StudyCollectionLoop:
                 return {"advanced": False, "study_id": str(study_id), "status": "inactive"}
             issued = self.materialize(owner, study_id, limit=20)
         except (ValueError, LookupError, EnterpriseAccessError, BusinessUnavailable, OperationalError):
-            self.store.manual_dispatch.finish(owner, study_id, lease, error="manual_dispatch_unavailable")
+            self.store.manual_dispatch.finish(owner, study_id, lease, failed=True)
             return {"advanced": False, "study_id": str(study_id), "status": "failed"}
         self.store.manual_dispatch.finish(owner, study_id, lease, more=issued == 20)
         return {"advanced": True, "study_id": str(study_id), "issued_count": issued, "has_pending_work": issued == 20}
@@ -537,6 +537,10 @@ class StudyCollectionLoop:
                     from .daily_training import advance_daily_training
 
                     advance_daily_training(self, owner, study_id, instant)
+            elif study_id in self.studies.runtime.overview_studies:
+                current = self.studies.runtime.overviews.training_summary(owner, study_id)
+                if current.get("data", {}).get("status") == "ready":
+                    self.start_training(owner, study_id, expected_generation=current["generation"])
             else:
                 self.start_training(owner, study_id)
         self.store.ticked(owner, study_id)
@@ -592,16 +596,30 @@ class StudyCollectionLoop:
             return {"status": "collecting_data", "message": "尚无已结束的采集业务日，尚未开始训练。"}, None
         rows, blocked, sources = self.collection_progress(owner, study_id, study["observation_start"], end)
         definition = version["definition"]["research_plan"]
+        from .cleaning import uses_cleaning_pipeline
+
+        uses_cleaning = uses_cleaning_pipeline(definition)
         if _growth_sources is not None and (not _member_only or blocked or end != study["observation_end"]):
             return {"status": "waiting_collection", "message": "马铃薯探索训练需要本季采集计划结束且必需任务全部完成。"}, None
-        if blocked and not excludes_incomplete(self.studies.collection_dataset_definition(owner, study, definition)):
+        if not uses_cleaning and blocked and not excludes_incomplete(self.studies.collection_dataset_definition(owner, study, definition)):
             return {"status": "waiting_collection", "through_date": end.isoformat(), "blocked_count": len(blocked),
                     "blocked": blocked[:50], "message": "当前截止日前仍有必需采集待完成，尚未开始训练。"}, None
         try:
-            _, content = self.studies.dataset_content(owner, study_id, tuple(UUID(value) for value in dict.fromkeys(sources)),
-                                          None, "user_supplied", use_collection_tasks=any(event["kind"] == "manual" for event in rows),
-                                          **({"growth_sources": _growth_sources} if _growth_sources is not None else {}),
-                                          through_date=end if any(event["kind"] == "manual" for event in rows) else None)
+            source_uuids = tuple(UUID(value) for value in dict.fromkeys(sources))
+            content = None
+            if uses_cleaning and _growth_sources is None:
+                try:
+                    _, content = self.studies.asset_dataset_content(
+                        owner, study_id, source_uuids, through_date=end, enforce_min_rows=not _member_only,
+                    )
+                except ValueError:
+                    if not any(event["kind"] == "manual" for event in rows):
+                        raise
+            if content is None:
+                _, content = self.studies.dataset_content(owner, study_id, source_uuids,
+                                              None, "user_supplied", use_collection_tasks=any(event["kind"] == "manual" for event in rows),
+                                              **({"growth_sources": _growth_sources} if _growth_sources is not None else {}),
+                                              through_date=end if any(event["kind"] == "manual" for event in rows) else None)
             if _member_only:
                 return {"status": "ready", "through_date": end.isoformat()}, {"content_json": content}
             prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
@@ -633,23 +651,34 @@ class StudyCollectionLoop:
             return {"status": "waiting_data", "through_date": end.isoformat(), "reason": str(exc),
                     "message": "采集资料尚不能组成完整训练样本。"}, None
 
-    def start_training(self, owner, study_id: UUID, *, reject_duplicates=False) -> dict:
+    def pause(self, owner, study_id: UUID) -> dict:
+        """核验归属后停用后台采集、清洗与概览刷新，不可变科研证据保持完整可读。"""
+        self.studies.store.read(owner, study_id)
+        return self.store.pause(owner, study_id)
+
+    def start_training(self, owner, study_id: UUID, *, reject_duplicates=False, expected_generation=None) -> dict:
         """首轮检查、冻结和队列绑定一体化，重复推进复用相同运行。"""
         from .dataset_snapshots import enqueue_training, training_view
 
         study, _ = self.studies.applied(owner, study_id)
         if study["context_json"].get("dataset_role") == "independent_test":
+            if study_id in self.studies.runtime.overview_studies:
+                raise ValueError("Independent test studies cannot start training")
             return training_view(self, owner, study_id, self.readiness(owner, study_id)[0])
         row = self.store.read(owner, study_id)
-        if row["settings_json"].get("daily_training_time"):
+        if row["status"] != "active":
+            raise DesignConflict("Study is paused and cannot start new training")
+        published = expected_generation is not None or study_id in self.studies.runtime.overview_studies
+        if row["settings_json"].get("daily_training_time") and not published:
             from .daily_training import advance_daily_training
 
             advance_daily_training(self, owner, study_id, now())
             return training_view(self, owner, study_id)
-        if self.scopes.read(owner, study_id) is not None:
+        if published or self.scopes.read(owner, study_id) is not None:
             from .training_scope import start_scope_training
 
-            result = start_scope_training(self, owner, study_id, reject_duplicates=reject_duplicates)
+            result = start_scope_training(self, owner, study_id, reject_duplicates=reject_duplicates,
+                                          expected_generation=expected_generation)
             if result["status"] == "succeeded":
                 model = self.studies.save_model(owner, study_id, result["run_id"], "研究范围模型")
                 result["model_id"] = model["model_id"]

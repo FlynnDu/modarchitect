@@ -43,7 +43,7 @@ def isolate_previous_manual_signals():
         yield
         return
     url = make_url(address)
-    assert url.host == "127.0.0.1" and url.port == 15457 and url.database.startswith("modarchitect_batch_shared_test_dispatch_")
+    assert url.host == "127.0.0.1" and url.port in (15457, 15482) and url.database.startswith("modarchitect_batch_shared_test_dispatch_")
     engine = create_engine(address, hide_parameters=True)
     barrier = datetime.now(timezone.utc) + timedelta(days=1)
     with engine.begin() as connection:
@@ -290,6 +290,7 @@ def test_permission_failure_is_sanitized_backoff_and_other_study_advances(resear
     rejected = UUID(failed["study_id"])
     state = service.store.manual_dispatch.progress(owner, [rejected])[rejected]
     assert state["status"] == "failed" and "credential" not in json.dumps(state)
+    assert state["last_error"]["code"] == "manual_dispatch_unavailable"
     assert service.dispatch_manual()["advanced"] is True
 
 
@@ -314,8 +315,9 @@ def test_stage_wakeup_during_a_lease_survives_late_completion(research_client):
 
 
 @pytest.mark.parametrize("source", ["", "unavailable-source-workflow"])
-def test_dispatcher_runs_manual_without_source_workflow_or_environment(monkeypatch, source):
-    """实际dispatcher循环在未配置来源或来源故障时仍先调用独立手工派发。"""
+@pytest.mark.parametrize("refresh", [False, True])
+def test_dispatcher_runs_manual_without_source_workflow_or_environment(monkeypatch, source, refresh):
+    """来源缺失或故障时仍派发人工任务，开启摘要也不能绕过海豚另启构表轮询。"""
     from types import SimpleNamespace
     from unittest.mock import Mock
     from contextlib import contextmanager
@@ -327,12 +329,13 @@ def test_dispatcher_runs_manual_without_source_workflow_or_environment(monkeypat
     monkeypatch.setattr(module, "DolphinScheduler", lambda: scheduler)
     monkeypatch.setenv("MODARCHITECT_INTERNAL_API", "https://internal.invalid")
     monkeypatch.delenv("MODARCHITECT_DS_DAILY_WORKFLOW", raising=False)
+    monkeypatch.setenv("MODARCHITECT_READINESS_REFRESH", "1" if refresh else "0")
     calls = []
 
     @contextmanager
-    def independent(base_url, headers):
+    def independent(base_url, headers, *, queue="manual", timeout=5):
         """检查主循环在来源分支外启动独立轮询，实际轮询另有真实线程用例。"""
-        calls.append("manual-poller-started")
+        calls.append(queue)
         yield
 
     monkeypatch.setattr(module, "manual_dispatcher", independent)
@@ -346,13 +349,14 @@ def test_dispatcher_runs_manual_without_source_workflow_or_environment(monkeypat
     monkeypatch.setattr(module.httpx, "Client", lambda **kwargs: client)
     with pytest.raises(KeyboardInterrupt):
         module.main()
-    assert calls[0] == "manual-poller-started"
-    assert len(calls) == 2 and calls[1].startswith("/internal/v1/research")
+    assert calls[:-1] == ["manual"]
+    assert calls[-1].startswith("/internal/v1/research")
     assert scheduler.prepare_source_environment.call_count == bool(source)
     scheduler.close.assert_called_once()
 
 
-def test_manual_poller_advances_while_main_thread_is_waiting(monkeypatch):
+@pytest.mark.parametrize("queue", ["manual", "overview"])
+def test_manual_poller_advances_while_main_thread_is_waiting(monkeypatch, queue):
     """主线程等待期间真实轮询线程仍连续完成三轮，连接和线程随上下文释放。"""
     from threading import Event, enumerate as threads
     import httpx
@@ -370,10 +374,10 @@ def test_manual_poller_advances_while_main_thread_is_waiting(monkeypatch):
         return httpx.Response(200, json={"advanced": len(calls) < 3})
 
     monkeypatch.setattr(module.httpx, "Client", lambda **kwargs: original(transport=httpx.MockTransport(response), **kwargs))
-    with module.manual_dispatcher("https://internal.invalid", WORKER):
+    with module.manual_dispatcher("https://internal.invalid", WORKER, queue=queue):
         assert ready.wait(2), "Manual polling was blocked by the waiting main thread"
-    assert len(calls) == 3 and all(path.endswith("manual-dispatch") for path in calls)
-    assert not any(thread.name == "manual-collection-dispatch" for thread in threads())
+    assert calls == ["/internal/v1/collection-calendar/%s-dispatch" % queue] * 3
+    assert not any(thread.name == "%s-collection-dispatch" % queue for thread in threads())
 
 
 @pytest.mark.parametrize("count", [1, 100])

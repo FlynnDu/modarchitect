@@ -5,7 +5,6 @@
 """经真实任务回执验收补录、并发封存和研究隔离，不替换质量或持久化逻辑。"""
 
 from concurrent.futures import ThreadPoolExecutor
-from copy import deepcopy
 from datetime import date, datetime, timezone
 import os
 from uuid import UUID, uuid4
@@ -23,11 +22,13 @@ from test_collection_tasks_api import _approved_for_test, _study, maize as maize
 from test_design_api import AUTH, live_design_api as live_design_api
 from test_input_acquisition import weather_response
 from test_research_runtime import profiles_file
+from manual_dispatch_fixtures import materialize_study
 from test_study_collection_loop import _application, _submit_model
 
 
 def model_events(client, study, end):
     """在实例日期范围内逐页读取任务，不将夹具固定的长窗口越界请求混入验收。"""
+    materialize_study(client, study.rsplit("/", 1)[-1])
     rows, offset = [], 0
     while offset is not None:
         response = client.get(study + "/collection-calendar", headers=AUTH, params={
@@ -150,8 +151,10 @@ def test_stored_dataset_corruption_blocks_read_and_training(maize, monkeypatch):
     try:
         with engine.connect() as connection:
             original = dict(connection.execute(select(stored_datasets).where(stored_datasets.c.dataset_id == identity)).mappings().one())
-        altered = deepcopy(original["content_json"])
-        altered["observations"]["rows"][0]["values"]["lai"] += 1
+        # 清洗矩阵独立存储，损坏留在快照中的回执引用，生成列由数据库重算。
+        original.pop("training_scope_id")
+        assert original["material_id"] and original["content_json"]["collection_submission_ids"]
+        altered = {**original["content_json"], "collection_submission_ids": []}
         with pytest.raises(DBAPIError, match="Frozen research evidence cannot be changed"):
             with engine.begin() as connection:
                 connection.execute(update(stored_datasets).where(stored_datasets.c.dataset_id == identity).values(content_json=altered))

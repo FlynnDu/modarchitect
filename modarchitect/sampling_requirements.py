@@ -99,6 +99,7 @@ def sampling_readiness(
         if identity:
             aligned[(tuple(identity), value["variable_code"])] = value["source_date"]
     columns = {column["code"] for column in table["columns"]}
+    cleaning_grain = (definition.get("cleaning_spec") or {}).get("row_grain")
     evidence, issues = [], []
     for requirement in definition["collection_requirements"]:
         code, kind = requirement["variable_code"], requirement["unit_kind"]
@@ -120,10 +121,11 @@ def sampling_readiness(
             for row in sampling_observations
             if row["variable_code"] == code
         ]
+        effective_kind = "field_season" if (not source_rows and cleaning_grain in {"plot_day", "field_season"}) else kind
         for row in source_rows or table["rows"]:
-            if code not in row["values"]:
+            if code not in row["values"] or row["values"][code] is None:
                 continue
-            key = _unit_key(row, kind)
+            key = _unit_key(row, effective_kind)
             sample = row.get("sample") or {}
             target = (
                 identity_sha256(row["object"]),
@@ -141,10 +143,10 @@ def sampling_readiness(
                 unit
                 for context in contexts
                 for unit in context.units
-                if unit.kind == kind
+                if unit.kind == effective_kind
                 and (unit.field_ref, unit.season_ref, unit.crop_code)
                 == (field, season, crop)
-                and (kind == "field_season" or unit.unit_ref == (sample or point))
+                and (effective_kind == "field_season" or unit.unit_ref == (sample or point))
             ]
             identities = {
                 (unit.field_ref, unit.season_ref, unit.experimental_unit_ref)
@@ -154,7 +156,7 @@ def sampling_readiness(
                 roots.update(identities)
             else:
                 unresolved.append(key)
-        minimum = requirement["minimum_observations_per_unit"]
+        minimum = 1 if (not source_rows and cleaning_grain == "field_season") else requirement["minimum_observations_per_unit"]
         underfilled = [
             {"unit": list(key), "observations": len(days), "required": minimum}
             for key, days in sorted(units.items(), key=str)

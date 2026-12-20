@@ -9,16 +9,26 @@ import json
 
 import numpy as np
 
-from components.chain_tables import business_date, read_table
+from components.chain_tables import apply_feature_matrix, business_date, parse_holdout_objects, read_table
 from components.extended_tabular import estimators
 from components.extended_tabular.component import _validate as validate_extended
 from components.extended_tabular.specs import SPECS
-from components.multivariate_regression.component import numeric_values
 from components.research_runtime.linear import predict as linear_predict
 from components.sample_learning.component import _predict as sample_predict
 from components.sigmoid_curves.component import _validate_model as validate_curve
 from components.sigmoid_curves.numerics import evaluate as evaluate_curve
 from components.tabular_learning.component import _estimates as tabular_predict
+
+
+def _training_rows(table: dict, model: dict, cutoff: str) -> list[dict]:
+    """按日期截点或冻结的 field_season 留出集合准确取回训练成员。"""
+    if model.get("split_unit") == "field_season" and model.get("holdout_objects"):
+        holdout = parse_holdout_objects(model["holdout_objects"])
+        return [
+            row for row in table["rows"]
+            if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) not in holdout
+        ]
+    return [row for row in table["rows"] if row["business_date"] <= cutoff]
 
 
 def diagnose(inputs: dict, parameters: dict) -> dict:
@@ -37,7 +47,7 @@ def diagnose(inputs: dict, parameters: dict) -> dict:
     sources = model.get("source_sha256", model.get("state", {}).get("source_sha256"))
     if sources != table["source_sha256"]:
         raise ValueError("Diagnostic input differs from the frozen training input")
-    rows = [row for row in table["rows"] if row["business_date"] <= cutoff]
+    rows = _training_rows(table, model, cutoff)
     if not rows:
         raise ValueError("Diagnostics has no training members")
     training = {**table, "rows": rows}
@@ -55,7 +65,8 @@ def diagnose(inputs: dict, parameters: dict) -> dict:
     elif algorithm in SPECS and revision == 1 and format_code == "extended_tabular_state_v1":
         validate_extended(model, algorithm)
         features = [column["code"] for column in model["feature_columns"]]
-        z = (np.asarray([numeric_values(row, features) for row in rows]) - model["feature_mean"]) / model["feature_scale"]
+        fill = model.get("feature_medians", model["feature_mean"])
+        z = (apply_feature_matrix(rows, features, fill) - model["feature_mean"]) / model["feature_scale"]
         values = [{} for _ in rows]
         for index, (target, state) in enumerate(zip(model["target_columns"], model["states"], strict=True)):
             fitted = estimators.predict(algorithm, state, z) * model["target_scale"][index] + model["target_mean"][index]
@@ -68,7 +79,9 @@ def diagnose(inputs: dict, parameters: dict) -> dict:
         algorithm = code.removesuffix("_curve_training")
         validate_curve(model, algorithm)
         target = model["target_column"]
-        values = evaluate_curve(model["parameters"], [row["values"][model["x_column"]["code"]] for row in rows],
+        fill = [model["x_median"]] if "x_median" in model else None
+        x_vals = apply_feature_matrix(rows, [model["x_column"]["code"]], fill)[:, 0].tolist()
+        values = evaluate_curve(model["parameters"], x_vals,
                                 algorithm=algorithm, allow_extrapolation=False)["values"]
         result = {"columns": [target], "rows": [{**row, "values": {target["code"]: value}} for row, value in zip(rows, values, strict=True)], "source_sha256": sources}
     elif code == "historical_logistic_training" and revision == 1 and format_code == "logistic_state_v1":

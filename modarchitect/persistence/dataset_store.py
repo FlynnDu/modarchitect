@@ -10,6 +10,7 @@ from contextlib import nullcontext
 from sqlalchemy import (
     CheckConstraint,
     Column,
+    Index,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -28,6 +29,7 @@ from ..read_context import request_read
 from .base import DesignConflict, now
 from .design_store import DesignStore, DesignTransaction
 from .schema import metadata
+from .wide_table import material_link, persist_content, restore_matrices
 
 datasets = Table(
     "research_dataset_snapshots",
@@ -35,7 +37,10 @@ datasets = Table(
     Column("dataset_id", Uuid, primary_key=True),
     Column("design_id", ForeignKey("research_designs.design_id"), nullable=False),
     Column("study_id", Uuid),
-    Column("content_json", JSON, nullable=False),
+    *material_link(),
+    Column("content_json", JSON(none_as_null=True)),
+    CheckConstraint("content_json IS NOT NULL OR evidence_sha256 IS NOT DISTINCT FROM content_sha256"),
+    Column("training_scope_id", Uuid),
     Column("content_sha256", String(64), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     UniqueConstraint("design_id", "content_sha256", name="uq_research_dataset_content"),
@@ -45,7 +50,14 @@ datasets = Table(
     CheckConstraint(
         "content_sha256 ~ '^[a-f0-9]{64}$'", name="ck_research_dataset_sha"
     ),
+    schema="dataset",
 )
+Index("ix_dataset_study_scope", datasets.c.study_id, datasets.c.training_scope_id, datasets.c.created_at.desc())
+
+
+def snapshot_content(content, study_id):
+    """当前结果与正式冻结使用相同的实施身份和摘要输入。"""
+    return {**content, "study_id": str(study_id)} if study_id is not None else content
 
 
 class DatasetStore:
@@ -67,7 +79,7 @@ class DatasetStore:
         """锁定受权方案后保存准确内容，相同内容返回原身份。"""
         if transaction is not None:
             self.store.validate_transaction(owner, transaction)
-        content = {**content, "study_id": str(study_id)} if study_id is not None else content
+        content = snapshot_content(content, study_id)
         digest = identity_sha256(content)
         with (
             self.store.transaction(owner)
@@ -75,28 +87,26 @@ class DatasetStore:
             else nullcontext(transaction)
         ) as tx:
             tx.lock_design(design_id)
-            tx.connection.execute(
+            link = persist_content(tx.connection, study_id, content)
+            row = tx.connection.execute(
                 insert(datasets)
                 .values(
                     dataset_id=new_uuid7(),
                     design_id=design_id,
                     study_id=study_id,
-                    content_json=content,
+                    **link, training_scope_id=(content.get("training_scope") or {}).get("scope_id"),
                     content_sha256=digest,
                     created_at=now(),
                 )
-                .on_conflict_do_nothing(constraint="uq_research_dataset_content")
-            )
-            row = dict(
-                tx.connection.execute(
-                    select(datasets).where(
-                        datasets.c.design_id == design_id,
-                        datasets.c.content_sha256 == digest,
-                    )
-                )
-                .mappings()
-                .one()
-            )
+                .on_conflict_do_nothing(constraint="uq_research_dataset_content").returning(datasets)
+            ).mappings().one_or_none()
+            if row is None:
+                query = select(datasets).where(datasets.c.design_id == design_id, datasets.c.content_sha256 == digest)
+                row, = restore_matrices(tx.connection, tx.connection.execute(query).mappings())
+                if identity_sha256(row["content_json"]) != digest:
+                    raise DesignConflict("Persisted dataset checksum differs")
+            else:
+                row = dict(row, content_json=content)
             if study_id is not None:
                 from .schema import studies, versions
                 from .summary_store import save_dataset_summary
@@ -124,6 +134,7 @@ class DatasetStore:
             )
             if row is None:
                 raise LookupError("Research dataset was not found")
+            row, = restore_matrices(tx.connection, [row])
             if identity_sha256(row["content_json"]) != row["content_sha256"]:
                 raise DesignConflict("Research dataset checksum differs")
             return dict(row)

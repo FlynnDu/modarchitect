@@ -19,7 +19,7 @@ COUNTS = ("total_rows", "training_rows", "dev_validation_rows", "independent_tes
 
 dataset_summaries = Table(
     "research_dataset_summaries", metadata,
-    Column("dataset_id", ForeignKey("research_dataset_snapshots.dataset_id"), primary_key=True),
+    Column("dataset_id", ForeignKey("dataset.research_dataset_snapshots.dataset_id"), primary_key=True),
     Column("source_sha256", String(64), nullable=False),
     Column("contract_version", Integer, nullable=False),
     *(Column(key, Integer, nullable=key in {"training_rows", "dev_validation_rows"}) for key in COUNTS),
@@ -29,6 +29,7 @@ dataset_summaries = Table(
     CheckConstraint("source_sha256 ~ '^[a-f0-9]{64}$' AND summary_sha256 ~ '^[a-f0-9]{64}$'", name="ck_dataset_summary_sha"),
     CheckConstraint("contract_version = 1", name="ck_dataset_summary_version"),
     *(CheckConstraint("%s >= 0" % key, name="ck_dataset_summary_" + key) for key in COUNTS),
+    schema="dataset",
 )
 
 run_summaries = Table(
@@ -114,7 +115,6 @@ def verify_summary_runtime_role(engine) -> None:
           c.relrowsecurity AND c.relforcerowsecurity AND NOT pg_has_role(c.relowner,'MEMBER')
           AND has_table_privilege(current_user,c.oid,'SELECT') AND has_table_privilege(current_user,c.oid,'INSERT')
           AND NOT has_table_privilege(current_user,c.oid,'UPDATE,DELETE,TRUNCATE'))
-          FROM pg_class c WHERE c.relnamespace='public'::regnamespace
-          AND c.relname IN ('research_dataset_summaries','research_run_summaries')"""))
+          FROM pg_class c WHERE c.oid IN ('dataset.research_dataset_summaries'::regclass,'public.research_run_summaries'::regclass)"""))
     if not safe:
         raise RuntimeError("Research summary migration or runtime privileges are unsafe")

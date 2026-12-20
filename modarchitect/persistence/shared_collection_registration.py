@@ -5,6 +5,7 @@
 """在原实施/任务事务内登记共享作业，空候选也锁定稳定物理命名空间。"""
 
 import json
+import os
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import insert, select, text
@@ -26,7 +27,7 @@ from .shared_collection_locks import (
     lock_descriptors as lock_descriptors,
     work_subject as work_subject,
 )
-from .base import now
+from .base import DesignConflict, now
 from .bulk_insert import insert_rows
 from .shared_collection_tables import (
     adoptions,
@@ -151,8 +152,24 @@ def _reservation_rows(tx, scope_id, study_id, requests):
     return result
 
 
+def require_legacy_dispatch(context):
+    """已交由工作计划独占的地块禁止旧端再发人工许可，历史读取不走此检查。"""
+    sites = os.getenv("MODARCHITECT_WORK_PLAN_ONLY_SITES")
+    if not sites:
+        return
+    business = context.get("business_context")
+    if not business:
+        return
+    site = "/".join(str(business.get(key, "")) for key in (
+        "provider_name", "company_id", "entity_id", "entity_info_id", "site_id"
+    ))
+    if site in sites.split(","):
+        raise DesignConflict("Manual work for this site is assigned in Work Plans")
+
+
 def register(tx, study, rule, scope, day, *, event_id=None, scope_id=None):
     """同人同次相容需求复用原作业；已有事实经新研究合同核验后追加采用。"""
+    require_legacy_dispatch(study["context_json"])
     signature = physical_signature(study["context_json"], rule, scope)
     if signature is None:
         return None
@@ -251,6 +268,7 @@ def register_events(tx, study, rows):
     prepared = []
     for event in rows:
         if event["kind"] == "manual":
+            require_legacy_dispatch(study["context_json"])
             rule = event["spec"]["rule"]
             request = CollectionTaskRequest.model_validate(event["spec"]["request"])
             scope = _scope(study, rule, request, require_stage=False)
@@ -370,6 +388,7 @@ def reserve_legacy_specimen(tx, plan, task):
     context = tx.connection.execute(
         select(studies.c.context_json).where(studies.c.study_id == task["study_id"])
     ).scalar_one()
+    require_legacy_dispatch(context)
     business = context.get("business_context")
     if business is None:
         # 历史引用不足以证明五ID全局身份时，保留原研究内唯一约束，不授予共享资格。

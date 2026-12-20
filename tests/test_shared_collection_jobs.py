@@ -369,3 +369,55 @@ def test_common_window_uses_all_members_without_transitive_merging(research_clie
         row["window"] == {"start_date": "2025-04-03", "end_date": "2025-04-03"}
         for row in combined
     )
+
+def test_exclusive_work_plan_site(monkeypatch):
+    """旧共享和旧预约拒绝独占地块，其他地块及未启用范围仍由原流程处理。"""
+    from datetime import date
+    from types import SimpleNamespace
+
+    from modarchitect.persistence.base import DesignConflict
+    from modarchitect.persistence.shared_collection_registration import (
+        register, register_events, require_legacy_dispatch, reserve_legacy_specimen,
+    )
+
+    business = dict(SCOPE, entity_id=201, entity_info_id=302, site_id=13)
+    context = {"business_context": business}
+    study = {"context_json": context}
+    monkeypatch.setenv("MODARCHITECT_WORK_PLAN_ONLY_SITES", "batch_acceptance/1/201/302/13")
+    require_legacy_dispatch({"business_context": dict(business, entity_info_id=303)})
+    require_legacy_dispatch({"business_context": dict(business, site_id=14)})
+    with pytest.raises(DesignConflict):
+        register(None, study, {}, {}, date(2026, 12, 16))
+    with pytest.raises(DesignConflict):
+        register_events(None, study, [{"kind": "manual"}])
+    tx = SimpleNamespace(connection=SimpleNamespace(
+        execute=lambda query: SimpleNamespace(scalar_one=lambda: context)
+    ))
+    with pytest.raises(DesignConflict):
+        reserve_legacy_specimen(tx, {"rules": [{"rule_code": "sample"}]},
+                                {"rule_code": "sample", "study_id": uuid4()})
+    monkeypatch.delenv("MODARCHITECT_WORK_PLAN_ONLY_SITES")
+    require_legacy_dispatch(context)
+
+
+def test_exclusive_site_blocks_queued_calendar(research_client, monkeypatch):
+    """已排队的旧日历在切换后不能再发作业，新申请也必须拒绝。"""
+    from manual_dispatch_fixtures import service_owner
+    from modarchitect.persistence.base import DesignConflict
+
+    client = research_client
+    site = 1000 + uuid4().int % 1000000
+    saved, version = publish(client)
+    request = application_payload(client, binding(saved, version, site=site))
+    response = post(client, "/studies/implement", request)
+    assert response.status_code == 201, response.text
+    study = response.json()["study"]["study_id"]
+    service, owner, study_id = service_owner(client, study)
+    monkeypatch.setenv("MODARCHITECT_WORK_PLAN_ONLY_SITES", f"batch_acceptance/1/201/301/{site}")
+    with pytest.raises(DesignConflict):
+        service.materialize(owner, study_id, limit=1)
+    saved, version = publish(client)
+    request = application_payload(client, binding(saved, version, site=site))
+    assert post(client, "/studies/implement", request).status_code == 409
+    monkeypatch.delenv("MODARCHITECT_WORK_PLAN_ONLY_SITES")
+    assert service.materialize(owner, study_id, limit=1) == 1

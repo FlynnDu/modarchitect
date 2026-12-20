@@ -9,50 +9,81 @@ from datetime import date, datetime
 from decimal import Decimal
 import re
 
-from sqlalchemy import BigInteger, CheckConstraint, Column, Date, DateTime, ForeignKey, Integer, String, Table, Text, UniqueConstraint, Uuid, insert, select, text
+from sqlalchemy import BigInteger, CheckConstraint, Column, Date, DateTime, ForeignKey, Index, Integer, LargeBinary, MetaData, String, Table, Text, Uuid, insert, select, text
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.types import TypeDecorator
 
 from ..collection_archives import ARCHIVE_VERSIONS, archive_item, archive_manifest, archive_profile, require_archive_context
-from ..contracts.identifiers import identity_sha256, new_uuid7
+from ..contracts.identifiers import identity_sha256, new_uuid7, valid_sha256
+from ..read_context import source_reuse_enabled
 from .base import DesignConflict
 from .collection_numeric_columns import scientific_columns
 from .schema import metadata, studies
+from .platform_codes import COLLECTION_TYPES
+from . import vocabulary
+from .classifications import SOURCE, EVIDENCE, SCALE
 
 
-def _columns() -> list:
-    """所有分类表复用实际身份列，不把业务原ID转换为浮点或哈希。"""
+class ArchiveDigest(TypeDecorator):
+    """库内保留完整 32 字节，归档及原回执仍按规范十六进制核对。"""
+
+    impl = LargeBinary
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return None
+        if not valid_sha256(value):
+            raise ValueError("Invalid archive contract SHA-256")
+        return bytes.fromhex(value)
+
+    def process_result_value(self, value, dialect):
+        return None if value is None else value.hex()
+
+
+def _columns(legacy) -> list:
+    """新表按最终物理对齐分组，变长文本不穿插在定长业务列之间。"""
     return [
         Column("archive_id", Uuid, primary_key=True),
         Column("study_id", Uuid, ForeignKey("research_studies.study_id"), nullable=False),
-        Column("provider_name", Text, nullable=False),
         Column("company_id", BigInteger, nullable=False),
         Column("entity_id", BigInteger, nullable=False),
         Column("entity_info_id", BigInteger, nullable=False),
         Column("site_id", BigInteger, nullable=False),
-        Column("crop_variety_no", Text, nullable=False),
-        Column("evidence_kind", Text, nullable=False),
-        Column("source_kind", String(16), nullable=False),
-        Column("profile_code", Text, nullable=False),
-        Column("archive_contract_sha256", String(64), nullable=False),
-        Column("item_code", Text, nullable=False), Column("item_version", Text, nullable=False),
-        Column("form_code", Text, nullable=False), Column("form_version", Text, nullable=False),
+        Column("recorded_at", DateTime(timezone=True), nullable=False),
         Column("task_id", Uuid, ForeignKey("research_collection_tasks.task_id")),
         Column("submission_id", Uuid, ForeignKey("research_collection_submissions.submission_id")),
         Column("acquisition_id", Uuid, ForeignKey("input_acquisitions.acquisition_id")),
         Column("snapshot_id", Uuid, ForeignKey("input_source_snapshots.snapshot_id")),
-        Column("record_index", Integer, nullable=False), Column("record_ref", Text, nullable=False),
-        Column("field_ref", Text, nullable=False), Column("season_ref", Text, nullable=False),
-        Column("crop_code", Text, nullable=False), Column("point_ref", Text), Column("sample_ref", Text),
-        Column("unit_kind", String(16), nullable=False), Column("collector_ref", Text),
+        Column("record_index", Integer, nullable=False),
         Column("planned_date", Date), Column("observed_on", Date),
-        Column("recorded_at", DateTime(timezone=True), nullable=False),
-        Column("record_context", JSONB, nullable=False),
-        Column("reference_windows", JSONB, nullable=False),
+        *(Column(key, kind, nullable=False) for key, kind in COLLECTION_TYPES.items()),
+        Column("evidence_kind", vocabulary.EVIDENCE, nullable=False) if legacy else EVIDENCE.column("evidence_kind"),
+        Column("source_kind", vocabulary.ARCHIVE_SOURCE, nullable=False) if legacy else SOURCE.column("source_kind"),
+        Column("unit_kind", vocabulary.SCALE, nullable=False) if legacy else SCALE.column("unit_kind"),
+        Column("archive_contract_sha256", String(64) if legacy else ArchiveDigest(), nullable=False),
+        Column("provider_name", Text, nullable=False), Column("crop_variety_no", Text, nullable=False),
+        Column("crop_code", String(96), nullable=False), Column("record_ref", Text, nullable=False),
+        Column("field_ref", Text, nullable=False), Column("season_ref", Text, nullable=False),
+        Column("point_ref", Text), Column("sample_ref", Text), Column("collector_ref", Text),
+        *([Column("record_context", JSONB, nullable=False),
+           Column("reference_windows", JSONB, nullable=False)] if legacy else []),
     ]
 
 
-def _build_tables() -> dict[str, Table]:
-    """只从随包准确清单建立56种类型元数据，字段保持可选子集。"""
+SOURCE_IDS = ("submission_id", "snapshot_id")
+
+
+def _build_tables(*, legacy=False) -> dict[str, Table]:
+    """只从随包准确清单建立归档表元数据，字段保持可选子集。"""
+    meta = MetaData() if legacy else metadata
+    if legacy:
+        for column in _columns(True):
+            for fk in column.foreign_keys:
+                parent, field = fk.target_fullname.split(".")
+                Table(parent, meta, Column(field, Uuid))
+    source = {key: repr(key) if legacy else value for key, value in SOURCE.codes.items()}
+    unit = {key: repr(key) if legacy else value for key, value in SCALE.codes.items()}
     result = {}
     profiles = {profile["code"]: profile for version in ARCHIVE_VERSIONS for profile in
                 (*archive_manifest(version)["profiles"], *archive_manifest(version)["automatic_profiles"])}
@@ -60,17 +91,18 @@ def _build_tables() -> dict[str, Table]:
         name = profile["storage_table"]
         if not re.fullmatch(r"research_obs_[a-z][a-z0-9_]{0,49}", name):
             raise ValueError("Invalid registered archive relation")
-        columns, constraints = _columns(), []
+        columns = _columns(legacy)
         numeric, constraints = scientific_columns(profile, {c.name for c in columns})
         columns.extend(numeric)
-        result[profile["code"]] = Table(name, metadata, *columns, *constraints,
+        result[profile["code"]] = Table(name, meta, *columns, *constraints,
             CheckConstraint("company_id > 0 AND entity_id >= 0 AND entity_info_id >= 0 AND site_id >= 0"),
             CheckConstraint("record_index >= 0 AND btrim(provider_name) <> '' AND btrim(crop_variety_no) <> ''"),
-            CheckConstraint("source_kind IN ('manual','third_party') AND unit_kind IN ('point','plant','quadrat','field_season')"),
-            CheckConstraint("(unit_kind = 'field_season') = (point_ref IS NULL)"),
-            CheckConstraint("(unit_kind IN ('plant','quadrat')) = (sample_ref IS NOT NULL)"),
-            CheckConstraint("(source_kind='manual' AND task_id IS NOT NULL AND submission_id IS NOT NULL AND snapshot_id IS NULL AND acquisition_id IS NULL AND observed_on IS NOT NULL AND planned_date IS NOT NULL) OR (source_kind='third_party' AND task_id IS NULL AND submission_id IS NULL AND snapshot_id IS NOT NULL AND acquisition_id IS NOT NULL)"),
-            UniqueConstraint("submission_id", "record_index"), UniqueConstraint("snapshot_id", "record_index"),
+            CheckConstraint(f"(unit_kind = {unit['field_season']}) = (point_ref IS NULL)"),
+            CheckConstraint(f"(unit_kind IN ({unit['plant']},{unit['quadrat']})) = (sample_ref IS NOT NULL)"),
+            CheckConstraint(f"(source_kind={source['manual']} AND task_id IS NOT NULL AND submission_id IS NOT NULL AND snapshot_id IS NULL AND acquisition_id IS NULL AND observed_on IS NOT NULL AND planned_date IS NOT NULL) OR (source_kind={source['third_party']} AND task_id IS NULL AND submission_id IS NULL AND snapshot_id IS NOT NULL AND acquisition_id IS NOT NULL)"),
+            # 两种来源互斥。仅索引实际回执或快照，保留各自记录序号的唯一性。
+            *(Index(None, key, "record_index", unique=True, postgresql_where=text(f"{key} IS NOT NULL"))
+              for key in SOURCE_IDS),
             comment=profile["name"] + "；不可变已验收观测的结构化归档。")
     return result
 
@@ -88,11 +120,35 @@ def archive_tables(version: str | None = None) -> dict[str, Table]:
     return {profile["code"]: TABLES[profile["code"]] for profile in (*manifest["profiles"], *manifest["automatic_profiles"])}
 
 
+def archive_source_indexes(connection) -> dict:
+    """一次核对所有表的来源唯一键及非空条件，防止缺索引或缩小唯一性范围。"""
+    indexes = {table.name: [] for table in TABLES.values()}
+    rows = connection.execute(text("""
+        SELECT c.relname, pg_get_indexdef(i.indexrelid,1,true) AS source,
+               pg_get_indexdef(i.indexrelid,2,true) AS position,
+               pg_get_expr(i.indpred,i.indrelid,true) AS predicate
+        FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid
+        WHERE c.relnamespace='public'::regnamespace AND c.relname=ANY(:names)
+          AND i.indisunique AND i.indisvalid AND i.indisready AND i.indnkeyatts=2
+          AND i.indpred IS NOT NULL
+        ORDER BY 1,2
+    """), {"names": list(indexes)})
+    for name, key, position, predicate in rows:
+        indexes[name].append((key, position, predicate))
+    required = sorted((key, "record_index", f"{key} IS NOT NULL") for key in SOURCE_IDS)
+    for name, definitions in indexes.items():
+        if definitions != required:
+            raise ValueError(f"Collection archive source indexes differ: {name}")
+    return indexes
+
+
 def verify_archive_runtime_role(engine) -> None:
     """启动时要求0033真实类型表、强制RLS及最小追加权限，不静默降级旧数据库。"""
     registry_name = "research_collection_archive_registrations"
     with engine.connect() as connection:
         rows = connection.execute(text("""SELECT c.relname,c.relkind,c.relrowsecurity,c.relforcerowsecurity,
+            EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid=c.oid AND a.attname='archive_contract_sha256'
+                    AND a.atttypid='bytea'::regtype AND a.attnotnull AND NOT a.attisdropped) AS binary_digest,
             pg_has_role(c.relowner,'MEMBER') AS owns,
             has_table_privilege(current_user,c.oid,'SELECT') AS reads,
             has_table_privilege(current_user,c.oid,'INSERT') AS appends,
@@ -107,7 +163,7 @@ def verify_archive_runtime_role(engine) -> None:
     archive_rows = [row for row in rows if row["relname"] != registry_name]
     unsafe_registry = registry is None or registry["relkind"] != "r" or registry["owns"] or not registry["reads"] or any(
         registry[privilege] for privilege in ("appends", "updates", "deletes", "truncates"))
-    if not source_marker or unsafe_registry or len(archive_rows) != len(TABLES) or any(not (r["relrowsecurity"] and r["relforcerowsecurity"] and r["reads"] and r["appends"])
+    if not source_marker or unsafe_registry or len(archive_rows) != len(TABLES) or any(not (r["relrowsecurity"] and r["relforcerowsecurity"] and r["binary_digest"] and r["reads"] and r["appends"])
             or r["owns"] or r["updates"] or r["deletes"] or r["truncates"] for r in archive_rows):
         raise RuntimeError("Structured collection archive migration or runtime row security is unsafe")
 
@@ -149,6 +205,8 @@ def persist_manual_archive(connection, rule: dict, task: dict, receipt: dict) ->
     item = _manual_item(rule)
     if item is None:
         return
+    if (rule.get("archive") or {}).get("storage_table", "").startswith("research_shared_"):
+        raise DesignConflict("A unified collection task must retain its shared job link")
     if rule.get("entry_protocol") != "date_results_v1":
         raise ValueError("Structured manual archives require date_results_v1")
     if identity_sha256(receipt["records"]) != receipt["request_sha256"]:
@@ -165,7 +223,6 @@ def persist_manual_archive(connection, rule: dict, task: dict, receipt: dict) ->
         values = {field: Decimal(str(measurement["value"])) for field, measurement in record["measurements"].items()}
         if not values.keys() <= set(table.c.keys()) - COMMON_COLUMNS:
             raise ValueError("Structured archive contains an unregistered measurement column")
-        header = {key: value for key, value in record.items() if key != "measurements"}
         payloads.append(dict(
             archive_id=new_uuid7(), study_id=task["study_id"], **business, source_kind="manual",
             profile_code=item["profile_code"], archive_contract_sha256=contract_sha,
@@ -173,36 +230,66 @@ def persist_manual_archive(connection, rule: dict, task: dict, receipt: dict) ->
             task_id=task["task_id"], submission_id=receipt["submission_id"], record_index=index,
             record_ref=record["record_ref"], **scope["object"], point_ref=scope["point_ref"], sample_ref=scope.get("sample_ref"),
             unit_kind=rule["unit_kind"], collector_ref=scope.get("collector_ref"), planned_date=task["business_date"],
-            observed_on=date.fromisoformat(record["observed_on"]), recorded_at=receipt["created_at"],
-            record_context=header, reference_windows=[], **values))
+            observed_on=date.fromisoformat(record["observed_on"]), recorded_at=receipt["created_at"], **values))
     connection.execute(insert(table), payloads)
 
 
 def read_manual_archive(connection, rule: dict, task: dict, receipt: dict) -> list[dict]:
-    """从实际类型列重建新协议值并核对整个原回执摘要，旧记录原样读取。"""
-    item = _manual_item(rule)
-    if item is None:
-        return receipt["records"]
-    table = TABLES[item["profile_code"]]
-    rows = connection.execute(select(table).where(table.c.submission_id == receipt["submission_id"],
-        table.c.task_id == task["task_id"], table.c.study_id == task["study_id"]).order_by(table.c.record_index)).mappings().all()
+    """单条回执和构表批量回读共享准确版本及原值校验。"""
+    return read_manual_archives(connection, [(rule, task, receipt)])[task.get("task_id")]
+
+
+def read_manual_archives(connection, entries) -> dict:
+    """按归档表合批。只接受同一研究、任务和回执的行，不能只靠日期或作物匹配。"""
+    groups, result = {}, {}
+    for rule, task, receipt in entries:
+        item = _manual_item(rule)
+        if item is None:
+            result[task.get("task_id")] = receipt["records"]
+            continue
+        key = (receipt["submission_id"], task["task_id"], task["study_id"])
+        groups.setdefault(item["profile_code"], {})[key] = (rule, receipt)
+    for profile, members in groups.items():
+        table = TABLES[profile]
+        c = table.c
+        fields = {i["field_code"] for rule, _ in members.values() for i in rule["indicators"]}
+        query = select(c.submission_id, c.task_id, c.study_id, c.record_index, c.record_ref, c.observed_on,
+                       *(c[code] for code in sorted(fields))).where(
+            c.submission_id.in_([key[0] for key in members])
+        ).order_by(c.submission_id, c.record_index)
+        indexed = {}
+        for row in connection.execute(query).mappings():
+            key = row["submission_id"], row["task_id"], row["study_id"]
+            if key not in members:
+                raise DesignConflict("Structured collection archive ownership differs")
+            indexed.setdefault(key, []).append(row)
+        for key, (rule, receipt) in members.items():
+            result[key[1]] = _manual_from_rows(rule, receipt, indexed.get(key, []))
+    return result
+
+
+def _manual_from_rows(rule, receipt, rows):
+    """重建每份回执时核对数量、顺序、原值及摘要。"""
     if len(rows) != len(receipt["records"]):
         raise DesignConflict("Structured collection archive members differ from the receipt")
     indicators = {i["field_code"]: i for i in rule["indicators"]}
     records = []
     for index, row in enumerate(rows):
-        if row["record_index"] != index:
+        record = receipt["records"][index]
+        if (row["record_index"], row["record_ref"], row["observed_on"].isoformat()) != (
+            index, record["record_ref"], record["observed_on"]
+        ):
             raise DesignConflict("Structured collection archive order differs")
         values = {}
         for field, indicator in indicators.items():
             if row[field] is None:
                 continue
             # 原JSON的数值表示参与摘要；只借它保留int/float表示，数值本身一律取实际类型列。
-            original = receipt["records"][index]["measurements"][field]["value"]
+            original = record["measurements"][field]["value"]
             if row[field] != Decimal(str(original)):
                 raise DesignConflict("Structured archive numeric value differs")
             values[field] = {"value": original, "unit": indicator["unit"]}
-        records.append({**deepcopy(row["record_context"]), "measurements": values})
+        records.append({**deepcopy(record), "measurements": values})
     if identity_sha256(records) != receipt["request_sha256"]:
         raise DesignConflict("Structured collection archive checksum differs from the receipt")
     return records
@@ -221,6 +308,16 @@ def _source_item(binding: dict) -> tuple[dict, dict] | None:
     return matches[0] if matches else None
 
 
+def _source_contract(binding: dict) -> dict | None:
+    """读写共用同一份准确映射和归档版本指纹，不含观测值或业务身份。"""
+    selected = _source_item(binding)
+    if selected is None:
+        return None
+    item, mapping = selected
+    return {"item": item, "mapping": mapping,
+            "contract_sha256": identity_sha256({"item": item, "profile": archive_profile(item["profile_code"])})}
+
+
 def prepare_source_archive(connection, acquisition: dict, raw: dict) -> dict | None:
     """在新快照插入前准确判断归档合同，旧无来源身份路径保持不适用。"""
     if acquisition["study_id"] is None:
@@ -229,12 +326,8 @@ def prepare_source_archive(connection, acquisition: dict, raw: dict) -> dict | N
     business = archive_business_context(context, required=False)
     if business is None:
         return None
-    selected = _source_item(raw["binding"])
-    if selected is None:
-        return None
-    item, mapping = selected
-    return {"business": business, "item": item, "mapping": mapping,
-        "contract_sha256": identity_sha256({"item": item, "profile": archive_profile(item["profile_code"])})}
+    contract = _source_contract(raw["binding"])
+    return {"business": business, **contract} if contract else None
 
 
 def persist_source_archive(connection, acquisition: dict, snapshot_row: dict, selection: dict | None = None) -> None:
@@ -251,7 +344,6 @@ def persist_source_archive(connection, acquisition: dict, snapshot_row: dict, se
     static = raw["format"] == "static_source_snapshot_v2"
     rows = [None] if static else raw["observations"]["rows"]
     field = mapping["field_code"]
-    record_context = {"format": raw["format"], "source_snapshot_sha256": snapshot_row["snapshot_sha256"]}
     payloads = []
     for index, row in enumerate(rows):
         value = raw["static_record"]["value"] if static else row["values"][snapshot_row["variable_code"]]
@@ -264,32 +356,23 @@ def persist_source_archive(connection, acquisition: dict, snapshot_row: dict, se
             acquisition_id=acquisition["acquisition_id"], snapshot_id=snapshot_row["snapshot_id"], record_index=index,
             record_ref="source:%s:%s" % (snapshot_row["snapshot_id"], index), **obj, unit_kind="field_season",
             observed_on=None if static else date.fromisoformat(row["business_date"]),
-            recorded_at=datetime.fromisoformat(raw["acquired_at"]), record_context=record_context,
-            reference_windows=raw["request"].get("reference_windows", []), **{field: Decimal(str(value))}))
+            recorded_at=datetime.fromisoformat(raw["acquired_at"]), **{field: Decimal(str(value))}))
     connection.execute(insert(table), payloads)
 
 
-def _source_from_rows(row: dict, archived: list) -> dict:
+def _source_from_rows(row: dict, archived: list, fields: set[str], field_code: str) -> dict:
     """用实际数值列重建源快照，任何缺行或漂移都不能回退JSON。"""
     raw = deepcopy(row["snapshot_json"])
-    selected = _source_item(raw["binding"])
-    if selected is None:
-        raise DesignConflict("Structured source archive mapping is unavailable")
-    item, mapping = selected
-    contract = identity_sha256({"item": item, "profile": archive_profile(item["profile_code"])})
-    if contract != row["archive_contract_sha256"]:
-        raise DesignConflict("Structured source archive contract changed")
     static = raw["format"] == "static_source_snapshot_v2"
     expected = 1 if static else len(raw["observations"]["rows"])
     if len(archived) != expected:
         raise DesignConflict("Structured source archive members differ from the snapshot")
-    fields = {column["code"] for column in archive_profile(item["profile_code"])["columns"]}
     for index, record in enumerate(archived):
-        if record["record_index"] != index or {field for field in fields if record[field] is not None} != {mapping["field_code"]}:
+        if record["record_index"] != index or {field for field in fields if record[field] is not None} != {field_code}:
             raise DesignConflict("Structured source archive value members differ")
-        if record["archive_contract_sha256"] != contract:
+        if record["archive_contract_sha256"] != row["archive_contract_sha256"]:
             raise DesignConflict("Structured source archive row contract differs")
-        value = record[mapping["field_code"]]
+        value = record[field_code]
         original = raw["static_record"]["value"] if static else raw["observations"]["rows"][index]["values"][row["variable_code"]]
         if value != Decimal(str(original)):
             raise DesignConflict("Structured source numeric value differs")
@@ -306,7 +389,8 @@ def _source_from_rows(row: dict, archived: list) -> dict:
 
 def read_source_archives(connection, rows) -> dict:
     """每个真实类型表最多查询一次，准确marker要求完整重建，旧NULL保留原文。"""
-    result, groups = {}, {}
+    reuse = source_reuse_enabled()
+    result, groups, contracts = {}, {}, {}
     for raw in rows:
         row = dict(raw)
         if identity_sha256(row["snapshot_json"]) != row["snapshot_sha256"]:
@@ -314,19 +398,28 @@ def read_source_archives(connection, rows) -> dict:
         if row.get("archive_contract_sha256") is None:
             result[row["snapshot_id"]] = row["snapshot_json"]
             continue
-        selected = _source_item(row["snapshot_json"]["binding"])
-        if selected is None:
+        binding = row["snapshot_json"]["binding"]
+        key = identity_sha256(binding) if reuse else None
+        if not reuse or key not in contracts:
+            contracts[key] = _source_contract(binding)
+        contract = contracts[key]
+        if contract is None:
             raise DesignConflict("Structured source archive mapping is unavailable")
-        groups.setdefault(selected[0]["profile_code"], []).append(row)
+        if contract["contract_sha256"] != row["archive_contract_sha256"]:
+            raise DesignConflict("Structured source archive contract changed")
+        groups.setdefault(contract["item"]["profile_code"], []).append((row, contract["mapping"]["field_code"]))
     for code, members in groups.items():
         table = TABLES[code]
-        stored = connection.execute(select(table).where(table.c.snapshot_id.in_(
-            [row["snapshot_id"] for row in members])).order_by(table.c.snapshot_id, table.c.record_index)).mappings()
+        fields = {column["code"] for column in archive_profile(code)["columns"]}
+        c = table.c
+        query = select(c.snapshot_id, c.record_index, c.archive_contract_sha256, *(c[k] for k in sorted(fields)))
+        stored = connection.execute(query.where(c.snapshot_id.in_(
+            [row["snapshot_id"] for row, _ in members])).order_by(c.snapshot_id, c.record_index)).mappings()
         indexed = {}
         for record in stored:
             indexed.setdefault(record["snapshot_id"], []).append(record)
-        for row in members:
-            result[row["snapshot_id"]] = _source_from_rows(row, indexed.get(row["snapshot_id"], []))
+        for row, field_code in members:
+            result[row["snapshot_id"]] = _source_from_rows(row, indexed.get(row["snapshot_id"], []), fields, field_code)
     return result
 
 

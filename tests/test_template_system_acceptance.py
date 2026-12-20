@@ -326,7 +326,7 @@ def test_every_current_template_implements_collects_trains_predicts_and_reports(
             prefix = open_study(client, identity)
             runtime = client.app.state.research_runtime
             with runtime.store.store.engine.connect() as connection:
-                owner = internal_principal(connection.execute(select(execution_index.c.owner_json).where(execution_index.c.study_id == UUID(identity))).scalar_one())
+                owner = internal_principal(connection.execute(select(execution_index).where(execution_index.c.study_id == UUID(identity))).mappings().one())
             source_values, snapshots, dated_sources = collect_sources(client, prefix, owner, UUID(identity), plan, field, monkeypatch)
             member_sources[identity] = dated_sources
             source_ids.extend(snapshots)

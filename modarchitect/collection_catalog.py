@@ -15,14 +15,15 @@ from jsonschema import Draft202012Validator
 from pydantic import Field, model_validator
 
 from .contracts.model_center.components import Code, Contract
+from .contracts.platform_codes import FORM_REVISIONS, ITEM_REVISIONS, Space, indicator_number, platform_code
 from .contracts.research.catalog_bindings import CatalogBinding
-from .contracts.research.collection_settings import PlannedCollectionItem
+from .contracts.research.collection_settings import CollectionItemReference, PlannedCollectionItem
 from .contracts.research.plans import CollectionMethod, sampling_points_required
 from .contracts.research.variables import Finite, UnitKind
 from .input_taxonomy import category_names
 from .crop_growth_stages import read_crop_growth_stages
 from .system_inputs import input_catalog, resolve_input
-from .collection_archives import archive_item, archive_profile, select_archive_rows
+from .collection_archives import archive_item, archive_profile, current_manual_routes, select_archive_rows
 from .contracts.identifiers import identity_sha256
 
 
@@ -46,13 +47,6 @@ class IndicatorSelection(Contract):
     key: CatalogKey
     selectors: Selectors | None = None
     source_binding: CatalogBinding | None = None
-
-
-class CollectionItemReference(Contract):
-    """只指定准确采集项版本，不接受客户端声明映射或资格。"""
-
-    item_code: Code
-    item_version: Annotated[str, Field(min_length=1, max_length=128)]
 
 
 class CollectionResolutionRequest(Contract):
@@ -126,6 +120,7 @@ class CollectionStandard(Contract):
     """该指标字段关联的准确目录及测量规程。"""
 
     key: str
+    platform_code: int
     unit_kind: UnitKind
     requires_sampling_points: bool
     source_code: str | None
@@ -138,6 +133,8 @@ class ListedCollectionIndicator(Contract):
     """业务表单里可展示的一个观测字段或计算结果。"""
 
     field_code: str
+    platform_code: int
+    unit_platform_code: int
     name: str
     unit_code: str
     unit_label: str
@@ -151,6 +148,12 @@ class ListedCollectionIndicator(Contract):
 class ListedCollectionItem(CollectionItem):
     """目录以采集项为首层，展开即可获取指标及校验。"""
 
+    platform_code: int
+    platform_revision: int
+    form_platform_code: int
+    form_revision: int
+    profile_platform_code: int | None = None
+    requires_tuber_formation: bool | None = None
     indicator_count: int
     indicators: tuple[ListedCollectionIndicator, ...]
     form_validation_rules: tuple[dict[str, object], ...]
@@ -213,9 +216,16 @@ def crop_types() -> dict:
     return json.loads(files("modarchitect.contracts").joinpath("crop-types-20261124.json").read_text(encoding="utf-8"))
 
 
+def configured_items(definition: dict):
+    """按持久化的方案模式选择唯一的采集项版本清单。"""
+    if definition.get("design_mode") == "observations":
+        return (definition.get("dataset_policy") or {}).get("item_refs")
+    return definition.get("collection_plan")
+
+
 def plan_item_refs(definition: dict) -> tuple[CollectionItemReference, ...] | None:
     """投影已确认准确项，不因旧定义缺作物或默认字段而改变历史合同。"""
-    configured = definition.get("collection_plan")
+    configured = configured_items(definition)
     return tuple(CollectionItemReference(item_code=row["item_code"], item_version=row["item_version"])
                  for row in configured) if configured is not None else None
 
@@ -246,7 +256,7 @@ def validate_collection_locations(catalog, definition: dict, assignments) -> Non
     resolved = resolve_collection_items(catalog.read(row.key for row in selection.indicators), selection)
     if resolved.unresolved:
         raise ValueError("Collection location assignment has unresolved indicators")
-    enabled = {(row["item_code"], row["item_version"]) for row in definition.get("collection_plan") or () if row.get("enabled", True)}
+    enabled = {(row["item_code"], row["item_version"]) for row in configured_items(definition) or () if row.get("enabled", True)}
     expected = {(item.item_code, item.item_version): item.requires_sampling_points
                 for category in resolved.categories for item in category.items if (item.item_code, item.item_version) in enabled}
     actual = {(row.item_code, row.item_version): row for row in assignments}
@@ -259,14 +269,15 @@ def validate_collection_locations(catalog, definition: dict, assignments) -> Non
         raise ValueError("Automatic collection items do not accept manual collectors")
 
 
-def check_plan_items(rows: list[Mapping], selection: CollectionResolutionRequest | None, configured: list | tuple, *, reference_schedule: bool = False) -> None:
-    """验证客户端保存的采样分组与目录中的作物、指标及版本一致。"""
+def check_plan_items(rows: list[Mapping], selection: CollectionResolutionRequest | None, configured: list | tuple, *,
+                     reference_schedule: bool = False, observations: bool = False) -> None:
+    """核对准确来源，只有旧方案还要核对排期。"""
+    actual = {(item["item_code"], item["item_version"]) for item in configured}
     expected = {}
     if selection is not None:
         available = {(row["item_code"], row["item_version"]) for row in rows
                      if row["state"] != "retired" and row["crop_code"] in {None, selection.crop_code}}
-        configured_refs = {(row["item_code"], row["item_version"]) for row in configured}
-        if not configured_refs <= available:
+        if not actual <= available:
             raise ValueError("Collection plan differs from the selected crop and indicators; confirm it again")
         selection = selection.model_copy(update={"item_refs": plan_item_refs({"collection_plan": configured})})
         result = resolve_collection_items(rows, selection)
@@ -274,10 +285,13 @@ def check_plan_items(rows: list[Mapping], selection: CollectionResolutionRequest
             issue = result.unresolved[0]
             raise ValueError("Indicator %s is unavailable for %s (%s)" % (issue.key, selection.crop_code, issue.reason))
         expected = {(item.item_code, item.item_version): item for category in result.categories for item in category.items}
-    settings = [PlannedCollectionItem.model_validate(item) for item in configured]
-    actual = {(item.item_code, item.item_version) for item in settings}
-    if len(actual) != len(settings) or expected.keys() != actual:
+    if len(actual) != len(configured) or expected.keys() != actual:
         raise ValueError("Collection plan differs from the selected crop and indicators; confirm it again")
+    if observations:
+        if any(not item.current_for_new_plan for item in expected.values()):
+            raise ValueError("Observation design requires current collection items")
+        return
+    settings = [PlannedCollectionItem.model_validate(item) for item in configured]
     stages = None
     for setting in settings:
         item = expected[setting.item_code, setting.item_version]
@@ -323,15 +337,15 @@ def _archive_view(row: Mapping) -> CollectionArchive | None:
         return None
     profile = archive_profile(item["profile_code"])
     return CollectionArchive(profile_code=profile["code"], profile_name=profile["name"], process=profile["process"],
-        sampling_impact=profile["sampling_impact"], storage_table=profile["storage_table"],
+        sampling_impact=profile["sampling_impact"],
+        storage_table=current_manual_routes().get((item["item_code"], item["item_version"]), profile["storage_table"]),
         contract_sha256=identity_sha256({"item": item, "profile": profile}))
 
 
 def _items(rows: Iterable[Mapping], crop_code: str | None) -> dict[tuple[str, str], CollectionItem]:
     """从一次数据库读取中提取当前版本，选择作物时仅保留适用项。"""
     stored_fields = CollectionItem.model_fields.keys() - {"is_automatic", "archive", "current_for_new_plan", "independent_item_refs"}
-    from .collection_archives import archive_manifest
-    current = {(item["item_code"], item["item_version"]) for item in archive_manifest()["items"]}
+    current = current_manual_routes()
     items = {
         (row["item_code"], row["item_version"]): CollectionItem(
             **{field: row[field] for field in stored_fields},
@@ -389,6 +403,7 @@ def _standards(rows: list[Mapping], entries: dict) -> tuple[CollectionStandard, 
             continue
         variable = entry["variable"]
         standards.append(CollectionStandard(
+            platform_code=indicator_number(entry["key"]),
             key=entry["key"], unit_kind=row["unit_kind"], requires_sampling_points=entry["requires_sampling_points"],
             source_code=source.source_system,
             method=entry["source"]["method"], valid_range=CollectionValueRange(
@@ -407,6 +422,8 @@ def _listed_indicator(rows: list[Mapping], entries: dict) -> ListedCollectionInd
         "requires_review" if any(row["catalog_key"] for row in rows) else "pending_definition"
     )
     return ListedCollectionIndicator(
+        platform_code=platform_code(Space.FIELD, first["item_code"] + "/" + first["field_code"]),
+        unit_platform_code=platform_code(Space.UNIT, first["unit_code"]),
         field_code=first["field_code"], name=first["field_label"], unit_code=first["unit_code"],
         unit_label=first["unit_label"], observation_scales=first["observation_scales"],
         read_only=first["read_only"], validation_schema=first["validation_schema"],
@@ -429,7 +446,15 @@ def collection_directory(rows: list[Mapping], crop_code: str | None) -> Collecti
     return CollectionDirectory(
         items=tuple(
             ListedCollectionItem(
+                platform_code=platform_code(Space.ITEM, item.item_code),
+                platform_revision=ITEM_REVISIONS[item.item_version],
+                form_platform_code=platform_code(Space.FORM, item.form_code),
+                form_revision=FORM_REVISIONS[item.form_version],
+                profile_platform_code=platform_code(Space.PROFILE, item.archive.profile_code) if item.archive else None,
                 **item.model_dump(), indicator_count=len(grouped_fields[key]), form_validation_rules=form_rules[key],
+                requires_tuber_formation=True if item.crop_code == "potato" and any(
+                    row["catalog_key"] == POTATO_TUBER_SAMPLE for group in grouped_fields[key].values() for row in group
+                ) else None,
                 indicators=tuple(_listed_indicator(group, entries) for group in grouped_fields[key].values()),
             )
             for key, item in items.items()

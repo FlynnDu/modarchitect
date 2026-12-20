@@ -20,7 +20,7 @@ from .contracts.model_center.components import Code, Contract, Text
 from .persistence.design_store import DesignConflict
 from .collection_schedule import collection_dates, schedule_windows, manual_collection_window
 
-from .contracts.research.collection_application import ActivateCollection as ActivateCollection
+from .contracts.research.collection_application import ActivateCollection as ActivateCollection, MAX_CALENDAR_OCCURRENCES
 
 RULE_VIEW_ONLY_KEYS = frozenset({"requires_unique_sample_per_date", "sample_identity_mode", "planned_dates"})
 
@@ -199,8 +199,8 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
                                    "spec": {"rule": stored_rule, "request": request.model_dump(mode="json"),
                                             **({"collection_window": manual_collection_window(stored_rule, day)} if all_day else {}),
                                             "collector_ref": binding.collector_ref}})
-                    if len(result) > 20000:
-                        raise ValueError("Collection application exceeds 20000 occurrences; reduce the applied period or objects")
+                    if len(result) > MAX_CALENDAR_OCCURRENCES:
+                        raise ValueError(f"Collection application exceeds {MAX_CALENDAR_OCCURRENCES} occurrences; reduce the applied period or objects")
     for rule in automatic:
         if not rule.get("local_time"):
             raise ValueError("Automatic collection requires an explicit execution time in the collection plan")
@@ -212,12 +212,12 @@ def expand_calendar(study: dict, rules: list[dict], automatic: list[dict], body:
                                "scheduled_at": (datetime.combine(day, time.min, BUSINESS_ZONE) if static else
                                                 datetime.combine(day + timedelta(days=1), time.fromisoformat(rule["local_time"]), BUSINESS_ZONE)),
                                "spec": {"rule": rule, "object": obj}})
-                if len(result) > 20000:
-                    raise ValueError("Collection application exceeds 20000 occurrences; reduce the applied period or objects")
+                if len(result) > MAX_CALENDAR_OCCURRENCES:
+                    raise ValueError(f"Collection application exceeds {MAX_CALENDAR_OCCURRENCES} occurrences; reduce the applied period or objects")
     if not result:
         raise ValueError("This study has no enabled collection occurrences")
-    if len(result) > 20000:
-        raise ValueError("Collection application exceeds 20000 occurrences; reduce the applied period or objects")
+    if len(result) > MAX_CALENDAR_OCCURRENCES:
+        raise ValueError(f"Collection application exceeds {MAX_CALENDAR_OCCURRENCES} occurrences; reduce the applied period or objects")
     for row in result:
         if study["context_json"].get("business_binding"):
             row["spec"].update(business_context=study["context_json"]["business_context"], geometry=study["context_json"]["geometry"])

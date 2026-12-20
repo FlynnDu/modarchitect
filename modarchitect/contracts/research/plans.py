@@ -18,10 +18,12 @@ from .variables import StudyContext, UnitKind, Variable
 from .evaluation import EvaluationMetricCode, NumericEvaluationGate
 from .catalog_bindings import CatalogBinding
 from .field_selection import SelectedResearchFields
+from modarchitect.cleaning.spec import CleaningPipelineSpec
 from .report_layout import ReportOptions
 from .collection_settings import AnnualObservationWindow, CollectionTiming, DailyAggregation, PlannedCollectionItem, daily_aggregation_options, validate_observation_windows
 from .business_context import BusinessContext
 from .observation_alignment import ObservationAlignment
+from .collection_settings import CollectionItemReference
 
 STATE_PRODUCT = "wofost_report_state"
 
@@ -197,6 +199,17 @@ class EvaluationPolicy(Contract):
         return result
 
 
+class ObservationDatasetPolicy(Contract):
+    """冻结宽表粒度、时间口径及来源项引用。兼容旧版 1.0 点位同日与 2.0 多尺度规则。"""
+
+    version: Literal["1.0", "2.0"] = "1.0"
+    dictionary_version: Literal["2.0.0-draft.3", "2.0.0"] = "2.0.0-draft.3"
+    row_unit: Literal["point_day", "quadrat_day", "plot_day", "field_season"] = "point_day"
+    time_basis: Literal["same_day", "window_aggregate"] = "same_day"
+    invalid_rows: Literal["reject", "flag"] = "reject"
+    item_refs: Annotated[tuple[CollectionItemReference, ...], Field(min_length=1, max_length=100)]
+
+
 class ResearchPlan(Contract):
     """保存点位方案时核验所选地块，实际观测与业务授权仍在实例内绑定。"""
 
@@ -210,6 +223,9 @@ class ResearchPlan(Contract):
     collection_requirements: tuple[CollectionRequirement, ...]
     pending_input_bindings: tuple[Code, ...] = ()
     sampling_selection: SelectedResearchFields | None = None
+    design_mode: Literal["observations"] | None = None
+    dataset_policy: ObservationDatasetPolicy | None = None
+    cleaning_spec: CleaningPipelineSpec | None = None
     crop_code: Code | None = None
     crop_variety_no: Annotated[str, Field(strict=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")] | None = None
     business_context: BusinessContext | None = None
@@ -227,7 +243,8 @@ class ResearchPlan(Contract):
     def serialized_definition(self, handler: SerializerFunctionWrapHandler) -> dict:
         """历史方案不补负责人空键，保留原文件和既有科学合同的准确格式。"""
         result = handler(self)
-        for key in ("responsible_user_id", "crop_code", "crop_variety_no", "collection_plan", "business_context", "observation_windows", "collection_timing", "observation_alignment"):
+        for key in ("responsible_user_id", "crop_code", "crop_variety_no", "collection_plan", "business_context", "observation_windows",
+                    "collection_timing", "observation_alignment", "design_mode", "dataset_policy", "cleaning_spec"):
             if getattr(self, key) is None:
                 result.pop(key, None)
         if not self.pending_input_bindings:
@@ -243,6 +260,33 @@ class ResearchPlan(Contract):
             and requirement.catalog_binding is not None
             and bool(requirement.catalog_binding.selectors)
         )
+
+    @model_validator(mode="after")
+    def check_observation_design(self):
+        """无排期观察设计面向全作物、全尺度与多源观测开放，并校验清洗三档护栏。"""
+        if self.design_mode is None:
+            if "design_mode" in self.model_fields_set or "dataset_policy" in self.model_fields_set or "cleaning_spec" in self.model_fields_set:
+                raise ValueError("Observation data rules require an explicit design mode")
+            return self
+        if (self.dataset_policy is None and self.cleaning_spec is None) or not self.crop_code or not self.collection_requirements:
+            raise ValueError("Select a crop and confirm cleaning or observation dataset rules before publishing")
+        if any(key in self.model_fields_set for key in ("collection_plan", "collection_timing", "observation_windows")) or self.sampling_selection:
+            raise ValueError("Observation designs cannot assign fields, collectors or schedules")
+        if any(not row.catalog_binding for row in self.collection_requirements):
+            raise ValueError("Observation designs require catalog-bound collection sources")
+        if self.cleaning_spec is not None:
+            self.cleaning_spec.validate_against_variables(
+                [{"code": v.code, "role": v.role} for v in self.variables]
+            )
+            if self.cleaning_spec.resolved_time_axis() == "season" and self.evaluation.split_unit == "time":
+                raise ValueError("Season-level wide datasets cannot use within-season time splitting; use field_season or experimental_unit")
+            has_point_source = any(
+                row.unit_kind in {"point", "quadrat", "plant"} or row.needs_sampling_points
+                for row in self.collection_requirements
+            )
+            if self.cleaning_spec.row_grain in {"point_day", "quadrat_day"} and not has_point_source:
+                raise ValueError("Point or quadrat row grain requires at least one point, quadrat, or plant collection requirement")
+        return self
 
     @model_validator(mode="after")
     def complete_research(self):
@@ -266,10 +310,10 @@ class ResearchPlan(Contract):
         ):
             raise ValueError("Training evaluation options require a training plan")
         if self.evaluation.training_percent is not None and (
-            self.evaluation.split_unit != "time" or gate is not None
+            self.evaluation.split_unit not in {"time", "field_season"} or gate is not None
             or not any(TRAINING_CUTOFF in recipe.runtime_fields.values() for recipe in self.input_recipes.values())
         ):
-            raise ValueError("Training percentage requires automatic date splitting")
+            raise ValueError("Training percentage requires automatic date or field-season splitting")
         if self.schema_version == "1.0" and gate is not None:
             raise ValueError("Numeric evaluation requires research plan schema 1.1")
         if gate is not None:

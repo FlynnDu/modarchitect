@@ -56,28 +56,32 @@ def advance_daily_training(loop, owner, study_id: UUID, instant) -> None:
             loop.store.daily_training(owner, study_id, day, {"status": "collecting_data", "through_date": cutoff.isoformat(),
                 "message": "尚无已结束的研究采集日，等待采集计划开始。"})
             return
-        evidence, dataset = loop.readiness(owner, study_id, through_date=cutoff)
+        generation = None
+        runtime = loop.studies.runtime
+        if study_id in runtime.overview_studies:
+            current = runtime.overviews.training_summary(owner, study_id)
+            evidence = current.get("data", {})
+            generation, dataset = current.get("generation"), None
+            if not generation or evidence.get("through_date") != cutoff.isoformat():
+                return
+        else:
+            evidence, dataset = loop.readiness(owner, study_id, through_date=cutoff)
         if evidence["status"] != "ready":
             loop.store.daily_training(owner, study_id, day, evidence)
             return
         fingerprint = "training_input_sha256" if evidence.get("training_input_sha256") else "dataset_sha256"
         prior_digest = previous["training_json"].get(fingerprint) if previous else None
         unchanged = prior_digest == evidence[fingerprint]
-        if fingerprint == "dataset_sha256":
+        if fingerprint == "dataset_sha256" and dataset:
             # 旧周期记录的是封存前摘要，仅在同实施比较时兼容；不改写旧证据。
             unchanged = unchanged or prior_digest == identity_sha256(dataset["content_json"])
         if previous and previous["training_json"]["status"] in {"succeeded", "no_new_data"} and unchanged:
             loop.store.daily_training(owner, study_id, day, {**evidence, "status": "no_new_data",
                 "message": "资料与上一周期相同，本日不重复训练。"})
             return
-        if dataset["content_json"].get("training_scope"):
-            from .training_scope import enqueue_scope_training
-
-            enqueue_scope_training(loop, owner, study, evidence, dataset, scheduled_date=day)
-            return
         from .dataset_snapshots import enqueue_training
 
-        enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=day)
+        enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=day, expected_generation=generation)
         return
     run = loop.studies.run(owner, study_id, StudyExecution(dataset_snapshot_id=row["dataset_id"], operation="train",
         include_training_diagnostics=True), "daily-training:" + day.isoformat())

@@ -53,11 +53,11 @@ class SamplingReference(Contract):
 
 
 class Observation(Contract):
-    """同一对象业务日的一组有限数值，预测数据允许省略目标列。"""
+    """同一对象业务日的一组有限数值；特征列允许显式 None（由训练期防泄漏填补），目标列须非空。"""
 
     object: ObjectReference
     business_date: date
-    values: dict[Code, Finite]
+    values: dict[Code, Finite | None]
     sample: SamplingReference | None = None
 
     @model_serializer(mode="wrap")
@@ -219,6 +219,89 @@ class PredictionRequest(ResearchDataInput):
     """引用已有训练模型，输入只包含后续预测所需因子。"""
 
     model_id: UUID
+
+
+SiteIds = Annotated[tuple[Annotated[int, Field(strict=True, gt=0, lt=2**63)], ...], Field(max_length=100)]
+
+
+def _check_sites(sites: tuple[int, ...], start: date | None, end: date | None) -> None:
+    """授权查询只接受互异的地块和完整有序的闭区间。"""
+    if not sites or len(set(sites)) != len(sites):
+        raise ValueError("Select distinct site IDs")
+    if (start is None) != (end is None) or (start and start > end):
+        raise ValueError("Select a complete ordered date range")
+
+
+class StudyPredictionRequest(PredictionRequest):
+    """仅扩展实施预测，旧请求及个人工作区的输入合同保持原状。"""
+
+    prediction_mode: Literal["manual_scenario", "asset_pool_auto"] | None = None
+    data_kind: Literal["synthetic", "user_supplied", "scenario", "asset_pool_observed"] = "user_supplied"
+    target_site_ids: SiteIds = ()
+    start_date: date | None = None
+    end_date: date | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def application_kind(cls, data):
+        """仅在明确声明情景或自动取数时补全配套标识，拒绝冲突声明。"""
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        if data.get("data_kind") == "scenario":
+            data.setdefault("prediction_mode", "manual_scenario")
+        if data.get("prediction_mode"):
+            kind = "scenario" if data["prediction_mode"] == "manual_scenario" else "asset_pool_observed"
+            data.setdefault("data_kind", kind)
+        return data
+
+    @model_validator(mode="after")
+    def application_channel(self):
+        """自动模式不能上传数值，情景不能引用已验收的来源或数据集。"""
+        if self.prediction_mode and (self.dataset_snapshot_id or self.source_snapshot_ids):
+            raise ValueError("Model application cannot substitute stored snapshots")
+        if self.prediction_mode == "asset_pool_auto":
+            _check_sites(self.target_site_ids, self.start_date, self.end_date)
+            if self.observations or self.data_kind != "asset_pool_observed":
+                raise ValueError("Automatic prediction requires only sites and optional date range")
+        elif self.target_site_ids or self.start_date or self.end_date:
+            raise ValueError("Site selection requires automatic prediction")
+        elif self.prediction_mode == "manual_scenario":
+            if self.data_kind != "scenario" or not self.observations:
+                raise ValueError("Manual scenario requires scenario observations")
+        elif self.data_kind not in {"user_supplied", "synthetic"}:
+            raise ValueError("Explicit model application mode required")
+        return self
+
+    @model_serializer(mode="wrap")
+    def original_request(self, handler) -> dict:
+        """旧研究预测重试沿用原请求摘要。"""
+        result = handler(self)
+        if self.prediction_mode is None:
+            for key in ("prediction_mode", "target_site_ids", "start_date", "end_date"):
+                result.pop(key, None)
+        return result
+
+
+class IndependentValidationRequest(Contract):
+    """原冻结分区、外部实测表、企业资产地块三选一。"""
+
+    mode: Literal["frozen", "manual_external_table", "asset_pool_plot"] = "frozen"
+    observations: ObservationTable | None = None
+    site_ids: SiteIds = ()
+    start_date: date | None = None
+    end_date: date | None = None
+
+    @model_validator(mode="after")
+    def validation_channel(self):
+        """禁止上传替代自动取数或静默忽略外部表。"""
+        if self.mode == "asset_pool_plot":
+            _check_sites(self.site_ids, self.start_date, self.end_date)
+        elif self.site_ids or self.start_date or self.end_date:
+            raise ValueError("Site selection requires asset pool validation")
+        if (self.mode == "manual_external_table") != (self.observations is not None):
+            raise ValueError("Only manual external validation requires an observation table")
+        return self
 
 
 class ModelRequest(Contract):

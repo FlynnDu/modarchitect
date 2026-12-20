@@ -6,9 +6,12 @@
 
 import os
 
-from sqlalchemy import text
+from sqlalchemy import Enum, text
 
 WORKER_CAPACITY = 2
+_STATES = ("queued", "dispatching", "submitted", "running", "succeeded", "failed", "uncertain")
+RUN_STATUS = Enum(*_STATES, name="research_run_status")
+ACQUISITION_STATUS = Enum(*_STATES, "cancelled", name="input_acquisition_status")
 
 
 def worker_capacity() -> int:
@@ -30,7 +33,7 @@ def worker_slot_available(connection) -> bool:
     limit = worker_capacity()
     connection.execute(text("SELECT pg_advisory_xact_lock(hashtextextended('modarchitect-worker-dispatch', 0))"))
     active = connection.execute(text("""
-        SELECT (SELECT count(*) FROM research_dispatch_queue
+        SELECT (SELECT count(*) FROM research_run_queue
                 WHERE status IN ('dispatching','submitted','running','uncertain'))
              + (SELECT count(*) FROM input_acquisition_dispatch
                 WHERE status IN ('dispatching','submitted','running','uncertain'))

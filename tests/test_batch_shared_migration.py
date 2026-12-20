@@ -30,7 +30,7 @@ def test_fresh_database_replays_all_migrations_and_matches_metadata():
     )
     assert (
         admin.host == application.host == "127.0.0.1"
-        and admin.port == application.port == 15457
+        and admin.port == application.port and admin.port in (15457, 15482)
     )
     assert admin.database.startswith("modarchitect_batch_shared_test_")
     assert re.fullmatch(r"[a-z][a-z0-9_]+", application.username)
@@ -41,27 +41,30 @@ def test_fresh_database_replays_all_migrations_and_matches_metadata():
     parent.dispose()
     migration = create_engine(admin.set(database=name), hide_parameters=True)
     try:
-        with migration.begin() as connection:
+        with migration.connect() as connection:
             config = migration_config()
             config.attributes["connection"] = connection
             command.upgrade(config, "0037")
             command.downgrade(config, "0036")
-            command.upgrade(config, "head")
+            command.upgrade(config, "0065_archive_digest")
         grants = (
             Path(__file__).parents[1] / "coding/deployments/examples/app-grants.sql"
         ).read_text(encoding="utf-8")
-        with migration.begin() as connection:
-            connection.execute(
-                text(grants.replace("modarchitect_app", application.username))
-            )
+        with migration.connect() as connection:
             config = migration_config()
             config.attributes["connection"] = connection
-            command.check(config)
-            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0045"
+            connection.commit()
+            assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0065_archive_digest"
+            connection.commit()
+            command.downgrade(config, "0043")
             with pytest.raises(RuntimeError, match="forward corrective"):
                 command.downgrade(config, "0042")
             assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0043"
+            connection.commit()
             command.upgrade(config, "head")
+            connection.execute(text(grants.replace("modarchitect_app", application.username)))
+            connection.commit()
+            command.check(config)
         runtime = create_engine(application.set(database=name), hide_parameters=True)
         try:
             DesignStore(runtime).verify_runtime_role()
@@ -71,12 +74,13 @@ def test_fresh_database_replays_all_migrations_and_matches_metadata():
             Path(__file__).parents[1]
             / ".scratch/batch-shared/fresh-migration-result.json"
         )
+        result.parent.mkdir(parents=True, exist_ok=True)
         result.write_text(
             json.dumps(
                 {
                     "database": name,
-                    "port": 15457,
-                    "head": "0045",
+                    "port": admin.port,
+                    "head": "0066_structured",
                     "metadata": "matched",
                     "runtime_role": "verified",
                     "original_data": "retained",

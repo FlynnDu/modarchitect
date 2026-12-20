@@ -68,7 +68,7 @@ class StudyStore:
             versions, versions.c.design_version_id == studies.c.design_version_id,
         ).outerjoin(applications, applications.c.study_id == studies.c.study_id)
         if workspace is not None:
-            query = query.where(studies.c.context_json["application_origin"]["workspace"].as_string() == workspace)
+            query = query.where(studies.c.workspace == workspace)
         query = query.order_by(studies.c.created_at.desc(), studies.c.study_id).limit(201)
         with self.store.transaction(owner) as tx:
             return [dict(row) for row in tx.connection.execute(query).mappings()]

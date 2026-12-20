@@ -8,18 +8,22 @@ from contextlib import nullcontext
 from datetime import date, timedelta
 from uuid import UUID
 
-from sqlalchemy import Uuid, column, insert, or_, select, update, values
+from sqlalchemy import Uuid, column, func, insert, or_, select, tuple_, update, values
 from sqlalchemy.exc import ProgrammingError
 
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
+from ..contracts.research.collection_application import MAX_CALENDAR_OCCURRENCES
 from ..collection_schedule import planned_growth_stage, manual_collection_window, record_business_date
 from .base import DesignConflict
 from .collection_catalog_store import CollectionCatalogUnavailable
-from .collection_tables import applications, events, plans, submissions, tasks
+from .collection_tables import applications, events, plans, revisions, submissions, tasks
 from .design_store import DesignStore
 from .shared_collection_tables import adoptions
-from .shared_observation_reader import adopted_task, adopted_tasks, adoption_records
+from .shared_observation_reader import adopted_task, adoption_records, adoption_records_batch
+
+
+ACCEPTED_BATCH = 1_000
 
 
 def _specimen_identity(row):
@@ -66,7 +70,7 @@ class CollectionTaskStore:
     def create_tasks(self, owner, plan, entries, *, context=None, link_calendar=False, event_ids=None):
         """同一短事务核对全部窗口、物候和破坏性样本，批量写任务及共享关联。"""
         from .schema import studies
-        from .shared_collection_registration import link_tasks
+        from .shared_collection_registration import link_tasks, require_legacy_dispatch
 
         if not entries:
             return []
@@ -86,7 +90,7 @@ class CollectionTaskStore:
             if application is not None:
                 query = select(events).where(events.c.study_id == plan["study_id"],
                         events.c.kind == "manual", events.c.business_date.in_([row["business_date"] for row in prepared]),
-                        events.c.spec["request"]["rule_code"].as_string().in_([row["rule_code"] for row in prepared]))
+                        events.c.rule_code.in_([row["rule_code"] for row in prepared]))
                 if event_ids is not None:
                     query = query.where(events.c.event_id.in_(event_ids))
                 for event in tx.connection.execute(query.order_by(events.c.event_id).with_for_update()).mappings():
@@ -138,6 +142,9 @@ class CollectionTaskStore:
                 links.append((task, event["event_id"] if event is not None else None))
                 results.append(task)
             if new:
+                # 旧日历已登记的成员会跳过共享登记器，物化前也须核对独占地块。
+                if application is not None:
+                    require_legacy_dispatch(context)
                 saved = {row["window_sha256"]: dict(row) for row in tx.connection.execute(insert(tasks).returning(tasks), list(new.values())).mappings()}
                 for row in results:
                     if row["window_sha256"] in saved:
@@ -148,6 +155,9 @@ class CollectionTaskStore:
                     [(row["target_event"], row["linked_task"]) for row in transitions])
                 tx.connection.execute(update(events).where(events.c.study_id == plan["study_id"],
                     events.c.event_id == linked.c.event).values(task_id=linked.c.task, status="issued"))
+                from .manual_dispatch_store import sync_progress_summary_in
+
+                sync_progress_summary_in(tx, plan["study_id"])
             return results
 
     def task(self, owner: VerifiedPrincipal, study_id: UUID, task_id: UUID) -> tuple[dict, dict | None]:
@@ -206,36 +216,83 @@ class CollectionTaskStore:
                                                                    "sampling_geometry", "growth_stage", "planned_growth_stage")
                                 if key in row["scope"]}}}
 
+    @staticmethod
+    def latest_revisions(tx, submissions, cutoff=None):
+        """列表和构表共用逐原件、逐字段的可用时点规则。"""
+        c = revisions.c
+        keys = (c.submission_id, c.observation_id, c.field_code)
+        versions = select(*keys, func.max(c.revision)).where(c.submission_id.in_(submissions),
+            c.available_at <= (cutoff or func.statement_timestamp())).group_by(*keys)
+        latest = select(revisions).where(tuple_(*keys, c.revision).in_(versions))
+        return tx.connection.execute(latest).mappings()
+
+    @classmethod
+    def apply_revisions(cls, tx, rows, cutoff=None):
+        """批量选截止时已可用的最高版，再判作废。原始回执及历史快照均不改写。"""
+        adopted = {row["submission_id"]: row for row in rows if row["records"]
+                   and row["records"][0].get("source_observation_id")}
+        if not adopted:
+            return
+        for change in cls.latest_revisions(tx, adopted, cutoff):
+            row = adopted[change["submission_id"]]
+            if not row["records"]:
+                continue
+            record = row["records"][0]
+            code = change["field_code"]
+            if (len(row["records"]) != 1 or row["study_id"] != change["study_id"]
+                    or record["source_observation_id"] != str(change["observation_id"])
+                    or code not in record["source_fields"]):
+                raise DesignConflict("Observation revision does not match its original")
+            if change["value"] is None:
+                # 任务要求原记录的全部字段，任一必填值作废后不能丢列继续训练。
+                row["submission_id"] = row["records"] = None
+                continue
+            measurement = record["measurements"][code]
+            measurement["value"] = change["value"]
+            record["source_fields"][code].update(revision=change["revision"],
+                revision_sha256=identity_sha256(measurement), available_at=change["available_at"].isoformat())
+
     def accepted(self, owner: VerifiedPrincipal, study_id: UUID, start: date, end: date,
-                 *, require_complete_rules: tuple[str, ...] = ()) -> list[dict]:
-        """一次查询核对必需任务与回执，避免未完成样本被内连接静默排除。"""
+                 *, require_complete_rules: tuple[str, ...] = (), for_dataset: bool = False) -> list[dict]:
+        """构表按日历上限读取，明细限一批。所有批次统一核验修订与缺测。"""
+        from .collection_archive_store import read_manual_archives
+
+        limit = MAX_CALENDAR_OCCURRENCES if for_dataset else ACCEPTED_BATCH
         plan = self.plan(owner, study_id)
         rules = {rule["rule_code"]: rule for rule in (plan or {}).get("rules", ())}
         lookback = max(((rule.get("completion_window") or {}).get("duration_days") or 1 for rule in rules.values()), default=1) - 1
         lower = start - timedelta(days=min(lookback, (start - date.min).days))
-        query = select(tasks, submissions.c.submission_id, submissions.c.records, submissions.c.request_sha256).outerjoin(
+        query = select(
+            tasks, func.coalesce(submissions.c.submission_id, adoptions.c.submission_id).label("submission_id"),
+            submissions.c.records, func.coalesce(submissions.c.request_sha256, adoptions.c.request_sha256).label("request_sha256"),
+            adoptions.c.manifest_json,
+        ).outerjoin(
             submissions, tasks.c.task_id == submissions.c.task_id,
         ).outerjoin(adoptions, tasks.c.task_id == adoptions.c.task_id).where(tasks.c.study_id == study_id, tasks.c.business_date.between(lower, end),
                 or_(submissions.c.submission_id.is_not(None), adoptions.c.submission_id.is_not(None), tasks.c.rule_code.in_(require_complete_rules))).order_by(
             tasks.c.business_date, tasks.c.task_id,
-        ).limit(1001)
+        ).limit(limit + 1)
         with self.store.transaction(owner) as tx:
-            from .collection_archive_store import read_manual_archive
-
-            rows = [dict(row) for row in tx.connection.execute(query).mappings()]
-            shared = adopted_tasks(tx, [row["task_id"] for row in rows if row["records"] is None])
-            for row in rows:
-                if row["records"] is not None:
-                    row["records"] = read_manual_archive(tx.connection, rules[row["rule_code"]], row, row)
-                else:
-                    adopted = shared.get(row["task_id"])
-                    if adopted is not None:
-                        row.update({key: adopted[key] for key in ("submission_id", "records", "request_sha256")})
-        if len(rows) > 1000:
-            raise ValueError("Select a smaller collection data window")
+            rows = []
+            result_rows = tx.connection.execute(query.execution_options(yield_per=ACCEPTED_BATCH))
+            for page in result_rows.mappings().partitions(ACCEPTED_BATCH):
+                if len(rows) + len(page) > limit:
+                    raise ValueError("Select a smaller collection data window")
+                batch = [dict(row) for row in page]
+                shared = adoption_records_batch(tx, [
+                    row for row in batch if row["records"] is None and row["submission_id"] is not None
+                ])
+                manual = read_manual_archives(tx.connection, (
+                    (rules[row["rule_code"]], row, row) for row in batch if row["records"] is not None
+                ))
+                for row in batch:
+                    del row["manifest_json"]
+                    source = manual if row["records"] is not None else shared
+                    row["records"] = source.get(row["task_id"])
+                rows.extend(batch)
+            self.apply_revisions(tx, rows)
         result = []
-        for raw in rows:
-            row = dict(raw)
+        for row in rows:
             rule = rules[row["rule_code"]]
             window = manual_collection_window(rule, row["business_date"])
             if row["business_date"] < start and (not window or window["end_date"] < start.isoformat()):
@@ -288,6 +345,9 @@ class CollectionTaskStore:
 
                     rule = next(row for row in plan["rules"] if row["rule_code"] == task["rule_code"])
                     persist_manual_archive(tx.connection, rule, task, results[index])
+            from .manual_dispatch_store import sync_progress_summary_in
+
+            sync_progress_summary_in(tx, [task["study_id"] for task, _, _ in entries])
         return results
 
     def pending_tasks(self, owner: VerifiedPrincipal, study_id: UUID, rule_code: str, start: date, end: date) -> list[dict]:

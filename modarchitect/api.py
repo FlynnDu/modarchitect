@@ -25,6 +25,7 @@ from .persistence.collection_catalog_store import CollectionCatalogStore, Collec
 from .persistence.study_template_crop_store import StudyTemplateCropUnavailable
 from .persistence.study_template_method_store import StudyTemplateMethodUnavailable
 from .contracts.violations import ContractViolation
+from .persistence.asset_sync_store import AssetSyncConflict
 from .persistence.design_store import DesignConflict, DesignStore, StudyVersionConflict
 from .routes import compatibility, directory, research
 from .runtime.routes import internal, workspace
@@ -68,7 +69,7 @@ async def _domain_error(_request: Request, exc: Exception) -> JSONResponse:
         status, detail = 422, "Research contract validation failed"
     elif isinstance(exc, EnterpriseAccessError):
         status, detail = 403, str(exc)
-    elif isinstance(exc, (DesignConflict, CatalogConflict)):
+    elif isinstance(exc, (DesignConflict, CatalogConflict, AssetSyncConflict)):
         status, detail = 409, str(exc)
     elif isinstance(exc, LookupError):
         status, detail = 404, "Research resource was not found"
@@ -125,6 +126,7 @@ def create_app(
     authentication_mode: str | None = None,
     proxy_prefix: str | None = None,
     gateway: BusinessGateway | None = None,
+    overview_resolver=None,
 ) -> FastAPI:
     """装配应用。没有部署配置时保留目录、OpenAPI 和存活入口。"""
     url = database_url or os.getenv("MODARCHITECT_DATABASE_URL")
@@ -132,6 +134,7 @@ def create_app(
         create_engine(url, pool_pre_ping=True, hide_parameters=True) if url else None
     )
     store = DesignStore(engine) if engine is not None else None
+    overview_studies = os.getenv("MODARCHITECT_OVERVIEW_STUDIES", "").strip()
     gateway = gateway or _configured_gateway()
 
     @asynccontextmanager
@@ -143,6 +146,10 @@ def create_app(
                 RuntimeStore(store).verify_role()
                 SourceStore(store).verify_role()
                 StudyLoopStore(store).verify_role()
+                if overview_resolver is not None or overview_studies:
+                    from .persistence.overview_store import verify_runtime_role
+
+                    verify_runtime_role(engine, study_inputs=bool(overview_studies))
             yield
         finally:
             if engine is not None:
@@ -225,6 +232,20 @@ def create_app(
         ResearchRuntime(application.state.design_service, RuntimeStore(store))
         if store is not None else None
     )
+    overview_refresh = os.getenv("MODARCHITECT_READINESS_REFRESH") == "1"
+    if store is not None and (overview_resolver is not None or overview_studies or overview_refresh):
+        from .overview_refresh import OverviewService
+        from .study_overviews import install_study_inputs
+
+        runtime = application.state.research_runtime
+        options = dict(
+            refresh=overview_refresh,
+            views={view for view in ("readiness", "growth") if os.getenv("MODARCHITECT_%s_DIRECT" % view.upper()) == "1"},
+        )
+        if overview_resolver is not None:
+            runtime.overviews = OverviewService(runtime, overview_resolver, **options)
+        else:
+            install_study_inputs(runtime, [item.strip() for item in overview_studies.split(",") if item.strip()], **options)
     application.state.input_acquisition = (
         InputAcquisition(application.state.design_service, SourceStore(store)) if store is not None else None
     )
@@ -261,8 +282,12 @@ def create_app(
 
     application.include_router(collector_workspace)
     from .business_workspace import router as business_workspace
+    from .asset_observations import router as asset_observations_router
+    from .cleaning.routes import router as cleaning_router
 
     application.include_router(business_workspace)
+    application.include_router(asset_observations_router)
+    application.include_router(cleaning_router)
     application.mount("/designer", assets, name="designer")
     return application
 

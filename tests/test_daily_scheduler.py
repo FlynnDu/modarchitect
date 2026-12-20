@@ -94,6 +94,33 @@ def test_actual_scheduler_instance_must_match_date_zone_and_reserved_names(monke
             scheduler.require_daily_instance("81", logical)
 
 
+def test_overview_instance_requires_configured_minute_and_real_command(monkeypatch):
+    """实际触发只接受今天的准确上海分钟，手动、过期和错版均不可用。"""
+    from modarchitect import collection_scheduler
+
+    row = valid_instance()
+    transport(monkeypatch, instance=row)
+    monkeypatch.setattr(collection_scheduler, "DolphinScheduler", scheduler.DolphinScheduler)
+    monkeypatch.setattr(collection_scheduler, "now", lambda: datetime(2026, 11, 13, 15, tzinfo=SHANGHAI))
+    monkeypatch.setenv("MODARCHITECT_DS_OVERVIEW_WORKFLOW", "52")
+    monkeypatch.setenv("MODARCHITECT_DS_OVERVIEW_VERSION", "1")
+    monkeypatch.setenv("MODARCHITECT_DS_OVERVIEW_TIME", "13:07")
+    expected = datetime(2026, 11, 13, 13, 7, tzinfo=SHANGHAI)
+    row["scheduleTime"] = expected.isoformat()
+    assert collection_scheduler.require_collection_instance("81", purpose="overview") == expected
+    for field, value in (
+        ("commandType", "START_PROCESS"),
+        ("workflowDefinitionVersion", 2),
+        ("scheduleTime", "2026-11-12 13:07:00"),
+        ("scheduleTime", "2026-11-13 03:00:00"),
+        ("scheduleTime", "2026-11-13 13:07:01"),
+    ):
+        with monkeypatch.context() as guard:
+            guard.setitem(row, field, value)
+            with pytest.raises(BusinessUnavailable):
+                collection_scheduler.require_collection_instance("81", purpose="overview")
+
+
 def test_new_online_schedule_can_fill_history_but_must_cover_next_and_final_trigger(
     monkeypatch,
 ):

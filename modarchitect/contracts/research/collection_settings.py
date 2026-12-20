@@ -38,6 +38,13 @@ class ManualCompletionWindow(Contract):
     duration_days: Annotated[int | None, Field(strict=True, ge=1, le=366)] = None
 
 
+class CollectionItemReference(Contract):
+    """只指定准确采集项版本，不接受客户端声明映射或资格。"""
+
+    item_code: Code
+    item_version: Annotated[str, Field(min_length=1, max_length=128)]
+
+
 class PlannedCollectionItem(Contract):
     """对一项准确版本的采集项确认日程与业务侧分配意图。"""
 
@@ -183,7 +190,7 @@ class CollectionSchedulerInstance(Contract):
     """海豚内置实例编号；逻辑时刻由 API 回读真实调度实例确定。"""
 
     scheduler_instance_id: Annotated[str, Field(pattern=r"^[1-9][0-9]{0,19}$")]
-    purpose: Literal["collection", "maintenance"] = "collection"
+    purpose: Literal["collection", "maintenance", "overview"] = "collection"
     after_study_id: UUID | None = None
     paginated: bool = False
 

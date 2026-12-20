@@ -232,6 +232,42 @@ def test_replay_real_template_from_preview_to_dataset(tomato_client, past, accep
         assert actual == set()
 
 
+def test_daily_tomato_candidate_uses_the_same_point_and_plant_alignment(tomato_client, monkeypatch, tmp_path):
+    """两个训练地块按原模板形成各六组，查摘要不能再次准备材料。"""
+    from manual_dispatch_fixtures import materialize_study
+    from modarchitect.studies import ResearchStudies
+    from modarchitect.study_overviews import install_study_inputs
+
+    client = tomato_client
+    monkeypatch.setenv("MODARCHITECT_RUNTIME_PROFILES", str(profiles_file(tmp_path / "profiles.json")))
+    saved, version = publish(client, _tomato_plan(client, policy=tuple(MICRO)))
+    first = 1000 + uuid4().int % 1000000
+    studies = []
+    for site in (first, first + 1):
+        payload = _tomato_application(client, saved, version, site=site)
+        review = _preview(client, payload)
+        assert review["model_data_coverage"]["complete_rows"] == 6
+        result = post(client, "/studies/implement", {**payload, "preview_sha256": review["preview_sha256"]})
+        study = result.raise_for_status().json()["study"]["study_id"]
+        materialize_study(client, study)
+        _submit_all(client, site)
+        studies.append(study)
+
+    runtime = client.app.state.research_runtime
+    install_study_inputs(runtime, studies[:1], refresh=True, views={"readiness", "growth"})
+    anchor = "/studies/" + studies[0]
+    post(client, anchor + "/training-scope", {"study_ids": studies}).raise_for_status()
+    assert runtime.overviews.dispatch()["status"] == "published"
+    monkeypatch.setattr(ResearchStudies, "dataset_content", lambda *_a, **_kw: pytest.fail("摘要读取触发构表"))
+    response = client.get(BASE + anchor + "/published-overview", params={**SCOPE, "view": "overview"}, headers=HEADERS)
+    result = response.raise_for_status().json()
+    assert result["status"] == "current"
+    readiness = result["data"]["readiness"]
+    summary = readiness["dataset_summary"]
+    assert summary["total_rows"] == summary["training_rows"] + summary["dev_validation_rows"] == 12
+    assert runtime.overviews.dispatch()["status"] == "idle"
+
+
 def test_completion_windows_and_past_only_within_the_same_stage(tomato_client):
     """有效窗口可增加同日行，跨物候的较早原位值和未来观测仍不可替代。"""
     client = tomato_client

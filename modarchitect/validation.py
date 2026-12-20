@@ -103,10 +103,10 @@ def _requests(plan: ResearchPlan, *, for_execution: bool = True) -> dict[str, tu
         value = dict(recipe.value or {})
         if TRAINING_CUTOFF in recipe.runtime_fields.values():
             method = method_declarations().get((node.component.code, node.component.revision))
-            if (not method or plan.purpose != "train" or plan.evaluation.split_unit != "time"
+            if (not method or plan.purpose != "train" or plan.evaluation.split_unit not in {"time", "field_season"}
                     or recipe.runtime_fields != {method.cutoff_field: TRAINING_CUTOFF}
                     or method.cutoff_field in value):
-                raise ValueError("Automatic training cutoff requires the reviewed method and a time holdout rule")
+                raise ValueError("Automatic training cutoff requires the reviewed method and a time or field-season holdout rule")
             if any(b.source.node == node.code for consumer in plan.composition.nodes for b in consumer.bindings):
                 raise ValueError("Automatic training cutoff is only supported for the final training step")
         # 形状检查使用占位值。科学时点由未来的可信运行上下文绑定。

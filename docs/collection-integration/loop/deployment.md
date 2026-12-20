@@ -37,3 +37,11 @@ curl --fail-with-body --config /run/secrets/collection-curl.conf \
 实施请求的 `collection.daily_training_time` 为北京时间 `HH:MM`，同时设置 `auto_train=true`。维护回调在约定时刻之后检查截至前一日的资料；实际发起时间取决于成功回调和队列，不保证精确到指定分钟。缺数据保存等待原因，合格后封存数据集并提交训练。
 
 已约定每日训练时，手动initial-training也使用同一每日周期；并发/重复不能产生第二轮。未配置每日训练的旧实施保留首轮行为。GET研究的`/training`回读准确周期、快照、运行与模型，已经封存的内容不覆盖。
+
+## 每日数据集构建
+
+启用已发布摘要的研究使用第三个独立工作流。沿用上面的单个 SHELL 任务、回调地址和私有配置，将请求的 `purpose` 改成 `overview`，实例号仍引用海豚内置 `${system.workflow.instance.id}`。关闭自动重试，回调超时按全部分页的实际预算配置，每页 Worker 读取 API 的上限为 900 秒。未知结果先查实例、租约和已发布代次。
+
+1. 在 Research API 配置专用的 `MODARCHITECT_DS_OVERVIEW_WORKFLOW`、`MODARCHITECT_DS_OVERVIEW_VERSION`。在 `MODARCHITECT_OVERVIEW_STUDIES` 登记获准研究 ID，启用 `MODARCHITECT_READINESS_REFRESH=1`、`MODARCHITECT_READINESS_DIRECT=1` 和 `MODARCHITECT_GROWTH_DIRECT=1`。API 的海豚项目与令牌账号需要能够回查实际工作流实例、项目参数和账号时区。
+2. 默认上海时区每天 03:00，海豚 cron 为 `0 0 3 * * ?`。需要调整时同步修改海豚日程和 API 的 `MODARCHITECT_DS_OVERVIEW_TIME`，格式严格为 24 小时制 `HH:MM`。例如 `04:05` 使用 `0 5 4 * * ?`。配置只校验逻辑触发时刻，实际计时由海豚承担。
+3. 上线前调用 `require_collection_schedule(purpose="overview")` 核验唯一在线日程和有效期。等待真实定时实例，检查 Worker 完成页数及已发布摘要代次。手工启动不能替代定时验收。阻断或过期时查询和训练均不得现场重算，停用时先下线独立日程，再按研究关闭刷新与提交。

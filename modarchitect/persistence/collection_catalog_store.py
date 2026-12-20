@@ -6,11 +6,12 @@
 
 from collections.abc import Iterable
 
-from sqlalchemy import RowMapping, text
+from sqlalchemy import RowMapping, bindparam, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import ProgrammingError
 
 from ..collection_archives import CollectionCatalogRows
+from .platform_codes import CATALOG_TYPES
 
 
 class CollectionCatalogUnavailable(RuntimeError):
@@ -24,13 +25,16 @@ _READ = text("""
            b.unit_kind, b.field_code, b.proposed_field_code, b.mapping_kind, b.binding_state,
            b.eligible_for_new_plan, b.field_label, b.observation_scales, b.read_only,
            b.unit_code, b.unit_label, b.validation_schema
-    FROM business_collection_draft.collection_item_versions i
-    LEFT JOIN business_collection_draft.collection_item_catalog_view b
+    FROM collection_catalog.collection_item_versions i
+    LEFT JOIN collection_catalog.collection_item_catalog_view b
         ON b.item_code = i.item_code AND b.item_version = i.item_version
-        AND CASE WHEN :list_details THEN b.field_role IN ('observation', 'derived')
+        AND CASE WHEN :list_details THEN b.field_role IN (:observed, :derived)
                  ELSE b.catalog_key = ANY(CAST(:keys AS text[])) END
     ORDER BY i.item_code, i.item_version, b.catalog_key, b.field_code
-""")
+""").bindparams(
+    bindparam("observed", "observation", type_=CATALOG_TYPES["field_role"]),
+    bindparam("derived", "derived", type_=CATALOG_TYPES["field_role"]),
+).columns(**CATALOG_TYPES)
 
 
 class CollectionCatalogStore:
@@ -47,7 +51,8 @@ class CollectionCatalogStore:
                 installed = False
                 installed_versions = []
                 if connection.scalar(text("SELECT to_regclass('public.research_collection_archive_registrations')")) is not None:
-                    installed_versions = list(connection.scalars(text("SELECT version FROM public.research_collection_archive_registrations")))
+                    installed_versions = list(connection.scalars(text("SELECT version FROM public.research_collection_archive_registrations")
+                        .columns(version=CATALOG_TYPES["item_version"])))
                     installed = bool(installed_versions)
                 return CollectionCatalogRows(connection.execute(
                     _READ, {"list_details": keys is None, "keys": list(keys or ())}

@@ -6,6 +6,7 @@
 
 import hashlib
 import json
+import re
 import secrets
 import time
 from typing import Any
@@ -50,3 +51,8 @@ def identity_sha256(value: Any) -> str:
     """计算规范身份载荷的完整 SHA-256。"""
 
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
+
+
+def valid_sha256(value: object) -> bool:
+    """只接受与规范身份摘要格式一致的 64 位小写十六进制字符串。"""
+    return isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value) is not None

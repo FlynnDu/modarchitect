@@ -18,6 +18,16 @@
 - 使用当前项目的虚拟环境或独立验收环境，记录真实命令、结果和待验证项。数据库、企业授权及真实 DolphinScheduler 联验使用已确认的隔离环境。
 - 本机测试容器使用 WSL Ubuntu 的独立 Docker Engine，不自行启动 Docker Desktop。预览数据库与可清理的回归测试库分开；迁移环境时保留原数据，记录备份恢复的时间边界。
 
+## 2.0 清洗快照、模型应用与时间截断规则（2026-12-20）
+
+- **资产池统一入湖与 2.0 清洗规则**：人工观测与遥感/气象等第三方观测统一落资产池（`research_asset_observations`），由调度按研究方案 2.0 清洗规则（4 种时间对齐策略 + 窗口聚合含标准差/中位数 + 空间对象粒度）构建冻结宽表快照；`study_overviews` / `overview_refresh` 须按渠道分组准确汇总资产池观测计数，保证前端 `01 数据采集` 与多地块清洗快照一致。
+- **模型应用 4 模式与防泄漏铁律**：
+  - `manual_scenario`（手工情景试算）允许用户输入 NDVI/气象等特征与未来日期，须执行严格物理范围校验，且结果与输入严禁写入资产池或回流训练；
+  - `asset_pool_auto`（选地块自动取数预测）复用 `CleaningEngine` 与模型固化清洗规则，**允许省略 `start_date`/`end_date`**，由 `cleaning/application.py` 自动锁定 `[training_end + 1d, latest_available_obs]`（若显式传入与训练期重叠的区间则自动裁切至截断日之后）；对“地块级 X → 样方级 Y”模型支持自动以地块粒度取数并剔除前导特征不完整日；
+  - `asset_pool_plot` 与 `manual_external_table`（独立验证）严禁接受任何原训练地块（`409` 防泄漏拦截）；
+  - 时间切分模型的预测与验证日期必须在**入队前**校验严格晚于 `training_end`，违规直接返回清晰中文 HTTP 422。
+- **Windows 本地测试提醒**：在 Windows 跑 `pytest` 时显式指定 `--basetemp` 至工作区临时目录（如 `--basetemp=E:\python\apaas-workspace\.scratch\pytest-tmp`），避免系统 Temp 目录权限报错。
+
 ## v5 本周工作目标
 
 2026-11-23 至 2026-11-26 的对话提到 v5 时，先读 [v5 实施计划与验收规则](coding/v5-data-and-scheduled-model-20261123.md) 和 [工作项](.scratch/v5/spec.md)。将新确认的范围、取舍、验收变更和验证证据写回。v5 为工作代号，发布版本号另行确定。

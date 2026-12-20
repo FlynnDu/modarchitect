@@ -4,6 +4,7 @@
 # @File    : designs.py
 """编排私有草稿与方案版本，协调业务核权、合同和短事务。"""
 
+import os
 from collections.abc import Mapping
 from datetime import date
 from uuid import UUID
@@ -13,14 +14,14 @@ from .read_context import request_read
 from .business import BusinessGateway, check_sampling
 from .inspection import inspect_definition
 from .catalog import catalog
-from .contracts.enterprise.identity import VerifiedPrincipal
+from .contracts.enterprise.identity import EnterpriseAccessError, VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Composition, DesignPublication
 from .contracts.research.drafts import draft_file, import_draft
 from .contracts.research.design_saves import DesignSave
 from .contracts.research.plan_file import export_plan, plan_payload
 from .collection_catalog import (
-    CollectionResolutionRequest, IndicatorSelection, check_plan_items, plan_selection, resolve_collection_items,
+    CollectionResolutionRequest, IndicatorSelection, check_plan_items, configured_items, plan_selection, resolve_collection_items,
 )
 from .contracts.research.collection_settings import PlannedCollectionItem
 from .persistence.collection_catalog_store import CollectionCatalogStore
@@ -133,29 +134,35 @@ class ResearchDesigns:
                       require_collection_plan: bool = False) -> dict:
         """集中核验草稿合同和采集授权，允许调用方在短事务中保存关联数据。"""
         configuration = import_draft(configuration)
-        bind_business_context(configuration["definition"], None, principal)
-        validate_input_bindings(configuration["definition"])
-        if require_collection_plan or configuration["definition"].get("collection_plan") is not None:
-            self.check_collection_plan(configuration["definition"])
-        else:
-            check_study_crop(configuration["definition"], self.store.engine)
+        definition = configuration["definition"]
+        bind_business_context(definition, None, principal)
+        validate_input_bindings(definition)
+        self.check_collection_plan(definition, required=require_collection_plan)
         if check_selection:
-            check_sampling(self.gateway, principal, configuration["definition"])
+            check_sampling(self.gateway, principal, definition)
         return configuration
 
-    def check_collection_plan(self, definition: dict) -> None:
+    def check_collection_plan(self, definition: dict, *, required: bool = True) -> None:
         """正式保存和发布共享作物及采集项版本核验。"""
+        if "design_mode" in definition or "dataset_policy" in definition or "cleaning_spec" in definition:
+            ResearchPlan.model_validate(definition)
         check_study_crop(definition, self.store.engine)
+        configured = configured_items(definition)
+        if not required and configured is None:
+            return
         if definition.get("crop_code") is None:
-            if definition.get("collection_plan") is not None:
+            if configured is not None:
                 raise ValueError("A collection plan requires a study crop")
             return
         selection = plan_selection(definition)
+        observations = definition.get("design_mode") == "observations"
+        if observations and os.getenv("MODARCHITECT_OBSERVATION_DESIGNS") == "0":
+            raise EnterpriseAccessError("Observation design writes are disabled")
         rows = CollectionCatalogStore(self.store.engine).read(item.key for item in selection.indicators) if selection else []
-        configured = definition.get("collection_plan")
         if not isinstance(configured, (list, tuple)):
             raise ValueError("Confirm the collection plan for the selected study crop")
-        check_plan_items(rows, selection, configured, reference_schedule=definition.get("observation_windows") is not None)
+        check_plan_items(rows, selection, configured, reference_schedule=definition.get("observation_windows") is not None,
+                         observations=observations)
 
     def check_source_collection_window(self, definition: dict, requirements: tuple[str, ...],
                                        start: date, end: date, *, context: dict | None = None,
@@ -205,6 +212,8 @@ class ResearchDesigns:
 
     def check_adoption(self, definition: dict, retained: dict | None = None, *, owner: VerifiedPrincipal) -> None:
         """共享模板、方法和输入来源采用的服务端规则。"""
+        if retained and retained.get("design_mode") != definition.get("design_mode"):
+            raise DesignConflict("Changing an existing research design mode requires a new design")
         check_template_adoption(definition, retained)
         check_plan_variety(definition, retained, owner)
         check_study_methods(definition, self.store.engine, retained)

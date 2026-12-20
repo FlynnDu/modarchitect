@@ -7,8 +7,9 @@
 from sqlalchemy import select
 
 from .dataset_store import datasets
+from .wide_table import restore_matrices
 from .schema import studies, versions
-from .collection_tables import submissions
+from .collection_tables import revisions, submissions
 from .source_store import acquisitions
 from .shared_collection_tables import adoptions
 from ..runtime.store import runs, models
@@ -64,14 +65,16 @@ class GrowthPipelineStore:
                 models, models.c.run_id == runs.c.run_id)
             training = tx.connection.execute(query.where(runs.c.design_id == design_id, runs.c.kind == "train")
                 .order_by(runs.c.created_at, runs.c.run_id)).mappings().all()
+            if not summary:
+                snapshots = restore_matrices(tx.connection, snapshots)
             if summary:
                 projected = []
                 missing = [row["dataset_id"] for row in snapshots if row["projection_dataset_id"] is None]
                 legacy = {}
                 if missing:
-                    legacy = {row["dataset_id"]: row for row in tx.connection.execute(select(datasets,
+                    legacy = {row["dataset_id"]: row for row in restore_matrices(tx.connection, tx.connection.execute(select(datasets,
                         versions.c.contract_json.label("version_definition")).join(studies, studies.c.study_id == datasets.c.study_id).join(
-                        versions, versions.c.design_version_id == studies.c.design_version_id).where(datasets.c.dataset_id.in_(missing))).mappings()}
+                        versions, versions.c.design_version_id == studies.c.design_version_id).where(datasets.c.dataset_id.in_(missing))).mappings())}
                 for row in snapshots:
                     item = {key: value for key, value in row.items() if not key.startswith("projection_")}
                     if row["projection_dataset_id"] is None:
@@ -107,6 +110,8 @@ class GrowthPipelineStore:
             automatic = tx.connection.scalar(select(acquisitions.c.acquisition_id).where(
                 acquisitions.c.study_id.in_(study_ids), acquisitions.c.status == "succeeded",
                 acquisitions.c.updated_at > frozen_at).limit(1))
+            revised = tx.connection.scalar(select(revisions.c.submission_id).where(
+                revisions.c.study_id.in_(study_ids), revisions.c.available_at > frozen_at).limit(1))
             shared = tx.connection.scalar(select(adoptions.c.submission_id).where(
                 adoptions.c.study_id.in_(study_ids), adoptions.c.created_at > frozen_at).limit(1))
-        return manual is not None or automatic is not None or shared is not None
+        return any(value is not None for value in (manual, automatic, revised, shared))

@@ -76,17 +76,18 @@ def collection_products(definition: dict, plan: dict, accepted: list[dict], *, s
                     record_scope.pop("planned_growth_stage", None)
                 if observation.get("planned_growth_stage"):
                     record_scope["planned_growth_stage"] = observation["planned_growth_stage"]
+            scope_key = identity_sha256(measurement_scope(record_scope))
+            ref = observation.get("source_observation_id") or (str(submitted.get("task_id", submitted["submission_id"])) + ":" + observation["record_ref"])
             for field, value in observation["measurements"].items():
                 indicator = fields[field]
                 code = indicator["code"]
-                key = (identity_sha256(measurement_scope(record_scope)), day, code)
+                key = (scope_key, day, code)
                 bucket = records.setdefault(key, {
                     **record_scope, "business_date": day, "variable_code": code,
                     "unit": indicator["unit"], "aggregation": indicator["requirement"].get("daily_aggregation"),
                     "unit_kind": rule.get("unit_kind", indicator.get("unit_kind", "point" if scope["point_ref"] else "field_season")),
                     "measurements": {}, "record_refs": set(), "submission_ids": set(), "source_observations": {},
                 })
-                ref = observation.get("source_observation_id") or (str(submitted.get("task_id", submitted["submission_id"])) + ":" + observation["record_ref"])
                 previous = bucket["measurements"].setdefault(ref, value["value"])
                 if previous != value["value"]:
                     raise ValueError("Conflicting collection values for the same business record")
@@ -94,7 +95,7 @@ def collection_products(definition: dict, plan: dict, accepted: list[dict], *, s
                 bucket["record_refs"].add(observation["record_ref"])
                 if observation.get("source_observation_id"):
                     source = observation["source_fields"][field]
-                    original = {"observation_id": observation["source_observation_id"], "revision": 1,
+                    original = {"observation_id": observation["source_observation_id"], "revision": source.get("revision", 1),
                                 "field": source, "observed_on": day.isoformat()}
                     previous = bucket["source_observations"].setdefault(ref, original)
                     if previous != original:

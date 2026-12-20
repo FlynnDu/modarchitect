@@ -8,6 +8,7 @@ from hashlib import sha256
 import json
 
 from components.adaptive_regression.component import predict
+from components.chain_tables import parse_holdout_objects
 from .component import diagnose as legacy_diagnose
 
 
@@ -22,7 +23,15 @@ def diagnose(inputs: dict, parameters: dict) -> dict:
     base = model["base_model"]
     if base["source_sha256"] != table["source_sha256"]:
         raise ValueError("Diagnostic source differs from the frozen training input")
-    training = {**table, "rows": [row for row in table["rows"] if row["business_date"] <= base["training_end"]]}
+    if base.get("split_unit") == "field_season" and base.get("holdout_objects"):
+        holdout = parse_holdout_objects(base["holdout_objects"])
+        train_rows = [
+            row for row in table["rows"]
+            if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) not in holdout
+        ]
+    else:
+        train_rows = [row for row in table["rows"] if row["business_date"] <= base["training_end"]]
+    training = {**table, "rows": train_rows}
     result = predict({"model": model, "observations": training}, {})["predictions"]
     digest = sha256(json.dumps(model, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()).hexdigest()
     result["source_sha256"] = list(dict.fromkeys([*result["source_sha256"], digest]))

@@ -14,7 +14,7 @@ import pytest
 
 from modarchitect.crop_growth_stages import read_crop_growth_stages
 from modarchitect.contracts.identifiers import identity_sha256
-from modarchitect.crop_varieties import read_variety_stage_schedule
+from modarchitect.crop_varieties import PlanSeason, derive_harvest_date, read_plan_stage_schedules, read_variety_stage_schedule
 
 
 def test_local_catalog_projection_and_legacy_compatibility(monkeypatch):
@@ -156,10 +156,24 @@ def test_reviewed_variety_cycles_use_exact_profile_and_duration_digest(monkeypat
     result = read_variety_stage_schedule("potato", "fixture-potato", date(2026, 11, 27), template["template_sha256"])
     assert result["stages"][4]["end_date"] == "2027-03-18"
     assert result["stages"][-1]["end_date"] == "2027-04-05"
+    one = PlanSeason(crop_code="potato", variety_no="fixture-potato", sowing_date=date(2026, 11, 27))
+    two = one.model_copy(update={"sowing_date": date(2026, 11, 28)})
+    first, second = read_plan_stage_schedules([one, one, two])["items"]
+    assert first["stages"] == result["stages"] and second["stages"][-1]["end_date"] == "2027-04-06"
+    assert [first["estimated_harvest_date"], second["estimated_harvest_date"]] == ["2027-04-05", "2027-04-06"]
+    assert first["potato_tuber_formation_codes"] and "stage_catalog" not in first
     registration["profile_code"] = "other"
     with pytest.raises(ValueError):
         read_variety_stage_schedule("potato", "fixture-potato", date(2026, 11, 27), template["template_sha256"])
+    assert "issue" in read_plan_stage_schedules([one])["items"][0]
     registration["profile_code"] = "market_tuber"
     registration["reference_cycles_sha256"] = "f" * 64
     with pytest.raises(ValueError):
         read_variety_stage_schedule("potato", "fixture-potato", date(2026, 11, 27), template["template_sha256"])
+
+
+def test_model_runtime_limit_does_not_define_a_reference_harvest():
+    """仅提供模型单次运行上限时不得据此排期。"""
+    registration = {"crop_code": "potato", "variety_no": "fixture-potato", "max_growth_cycle": 130}
+    with pytest.raises(ValueError, match="参考种植周期"):
+        derive_harvest_date("potato", "fixture-potato", date(2026, 11, 27), registration)

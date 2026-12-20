@@ -41,7 +41,7 @@ def sql_statements(engine):
         event.remove(engine, "before_cursor_execute", count)
 
 
-def test_accepted_shared_receipts_have_constant_sql_and_identical_original_records(ready_client):
+def test_accepted_shared_receipts_have_constant_sql_and_identical_original_records(ready_client, monkeypatch):
     """22/24条真实共享采用读回同一原值/顺序/血缘，全部SQL数与N无关。"""
     from modarchitect.persistence.base import internal_principal
     from modarchitect.persistence.collection_task_store import CollectionTaskStore
@@ -58,6 +58,8 @@ def test_accepted_shared_receipts_have_constant_sql_and_identical_original_recor
             rows = reader.accepted(owner, UUID(anchor.rsplit("/", 1)[-1]), date(2025, 4, 1), end)
         totals.append(len(statements))
         sizes.append(len(rows))
+        assert sum("research_collection_adoptions" in sql for sql in statements) == 1
+        assert all("manifest_json" not in row for row in rows)
         assert [(row["business_date"], row["task_id"]) for row in rows] == sorted(
             (row["business_date"], row["task_id"]) for row in rows)
         with storage.transaction(owner) as tx:
@@ -69,6 +71,13 @@ def test_accepted_shared_receipts_have_constant_sql_and_identical_original_recor
     assert sizes == [22, 24]
     print("ACCEPTED_SQL", dict(zip(sizes, totals)))
     assert totals[0] == totals[1] and max(totals) <= 20, totals
+
+    # 刻意从同日任务中间切批，构表按原顺序合并，明细接口仍拒绝过大窗口。
+    monkeypatch.setattr("modarchitect.persistence.collection_task_store.ACCEPTED_BATCH", 7)
+    window = (owner, UUID(anchor.rsplit("/", 1)[-1]), date(2025, 4, 1), date(2025, 4, 12))
+    with pytest.raises(ValueError, match="smaller collection data window"):
+        reader.accepted(*window)
+    assert serialized(reader.accepted(*window, for_dataset=True)) == serialized(rows)
 
 
 def test_training_readiness_has_constant_sql_for_completed_shared_tasks(ready_client):
@@ -232,7 +241,10 @@ def test_tomato_three_profiles_are_read_once_each_and_match_all_legacy_receipts(
         profiles = {source["profile_code"] for row in batch.values() for record in row["records"]
                     for source in record["source_fields"].values()}
         assert len(profiles) == 3
-        assert all(sum("FROM " + RESULT_TABLES[profile].name in query for query in statements) == 1 for profile in profiles)
+        for profile in profiles:
+            table = RESULT_TABLES[profile].name
+            query, = (sql for sql in statements if "FROM " + table in sql)
+            assert table + ".result_id" in query.partition("WHERE")[2]
         for identity in task_ids:
             assert serialized(batch[identity]) == serialized(adopted_task(tx, identity))
         with sql_statements(storage.engine) as empty_queries:

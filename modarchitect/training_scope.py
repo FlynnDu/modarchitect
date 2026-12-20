@@ -14,6 +14,7 @@ from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Contract, ComponentReference
 from .runtime.contracts import ObservationTable
 from .datasets import record_key
+from .read_context import source_scope
 
 
 class TrainingScopeRequest(Contract):
@@ -49,7 +50,7 @@ class TrainingScopeRequest(Contract):
 
 
 def validate_members(studies, owner, anchor_id: UUID, member_ids: tuple[UUID, ...], independent_test_ids: tuple[UUID, ...] = ()) -> tuple[dict, dict, list[dict]]:
-    """每次采用与执行重新校验成员，不以同名或同模板替代授权及准确版本。"""
+    """逐个复核工作区和准确版本，返回训练成员及独立测试成员，保持两组顺序。"""
     anchor, version = studies.applied(owner, anchor_id, for_execution=True)
     if anchor_id not in member_ids:
         raise ValueError("Training scope must include its owning study")
@@ -63,7 +64,7 @@ def validate_members(studies, owner, anchor_id: UUID, member_ids: tuple[UUID, ..
             raise LookupError("Training scope is outside this collection session")
     tests = []
     for identity in sorted((*member_ids, *independent_test_ids), key=str):
-        member, _ = studies.applied(owner, identity, for_execution=True)
+        member = anchor if identity == anchor_id else studies.applied(owner, identity, for_execution=True)[0]
         if (member["design_id"] != anchor["design_id"] or member["design_version_id"] != anchor["design_version_id"]
                 or member["context_json"].get("application_origin", {}).get("workspace") != origin):
             raise ValueError("Training members require the same authorized workspace and exact study version")
@@ -76,7 +77,7 @@ def validate_members(studies, owner, anchor_id: UUID, member_ids: tuple[UUID, ..
     from .dataset_partitions import validate_partition_fields
 
     validate_partition_fields(members, tests)
-    return anchor, version, members
+    return anchor, version, members + tests
 
 
 def training_definition(studies, owner, version: dict, method: ComponentReference | None) -> dict:
@@ -227,7 +228,6 @@ def resolve_dataset_sources(studies, owner, anchor_id: UUID, content: dict, *,
     if set(stored["scope_json"].get("independent_test_study_ids", [])) != {str(value) for value in independent_ids}:
         raise ValueError("Dataset independent members differ from the adopted record")
     _, version, authorized = validate_members(studies, owner, anchor_id, tuple(UUID(member["study_id"]) for member in members), independent_ids)
-    authorized.extend(studies.applied(owner, identity, for_execution=True)[0] for identity in independent_ids)
     profile = stored["scope_json"].get("exploration")
     if (profile != scope.get("exploration") or any(part.get("exploration", {}).get("profile") != profile
             for part in (content, content.get("independent_test", {})))):
@@ -283,14 +283,21 @@ def _growth_plan(version, members, test_ids, profile):
 
 def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict:
     """确认后追加范围；所有成员先授权，方法先检查，不执行采集或模型训练。"""
-    anchor, version, members = validate_members(loop.studies, owner, study_id, body.study_ids, body.independent_test_study_ids)
+    anchor, version, participants = validate_members(loop.studies, owner, study_id, body.study_ids, body.independent_test_study_ids)
     definition = training_definition(loop.studies, owner, version, body.method)
-    participants = [*members, *(loop.studies.applied(owner, identity, for_execution=True)[0] for identity in body.independent_test_study_ids)]
-    for member in participants:
-        loop.store.read(owner, member["study_id"])
+    uses_cleaning = (
+        definition.get("design_mode") == "observations"
+        or definition.get("cleaning_spec") is not None
+        or definition.get("dataset_policy") is not None
+    )
+    if not uses_cleaning:
+        for member in participants:
+            loop.store.read(owner, member["study_id"])
+    scheduled = uses_cleaning or study_id in loop.studies.runtime.overview_studies
     if body.exploration:
         definition = _growth_plan(version, participants, body.independent_test_study_ids, body.exploration)
-    elif body.independent_test_study_ids:
+    elif body.independent_test_study_ids and not scheduled:
+        # 日构建范围在后台 combine_members 逐原件核验，登记阶段不读取完整观测。
         from .dataset_partitions import validate_partition_originals
 
         ready = {}
@@ -310,6 +317,8 @@ def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict
                        validation_basis="independent_fields_and_temporal_holdout")
     if body.exploration:
         content["exploration"] = body.exploration
+        if scheduled:
+            return loop.scopes.save(owner, anchor, content, body.expected_scope_id)
         previous = loop.scopes.read(owner, study_id)
         if previous and previous["scope_json"] == content:
             return loop.scopes.save(owner, anchor, content, body.expected_scope_id)
@@ -322,22 +331,20 @@ def adopt_scope(loop, owner, study_id: UUID, body: TrainingScopeRequest) -> dict
     return loop.scopes.save(owner, anchor, content, body.expected_scope_id)
 
 
-def start_scope_training(loop, owner, study_id: UUID, *, reject_duplicates=False) -> dict:
+def start_scope_training(loop, owner, study_id: UUID, *, reject_duplicates=False, expected_generation=None) -> dict:
     """封存当前已采用范围的资料并幂等提交，API只负责授权和协议。"""
-    study, _ = loop.studies.applied(owner, study_id, for_execution=True)
-    if loop.scopes.read(owner, study_id) is None:
-        raise ValueError("Adopt an explicit training scope before requesting scope training")
-    evidence, dataset = loop.readiness(owner, study_id)
-    if evidence["status"] != "ready":
-        return evidence
-    return enqueue_scope_training(loop, owner, study, evidence, dataset, reject_duplicates=reject_duplicates)
-
-
-def enqueue_scope_training(loop, owner, study: dict, evidence: dict, dataset: dict, *, scheduled_date=None, reject_duplicates=False) -> dict:
-    """页面与定时共用封存路径；运行身份由真实训练输入决定，沿用首次数据集。"""
     from .dataset_snapshots import enqueue_training
 
-    return enqueue_training(loop, owner, study, evidence, dataset, scheduled_date=scheduled_date, reject_duplicates=reject_duplicates)
+    study, _ = loop.studies.applied(owner, study_id, for_execution=True)
+    evidence = dataset = None
+    if expected_generation is None and study_id not in loop.studies.runtime.overview_studies:
+        if loop.scopes.read(owner, study_id) is None:
+            raise ValueError("Adopt an explicit training scope before requesting scope training")
+        evidence, dataset = loop.readiness(owner, study_id)
+        if evidence["status"] != "ready":
+            return evidence
+    return enqueue_training(loop, owner, study, evidence, dataset, expected_generation=expected_generation,
+                            reject_duplicates=reject_duplicates)
 
 
 def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None) -> tuple[dict, dict | None]:
@@ -357,7 +364,6 @@ def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None)
 
     test_ids = tuple(UUID(value) for value in scope["scope_json"].get("independent_test_study_ids", []))
     _, version, members = validate_members(loop.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]), test_ids)
-    members.extend(loop.studies.applied(owner, identity, for_execution=True)[0] for identity in test_ids)
     profile = scope["scope_json"].get("exploration")
     if profile and scope["scope_json"]["definition"] != _growth_plan(version, members, test_ids, profile):
         raise ValueError("探索规则与原方案不匹配。")
@@ -370,8 +376,9 @@ def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None)
             waiting.append({"study_id": str(member["study_id"]), "status": "collecting_data"})
             continue
         window = []
-        status, dataset = loop.readiness(owner, member["study_id"], through_date=end, _member_only=True,
-                                         **({"_growth_sources": window} if profile else {}))
+        with source_scope(scope, remember=True):
+            status, dataset = loop.readiness(owner, member["study_id"], through_date=end, _member_only=True,
+                                             **({"_growth_sources": window} if profile else {}))
         if dataset is None:
             waiting.append({"study_id": str(member["study_id"]), **status})
         else:
@@ -383,8 +390,15 @@ def scope_readiness(loop, owner, study_id: UUID, scope: dict, through_date=None)
         return {"status": "waiting_collection", "members": waiting, "message": "所选实施仍有未就绪资料，未静默排除成员。"}, None
     try:
         content = combine_members(parts, scope, cutoff.isoformat(), independent_parts)
-        sources = training_sources if profile else resolve_dataset_sources(loop.studies, owner, study_id, content)
         definition = scope["scope_json"]["definition"]
+        raw_spec = definition.get("cleaning_spec")
+        if isinstance(raw_spec, dict):
+            min_rows = int(raw_spec.get("min_required_rows") or 0)
+            if len(content["observations"]["rows"]) < min_rows:
+                raise ValueError(f"联合清洗后有效样本行仅 {len(content['observations']['rows'])} 条，低于最低门槛 {min_rows} 条")
+        # 联合训练仍重新核验每位成员，仅读取本轮同一主体和范围已校验的不可变快照。
+        with source_scope(scope):
+            sources = training_sources if profile else resolve_dataset_sources(loop.studies, owner, study_id, content)
         content["input_sources"] = seal_input_sources(definition, content["observations"], "user_supplied", owner.subject, source_snapshots=sources)
         prepared = prepare_observations(definition, "train", ObservationTable.model_validate(content["observations"]),
             "user_supplied", owner.subject, execution_profiles, source_snapshots=sources,

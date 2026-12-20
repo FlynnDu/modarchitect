@@ -100,14 +100,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     scheduler = DolphinScheduler()
     try:
-        with httpx.Client(
-            base_url=os.environ["MODARCHITECT_INTERNAL_API"].rstrip("/"),
-            headers={"X-Research-Worker-Key": os.environ["MODARCHITECT_WORKER_KEY"]},
-            timeout=20,
-        ) as client, manual_dispatcher(
-            os.environ["MODARCHITECT_INTERNAL_API"].rstrip("/"),
-            {"X-Research-Worker-Key": os.environ["MODARCHITECT_WORKER_KEY"]},
-        ):
+        base = os.environ["MODARCHITECT_INTERNAL_API"].rstrip("/")
+        headers = {"X-Research-Worker-Key": os.environ["MODARCHITECT_WORKER_KEY"]}
+        with httpx.Client(base_url=base, headers=headers, timeout=20) as client, manual_dispatcher(base, headers):
             while True:
                 try:
                     queues = [("/internal/v1/research", "run_id", scheduler.submit, "/runs/")]

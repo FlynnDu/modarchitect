@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
+from sqlalchemy import event
 
 from modarchitect.api import create_app
 from modarchitect.contracts.identifiers import identity_sha256
@@ -161,7 +162,20 @@ def test_source_evidence_keeps_exact_snapshot_and_rejects_cross_study(live_desig
     done = client.post(SOURCE_INTERNAL + "/" + job["acquisition_id"] + "/complete", headers=WORKER,
                        json={"attempt_id": claim["attempt_id"], "result": {"snapshots": snapshots}}).raise_for_status().json()
     suffix = "/input-snapshots/" + done["snapshot_ids"][0] + "/evidence"
-    evidence = client.get(path + suffix, headers=AUTH).raise_for_status().json()
+    reads = []
+    engine = client.app.state.research_runtime.designs.store.engine
+
+    def count(_conn, _cursor, sql, _params, _ctx, _many):
+        """按真实带成员条件的原件查询计数，不留存 SQL 或身份。"""
+        if "FROM input_source_snapshots JOIN" in sql:
+            reads.append(1)
+
+    event.listen(engine, "before_cursor_execute", count)
+    try:
+        evidence = client.get(path + suffix, headers=AUTH).raise_for_status().json()
+        assert len(reads) == 1
+    finally:
+        event.remove(engine, "before_cursor_execute", count)
     assert evidence["snapshot"] == snapshots[0]
     assert evidence["sha256"] == identity_sha256(snapshots[0])
     assert set(evidence) == {"snapshot_id", "snapshot", "sha256"}

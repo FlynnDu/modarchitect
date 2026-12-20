@@ -53,10 +53,22 @@ def diagnose_node(payload: dict, runner, component: dict, inputs: dict, state: A
         raise ValueError("Training diagnostic output contract differs")
     fitted = result["fitted_values"].value
     observed = inputs["observations"].value
-    training = {**observed, "rows": [row for row in observed["rows"] if row["business_date"] <= cutoff]}
+    holdout_objects = payload.get("holdout_objects")
+    if holdout_objects is not None:
+        holdout_set = {(obj["field_ref"], obj["crop_code"], obj["season_ref"]) for obj in holdout_objects}
+        train_rows = [
+            row for row in observed["rows"]
+            if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) not in holdout_set
+        ]
+    else:
+        train_rows = [row for row in observed["rows"] if row["business_date"] <= cutoff]
+    training = {**observed, "rows": train_rows}
     training_metrics = evaluate({"fitted_values": fitted}, training, {"fitted_values": None}, metrics)
     holdout_end = (payload["plan"]["evaluation"].get("numeric_gate") or {}).get("holdout_end")
-    holdout_metrics = evaluate(predictions, observed, {key: cutoff for key in predictions}, metrics, holdout_end=holdout_end)
+    holdout_metrics = evaluate(
+        predictions, observed, {key: cutoff for key in predictions}, metrics,
+        holdout_end=holdout_end, holdout_objects=holdout_objects,
+    )
     baselines = deepcopy(predictions)
     for table in baselines.values():
         if not isinstance(table, dict) or not isinstance(table.get("columns"), list) or not isinstance(table.get("rows"), list):
@@ -65,13 +77,25 @@ def diagnose_node(payload: dict, runner, component: dict, inputs: dict, state: A
         means = {code: sum(row["values"][code] for row in training["rows"]) / len(training["rows"]) for code in codes}
         for row in table["rows"]:
             row["values"] = means.copy()
-    baseline_metrics = evaluate(baselines, observed, {key: cutoff for key in baselines}, metrics, holdout_end=holdout_end)
+    baseline_metrics = evaluate(
+        baselines, observed, {key: cutoff for key in baselines}, metrics,
+        holdout_end=holdout_end, holdout_objects=holdout_objects,
+    )
     tables = [table for table in predictions.values() if isinstance(table, dict) and isinstance(table.get("rows"), list)
               and isinstance(table.get("columns"), list)]
     if len(tables) != 1:
         raise ValueError("Training diagnostics requires an unambiguous node prediction table")
-    held = {**tables[0], "rows": [row for row in tables[0]["rows"] if row["business_date"] > cutoff
-                                   and (holdout_end is None or row["business_date"] <= holdout_end)]}
+    if holdout_objects is not None:
+        held = {
+            **tables[0],
+            "rows": [
+                row for row in tables[0]["rows"]
+                if (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) in holdout_set
+            ],
+        }
+    else:
+        held = {**tables[0], "rows": [row for row in tables[0]["rows"] if row["business_date"] > cutoff
+                                       and (holdout_end is None or row["business_date"] <= holdout_end)]}
     evidence = {"fitted_values": fitted, "training_metrics": training_metrics, "holdout_metrics": holdout_metrics,
                 "holdout_values": held,
                 "baseline": {"method": "training_target_mean", "metrics": baseline_metrics},

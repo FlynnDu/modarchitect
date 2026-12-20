@@ -380,6 +380,7 @@ def test_real_queue_failure_rolls_back_snapshot_run_queue_and_initial_binding(re
     address = make_url(os.environ["MODARCHITECT_TEST_MIGRATION_DATABASE_URL"])
     assert address.host == "127.0.0.1"
     assert ((address.port == 15457 and address.database.startswith("modarchitect_batch_shared_test_"))
+        or (address.port == 15482 and address.database in ("modarchitect_test_suite18", "modarchitect_test_cycleqa"))
         or (address.port == 15458 and address.database.startswith("modarchitect_summary_test_")))
     engine = create_engine(address)
     name = "test_atomic_queue_" + uuid4().hex

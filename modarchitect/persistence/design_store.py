@@ -26,7 +26,9 @@ from ..contracts.enterprise.identity import EnterpriseAccessError, VerifiedPrinc
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..contracts.model_center.components import DesignPublication
 from .base import DesignConflict, StudyVersionConflict
-from .schema import bindings, components, designs, drafts, draft_sessions, scopes, versions
+from .component_catalog_v1 import verified_components
+from .platform_codes import verify_codes
+from .schema import platform_codes, bindings, component_tables, components, designs, drafts, draft_sessions, scopes, versions
 
 
 class DesignStore:
@@ -52,32 +54,42 @@ class DesignStore:
             protected = connection.execute(
                 text("""
                 SELECT count(*) FROM pg_class c
-                WHERE c.relnamespace = 'public'::regnamespace
+                WHERE ((c.relnamespace = 'public'::regnamespace
                   AND c.relname IN ('resource_scopes','research_designs','research_design_drafts',
                                     'research_design_versions','research_design_components',
-                                    'research_dataset_snapshots','research_report_tasks',
+                                    'research_report_tasks',
                                     'research_report_batches','research_design_saves',
-                                    'research_draft_versions','research_studies','research_design_draft_sessions')
+                                    'research_design_draft_versions','research_studies','research_design_draft_sessions'))
+                     OR (c.relnamespace='dataset'::regnamespace AND c.relname IN
+                         ('research_dataset_snapshots','wide_tables','wide_columns','wide_rows')))
                   AND c.relrowsecurity AND c.relforcerowsecurity
                   AND NOT pg_has_role(c.relowner, 'MEMBER')
             """)
             ).scalar_one()
-            if unsafe or protected != 12:
+            if unsafe or protected != 15:
                 raise RuntimeError(
                     "The research runtime role or row security configuration is unsafe"
                 )
+            verify_codes(connection, platform_codes)
         from .collection_archive_store import verify_archive_runtime_role
 
         verify_archive_runtime_role(self.engine)
         from .shared_collection_security import verify_shared_runtime_role
 
         verify_shared_runtime_role(self.engine)
-        from .manual_dispatch_store import verify_manual_dispatch_runtime_role
+        from .manual_dispatch_store import (
+            verify_manual_dispatch_runtime_role,
+            verify_progress_summary_runtime_role,
+        )
 
         verify_manual_dispatch_runtime_role(self.engine)
+        verify_progress_summary_runtime_role(self.engine)
         from .summary_store import verify_summary_runtime_role
 
         verify_summary_runtime_role(self.engine)
+        from .asset_sync_store import verify_asset_sync_runtime_role
+
+        verify_asset_sync_runtime_role(self.engine)
 
     def validate_transaction(
         self, principal: VerifiedPrincipal, transaction: "DesignTransaction"
@@ -425,15 +437,13 @@ class DesignTransaction:
         )
         registered = {
             (item["code"], item["revision"]): item
-            for item in self.connection.execute(query).mappings()
+            for item in verified_components(self.connection, component_tables, query)
         }
         for key in keys:
             catalog_row = registered.get(key)
             if (
                 catalog_row is None
                 or catalog_row["contract_sha256"] != contract_digests[key]
-                or identity_sha256(catalog_row["contract_json"])
-                != contract_digests[key]
             ):
                 raise DesignConflict(
                     "Persisted component contract differs from the installed catalog"
@@ -453,19 +463,10 @@ class DesignTransaction:
 
     def version_bindings(self, version_id: UUID) -> dict[str, tuple[str, int, str]]:
         """读取冻结节点绑定并验证各组件定义的摘要。"""
-        query = select(
-            bindings.c.node_code,
-            components.c.code,
-            components.c.revision,
-            components.c.contract_json,
-            components.c.contract_sha256,
-        ).join_from(bindings, components)
-        records = self.connection.execute(
-            query.where(bindings.c.design_version_id == version_id)
+        query = select(bindings.c.node_code, components).join_from(bindings, components).where(
+            bindings.c.design_version_id == version_id
         )
-        result = {}
-        for node, code, revision, definition, digest in records:
-            if identity_sha256(definition) != digest:
-                raise DesignConflict("Persisted component contract checksum differs")
-            result[node] = (code, revision, digest)
-        return result
+        return {
+            row["node_code"]: (row["code"], row["revision"], row["contract_sha256"])
+            for row in verified_components(self.connection, component_tables, query)
+        }

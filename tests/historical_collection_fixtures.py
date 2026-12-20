@@ -69,7 +69,7 @@ def legacy_separate_study(client, site, source_job, *, target_job_id=None, mater
             **member_window(rule, selected["business_date"])))
         register_events(tx, study, [row for row in calendar if row["event_id"] != selected["event_id"]])
         tx.connection.execute(insert(execution_index).values(study_id=study["study_id"],
-            owner_json={"source": owner.company.source, "company_id": owner.company.company_id, "subject": owner.subject},
+            source=owner.company.source, company_id=owner.company.company_id, subject=owner.subject,
             last_tick=now(), manual_dispatch_after=now()))
     if materialize:
         materialize_study(client, str(study["study_id"]))

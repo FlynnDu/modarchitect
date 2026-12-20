@@ -522,7 +522,7 @@ def test_optional_harvest_date_derives_from_variety_cycle_matches_observation_wi
     monkeypatch,
 ):
     """不填预计收获日期时按 MLGrowth 品种种植周期+播种日自动推算，再与方案观察周期取交集，且重放幂等。"""
-    # 1. 纯领域正反例：支持 reference_growth_cycle_days / max_growth_cycle；缺周期时严格拒绝不猜天数
+    # 1. 纯领域正反例：模型运行上限不能充当参考种植周期；缺周期时严格拒绝不猜天数
     derived_ref, meta_ref = derive_harvest_date(
         "potato", "sim-potato", date(2026, 8, 1),
         {"crop_code": "potato", "variety_no": "sim-potato", "reference_growth_cycle_days": 120},
@@ -530,12 +530,9 @@ def test_optional_harvest_date_derives_from_variety_cycle_matches_observation_wi
     assert derived_ref == date(2026, 11, 28)
     assert meta_ref["cycle_days"] == 120 and meta_ref["field"] == "reference_growth_cycle_days"
 
-    derived_max, meta_max = derive_harvest_date(
-        "potato", "181dca", date(2026, 5, 1),
-        {"crop_code": "potato", "variety_no": "181dca", "max_growth_cycle": 190},
-    )
-    assert derived_max == date(2026, 11, 6)
-    assert meta_max["field"] == "max_growth_cycle"
+    with pytest.raises(ValueError, match="缺少可用的参考种植周期"):
+        derive_harvest_date("potato", "181dca", date(2026, 5, 1),
+                            {"crop_code": "potato", "variety_no": "181dca", "max_growth_cycle": 190})
 
     with pytest.raises(ValueError, match="缺少可用的参考种植周期"):
         derive_harvest_date("potato", "no-cycle", date(2026, 8, 1), {"crop_code": "potato", "variety_no": "no-cycle"})

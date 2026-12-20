@@ -6,19 +6,22 @@
 
 from copy import deepcopy
 import base64
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 import os
 from hashlib import sha256
 from uuid import UUID, uuid4
 
 import pytest
-from sqlalchemy import create_engine, insert, select, text
+from sqlalchemy import create_engine, event, insert, select, text
 from sqlalchemy.exc import DBAPIError
 
 from modarchitect.collection_archives import archive_manifest, archive_profile
 from modarchitect.contracts.enterprise.identity import CompanyIdentity, VerifiedPrincipal
 from modarchitect.contracts.identifiers import identity_sha256
-from modarchitect.persistence.collection_archive_store import archive_tables, persist_manual_archive, read_manual_archive
+from modarchitect.persistence.collection_archive_store import (
+    ArchiveDigest, archive_tables, persist_manual_archive, read_manual_archive, read_manual_archives,
+)
 from modarchitect.persistence.collection_task_store import CollectionTaskStore, plans, tasks, submissions
 from modarchitect.persistence.design_store import DesignConflict, DesignStore
 from modarchitect.persistence.schema import studies, versions
@@ -41,6 +44,17 @@ def test_archive_metadata_has_real_values_and_all_original_business_columns():
         assert table.name == profile["storage_table"]
         assert all(not table.c[field].nullable for field in ("company_id", "entity_id", "entity_info_id", "site_id", "crop_variety_no"))
         assert all(table.c[field["code"]].nullable for field in profile["columns"])
+
+
+def test_archive_digest_preserves_leading_zero_and_rejects_noncanonical_input():
+    """完整的 256 位可逆，非规范摘要不会被默默修正。"""
+    digest = ArchiveDigest()
+    marker = "00abcdef" * 8
+    raw = digest.process_bind_param(marker, None)
+    assert len(raw) == 32 and digest.process_result_value(raw, None) == marker
+    for bad in (marker.upper(), marker[:-1], "  " + marker[2:], raw):
+        with pytest.raises(ValueError, match="SHA-256"):
+            digest.process_bind_param(bad, None)
 
 
 def test_unknown_marked_manual_archive_never_falls_back_to_legacy_json():
@@ -143,6 +157,28 @@ def test_manual_archive_preserves_bigint_values_and_reconstructs_receipt(archive
     assert _count(case, case["table"]) == 1
 
 
+def test_batch_manual_read_matches_receipts_without_per_task_sql(archive_case):
+    """同日两个采样点仅查一次，交换归属或丢失一份归档都必须整批失败。"""
+    case = archive_case
+    entries, expected = [], {}
+    for index, task in enumerate(case["tasks"]):
+        record = deepcopy(case["record"])
+        record["measurements"][case["field"]["code"]]["value"] += index
+        receipt = case["store"].submit(case["owner"], case["plan"], task, "same-key", [record])
+        entries.append((case["rule"], task, receipt))
+        expected[task["task_id"]] = [record]
+    with case["design_store"].transaction(case["owner"]) as tx:
+        queries = []
+        event.listen(tx.connection, "before_cursor_execute", lambda *args: queries.append(args[2]))
+        assert read_manual_archives(tx.connection, reversed(entries)) == expected
+        assert len(queries) == 1 and case["table"].name in queries[0]
+        rule, task, receipt = entries[0]
+        with pytest.raises(DesignConflict, match="ownership"):
+            read_manual_archives(tx.connection, [(rule, case["tasks"][1], receipt), entries[1]])
+        with pytest.raises(DesignConflict, match="members"):
+            read_manual_archives(tx.connection, [(rule, task, dict(receipt, submission_id=uuid4())), entries[1]])
+
+
 def test_preview_and_real_database_failure_never_partially_archive(archive_case):
     """预检无写入，第二成员的真实数据库拒绝回滚第一成员回执及类型行。"""
     case = archive_case
@@ -158,7 +194,7 @@ def test_preview_and_real_database_failure_never_partially_archive(archive_case)
     assert _count(case, submissions) == _count(case, case["table"]) == 2
 
 
-@pytest.mark.parametrize("field", ["company_id", "entity_id", "entity_info_id", "site_id", "crop_variety_no", "value", "observed_on"])
+@pytest.mark.parametrize("field", ["company_id", "entity_id", "entity_info_id", "site_id", "crop_variety_no", "value", "observed_on", "archive_contract_sha256"])
 def test_database_rejects_forged_typed_context_or_value(archive_case, field):
     """同租户直接SQL也不能替换冻结业务身份、真实日期或已验收测量值。"""
     case = archive_case
@@ -168,6 +204,8 @@ def test_database_rejects_forged_typed_context_or_value(archive_case, field):
     row["archive_id"] = uuid4()
     if field == "value":
         row[case["field"]["code"]] = 99
+    elif field == "archive_contract_sha256":
+        row[field] = "0" * 64
     else:
         row[field] = date(2026, 11, 12) if field == "observed_on" else "wrong-variety" if field == "crop_variety_no" else 17
     with pytest.raises(DBAPIError, match="archive"):
@@ -239,9 +277,103 @@ def _source_case(case, kind, *, bound=True, source_value=None):
             study_id=case["plan"]["study_id"] if bound else None, request_key=str(uuid4()), request_sha256=identity_sha256(request),
             input_json=payload, input_sha256=identity_sha256(payload), status="running", attempt_id=attempt,
             lease_until=now + timedelta(minutes=5), created_at=now, updated_at=now))
-        tx.connection.execute(insert(dispatch).values(acquisition_id=identity, owner_json={"source": case["owner"].company.source,
-            "company_id": case["owner"].company.company_id, "subject": case["owner"].subject}, dispatch_token="engineering-token-" * 4, status="submitted"))
+        tx.connection.execute(insert(dispatch).values(acquisition_id=identity, source=case["owner"].company.source, company_id=case["owner"].company.company_id, subject=case["owner"].subject, dispatch_token="engineering-token-" * 4, status="submitted"))
     return SourceStore(case["design_store"]), identity, attempt, {"snapshots": [raw]}, value, days
+
+
+def test_batch_resolves_each_source_contract_once(archive_case, monkeypatch):
+    """同批气象只解析一次，不能丢失第二份原件、混用土壤合同或跨请求沿用。"""
+    from modarchitect.persistence import collection_archive_store as archive
+    from modarchitect.read_context import read_context
+
+    refs = []
+    for kind, value in (("weather", 17), ("soil", 15), ("weather", 18)):
+        store, identity, attempt, result, _, _ = _source_case(archive_case, kind, source_value=value)
+        refs.append(UUID(store.complete(identity, attempt, result, None)["snapshot_ids"][0]))
+    lookups = []
+    original = archive._source_item
+
+    def lookup(binding):
+        """统计真实映射解析，不替换结果。"""
+        lookups.append(binding["code"])
+        return original(binding)
+
+    monkeypatch.setattr(archive, "_source_item", lookup)
+    for disabled in ("0", "0", "1"):
+        monkeypatch.setenv("MODARCHITECT_DISABLE_SOURCE_READ_REUSE", disabled)
+        lookups.clear()
+        with read_context():
+            rows = store.resolve(archive_case["owner"], refs, study_id=archive_case["plan"]["study_id"])
+        assert [row["snapshot"]["observations"]["rows"][0]["values"]["temperature_mean_daily"]
+                for row in rows[::2]] == [17, 18]
+        assert rows[1]["snapshot"]["static_record"]["value"] == 15
+        assert len(set(lookups)) == 2
+        assert len(lookups) == (3 if disabled == "1" else 2)
+
+
+def test_member_reads_recheck_scope_and_never_save_partial_batches(archive_case, monkeypatch):
+    """使用真实绑定和低权限库验证命中、副本隔离、变更后的拒绝或独立重读。"""
+    from modarchitect.contracts.enterprise.identity import EnterpriseAccessError
+    from modarchitect.read_context import read_context, source_scope
+
+    case = archive_case
+    owner, study = case["owner"], case["plan"]["study_id"]
+    store, identity, attempt, result, _, _ = _source_case(case, "weather")
+    ref = UUID(store.complete(identity, attempt, result, None)["snapshot_ids"][0])
+    expected = store.read_snapshot(owner, ref, study_ids=(study,))
+    scope = {"scope_id": uuid4(), "scope_sha256": "a" * 64}
+    batches = []
+    resolve = SourceStore._resolve_batch
+
+    def count(self, principal, refs, member, unbound):
+        """只统计提交给数据库的引用，保留原归属检查。"""
+        batches.append(list(refs))
+        return resolve(self, principal, refs, member, unbound)
+
+    monkeypatch.setattr(SourceStore, "_resolve_batch", count)
+    monkeypatch.delenv("MODARCHITECT_DISABLE_SOURCE_READ_REUSE", raising=False)
+    with read_context():
+        with source_scope(scope, remember=True):
+            with pytest.raises(LookupError):
+                store.resolve(owner, [ref, uuid4()], study_id=study)
+            store.resolve(owner, [ref], study_id=study)[0]["snapshot"].clear()
+        assert len(batches) == 2
+        with source_scope(scope):
+            store.resolve(owner, [ref], study_id=study)[0]["snapshot"].clear()
+            assert store.resolve(owner, [ref], study_id=study) == [expected]
+            with pytest.raises(ValueError, match="unique and bounded"):
+                store.resolve(owner, [ref, ref], study_id=study)
+            with pytest.raises(ValueError, match="unique and bounded"):
+                store.resolve(owner, [ref] + [uuid4() for _ in range(1800)], study_id=study)
+            with pytest.raises(EnterpriseAccessError, match="expired"):
+                store.resolve(replace(owner, expires_at=owner.verified_at), [ref], study_id=study)
+            assert len(batches) == 2
+            for wrong in (None, uuid4()):
+                with pytest.raises(LookupError):
+                    store.resolve(owner, [ref], study_id=wrong)
+            with pytest.raises(LookupError):
+                store.resolve(replace(owner, company=CompanyIdentity("archive-test", 2)), [ref], study_id=study)
+            for reader, principal, unbound in ((SourceStore(case["design_store"]), owner, False),
+                                               (store, replace(owner, policy_revision="other"), False),
+                                               (store, owner, True)):
+                batches.clear()
+                assert reader.resolve(principal, [ref], study_id=study, allow_prior_unbound=unbound) == [expected]
+                assert batches == [[ref]]
+        for changed in ({}, {**scope, "scope_id": uuid4()}, {**scope, "scope_sha256": "b" * 64}):
+            batches.clear()
+            with source_scope(changed):
+                assert store.resolve(owner, [ref], study_id=study) == [expected]
+            assert batches == [[ref]]
+        for invalid in ({**scope, "scope_id": "missing"}, {**scope, "scope_sha256": "truncated"}):
+            batches.clear()
+            for remember in (True, False):
+                with source_scope(invalid, remember=remember):
+                    assert store.resolve(owner, [ref], study_id=study) == [expected]
+            assert batches == [[ref], [ref]]
+    batches.clear()
+    with read_context(), source_scope(scope):
+        assert store.resolve(owner, [ref], study_id=study) == [expected]
+    assert batches == [[ref]]
 
 
 @pytest.mark.parametrize("kind", ["weather", "soil", "satellite"])
@@ -262,11 +394,32 @@ def test_source_complete_archives_exact_dated_static_and_scene_values(archive_ca
         assert all(row["company_id"] == 9007199254740993 and row["site_id"] == 0 and row["crop_variety_no"] == "0001-A" for row in actual)
         assert all(row["task_id"] is None and row["submission_id"] is None for row in actual)
         if kind == "soil":
-            assert actual[0]["observed_on"] is None and len(actual[0]["reference_windows"]) == 1
+            assert actual[0]["observed_on"] is None and "reference_windows" not in actual[0]
+            assert len(evidence["snapshot"]["request"]["reference_windows"]) == 1
             assert actual[0]["soil_clay"] == value
         else:
             assert [row["observed_on"].isoformat() for row in actual] == days
             assert all(row["temperature_mean_daily" if kind == "weather" else "sentinel2_ndvi_neighborhood"] == value for row in actual)
+
+
+@pytest.mark.parametrize("kind", ["manual", "weather"])
+def test_duplicate_position_with_new_archive_id_is_rejected(archive_case, kind):
+    """同一回执或快照的记录序号不能通过改归档主键重复写入。"""
+    case = archive_case
+    if kind == "manual":
+        receipt = case["store"].submit(case["owner"], case["plan"], case["tasks"][0], "original", [case["record"]])
+        table = case["table"]
+        match = table.c.submission_id == receipt["submission_id"]
+    else:
+        source, identity, attempt, result, _, _ = _source_case(case, kind)
+        snapshot = source.complete(identity, attempt, result, None)["snapshot_ids"][0]
+        table = archive_tables()[kind]
+        match = table.c.snapshot_id == UUID(snapshot)
+    with case["design_store"].transaction(case["owner"]) as tx:
+        row = tx.connection.execute(select(table).where(match, table.c.record_index == 0)).mappings().one()
+        with pytest.raises(DBAPIError) as error, tx.connection.begin_nested():
+            tx.connection.execute(insert(table).values(**dict(row, archive_id=uuid4())))
+        assert error.value.orig.sqlstate == "23505"
 
 
 def test_unbound_source_preserves_original_snapshot_without_guessing_business_ids(archive_case):

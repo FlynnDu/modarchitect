@@ -126,16 +126,19 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
             if scale == kind:
                 anchors[identity] = row
     records, refs, used_targets = [], set(), set()
-    provenance, excluded = [], []
+    lineage, provenance, excluded = [], [], []
+    alignment = definition.get("observation_alignment")
     aggregations = scale_aggregation_rules(definition)
     by_location = defaultdict(list)
-    for key, row in indexed.items():
-        by_location[(key[0], key[1], key[2], key[3], key[5])].append((key[4], row))
+    if aggregations:
+        for key, row in indexed.items():
+            by_location[(*key[:4], key[5])].append((key[4], row))
     past = past_input_max_ages(definition)
     past_index = build_pairing_index(indexed, {key: stage_identity(row) for key, row in indexed.items()}) if past else {}
+    codes = sorted(manual)
     for identity, anchor in sorted(anchors.items()):
         values, selected = {}, []
-        for code in sorted(manual):
+        for code in codes:
             scale = requirements[code]["unit_kind"]
             agg_rule = aggregations.get(code)
             if agg_rule and code not in targets and scale == agg_rule["source_scale"] and kind == agg_rule["target_scale"]:
@@ -173,39 +176,37 @@ def sample_model_table(definition: dict, products: dict) -> tuple[ObservationTab
             selected.append((code, resolved, source))
         if len(values) != len(manual):
             continue
+        record = {"object": anchor["object"], "business_date": anchor["business_date"]}
+        if kind != "field_season":
+            record["sample"] = {"kind": kind, "point_ref": anchor["point_ref"], "sample_ref": identity[4], "variety_no": anchor["variety_no"]}
+        records.append({**record, "values": values})
         for code, resolved, source in selected:
             refs.update(source["submission_ids"])
             if code in targets and resolved is not None:
                 used_targets.add(resolved)
+            if source.get("source_observations"):
+                lineage.append({"target": record, "variable_code": code,
+                                "source_observations": source["source_observations"],
+                                "adoption_paths": [{"submission_ids": source["submission_ids"]}]})
+            if not alignment:
+                continue
             entry = {"target_identity": list(identity), "variable_code": code,
-                               "source_date": source["business_date"], "submission_ids": source["submission_ids"],
-                               **({"source_observations": source["source_observations"]} if source.get("source_observations") else {}),
-                               "age_days": (date.fromisoformat(identity[1]) - date.fromisoformat(source["business_date"])).days}
+                     "source_date": source["business_date"], "submission_ids": source["submission_ids"],
+                     "age_days": (date.fromisoformat(identity[1]) - date.fromisoformat(source["business_date"])).days}
+            if source.get("source_observations"):
+                entry["source_observations"] = source["source_observations"]
             if "source_sample_refs" in source:
                 entry.update(aggregation=source["scale_aggregation"], source_sample_refs=source["source_sample_refs"],
                              sample_count=source["sample_count"])
             provenance.append(entry)
-        record = {"object": anchor["object"], "business_date": anchor["business_date"], "values": values}
-        if kind != "field_season":
-            record["sample"] = {"kind": kind, "point_ref": anchor["point_ref"], "sample_ref": identity[4], "variety_no": anchor["variety_no"]}
-        records.append(record)
-    lineage = []
-    for value in provenance:
-        if value.get("source_observations"):
-            identity = value["target_identity"]
-            target = next(row for row in records if identity_sha256(row["object"]) == identity[0]
-                and row["business_date"] == identity[1] and (row.get("sample") or {}).get("sample_ref") == identity[4])
-            lineage.append({"target": {key: target[key] for key in ("object", "business_date", "sample") if key in target},
-                "variable_code": value["variable_code"], "source_observations": value["source_observations"],
-                "adoption_paths": [{"submission_ids": value["submission_ids"]}]})
     if lineage:
         products["collection_lineage"] = {"format": "shared_collection_lineage_v1", "values": lineage}
     if target_keys != used_targets and not excludes_incomplete(definition):
         raise ValueError("Accepted targets do not pair one-to-one at the same sampling unit and date")
     if not records:
         raise ValueError("Accepted collection data has no complete target sampling records")
-    if definition.get("observation_alignment"):
-        products["alignment_evidence"] = {"policy": definition["observation_alignment"], "values": provenance, "excluded_rows": excluded,
+    if alignment:
+        products["alignment_evidence"] = {"policy": alignment, "values": provenance, "excluded_rows": excluded,
             "unused_targets": [{"identity": list(key[:-1]), "variable_code": key[-1], "submission_ids": indexed[key]["submission_ids"]}
                                for key in sorted(target_keys - used_targets, key=str)]}
     columns = [{key: variable[key] for key in ("code", "name", "unit")}

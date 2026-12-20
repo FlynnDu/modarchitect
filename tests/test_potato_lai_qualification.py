@@ -11,15 +11,17 @@ import os
 from pathlib import Path
 
 import pytest
+from psycopg.errors import ForeignKeyViolation
 from sqlalchemy import create_engine, text
 
 from modarchitect.collection_forms import entry_form, validate_form_record
 from modarchitect.collection_tasks import _freeze_rules
 from modarchitect.persistence.collection_catalog_store import CollectionCatalogStore
+from modarchitect.persistence.classifications import SCALE
 from modarchitect.study_templates import template
 
 ROOT = Path(__file__).parents[1]
-PREDICATE = "item_code='manual_obs_potato' AND item_version='2026-11-24.draft.1' AND catalog_key='sampling_indicator:lai@1.1.0'"
+PREDICATE = "item_code=41000276 AND item_version=1 AND catalog_key='sampling_indicator:lai@1.1.0'"
 
 
 def test_exact_potato_lai_qualification_unlocks_rules_without_weakening_validation():
@@ -38,12 +40,12 @@ def test_exact_potato_lai_qualification_unlocks_rules_without_weakening_validati
                               "business_binding": {"sowing_date": "2025-04-01", "harvest_date": "2025-04-20"}},
              "observation_start": date(2025, 4, 1), "observation_end": date(2025, 4, 20)}
     with engine.connect() as connection:
-        original = dict(connection.execute(text("SELECT * FROM business_collection_draft.collection_item_indicators WHERE " + PREDICATE)).mappings().one())
-        state = dict(connection.execute(text("SELECT state,published_at FROM business_collection_draft.collection_item_versions WHERE item_code='manual_obs_potato'")).mappings().one())
+        original = dict(connection.execute(text("SELECT * FROM collection_catalog.collection_item_indicators WHERE " + PREDICATE)).mappings().one())
+        state = dict(connection.execute(text("SELECT state,published_at FROM collection_catalog.collection_item_versions WHERE item_code=41000276")).mappings().one())
     try:
         # 重建生产已经发布采集项、但LAI关系未审核的状态，不替换目录查询或放开全部映射。
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_versions SET state='published',published_at=now() WHERE item_code='manual_obs_potato'"))
+            connection.execute(text("UPDATE collection_catalog.collection_item_versions SET state='published',published_at=now() WHERE item_code=41000276"))
         before = [dict(row) for row in catalog.read()]
         with pytest.raises(ValueError, match="not approved.*sampling_indicator:lai@1.1.0"):
             _freeze_rules(catalog, study, plan)
@@ -68,13 +70,18 @@ def test_exact_potato_lai_qualification_unlocks_rules_without_weakening_validati
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
             connection.connection.driver_connection.execute(script)
         assert [dict(row) for row in catalog.read()] == after
-        for column, value in (("source_sha256", "0" * 64), ("unit_kind", "field_season")):
+        for column, value in (("source_sha256", "0" * 64), ("unit_kind", SCALE.codes["field_season"])):
             with engine.connect() as connection:
                 driver = connection.connection.driver_connection
                 try:
-                    driver.execute("UPDATE business_collection_draft.collection_item_indicators SET " + column + "=%s WHERE " + PREDICATE, (value,))
-                    with pytest.raises(Exception, match="Exact potato LAI mapping changed"):
-                        driver.execute(script)
+                    change = "UPDATE collection_catalog.collection_item_indicators SET " + column + "=%s WHERE " + PREDICATE
+                    if column == "source_sha256":
+                        with pytest.raises(ForeignKeyViolation):
+                            driver.execute(change, (value,))
+                    else:
+                        driver.execute(change, (value,))
+                        with pytest.raises(Exception, match="Exact potato LAI mapping changed"):
+                            driver.execute(script)
                 finally:
                     driver.rollback()
             assert [dict(row) for row in catalog.read()] == after
@@ -82,7 +89,7 @@ def test_exact_potato_lai_qualification_unlocks_rules_without_weakening_validati
         assert rule["form_contract"]["sha256"] == certificate["mappings"][0]["form_sha256"]
     finally:
         with engine.begin() as connection:
-            connection.execute(text("UPDATE business_collection_draft.collection_item_indicators SET binding_state=:state, review_note=:note WHERE " + PREDICATE),
+            connection.execute(text("UPDATE collection_catalog.collection_item_indicators SET binding_state=:state, review_note=:note WHERE " + PREDICATE),
                                {"state": original["binding_state"], "note": original["review_note"]})
-            connection.execute(text("UPDATE business_collection_draft.collection_item_versions SET state=:state,published_at=:published_at WHERE item_code='manual_obs_potato'"), state)
+            connection.execute(text("UPDATE collection_catalog.collection_item_versions SET state=:state,published_at=:published_at WHERE item_code=41000276"), state)
         engine.dispose()

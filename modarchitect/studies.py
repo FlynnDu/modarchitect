@@ -15,6 +15,7 @@ from pydantic import Field, model_validator
 from shapely.geometry import shape
 
 from .business import authorized_fields
+from .cleaning.application import asset_application_data, require_dates_after_cutoff
 from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Text
@@ -30,13 +31,15 @@ from .persistence.collection_task_store import CollectionTaskStore
 from .observation_products import collection_products, daily_model_table, source_report_bindings, source_report_rows
 from .observation_alignment import applied_collection_alignment, excludes_incomplete
 from .report_tasks.contracts import ReportObject, StudyPeriod
-from .runtime.contracts import ObservationTable, PredictionRequest
+from .runtime.contracts import ObservationTable, StudyPredictionRequest
 from .runtime.preparation import prepare_observations, prepare_prediction
 from .runtime.service import ResearchRuntime, execution_profiles, profiles
 from .sample_datasets import validate_sample_scope
 from .collection_catalog import validate_collection_locations
 from .persistence.collection_catalog_store import CollectionCatalogStore
-from .contracts.research.business_context import DirectStudyStart, direct_study_context, has_collection_scope, plan_execution_period
+from .contracts.research.business_context import (
+    DirectStudyStart, ObservationBinding, collection_season, direct_study_context, has_collection_scope, plan_execution_period,
+)
 
 
 class WorkspaceStudyStart(StudyPeriod):
@@ -126,8 +129,11 @@ class ResearchStudies:
             validate_non_overlapping_geometries(field_geometries)
         return objects, [bound_points[point] for point in points], identity_sha256([field.model_dump(mode="json") for field in fields])
 
-    def prepare_context(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, definition: dict) -> dict:
+    def prepare_context(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart,
+                        definition: dict, *, binding_workspace=None) -> dict:
         """预检和实际创建共用在线对象核权，不写入占位研究。"""
+        if definition.get("design_mode") == "observations" and binding_workspace is None:
+            raise DesignConflict("Observation designs require binding without a collection application")
         needs_points = any(sampling_points_required(item["unit_kind"], item.get("requires_sampling_points"))
                            for item in definition["collection_requirements"])
         if isinstance(body, DirectStudyStart):
@@ -195,7 +201,8 @@ class ResearchStudies:
             context["crop_variety_no"] = definition["crop_variety_no"]
         return context
 
-    def create(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, key: str, *, origin: dict | None = None, prepared_context: dict | None = None, transaction=None) -> dict:
+    def create(self, owner: VerifiedPrincipal, body: WorkspaceStudyStart | BusinessStudyStart | DirectStudyStart, key: str, *,
+               origin: dict | None = None, prepared_context: dict | None = None, transaction=None, binding_workspace=None) -> dict:
         """将受权业务对象与指定方案版本一次固定。"""
         if isinstance(body, DirectStudyStart):
             previous = self.store.find_request(owner, body.design_id, key) if body.design_version_id is None else None
@@ -207,14 +214,35 @@ class ResearchStudies:
         definition = version["definition"].get("research_plan")
         if definition is None:
             raise ValueError("Study requires a frozen research plan")
-        context = prepared_context if prepared_context is not None else self.prepare_context(owner, body, definition)
-        start, end = plan_execution_period(definition, context) if isinstance(body, DirectStudyStart) else (body.observation_start, body.observation_end)
+        context = prepared_context if prepared_context is not None else self.prepare_context(
+            owner, body, definition, binding_workspace=binding_workspace)
+        if binding_workspace is not None:
+            context["observation_binding"] = {"workspace_id": binding_workspace, "revision": 1}
+            context["request_sha256"] = identity_sha256([context["request_sha256"], context["observation_binding"]])
+            start, end = collection_season(context)
+        elif isinstance(body, DirectStudyStart):
+            start, end = plan_execution_period(definition, context)
+        else:
+            start, end = body.observation_start, body.observation_end
         if origin is not None:
             context["application_origin"] = origin
             context["request_sha256"] = identity_sha256({"request": body.model_dump(mode="json"), "origin": {
                 key: origin[key] for key in ("workspace", "source_design_id", "source_version_id", "source_sha256")}})
         return study_view(self.store.create(owner, version["design_id"], body.design_version_id, key,
                                             context, start, end, transaction=transaction))
+
+    def binding_receipt(self, owner: VerifiedPrincipal, body: ObservationBinding, key: str) -> dict:
+        """只在原主体和设计内核对提交时的输入，不用今天的品种登记重新推算收获日。"""
+        row = self.store.find_request(owner, body.study.design_id, key)
+        if row is None:
+            raise LookupError("Observation binding receipt was not found")
+        context = row["context_json"]
+        if (context.get("observation_binding") != {"workspace_id": body.workspace_id, "revision": 1}
+                or row["design_version_id"] != body.study.design_version_id
+                or context.get("submitted_binding_sha256") != identity_sha256(body.study.model_dump(mode="json"))
+                or context.get("business_binding_sha256") != identity_sha256(context.get("business_binding"))):
+            raise DesignConflict("Observation binding differs from the original request")
+        return study_view(row)
 
     @request_read
     def applied(self, owner: VerifiedPrincipal, study_id: UUID, *, for_execution: bool = False) -> tuple[dict, dict]:
@@ -234,10 +262,13 @@ class ResearchStudies:
             if evidence != context["field_evidence"]:
                 raise DesignConflict("Study business scope evidence has changed")
         version = self.runtime.designs.version(owner, version_id=study["design_version_id"])
+        plan = version["definition"]["research_plan"]
+        if for_execution and context.get("observation_binding") and plan.get("design_mode") != "observations" and plan.get("cleaning_spec") is None:
+            raise DesignConflict("Observation bindings require authorized data before execution")
         if for_execution:
             from .crop_varieties import require_study_variety
 
-            require_study_variety(context, version["definition"]["research_plan"].get("crop_code"))
+            require_study_variety(context, plan.get("crop_code"))
         return study, version
 
     def frozen_plan(self, owner: VerifiedPrincipal, study_id: UUID) -> dict:
@@ -269,7 +300,6 @@ class ResearchStudies:
     def input_evidence(self, owner: VerifiedPrincipal, study_id: UUID, snapshot_id: UUID) -> dict:
         """准确实例及原快照双重限定，不借同企业权限读取另一研究的证据。"""
         self.store.read(owner, study_id)
-        self.runtime.sources.resolve(owner, (snapshot_id,), study_id=study_id)
         return self.runtime.sources.read_snapshot(owner, snapshot_id, study_ids=(study_id,))
 
     def acquire(self, owner: VerifiedPrincipal, study_id: UUID, body: AcquisitionWindow, key: str) -> dict:
@@ -301,7 +331,7 @@ class ResearchStudies:
 
     def _collection_data(self, owner: VerifiedPrincipal, study: dict, definition: dict,
                          start: date | None = None, end: date | None = None,
-                         *, require_complete_model: bool = False) -> dict:
+                         *, for_dataset: bool = False) -> dict:
         """读取已确认计划及范围内不可变验收记录。"""
         start, end = start or study["observation_start"], end or study["observation_end"]
         if not study["observation_start"] <= start <= end <= study["observation_end"]:
@@ -314,8 +344,9 @@ class ResearchStudies:
         model_codes = {code for recipe in definition["input_recipes"].values() if recipe["kind"] == "observations"
                        for code in recipe.get("variable_codes", ())}
         required = tuple(rule["rule_code"] for rule in plan["rules"]
-                         if any(indicator["code"] in model_codes for indicator in rule["indicators"])) if plan and require_complete_model else ()
-        accepted = storage.accepted(owner, study["study_id"], start, end, require_complete_rules=required) if plan is not None else []
+                         if any(indicator["code"] in model_codes for indicator in rule["indicators"])) if plan and for_dataset and not excludes_incomplete(definition) else ()
+        accepted = storage.accepted(owner, study["study_id"], start, end, require_complete_rules=required,
+                                    for_dataset=for_dataset) if plan is not None else []
         sources = self.runtime.sources.study_report_snapshots(owner, study["study_id"], set(bindings), start, end) if bindings else []
         rows = source_report_rows(bindings, sources, start, end)
         return collection_products(definition, plan or {"rules": []}, accepted, source_rows=rows)
@@ -324,6 +355,9 @@ class ResearchStudies:
                 observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
                 through_date: date | None = None) -> dict:
         """准备通过后封存；只读就绪检查复用准备过程而不产生数据库写入。"""
+        if study_id in self.runtime.overview_studies:
+            self.applied(owner, study_id, for_execution=True)
+            raise DesignConflict("Scheduled datasets can only be frozen from a published generation")
         study, content = self.dataset_content(owner, study_id, source_ids, observations, data_kind,
                                              use_collection_tasks=use_collection_tasks, through_date=through_date)
         if study["context_json"].get("dataset_role") == "independent_test":
@@ -342,6 +376,37 @@ class ResearchStudies:
         except LookupError:
             return definition
         return applied_collection_alignment(definition, application["settings_json"])
+
+    def asset_dataset_content(
+        self,
+        owner: VerifiedPrincipal,
+        study_id: UUID,
+        source_ids: tuple[UUID, ...] = (),
+        *,
+        through_date: date | None = None,
+        enforce_min_rows: bool = True,
+    ) -> tuple[dict, dict]:
+        """按 2.0 cleaning_spec 从统一观测资产池与第三方来源快照构表，不依赖旧手工任务。"""
+        from .cleaning.dataset_builder import build_cleaned_study_dataset
+
+        study, version = self.applied(owner, study_id, for_execution=True)
+        definition = version["definition"]["research_plan"]
+        snapshots = (
+            self.runtime.sources.resolve(owner, source_ids, study_id=study_id)
+            if source_ids
+            else []
+        )
+        with self.runtime.designs.store.transaction(owner) as tx:
+            content = build_cleaned_study_dataset(
+                tx.connection,
+                company_id=owner.company.company_id,
+                study=study,
+                definition=definition,
+                through_date=through_date,
+                source_snapshots=snapshots,
+                enforce_min_rows=enforce_min_rows,
+            )
+        return study, content
 
     def dataset_content(self, owner: VerifiedPrincipal, study_id: UUID, source_ids: tuple[UUID, ...],
                         observations: ObservationTable | None, data_kind: str, *, use_collection_tasks: bool = False,
@@ -381,7 +446,7 @@ class ResearchStudies:
                 effective = {**effective, "observation_alignment": {
                     **(effective.get("observation_alignment") or {}), "incomplete_rows": "exclude"}}
             definition = effective
-            products = self._collection_data(owner, study, definition, end=through_date, require_complete_model=not excludes_incomplete(definition))
+            products = self._collection_data(owner, study, definition, end=through_date, for_dataset=True)
             observations, refs = daily_model_table(definition, products)
             if summary_codes:
                 report = {key: products[key] for key in ("report_summaries", "missing_report_indicators")}
@@ -454,7 +519,9 @@ class ResearchStudies:
 
             resolve_dataset_sources(self, owner, study_id, content)
         return {"dataset_snapshot_id": dataset_id, "sha256": row["content_sha256"],
-                **{key: content[key] for key in ("dataset_summary", "independent_test", "training_scope", "exploration", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
+                **{key: content[key] for key in ("prediction_input", "prediction_mode", "source_label",
+                   "external_validation", "asset_lineage") if key in content},
+                **{key: content[key] for key in ("overview", "dataset_summary", "independent_test", "training_scope", "exploration", "source_snapshot_ids", "data_kind", "observations", "collection_submission_ids", "collection_report", "business_context", "geometry", "sampling_points", "observation_alignment", "excluded_source_rows", "collection_through_date", "scientific_contexts", "collection_lineage", "field_units", "sampling_observations")
                    if key in content}}
 
     def run(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyExecution, key: str,
@@ -496,7 +563,8 @@ class ResearchStudies:
             enable_training_diagnostics(payload)
         result = self.runtime.store.enqueue(owner, study["design_id"], study["design_version_id"],
                                           body.operation, request_key, payload, study_id=study_id,
-                                          dataset_snapshot_id=body.dataset_snapshot_id, transaction=transaction)
+                                          dataset_snapshot_id=body.dataset_snapshot_id, transaction=transaction,
+                                          frozen_observations=content["observations"])
         return result
 
     def read_run(self, owner: VerifiedPrincipal, study_id: UUID, run_id: UUID) -> dict:
@@ -510,7 +578,7 @@ class ResearchStudies:
                 resolve_dataset_sources(self, owner, study_id, content)
         return run
 
-    def predict(self, owner: VerifiedPrincipal, study_id: UUID, body: PredictionRequest, key: str) -> dict:
+    def predict(self, owner: VerifiedPrincipal, study_id: UUID, body: StudyPredictionRequest, key: str) -> dict:
         """在当前授权实例封存独立预测因素，模型与样本范围分别核对。"""
         study, version = self.applied(owner, study_id, for_execution=True)
         model = self.runtime.store.model(owner, body.model_id)
@@ -522,19 +590,30 @@ class ResearchStudies:
         previous = self.runtime.store.replay(owner, study["design_id"], request_key, digest)
         if previous is not None:
             return previous
-        if body.dataset_snapshot_id is not None:
+        if body.prediction_mode == "manual_scenario":
+            content = {"format": "research_dataset_v2", "data_kind": "scenario",
+                       "observations": body.observations.sealed(), "source_snapshot_ids": []}
+            require_dates_after_cutoff(content["observations"], model["model_json"])
+        elif body.prediction_mode == "asset_pool_auto":
+            content = asset_application_data(self.runtime, owner, model["model_json"]["plan"], body.target_site_ids,
+                                             body.start_date, body.end_date, validation=False,
+                                             model_json=model["model_json"])
+        elif body.dataset_snapshot_id is not None:
             row = self.runtime.datasets.store.read(owner, body.dataset_snapshot_id)
             if row["study_id"] != study_id:
                 raise ValueError("Prediction dataset belongs to a different study")
             content = row["content_json"]
+            if content.get("prediction_mode") or content.get("external_validation"):
+                raise ValueError("Model application inputs cannot be reused as observed datasets")
         else:
             content = self.runtime.datasets.prepare(
                 owner, version["definition"]["research_plan"], body.source_snapshot_ids,
                 body.observations, body.data_kind, study_id=study_id,
             )
-        if has_collection_scope(study["context_json"]) and content["data_kind"] != "user_supplied":
-            raise ValueError("Business prediction requires observed or authorized source data")
-        validate_sample_scope(study, content["observations"])
+        if not body.prediction_mode:
+            if has_collection_scope(study["context_json"]) and content["data_kind"] != "user_supplied":
+                raise ValueError("Business prediction requires observed or authorized source data")
+            validate_sample_scope(study, content["observations"])
         source_ids = tuple(UUID(value) for value in content["source_snapshot_ids"])
         prepared = prepare_prediction(
             model, ObservationTable.model_validate(content["observations"]), content["data_kind"], owner.subject,
@@ -542,10 +621,19 @@ class ResearchStudies:
         )
         if body.dataset_snapshot_id is None:
             content = {**content, "prediction_input": True}
+        return self.enqueue_prediction(owner, study, content, prepared.payload, request_key, digest)
+
+    def enqueue_prediction(self, owner: VerifiedPrincipal, study: dict, content: dict, inputs: dict,
+                           request_key: str, digest: str) -> dict:
+        """在同一授权事务中封存本次推理输入及队列任务，不改动原模型与训练资料。"""
+        study_id = study["study_id"]
+        content = {**content, **{k: inputs[k] for k in ("prediction_mode", "source_label") if k in inputs}}
+        if "asset_lineage" in content:
+            inputs = {**inputs, "asset_lineage": content["asset_lineage"]}
         with self.runtime.designs.store.transaction(owner) as tx:
             dataset = self.runtime.datasets.store.save(owner, study["design_id"], content,
                                                        transaction=tx, study_id=study_id)
-            payload = {**prepared.payload, "dataset_snapshot_id": str(dataset["dataset_id"]), "request_sha256": digest}
+            payload = {**inputs, "dataset_snapshot_id": str(dataset["dataset_id"]), "request_sha256": digest}
             return self.runtime.store.enqueue(owner, study["design_id"], study["design_version_id"], "predict",
                                               request_key, payload, transaction=tx, study_id=study_id,
                                               dataset_snapshot_id=dataset["dataset_id"])

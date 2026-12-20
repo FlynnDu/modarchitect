@@ -17,6 +17,7 @@ from sqlalchemy.engine import Engine
 from .catalog import catalog, research_request_schema
 from .collection_catalog import crop_types
 from .contracts.identifiers import identity_sha256
+from .contracts.platform_codes import Space, directory_key, platform_code
 from .contracts.research.plans import ResearchPlan
 from .contracts.research.input_bindings import ResearchInputBindingError
 from .contracts.violations import ContractViolation
@@ -275,6 +276,7 @@ def training_template_issues(row: dict) -> tuple[str, ...]:
 def template_view(row: dict, *, include_definition: bool = False, for_adoption: bool = False, crop_codes: tuple[str, ...] | None = None) -> dict:
     """目录只提供方案与来源说明，受限原始数据始终由服务器持有。"""
     result = {key: deepcopy(value) for key, value in row.items() if key not in {"definition", "observations", "prediction_observations", "bundles", "bundle_sha256", "expected_outputs", "input_file"}}
+    result["platform_code"] = platform_code(Space.TEMPLATE, row["id"])
     icon_name = row["id"]
     if files("modarchitect").joinpath("web", "designer", "study-icons", icon_name + ".svg").is_file():
         result["icon_name"] = icon_name
@@ -315,7 +317,7 @@ def featured_template_views(engine: Engine | None) -> list[dict]:
 
 def featured_template_view(template_id: str, checksum: str | None, engine: Engine | None) -> dict:
     """默认入口受当前关系约束，准确摘要仍可回读历史模板定义。"""
-    row = design_template(template_id, checksum)
+    row = design_template(directory_key(Space.TEMPLATE, template_id), checksum)
     scope = study_template_crop_scopes(engine).get((row["id"], row["sha256"]), ())
     if checksum is None and not scope:
         raise LookupError("Study template has no applicable crops for new research")

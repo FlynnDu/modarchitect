@@ -104,6 +104,12 @@ def training_input_digest(content: dict) -> str:
         selected["observation_alignment"] = {key: content["observation_alignment"][key] for key in ("policy", "values")}
     if content.get("training_scope"):
         selected["training_scope"] = {key: content["training_scope"][key] for key in ("scope_id", "scope_sha256")}
+    revisions = sorted((source["observation_id"], value["variable_code"], source["revision"],
+                        source["field"]["revision_sha256"])
+                       for value in content.get("collection_lineage", {}).get("values", ())
+                       for source in value["source_observations"] if source.get("revision", 1) > 1)
+    if revisions:
+        selected["observation_revisions"] = revisions
     if "exploration" in content:
         selected["exploration"] = content["exploration"]
     return identity_sha256(selected)

@@ -19,7 +19,7 @@ def service_owner(client, study_id):
     study_id = UUID(str(study_id))
     store = client.app.state.research_runtime.designs.store
     with store.engine.connect() as connection:
-        owner = connection.execute(select(execution_index.c.owner_json).where(execution_index.c.study_id == study_id)).scalar_one()
+        owner = connection.execute(select(execution_index).where(execution_index.c.study_id == study_id)).mappings().one()
     return collection_loop(ResearchStudies(client.app.state.research_runtime)), internal_principal(owner), study_id
 
 

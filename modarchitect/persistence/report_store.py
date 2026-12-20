@@ -10,6 +10,7 @@ from secrets import token_hex
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
     Date,
@@ -28,11 +29,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from .base import owner_columns, owner_fields
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from .base import DesignConflict, internal_principal, now
 from .design_store import DesignStore
 from .schema import metadata
+from .vocabulary import REPORT_BATCH, REPORT_TASK, REPORT_WORK
 
 tasks = Table(
     "research_report_tasks",
@@ -46,7 +49,7 @@ tasks = Table(
     Column("settings_json", JSON, nullable=False),
     Column("observation_start", Date, nullable=False),
     Column("observation_end", Date, nullable=False),
-    Column("status", String(24), nullable=False),
+    Column("status", REPORT_TASK, nullable=False),
     Column("revision", Integer, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
@@ -61,7 +64,7 @@ tasks = Table(
         ],
     ),
     CheckConstraint(
-        "status IN ('active','paused','completed') AND revision >= 1",
+        "revision >= 1",
         name="ck_report_task_state",
     ),
     CheckConstraint(
@@ -73,10 +76,9 @@ task_index = Table(
     "research_report_task_index",
     metadata,
     Column("task_id", ForeignKey("research_report_tasks.task_id"), primary_key=True),
-    Column("owner_json", JSON, nullable=False),
-    Column("active", Integer, nullable=False),
+    *owner_columns(),
+    Column("active", Boolean, nullable=False),
     Column("next_observation_day", Date, nullable=False),
-    CheckConstraint("active IN (0,1)", name="ck_report_index_active"),
 )
 batches = Table(
     "research_report_batches",
@@ -86,9 +88,9 @@ batches = Table(
     Column("observation_day", Date, nullable=False),
     Column("scheduled_at", DateTime(timezone=True), nullable=False),
     Column("scheduler_id", String(128), nullable=False),
-    Column("status", String(24), nullable=False),
+    Column("status", REPORT_BATCH, nullable=False),
     Column("acquisition_ids", JSON, nullable=False),
-    Column("dataset_id", ForeignKey("research_dataset_snapshots.dataset_id")),
+    Column("dataset_id", ForeignKey("dataset.research_dataset_snapshots.dataset_id")),
     Column("run_id", ForeignKey("research_runs.run_id")),
     Column("manual_json", JSON),
     Column("attempts_json", JSON, nullable=False),
@@ -98,10 +100,6 @@ batches = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     UniqueConstraint("task_id", "observation_day", name="uq_report_task_day"),
-    CheckConstraint(
-        "status IN ('waiting_data','collecting','queued','running','succeeded','failed')",
-        name="ck_report_batch_status",
-    ),
 )
 work = Table(
     "research_report_work",
@@ -109,22 +107,10 @@ work = Table(
     Column(
         "batch_id", ForeignKey("research_report_batches.batch_id"), primary_key=True
     ),
-    Column("owner_json", JSON, nullable=False),
-    Column("status", String(24), nullable=False),
+    *owner_columns(),
+    Column("status", REPORT_WORK, nullable=False),
     Column("next_check_at", DateTime(timezone=True), nullable=False),
-    CheckConstraint(
-        "status IN ('queued','claimed','paused','done')", name="ck_report_work_status"
-    ),
 )
-
-
-def owner_payload(owner: VerifiedPrincipal) -> dict:
-    """仅保存服务端已核验的主体引用，不保存会过期的人类委托令牌。"""
-    return {
-        "source": owner.company.source,
-        "company_id": owner.company.company_id,
-        "subject": owner.subject,
-    }
 
 
 def task_view(row) -> dict:
@@ -249,8 +235,8 @@ class ReportStore:
             tx.connection.execute(
                 insert(task_index).values(
                     task_id=identity,
-                    owner_json=owner_payload(owner),
-                    active=1,
+                    **owner_fields(owner),
+                    active=True,
                     next_observation_day=start,
                 )
             )
@@ -402,7 +388,7 @@ class ReportStore:
             tx.connection.execute(
                 update(task_index)
                 .where(task_index.c.task_id == identity)
-                .values(active=int(active and next_day <= row["observation_end"]))
+                .values(active=active and next_day <= row["observation_end"])
             )
             ids = select(batches.c.batch_id).where(
                 batches.c.task_id == identity,
@@ -438,7 +424,7 @@ class ReportStore:
                 connection.execute(
                     select(task_index)
                     .where(
-                        task_index.c.active == 1,
+                        task_index.c.active.is_(True),
                         task_index.c.next_observation_day <= through,
                     )
                     .order_by(task_index.c.next_observation_day, task_index.c.task_id)
@@ -449,7 +435,7 @@ class ReportStore:
             )
         created = 0
         for entry in entries:
-            owner = internal_principal(entry["owner_json"])
+            owner = internal_principal(entry)
             with self.store.transaction(owner) as tx:
                 task = (
                     tx.connection.execute(
@@ -501,7 +487,7 @@ class ReportStore:
                         tx.connection.execute(
                             insert(work).values(
                                 batch_id=identity,
-                                owner_json=entry["owner_json"],
+                                **owner_fields(internal_principal(entry)),
                                 status="queued",
                                 next_check_at=now(),
                             )
@@ -514,7 +500,7 @@ class ReportStore:
                     .where(task_index.c.task_id == task["task_id"])
                     .values(
                         next_observation_day=day,
-                        active=int(day <= task["observation_end"]),
+                        active=day <= task["observation_end"],
                     )
                 )
         return created
@@ -526,7 +512,7 @@ class ReportStore:
                 connection.execute(
                     select(task_index.c.task_id)
                     .where(
-                        task_index.c.active == 1,
+                        task_index.c.active.is_(True),
                         task_index.c.next_observation_day <= through,
                     )
                     .limit(1)
@@ -576,7 +562,7 @@ class ReportStore:
                 .where(work.c.batch_id == row["batch_id"])
                 .values(status="claimed", next_check_at=now() + timedelta(minutes=3))
             )
-        owner = internal_principal(row["owner_json"])
+        owner = internal_principal(row)
         token = token_hex(24)
         with self.store.transaction(owner) as tx:
             tx.connection.execute(

@@ -12,6 +12,8 @@ from pydantic import Field, model_validator
 from ..model_center.components import Code, Contract, Text
 from .business_context import BusinessName
 
+MAX_CALENDAR_OCCURRENCES = 20_000
+
 
 def validate_dataset_role_training(context: dict, collection) -> None:
     """研究用途限制训练安排，田间采集合同不受分区影响。"""

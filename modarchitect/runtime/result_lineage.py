@@ -182,6 +182,9 @@ def validate_result_lineage(payload: dict, result: dict) -> None:
                                 ("input_sources", payload.get("input_sources")), ("template_id", payload.get("template_id"))):
             _equal(result[field], expected, field)
         _require(isinstance(result["metrics"], list), "metrics")
+        for field in ("prediction_mode", "source_label", "asset_lineage"):
+            if field in payload:
+                _equal(result.get(field), payload[field], field)
         frozen = payload["pipeline"] if operation == "predict" else payload
         plan, order, profiles = frozen["plan"], frozen["order"], dict(frozen["profiles"])
         if operation != "predict" and payload.get("training_diagnostics"):
@@ -199,11 +202,15 @@ def validate_result_lineage(payload: dict, result: dict) -> None:
         if operation == "train" and payload.get("exploration") is not None:
             validate_growth_state(result, table, payload["training_cutoff"])
         _diagnostics(payload, result, state_ports, cutoffs, receipts)
-        if payload.get("independent_validation"):
+        if payload.get("independent_validation") or payload.get("external_validation"):
             from .evaluation_ops import independent_evaluation
 
-            _require(operation == "predict", "independent_validation.operation")
-            _equal(result.get("independent_validation"), independent_evaluation(
-                result["outputs"], payload["observations"], payload["independent_validation"]), "independent_validation")
+            key = "external_validation" if "external_validation" in payload else "independent_validation"
+            _require(operation == "predict", key + ".operation")
+            report = independent_evaluation(result["outputs"], payload.get("external_reference", payload["observations"]),
+                                            payload[key])
+            _equal(result.get(key), report, key)
+            if key == "external_validation":
+                _equal(result["metrics"], report["metric_details"], "metrics")
     except (KeyError, TypeError, AttributeError, IndexError) as exc:
         raise ValueError("Worker result lineage has an invalid frozen or result structure") from exc

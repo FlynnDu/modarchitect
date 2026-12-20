@@ -83,3 +83,30 @@ def test_upstream_error_is_not_reported_as_empty_success(calendar_worker, monkey
     install_transport(monkeypatch, lambda request: httpx.Response(500, text="Simulated upstream failure"))
     result = client.post("/collection-tick", headers=headers, json={"scheduler_instance_id": "42", "purpose": "maintenance"})
     assert result.status_code == 500
+
+
+@pytest.mark.parametrize("status", ["blocked", "superseded"])
+def test_overview_continues_after_one_unpublished_study(calendar_worker, monkeypatch, status):
+    """保留首个失败，下一研究仍被处理。整批不能误报成功。"""
+    client, headers = calendar_worker
+    cursors = [None, "00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"]
+    seen = []
+
+    def page(request):
+        """海豚实例号贯穿所有页。"""
+        body = json.loads(request.content)
+        assert body["purpose"] == "overview" and body["scheduler_instance_id"] == "42"
+        assert request.extensions["timeout"]["read"] == 900
+        seen.append(body["after_study_id"])
+        index = len(seen)
+        done = index == len(cursors)
+        return httpx.Response(200, json={
+            "done": done, "next_after_study_id": None if done else cursors[index],
+            "items": [] if done else [{"status": status if index == 1 else "published"}],
+        })
+
+    install_transport(monkeypatch, page)
+    result = client.post("/collection-tick", headers=headers, json={"scheduler_instance_id": "42", "purpose": "overview"})
+    assert seen == cursors
+    assert result.status_code == 409
+    assert result.json()["detail"] == {"code": "overview_incomplete", "batches": 2, "blocked": 1}

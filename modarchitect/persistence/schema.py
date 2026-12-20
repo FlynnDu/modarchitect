@@ -8,6 +8,7 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     Column,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
@@ -25,12 +26,21 @@ from sqlalchemy import (
 )
 
 
+from ..contracts.platform_codes import Space
+from .component_catalog_v1 import catalog_tables
+from .classifications import dictionary
+from .platform_codes import code_column, code_table, input_table, item_table
+
 metadata = MetaData()
+platform_classifications = dictionary(metadata)
+platform_codes = code_table(metadata)
+platform_collection_versions = item_table(metadata)
+platform_input_versions = input_table(metadata)
 
 study_template_crops = Table(
     "study_template_crops",
     metadata,
-    Column("template_id", String(96), primary_key=True),
+    code_column("template_id", Space.TEMPLATE, primary_key=True),
     Column("template_sha256", String(64), primary_key=True),
     Column("crop_code", String(96), primary_key=True),
     CheckConstraint("template_sha256 ~ '^[a-f0-9]{64}$'", name="ck_study_template_crop_sha256"),
@@ -46,25 +56,15 @@ scopes = Table(
     CheckConstraint("company_id > 0", name="ck_scope_company"),
 )
 
-components = Table(
-    "model_component_definitions",
-    metadata,
-    Column("definition_id", Uuid, primary_key=True),
-    Column("code", String(96), nullable=False),
-    Column("revision", Integer, nullable=False),
-    Column("contract_json", JSON, nullable=False),
-    Column("contract_sha256", String(64), nullable=False),
-    UniqueConstraint("code", "revision", name="uq_component_revision"),
-    CheckConstraint("revision >= 1", name="ck_component_revision"),
-    CheckConstraint("contract_sha256 ~ '^[a-f0-9]{64}$'", name="ck_component_sha256"),
-)
+component_tables = catalog_tables(metadata, number_column=code_column)
+components, component_ports, component_parameters = component_tables
 
 study_template_methods = Table(
     "study_template_methods",
     metadata,
-    Column("template_id", String(96), primary_key=True),
+    code_column("template_id", Space.TEMPLATE, primary_key=True),
     Column("template_sha256", String(64), primary_key=True),
-    Column("method_code", String(96), primary_key=True),
+    code_column("method_code", Space.COMPONENT, primary_key=True),
     Column("method_revision", Integer, primary_key=True),
     CheckConstraint("template_sha256 ~ '^[a-f0-9]{64}$'", name="ck_study_template_method_sha256"),
     ForeignKeyConstraint(
@@ -112,7 +112,7 @@ drafts = Table(
 )
 
 draft_versions = Table(
-    "research_draft_versions",
+    "research_design_draft_versions",
     metadata,
     Column("design_id", ForeignKey(drafts.c.design_id), primary_key=True),
     Column("revision", Integer, primary_key=True),
@@ -183,6 +183,7 @@ studies = Table(
     Column("design_version_id", Uuid, nullable=False),
     Column("request_key", String(128)),
     Column("context_json", JSON, nullable=False),
+    Column("workspace", String, Computed("context_json #>> '{application_origin,workspace}'", persisted=True)),
     Column("observation_start", Date, nullable=False),
     Column("observation_end", Date, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),

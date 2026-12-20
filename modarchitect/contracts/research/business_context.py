@@ -190,6 +190,23 @@ class DirectStudyStart(DirectStudyBinding):
     design_version_id: UUID | None = None
 
 
+class ObservationBinding(Contract):
+    """单地块绑定只确定研究对象和用途，不带作业、派工或自动训练参数。"""
+
+    mode: Literal["observations"]
+    workspace_id: Annotated[str, Field(pattern=r"^[1-9][0-9]{0,18}$")]
+    study: DirectStudyStart
+
+    @model_validator(mode="after")
+    def explicit_scope(self):
+        """不把旧实施中可省略的角色或方案版本推断为已确认。"""
+        if not self.study.design_version_id or not self.study.dataset_role:
+            raise ValueError("Explicit research version and dataset role required")
+        if any(row.collectors for row in self.study.collection_locations):
+            raise ValueError("Observation bindings cannot assign collectors")
+        return self
+
+
 def bind_business_context(definition: dict, value: dict | None, owner) -> dict:
     """原保存和直接实施共用归属检查，工作区声明只作模拟元数据。"""
     selected = value if value is not None else definition.get("business_context")

@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
     String,
     Table,
     Text,
@@ -22,9 +23,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import JSONB
 
-from ..collection_archives import archive_manifest
+from ..collection_archives import archive_manifest, shared_result_table
 from .collection_numeric_columns import scientific_columns
 from .schema import metadata
+from .platform_codes import COLLECTION_TYPES
+from .classifications import TYPES
 
 SHARED_ARCHIVE_VERSION = "2026-12-03.1"
 
@@ -151,11 +154,10 @@ field_refs = Table(
     ),
     Column("field_code", String(63), primary_key=True),
     Column("result_id", Uuid, nullable=False),
-    Column("profile_code", Text, nullable=False),
+    Column("profile_code", COLLECTION_TYPES["profile_code"], nullable=False),
     Column("capture_id", Uuid, ForeignKey(captures.c.capture_id), nullable=False),
     Column("value_sha256", String(64), nullable=False),
-    Column("number_kind", String(8), nullable=False),
-    CheckConstraint("number_kind IN ('int','float')"),
+    TYPES["observation_number"].column("number_kind"),
 )
 
 reuse_grants = Table(
@@ -227,7 +229,7 @@ def result_tables():
         numeric, constraints = scientific_columns(
             profile, {"result_id", "observation_id", "capture_id"}
         )
-        name = "research_shared_" + profile["code"]
+        name = shared_result_table(profile["code"])
         if len(name) > 63:
             raise ValueError(
                 "Shared profile relation exceeds PostgreSQL identifier limit"
@@ -236,6 +238,8 @@ def result_tables():
             name,
             metadata,
             Column("result_id", Uuid, primary_key=True),
+            *([Column("reading_no", Integer, primary_key=True, server_default="0")]
+              if profile["code"] == "micro_environment" else []),
             Column(
                 "observation_id",
                 Uuid,

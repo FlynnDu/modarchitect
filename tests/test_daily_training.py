@@ -54,8 +54,8 @@ def test_daily_training_waits_then_freezes_one_concurrent_run(maize, monkeypatch
         """只限定调度发现范围，避免共享隔离库其他用例占满20项批次。"""
         identity = UUID(study.rsplit("/", 1)[-1])
         with store.store.engine.connect() as connection:
-            principal = connection.execute(select(execution_index.c.owner_json).where(
-                execution_index.c.study_id == identity)).scalar_one()
+            principal = connection.execute(select(execution_index).where(
+                execution_index.c.study_id == identity)).mappings().one()
         discovered.update(store=store, owner=internal_principal(principal), identity=identity)
         return [(discovered["owner"], identity)]
 

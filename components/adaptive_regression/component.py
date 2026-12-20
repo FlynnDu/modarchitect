@@ -7,17 +7,17 @@
 from copy import deepcopy
 import math
 
-from components.chain_tables import read_table
+from components.chain_tables import business_date, read_table, split_train_eval
 from components.sample_learning.component import train as fit, predict as apply
 from modarchitect.contracts.research.feature_selection import select_training_features, background_changes
 
 
 def train(inputs: dict, parameters: dict) -> dict:
-    """复用第二版样本回归数学实现，明确封存常量处理和验证外推证据。"""
+    """复用第二版样本回归数学实现，明确封存常量处理、防泄漏填补、季次切分和验证外推证据。"""
     table = inputs["observations"]
-    columns, _ = read_table(table, sample_aware=True)
-    training = [row for row in table["rows"] if row["business_date"] <= parameters["training_end"]]
-    future = [row for row in table["rows"] if row["business_date"] > parameters["training_end"]]
+    columns, keyed = read_table(table, sample_aware=True)
+    cutoff = business_date(parameters["training_end"])
+    training, future = split_train_eval(keyed, cutoff, holdout_objects=parameters.get("holdout_objects"))
     selection = select_training_features(training, parameters["features"])
     if not selection["active_features"]:
         raise ValueError("All selected features are constant in training")

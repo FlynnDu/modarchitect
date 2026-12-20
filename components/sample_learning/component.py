@@ -8,7 +8,13 @@ import json
 
 import numpy as np
 
-from components.chain_tables import business_date, read_table
+from components.chain_tables import (
+    apply_feature_matrix,
+    business_date,
+    fit_feature_matrix,
+    read_table,
+    split_train_eval,
+)
 from components.multivariate_regression.component import numeric_values, selected_codes
 from components.tabular_learning import estimators
 
@@ -26,7 +32,7 @@ def _predict(model: dict, table: dict, rows: list[dict]) -> dict:
     if any(_kind(row) not in model["sampling_kinds"] for row in rows):
         raise ValueError("Prediction sampling scale differs from the trained model")
     features = [field["code"] for field in model["feature_columns"]]
-    x = np.asarray([numeric_values(row, features) for row in rows], dtype=float)
+    x = apply_feature_matrix(rows, features, model.get("feature_medians"))
     values = [{} for _ in rows]
     if rows:
         for field, state in zip(model["target_columns"], model["states"], strict=True):
@@ -43,9 +49,9 @@ def _predict(model: dict, table: dict, rows: list[dict]) -> dict:
 
 
 def train(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
-    """同一天统一留出，拟合只用训练行，按准确模型字段保存状态。"""
+    """按日期截点或独立地块季次留出，仅在训练集拟合中位数填补与估计器，按准确模型字段保存状态。"""
     required = {"features", "targets", "training_end"}
-    optional = set() if algorithm == "multivariate_linear" else {"seed"}
+    optional = {"holdout_objects"} if algorithm == "multivariate_linear" else {"seed", "holdout_objects"}
     if not required <= parameters.keys() or parameters.keys() - required - optional:
         raise ValueError("Invalid sampling regression parameters")
     features, targets = selected_codes(parameters["features"]), selected_codes(parameters["targets"])
@@ -58,15 +64,15 @@ def train(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
             or any(columns[code]["value_kind"] != "observed" for code in targets)):
         raise ValueError("Training requires distinct factors and observed targets")
     cutoff = business_date(parameters["training_end"])
-    training = [row for key, row in sorted(keyed.items()) if key[3] <= cutoff]
-    future = [row for key, row in sorted(keyed.items()) if key[3] > cutoff]
+    holdout_objects = parameters.get("holdout_objects")
+    training, future = split_train_eval(keyed, cutoff, holdout_objects=holdout_objects)
     limit = 1000 if algorithm == "gaussian_process" else 10000
     if not 8 <= len(training) <= limit or len(keyed) * len(features) > 500000:
         raise ValueError("Sampling regression exceeds its resource budget or has fewer than eight training rows")
     kinds = sorted({_kind(row) for row in training})
     if len(kinds) != 1 or any(_kind(row) not in kinds for row in future):
         raise ValueError("One regression dataset must use a consistent target sampling scale")
-    x = np.asarray([numeric_values(row, features) for row in training], dtype=float)
+    x, medians, has_missing = fit_feature_matrix(training, features)
     y = np.asarray([numeric_values(row, targets) for row in training], dtype=float)
     states = []
     for index in range(len(targets)):
@@ -78,6 +84,7 @@ def train(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
             states.append({"coefficients": coefficients.tolist()})
         else:
             states.append(estimators.fit(algorithm, x, y[:, index], seed))
+    future_missing = any(row["values"][code] is None for row in future for code in features)
     model = {"format": "sampling_regression_state_v1", "algorithm": algorithm,
              "feature_columns": [columns[field] for field in features],
              "target_columns": [{**columns[field], "value_kind": "predicted"} for field in targets],
@@ -85,6 +92,11 @@ def train(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
              "training_objects": sorted({json.dumps({"object": row["object"], "sample": row.get("sample")},
                                                    sort_keys=True, separators=(",", ":")) for row in training}),
              "source_sha256": table["source_sha256"], "states": states}
+    if has_missing or future_missing:
+        model["feature_medians"] = medians
+    if holdout_objects is not None:
+        model["split_unit"] = "field_season"
+        model["holdout_objects"] = holdout_objects
     if len(json.dumps(model, allow_nan=False, separators=(",", ":")).encode()) > 3_800_000:
         raise ValueError("Trained model exceeds the reusable state byte budget")
     return {"trained_model": model, "predictions": _predict(model, table, future)}

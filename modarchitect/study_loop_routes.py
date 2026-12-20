@@ -8,7 +8,7 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Query, Request, Response
+from fastapi import APIRouter, Body, Depends, Header, Query, Request, Response
 from pydantic import BaseModel, Field
 
 from .business import BusinessUnavailable
@@ -23,12 +23,14 @@ from .contracts.enterprise.identity import VerifiedPrincipal
 from .contracts.research.collection_settings import CollectionSchedulerInstance
 from .contracts.research.training_submission import TrainingSubmissionConflictResponse
 from .routes import Principal, require_key
+from .runtime.contracts import IndependentValidationRequest
 from .runtime.routes import worker_key
 from .persistence.collection_catalog_store import CollectionCatalogUnavailable
 from .study_calendar import ActivateCollection, CalendarTick, SourceRetry, StageConfirmation
 from .study_loop import StudyCollectionLoop
 from .study_routes import Studies
 from .training_scope import TrainingScopeRequest, adopt_scope
+from .observation_revisions import ObservationRevision, observation_page, revise_observation
 
 business = APIRouter(prefix="/api/v1/research/studies/{study_id}", tags=["研究采集日历与训练"], dependencies=[Depends(require_key)])
 internal = APIRouter(prefix="/internal/v1/collection-calendar", dependencies=[Depends(worker_key)])
@@ -46,9 +48,10 @@ class CollectionImportResult(BaseModel):
 
 
 class TrainingStartRequest(BaseModel):
-    """训练只接收空体；拒绝旧快照或外部资料覆盖当前采用范围。"""
+    """旧合同接收空体，当前模式只附带预期代次，禁止客户端指定训练材料。"""
 
     model_config = {"extra": "forbid"}
+    expected_generation: int | None = Field(default=None, strict=True, gt=0)
 
 
 def collection_loop(studies: Studies) -> StudyCollectionLoop:
@@ -57,6 +60,29 @@ def collection_loop(studies: Studies) -> StudyCollectionLoop:
 
 
 Loop = Annotated[StudyCollectionLoop, Depends(collection_loop)]
+
+
+@business.get("/observation-revisions")
+def observation_values(study_id: UUID, owner: Principal, service: Loop, response: Response,
+                       after: UUID | None = None) -> dict:
+    """只读获准研究下可核对原件的人工观测。"""
+    response.headers["Cache-Control"] = "no-store"
+    return observation_page(service, owner, study_id, after)
+
+
+@business.post("/observation-revisions", status_code=201)
+def observation_revision(study_id: UUID, body: ObservationRevision, owner: Principal, service: Loop) -> dict:
+    """仅接受当前业务主体在已采用范围内核对过的单项观测更正。"""
+    return revise_observation(service, owner, study_id, body)
+
+
+@business.get("/published-overview")
+def published_overview(study_id: UUID, owner: Principal, studies: Studies,
+                       view: Literal["readiness", "growth", "overview"], response: Response) -> dict:
+    """独立业务概览只读已发布结果，不接收客户端指定的成员、代次或刷新指令。"""
+    response.headers["Cache-Control"] = "no-store"
+    service = studies.runtime.overviews
+    return service.read(owner, study_id, view) if service else {"status": "unavailable"}
 
 
 def collection_routes(owner_dependency) -> APIRouter:
@@ -156,6 +182,10 @@ def collection_routes(owner_dependency) -> APIRouter:
         """返回真实完整样本与划分门槛，数据不足不创建训练运行。"""
         from .training_submission import inspect_training_submission
 
+        if study_id in service.studies.runtime.overview_studies:
+            from .persistence.base import DesignConflict
+
+            raise DesignConflict("Read the published study overview instead of rebuilding training readiness")
         evidence, dataset = service.readiness(owner, study_id, through_date=through_date)
         state = inspect_training_submission(service, owner, study_id, evidence, dataset)
         return {**evidence, "training_submission": state.model_dump(mode="json")}
@@ -178,7 +208,13 @@ def collection_routes(owner_dependency) -> APIRouter:
             validate_members(service.studies, owner, study_id, tuple(UUID(value) for value in scope["scope_json"]["study_ids"]),
                              tuple(UUID(value) for value in scope["scope_json"].get("independent_test_study_ids", [])))
         methods = [node["component"] for node in version["definition"]["research_plan"]["composition"]["nodes"]]
-        return {"scope": scope, "candidates": service.scopes.candidates(owner, anchor), "methods": methods}
+        result = {"scope": scope, "candidates": service.scopes.candidates(owner, anchor), "methods": methods}
+        scope_def = (scope.get("scope_json") or {}).get("definition") or {} if scope else {}
+        uses_cleaning = bool(scope_def.get("design_mode") == "observations" or scope_def.get("cleaning_spec") is not None or scope_def.get("dataset_policy") is not None)
+        if scope and (study_id in service.studies.runtime.overview_studies or uses_cleaning) and owner.subject == "business_api" and service.studies.runtime.overviews is not None:
+            current = service.studies.runtime.overviews.training_summary(owner, study_id, scope["scope_id"])
+            result["overview_generation"] = current.get("generation")
+        return result
 
     @router.post("/training-scope", status_code=201)
     def set_training_scope(study_id: UUID, body: TrainingScopeRequest, owner: owner_dependency, service: Loop) -> dict:
@@ -191,7 +227,8 @@ def collection_routes(owner_dependency) -> APIRouter:
         """当前已采用范围构表训练，同一资料幂等，历史训练保持可回查。"""
         from .training_scope import start_scope_training
 
-        return start_scope_training(service, owner, study_id, reject_duplicates=True)
+        return start_scope_training(service, owner, study_id, reject_duplicates=True,
+                                    expected_generation=body.expected_generation if body else None)
 
     @router.post("/scope-training/{run_id}/model", status_code=201)
     def scope_model(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop) -> dict:
@@ -199,18 +236,21 @@ def collection_routes(owner_dependency) -> APIRouter:
         return service.studies.save_model(owner, study_id, run_id, "研究范围模型")
 
     @router.post("/scope-training/{run_id}/independent-validation", status_code=202)
-    def independent_validation(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop) -> dict:
-        """显式只读评分采用冻结测试分区，重复触发沿原运行幂等。"""
+    def independent_validation(study_id: UUID, run_id: UUID, owner: owner_dependency, service: Loop,
+                               body: IndependentValidationRequest | None = None,
+                               key: Annotated[str | None, Header(alias="Idempotency-Key")] = None) -> dict:
+        """无请求体沿原冻结分区评分，外部验证独立留档。"""
         from .independent_validation import start_validation
 
-        return start_validation(service.studies, owner, study_id, run_id)
+        return start_validation(service.studies, owner, study_id, run_id, body, key)
 
 
     @router.post("/initial-training", status_code=202, responses={409: {"model": TrainingSubmissionConflictResponse}})
     def train(study_id: UUID, owner: owner_dependency, service: Loop, response: Response,
               body: Annotated[TrainingStartRequest | None, Body()] = None) -> dict:
         """明确请求首轮训练；未就绪时返回等待原因，同一研究只产生一轮。"""
-        result = service.start_training(owner, study_id, reject_duplicates=True)
+        result = service.start_training(owner, study_id, reject_duplicates=True,
+                                        expected_generation=body.expected_generation if body else None)
         if result.get("training_status") == "independent_test_only":
             response.status_code = 422
         return result
@@ -289,6 +329,12 @@ def initial_dispatch(service: Loop) -> dict:
     return service.dispatch_initial()
 
 
+@internal.post("/overview-dispatch")
+def overview_dispatch(service: Loop) -> dict:
+    """旧 dispatcher 滚动停用期间的兼容应答，不再驱动构表。"""
+    return {"advanced": False, "status": "disabled"}
+
+
 @internal.post("/manual-dispatch")
 def manual_dispatch(service: Loop) -> dict:
     """已有dispatcher有界领取手工派发，身份只能由服务端持久索引恢复。"""
@@ -306,6 +352,13 @@ def tick(body: CalendarTick, service: Loop) -> dict:
 def trigger(body: CollectionSchedulerInstance, service: Loop) -> dict:
     """真实海豚回调只传内置实例号，服务端取得并核对准确逻辑时刻。"""
     logical = require_collection_instance(body.scheduler_instance_id, purpose=body.purpose)
+    if body.purpose == "overview":
+        runtime = service.studies.runtime
+        if runtime.overviews is None or not runtime.overviews.refresh:
+            raise BusinessUnavailable("Daily overview is disabled")
+        result = runtime.overviews.dispatch(body.after_study_id, logical=logical)
+        cursor = result.get("study_id")
+        return {"done": not cursor, "next_after_study_id": cursor, "items": [result] if cursor else []}
     if body.paginated or body.purpose == "maintenance":
         return advance_scheduled_page(service, logical, body)
     return advance_scheduled_studies(service, logical)

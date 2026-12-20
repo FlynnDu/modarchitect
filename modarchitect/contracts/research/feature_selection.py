@@ -8,16 +8,21 @@ import math
 
 
 def select_training_features(rows: list[dict], features: list[str]) -> dict:
-    """只接收已划分训练成员；逐项核对完整有限值后识别准确常量。"""
+    """只接收已划分训练成员；逐项核对有限值（忽略特征缺失 None，但拒绝整列全缺或非法类型）后识别准确常量。"""
     if not rows or not features or len(features) != len(set(features)):
         raise ValueError("Feature selection requires training rows and unique features")
     active, constants = [], {}
     for code in features:
-        values = [row["values"].get(code) for row in rows]
-        if any(type(value) not in {int, float} or not math.isfinite(value) for value in values):
+        if any(code not in row["values"] for row in rows):
+            raise ValueError("Feature selection requires complete feature keys")
+        raw_values = [row["values"][code] for row in rows]
+        if any(value is not None and (type(value) not in {int, float} or not math.isfinite(value)) for value in raw_values):
             raise ValueError("Feature selection requires complete finite numeric inputs")
-        if all(value == values[0] for value in values):
-            constants[code] = values[0]
+        finite = [value for value in raw_values if value is not None]
+        if not finite:
+            raise ValueError("Feature selection requires at least one finite observation per feature")
+        if all(value == finite[0] for value in finite):
+            constants[code] = finite[0]
         else:
             active.append(code)
     return {"policy": "training_constants_v1", "selected_features": list(features),
@@ -26,13 +31,15 @@ def select_training_features(rows: list[dict], features: list[str]) -> dict:
 
 
 def background_changes(rows: list[dict], selection: dict) -> dict[str, int]:
-    """验证和预测只比较已封存背景，不重新决定特征。"""
+    """验证和预测只比较已封存背景，不重新决定特征；缺失 None 将按训练常量填补不视为背景漂移。"""
     changes = {}
     for code, value in selection["constants"].items():
-        values = [row["values"].get(code) for row in rows]
-        if any(type(v) not in {int, float} or not math.isfinite(v) for v in values):
+        if any(code not in row["values"] for row in rows):
+            raise ValueError("Background inputs must retain all constant feature keys")
+        raw_values = [row["values"][code] for row in rows]
+        if any(v is not None and (type(v) not in {int, float} or not math.isfinite(v)) for v in raw_values):
             raise ValueError("Background inputs must remain complete finite numeric values")
-        count = sum(actual != value for actual in values)
+        count = sum(actual is not None and actual != value for actual in raw_values)
         if count:
             changes[code] = count
     return changes

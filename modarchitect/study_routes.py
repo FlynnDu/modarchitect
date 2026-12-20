@@ -4,6 +4,7 @@
 # @File    : study_routes.py
 """提供业务与个人工作区的固定版本实施协议。"""
 
+import os
 from typing import Annotated
 from datetime import date
 from uuid import UUID
@@ -16,11 +17,11 @@ from .collection_tasks import (
 )
 from .input_sources.contracts import AcquisitionWindow
 from .routes import Principal, RequestKey, require_key
-from .runtime.contracts import ModelRequest, PredictionRequest, RunReportView, RunView
+from .runtime.contracts import ModelRequest, RunReportView, RunView, StudyPredictionRequest
 from .runtime.dataset_routes import CreateDataset
 from .runtime.routes import Owner
 from .studies import BusinessStudyStart, ResearchStudies, StudyExecution, WorkspaceStudyStart, study_view
-from .contracts.research.business_context import DirectStudyStart
+from .contracts.research.business_context import DirectStudyStart, ObservationBinding
 
 workspace = APIRouter(prefix="/api/v1/workspace", tags=["研究实例"])
 business = APIRouter(prefix="/api/v1/research", tags=["业务研究实例"], dependencies=[Depends(require_key)])
@@ -90,6 +91,33 @@ def create_workspace(body: WorkspaceStudyStart, owner: Owner, studies: Studies, 
     return studies.create(owner, body, key)
 
 
+def _binding_result(body: ObservationBinding, owner, studies: ResearchStudies, key: str, *, receipt_only: bool) -> dict:
+    """绑定和核对使用相同的版本范围与回执合同。"""
+    raw_versions = os.getenv("MODARCHITECT_BIND_VERSIONS")
+    if raw_versions is not None:
+        allowed = {item.strip() for item in raw_versions.split(",") if item.strip()}
+        if "*" not in allowed and str(body.study.design_version_id) not in allowed:
+            raise HTTPException(403, "Study version is not enabled for observation binding")
+    if receipt_only:
+        study = studies.binding_receipt(owner, body, key)
+    else:
+        study = studies.create(owner, body.study, key, binding_workspace=body.workspace_id)
+    return {"mode": body.mode, "revision": 1, "dataset_role": body.study.dataset_role,
+            "workspace_id": body.workspace_id, "study": study}
+
+
+@business.post("/studies/bind", status_code=201)
+def bind_observations(body: ObservationBinding, owner: Principal, studies: Studies, key: RequestKey) -> dict:
+    """只绑定已批准版本的业务对象，不创建旧采集应用。"""
+    return _binding_result(body, owner, studies, key, receipt_only=False)
+
+
+@business.post("/studies/bind/receipt")
+def observation_binding_receipt(body: ObservationBinding, owner: Principal, studies: Studies, key: RequestKey) -> dict:
+    """按原键和真实原文核对已提交的绑定。未命中不创建实例。"""
+    return _binding_result(body, owner, studies, key, receipt_only=True)
+
+
 @business.post("/studies", status_code=201)
 def create_business(body: BusinessStudyStart | DirectStudyStart, owner: Principal, studies: Studies, key: RequestKey) -> dict:
     """按业务授权绑定地块、作物种植季和采集点。"""
@@ -137,9 +165,16 @@ def study_actions(owner_dependency) -> APIRouter:
         return studies.save_model(owner, study_id, body.run_id, body.name)
 
     @router.post("/predictions", status_code=202, response_model=RunView)
-    def predict(study_id: UUID, body: PredictionRequest, owner: owner_dependency, studies: Studies, key: RequestKey) -> dict:
+    def predict(study_id: UUID, body: StudyPredictionRequest, owner: owner_dependency, studies: Studies, key: RequestKey) -> dict:
         """按实例授权核验无标签因素并原子封存独立预测。"""
         return studies.predict(owner, study_id, body, key)
+
+    @router.post("/pause")
+    def pause_study(study_id: UUID, owner: owner_dependency, studies: Studies) -> dict:
+        """停用本实例的后台采集、自动清洗与概览刷新，保留全部不可变科研证据供只读回溯。"""
+        from .study_loop import StudyCollectionLoop
+
+        return StudyCollectionLoop(studies).pause(owner, study_id)
 
     return router
 

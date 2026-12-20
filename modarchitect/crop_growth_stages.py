@@ -15,6 +15,11 @@ from .contracts.research.collection_settings import StageDigest
 from .contracts.identifiers import identity_sha256
 
 
+def is_tuber_formation(bbch_code: str | None) -> bool:
+    """马铃薯 BBCH 40–49 是目录中已确认的块茎形成阶段。"""
+    return (bbch_code or "").startswith("4")
+
+
 class CropObservationStage(Contract):
     """一个带稳定代码的作物田间阶段。"""
 
@@ -100,7 +105,7 @@ class CropGrowthStages(Contract):
         return tuple(
             stage.code
             for stage in self.items
-            if (stage.bbch_code or "").startswith("4")
+            if is_tuber_formation(stage.bbch_code)
         )
 
 

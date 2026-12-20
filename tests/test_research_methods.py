@@ -131,11 +131,13 @@ def test_reviewed_method_publishes_without_dates_and_reuses_the_trained_model(ru
     }
     if method == "multivariate_linear":
         invalid = {**observations, "rows": observations["rows"][:1]}
-        blocked = client.post(BASE + "/check-execution", headers=WRITE, json={
-            "definition": definition, "operation": "train", "data_kind": "synthetic", "observations": invalid,
-        }).raise_for_status().json()
-        assert not blocked["can_execute"]
-        assert blocked["issues"][0]["rule"] == "input_data"
+        # 缺表与单行不足分别触发输入和采样门禁，均不能进入拟合。
+        for data, rule in ((None, "input_data"), (invalid, "sampling_requirements")):
+            blocked = client.post(BASE + "/check-execution", headers=WRITE, json={
+                "definition": definition, "operation": "train", "data_kind": "synthetic", "observations": data,
+            }).raise_for_status().json()
+            assert not blocked["can_execute"]
+            assert blocked["issues"][0]["rule"] == rule
         rejected = client.post(BASE + "/runs", headers={**WRITE, "Idempotency-Key": str(uuid4())},
                                json={**training, "observations": invalid})
         assert rejected.status_code == 422

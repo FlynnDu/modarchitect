@@ -399,12 +399,14 @@ def input_readiness(definition: dict) -> list[dict]:
 
 def seal_input_sources(definition: dict, table: dict, data_kind: str,
                        subject: str, *, allow_legacy: bool = False,
-                       source_snapshots: list[dict] = ()) -> dict:
+                       source_snapshots: list[dict] = (), prediction: bool = False) -> dict:
     """在运行边界核验实际数据通道，冻结主体、准确来源与内容摘要。"""
     require_crop_match(definition.get("crop_code"), (row["object"]["crop_code"] for row in table["rows"]))
-    validate_input_bindings(definition, require_catalog=data_kind != "synthetic" and not allow_legacy)
+    manual = prediction and data_kind in {"scenario", "external_observed"}
+    source_kind = "user_scenario" if data_kind == "scenario" else "user_external_measurement"
+    validate_input_bindings(definition, require_catalog=data_kind != "synthetic" and not allow_legacy and not manual)
     requirements = {r["variable_code"]: r for r in definition["collection_requirements"]}
-    readiness = {r["variable_code"]: r for r in input_readiness(definition)}
+    readiness = {} if manual else {r["variable_code"]: r for r in input_readiness(definition)}
     variables = {v["code"]: Variable.model_validate(v) for v in definition["variables"]}
     records = []
     summary_codes = {row["variable_code"] for row in ((definition.get("report") or {}).get("summaries") or ())}
@@ -422,7 +424,7 @@ def seal_input_sources(definition: dict, table: dict, data_kind: str,
             raise ValueError("Observation unit differs from the selected system input: %s" % code)
         if binding and column["name"] != variable.name:
             raise ValueError("Observation name differs from the fixed system input: %s" % code)
-        if data_kind != "synthetic" and binding:
+        if not manual and data_kind != "synthetic" and binding:
             status = readiness[code]["execution"]
             if not status["available"]:
                 raise ValueError("Input data channel or scientific-unit adapter is unavailable: %s" % code)
@@ -430,8 +432,15 @@ def seal_input_sources(definition: dict, table: dict, data_kind: str,
                 raise ValueError("Observation nature differs from its fixed source: %s" % code)
         for row in table["rows"]:
             variable.validate_value(row["values"][code])
+        if manual:
+            records.append({"variable": variable.model_dump(mode="json"), "channel": source_kind,
+                            "source_kind": source_kind})
+            continue
         adopted = []
-        if data_kind != "synthetic" and binding and requirement["source"] == "third_party":
+        from .cleaning import uses_cleaning_pipeline
+
+        asset_pool_cleaning = uses_cleaning_pipeline(definition) and not source_snapshots
+        if data_kind != "synthetic" and binding and requirement["source"] == "third_party" and not asset_pool_cleaning:
             candidates = [s for s in source_snapshots if s["snapshot"]["binding"] == binding]
             parsed = []
             for candidate in candidates:
@@ -446,7 +455,9 @@ def seal_input_sources(definition: dict, table: dict, data_kind: str,
         record = {"variable": variable.model_dump(mode="json"),
                         "requirement": requirement,
                         "channel": "synthetic_demo" if data_kind == "synthetic" else (
-                            "source_snapshot" if adopted else "workspace_manual_entry" if binding else "legacy_upload"),
+                            "source_snapshot" if adopted else
+                            "asset_observation_pool" if asset_pool_cleaning else
+                            "workspace_manual_entry" if binding else "legacy_upload"),
                         "catalog_binding": binding}
         if len(adopted) == 1:
             source = adopted[0]
@@ -465,6 +476,7 @@ def seal_input_sources(definition: dict, table: dict, data_kind: str,
     evidence = {
         "format": "research_input_sources_v1", "catalog_sha256": _snapshot()["sha256"],
         "subject": subject, "data_kind": data_kind, "inputs": records,
+        **({"source_kind": source_kind} if manual else {}),
         "table_sha256": identity_sha256(table), "row_count": len(table["rows"]),
         "business_date_start": min(r["business_date"] for r in table["rows"]),
         "business_date_end": max(r["business_date"] for r in table["rows"]),

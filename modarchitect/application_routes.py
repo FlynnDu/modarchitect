@@ -26,6 +26,7 @@ from .contracts.research.field_selection import FieldSelectionQuery
 from .research_applications import ResearchApplications
 from .batch_implementation import BatchImplementations
 from .shared_collection import SharedCollection, SharedCollectionSubmission
+from .point_readings import PointReadings
 from .collector_workspace import CollectorAccess, issue_access as issue_collector_access
 from .existing_observations import ExistingObservations, ExistingObservationAdoption
 from .routes import Principal, RequestKey, require_key
@@ -133,7 +134,7 @@ def collection_job(job_id: UUID, principal: Principal, studies: Studies,
 
 
 @business.post("/collection-jobs/{job_id}/submission")
-def submit_collection_job(job_id: UUID, body: SharedCollectionSubmission, principal: Principal, studies: Studies,
+def submit_collection_job(job_id: UUID, body: SharedCollectionSubmission | PointReadings, principal: Principal, studies: Studies,
                           key: RequestKey, collector_ref: str = Query(min_length=1, max_length=128), preview: bool = False) -> dict:
     """按当前表单修订验收一次真实采集，支持新版完整测量字段的部分进度。"""
     return SharedCollection(studies).submit(principal, collector_ref, job_id, key, body, preview=preview)

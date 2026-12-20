@@ -51,6 +51,15 @@ def verify_shared_runtime_role(engine):
           WHERE table_schema='public' AND table_name='research_collection_jobs' AND data_type='bigint'
           AND column_name IN ('company_id','entity_id','entity_info_id','site_id') AND is_nullable='NO'""")
         )
+        series_ready = connection.scalar(text("""
+          SELECT EXISTS(SELECT FROM pg_trigger t JOIN pg_attribute a ON a.attrelid=t.tgrelid
+            WHERE t.tgrelid='public.research_shared_micro_environment'::regclass
+              AND t.tgname='shared_result_job' AND t.tgenabled='O'
+              AND t.tgfoid=to_regprocedure('public.check_micro_readings()')
+              AND a.attname='reading_no' AND a.attnotnull AND NOT a.attisdropped)
+            AND has_function_privilege(current_user,
+              'public.shared_job_execution_members(uuid,text)', 'EXECUTE')
+        """))
         physical_key = connection.scalar(
             text("""SELECT count(*) FROM information_schema.columns
               WHERE table_schema='public' AND table_name='research_collection_jobs'
@@ -58,6 +67,7 @@ def verify_shared_runtime_role(engine):
         )
     if (
         len(rows) != len(names)
+        or not series_ready
         or physical_key != 1
         or triggers != required_triggers
         or identity_columns != 4

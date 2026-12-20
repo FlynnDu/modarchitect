@@ -28,12 +28,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from ..persistence.base import owner_columns, owner_fields
 from ..contracts.enterprise.identity import VerifiedPrincipal
 from ..contracts.identifiers import identity_sha256, new_uuid7
 from ..designs import draft_view
 from ..persistence.base import DesignConflict, internal_principal, now
 from ..persistence.design_store import DesignStore, DesignTransaction
+from ..persistence.dispatch_capacity import RUN_STATUS
 from ..persistence.schema import metadata
+from ..persistence.classifications import TYPES
 
 runs = Table(
     "research_runs",
@@ -44,10 +47,10 @@ runs = Table(
     Column("study_id", Uuid),
     Column("dataset_snapshot_id", Uuid),
     Column("request_key", String(128), nullable=False),
-    Column("kind", String(16), nullable=False),
+    TYPES["research_run_kind"].column("kind"),
     Column("input_json", JSON, nullable=False),
     Column("input_sha256", String(64), nullable=False),
-    Column("status", String(24), nullable=False),
+    Column("status", RUN_STATUS, nullable=False),
     Column("attempt_id", Uuid),
     Column("lease_until", DateTime(timezone=True)),
     Column("scheduler_id", String(128)),
@@ -69,20 +72,12 @@ runs = Table(
     ForeignKeyConstraint(["study_id", "design_id", "design_version_id"],
                          ["research_studies.study_id", "research_studies.design_id", "research_studies.design_version_id"], name="fk_run_study_version"),
     ForeignKeyConstraint(["dataset_snapshot_id", "study_id"],
-                         ["research_dataset_snapshots.dataset_id", "research_dataset_snapshots.study_id"], name="fk_run_study_dataset"),
+                         ["dataset.research_dataset_snapshots.dataset_id", "dataset.research_dataset_snapshots.study_id"], name="fk_run_study_dataset"),
     CheckConstraint("(study_id IS NULL) = (dataset_snapshot_id IS NULL)", name="ck_run_study_dataset"),
-    CheckConstraint(
-        "kind IN ('train','predict','analyze','simulate','calibrate')",
-        name="ck_research_run_kind",
-    ),
-    CheckConstraint(
-        "status IN ('queued','dispatching','submitted','running','succeeded','failed','uncertain')",
-        name="ck_research_run_status",
-    ),
 )
 Index("ix_research_runs_dataset_kind_created", runs.c.dataset_snapshot_id, runs.c.kind, runs.c.created_at.desc(), runs.c.run_id.desc())
 models = Table(
-    "research_trained_models",
+    "research_run_models",
     metadata,
     Column("model_id", Uuid, primary_key=True),
     Column("run_id", ForeignKey("research_runs.run_id"), nullable=False, unique=True),
@@ -93,12 +88,12 @@ models = Table(
     UniqueConstraint("model_id", "run_id", name="uq_model_run_identity"),
 )
 queue = Table(
-    "research_dispatch_queue",
+    "research_run_queue",
     metadata,
     Column("run_id", ForeignKey("research_runs.run_id"), primary_key=True),
-    Column("owner_json", JSON, nullable=False),
+    *owner_columns(),
     Column("dispatch_token", String(128), nullable=False),
-    Column("status", String(24), nullable=False),
+    Column("status", RUN_STATUS, nullable=False),
     Column("claimed_at", DateTime(timezone=True)),
 )
 datasets = Table(
@@ -107,10 +102,28 @@ datasets = Table(
     Column("design_id", ForeignKey("research_designs.design_id"), primary_key=True),
     Column("observations_json", JSON, nullable=False),
     Column("observations_sha256", String(64), nullable=False),
-    Column("data_kind", String(24), nullable=False),
+    TYPES["design_data_origin"].column("data_kind"),
     Column("draft_revision", Integer, nullable=False),
     Column("source_snapshot_ids", JSON, nullable=False, server_default="[]"),
 )
+
+
+def _sealed_input(tx, row):
+    """只在需要完整输入的执行边界取回冻结观测，仍然验证入队时的整包摘要。"""
+    payload = row["input_json"]
+    if row["dataset_snapshot_id"] and "observations" not in payload and row["kind"] == "train":
+        from ..persistence.dataset_store import datasets as snapshots
+        from ..persistence.wide_table import restore_matrices
+
+        query = select(snapshots).where(snapshots.c.dataset_id == row["dataset_snapshot_id"],
+                                       snapshots.c.study_id == row["study_id"])
+        frozen = restore_matrices(tx.connection, tx.connection.execute(query).mappings())
+        if len(frozen) != 1 or identity_sha256(frozen[0]["content_json"]) != frozen[0]["content_sha256"]:
+            raise DesignConflict("Frozen training dataset differs")
+        payload = dict(payload, observations=frozen[0]["content_json"]["observations"])
+    if identity_sha256(payload) != row["input_sha256"]:
+        raise DesignConflict("Persisted run input checksum differs")
+    return payload
 
 
 def run_view(row: dict) -> dict:
@@ -158,7 +171,7 @@ class RuntimeStore:
                 text("""
                 SELECT count(*) FROM pg_class c
                 WHERE c.relnamespace = 'public'::regnamespace
-                  AND c.relname IN ('research_runs','research_trained_models','research_design_data')
+                  AND c.relname IN ('research_runs','research_run_models','research_design_data')
                   AND c.relrowsecurity AND c.relforcerowsecurity
                   AND NOT pg_has_role(c.relowner, 'MEMBER')
             """)
@@ -178,6 +191,7 @@ class RuntimeStore:
         transaction: DesignTransaction | None = None,
         study_id: UUID | None = None,
         dataset_snapshot_id: UUID | None = None,
+        frozen_observations: dict | None = None,
     ) -> dict:
         """锁定方案根后原子建立运行和待调度记录，重复请求核对原摘要。"""
         if transaction is not None:
@@ -185,6 +199,11 @@ class RuntimeStore:
         digest = identity_sha256(payload)
         with (self.store.transaction(owner) if transaction is None else nullcontext(transaction)) as tx:
             tx.lock_design(design_id)
+            if study_id and transaction is None and kind in {"train", "calibrate"}:
+                from ..persistence.training_scope_store import registered_scope
+
+                if registered_scope(tx, study_id):
+                    raise DesignConflict("Registered studies require an atomic published training submission")
             previous = (
                 tx.connection.execute(
                     select(runs).where(
@@ -208,7 +227,10 @@ class RuntimeStore:
                 dataset_snapshot_id=dataset_snapshot_id,
                 request_key=key,
                 kind=kind,
-                input_json=payload,
+                input_json=({k: v for k, v in payload.items() if k != "observations"}
+                            if kind == "train" and dataset_snapshot_id and frozen_observations is not None
+                            and identity_sha256(payload["observations"]) == identity_sha256(frozen_observations)
+                            else payload),
                 input_sha256=digest,
                 status="queued",
                 created_at=instant,
@@ -224,11 +246,7 @@ class RuntimeStore:
                     run_id=identity,
                     status="queued",
                     dispatch_token=token_urlsafe(32),
-                    owner_json={
-                        "source": owner.company.source,
-                        "company_id": owner.company.company_id,
-                        "subject": owner.subject,
-                    },
+                    **owner_fields(owner),
                 )
             )
             return run_view(result)
@@ -348,13 +366,11 @@ class RuntimeStore:
         """读取准确封存方案，原生资料和 Worker 凭据不进入响应。"""
         with self.store.transaction(owner) as tx:
             row = tx.connection.execute(
-                select(runs.c.input_json, runs.c.input_sha256).where(runs.c.run_id == run_id)
+                select(runs.c.input_json, runs.c.input_sha256, runs.c.dataset_snapshot_id, runs.c.study_id, runs.c.kind).where(runs.c.run_id == run_id)
             ).mappings().first()
             if row is None:
                 raise LookupError("Research run was not found")
-            if identity_sha256(row["input_json"]) != row["input_sha256"]:
-                raise DesignConflict("Persisted research input checksum differs")
-            payload = row["input_json"]
+            payload = _sealed_input(tx, row)
             return payload["plan"] if "plan" in payload else payload["pipeline"]["plan"]
 
     def replay(
@@ -415,11 +431,10 @@ class RuntimeStore:
                     "Only a successful training run can publish a model"
                 )
             result = run_view(run)["result_json"]
-            if identity_sha256(run["input_json"]) != run["input_sha256"]:
-                raise DesignConflict("Persisted run input checksum differs")
+            payload = _sealed_input(tx, run)
             from .result_lineage import validate_result_lineage
 
-            validate_result_lineage(run["input_json"], result)
+            validate_result_lineage(payload, result)
             model = result["pipeline"]
             return dict(
                 tx.connection.execute(
@@ -502,7 +517,7 @@ class RuntimeStore:
                 .values(status="dispatching", claimed_at=claimed_at)
             )
         try:
-            with self.store.transaction(internal_principal(row["owner_json"])) as tx:
+            with self.store.transaction(internal_principal(row)) as tx:
                 run = tx.connection.execute(select(runs.c.study_id, runs.c.kind).where(runs.c.run_id == row["run_id"])).mappings().one()
                 activity = {"train": "模型训练", "predict": "模型预测", "analyze": "分析", "simulate": "模拟", "calibrate": "校准"}[run["kind"]]
                 scope = workflow_scope(tx.connection, run["study_id"], activity)
@@ -528,7 +543,7 @@ class RuntimeStore:
                 .mappings()
                 .one()
             )
-        with self.store.transaction(internal_principal(job["owner_json"])) as tx:
+        with self.store.transaction(internal_principal(job)) as tx:
             tx.connection.execute(
                 select(runs.c.run_id).where(runs.c.run_id == run_id).with_for_update()
             )
@@ -567,7 +582,7 @@ class RuntimeStore:
             )
         if job is None or not compare_digest(job["dispatch_token"], token):
             raise LookupError("Dispatch identity was not found")
-        with self.store.transaction(internal_principal(job["owner_json"])) as tx:
+        with self.store.transaction(internal_principal(job)) as tx:
             row = (
                 tx.connection.execute(
                     select(runs).where(runs.c.run_id == run_id).with_for_update()
@@ -579,8 +594,7 @@ class RuntimeStore:
                 return {"finished": True, "status": row["status"]}
             if row["status"] == "running":
                 raise DesignConflict("Research run already has an active attempt")
-            if identity_sha256(row["input_json"]) != row["input_sha256"]:
-                raise DesignConflict("Sealed research input checksum differs")
+            payload = _sealed_input(tx, row)
             attempt = new_uuid7()
             tx.connection.execute(
                 update(runs)
@@ -599,7 +613,7 @@ class RuntimeStore:
             return {
                 "finished": False,
                 "attempt_id": str(attempt),
-                "input": row["input_json"],
+                "input": payload,
                 "input_sha256": row["input_sha256"],
             }
 
@@ -616,7 +630,7 @@ class RuntimeStore:
         if job is None:
             raise LookupError("Research run was not found")
         digest = identity_sha256(result) if result is not None else None
-        with self.store.transaction(internal_principal(job["owner_json"])) as tx:
+        with self.store.transaction(internal_principal(job)) as tx:
             row = (
                 tx.connection.execute(
                     select(runs).where(runs.c.run_id == run_id).with_for_update()
@@ -635,11 +649,10 @@ class RuntimeStore:
             if row["status"] != "running" or row["lease_until"] < now():
                 raise DesignConflict("Research attempt has expired or completed")
             if result is not None:
-                if identity_sha256(row["input_json"]) != row["input_sha256"]:
-                    raise DesignConflict("Persisted run input checksum differs")
+                payload = _sealed_input(tx, row)
                 from .result_lineage import validate_result_lineage
 
-                validate_result_lineage(row["input_json"], result)
+                validate_result_lineage(payload, result)
             stored = (
                 tx.connection.execute(
                     update(runs)
@@ -674,7 +687,7 @@ class RuntimeStore:
                 .mappings()
                 .one()
             )
-        with self.store.transaction(internal_principal(job["owner_json"])) as tx:
+        with self.store.transaction(internal_principal(job)) as tx:
             changed = tx.connection.execute(
                 update(runs)
                 .where(
@@ -703,7 +716,7 @@ class RuntimeStore:
                 .all()
             )
         for job in jobs:
-            with self.store.transaction(internal_principal(job["owner_json"])) as tx:
+            with self.store.transaction(internal_principal(job)) as tx:
                 row = (
                     tx.connection.execute(
                         select(runs)

@@ -117,17 +117,52 @@ def dataset_summary(content: dict, definition: dict, *, cutoff: str | None = Non
     kinds = {(row.get("sample") or {}).get("kind", "field_season") for row in rows}
     unit = next(iter(kinds)) if len(kinds) == 1 else "mixed"
     labels = {"quadrat": "样方", "plant": "样株", "point": "采样点", "field_season": "地块种植季", "mixed": "混合观测单元"}
-    organization = {"organization_unit": unit, "organization_unit_label": "按 %s × 数据日期 组织" % labels[unit]}
+    cleaning = definition.get("cleaning_spec") or {}
+    time_axis = (content.get("cleaning_report") or {}).get("time_axis")
+    if time_axis is None and cleaning:
+        if cleaning.get("row_grain") == "field_season":
+            time_axis = "season"
+        elif (cleaning.get("time_alignment") or {}).get("anchor_mode") == "calendar_grid" and (cleaning.get("time_alignment") or {}).get("bucket_days", 1) > 1:
+            time_axis = "period"
+        else:
+            time_axis = "day"
+    if time_axis == "season":
+        org_label = "按 %s（整季汇总）组织" % labels[unit]
+    elif time_axis == "period":
+        org_label = "按 %s × 观察周期 组织" % labels[unit]
+    else:
+        org_label = "按 %s × 数据日期 组织" % labels[unit]
+    organization = {"organization_unit": unit, "organization_unit_label": org_label}
+    if content.get("prediction_mode") or content.get("external_validation"):
+        # 事后应用不属于训练、开发或原冻结测试分区。
+        return {**organization, "total_rows": len(rows), "independent_test_rows": 0,
+                "training_rows": 0, "dev_validation_rows": 0, "unmatched_count": 0, "training_cutoff": None}
     if content.get("exploration") and content.get("independent_validation"):
         # 评分专用快照只含训练时已选定的独立行。配对排除证据及时间切分仍属于原训练快照。
         return {**organization, "total_rows": len(rows), "independent_test_rows": len(rows),
                 "training_rows": 0, "dev_validation_rows": 0, "unmatched_count": 0, "training_cutoff": None}
-    try:
-        cutoff = cutoff or training_cutoff(definition, content["observations"])
-    except ValueError:
-        # 历史草量快照可能尚不能确定留出边界；未知不冒充零行或回写历史。
-        cutoff = None
-    training = sum(row["business_date"] <= cutoff for row in rows) if cutoff else None
+    split_unit = (definition.get("evaluation") or {}).get("split_unit")
+    if split_unit == "field_season":
+        try:
+            from .contracts.research.plans import ResearchPlan
+            from .runtime.preparation import _field_season_holdout
+
+            cutoff, holdout_objects = _field_season_holdout(ResearchPlan.model_validate(definition), content["observations"])
+            holdout_set = {(obj["field_ref"], obj["crop_code"], obj["season_ref"]) for obj in holdout_objects}
+            training = sum(
+                (row["object"]["field_ref"], row["object"]["crop_code"], row["object"]["season_ref"]) not in holdout_set
+                for row in rows
+            )
+        except ValueError:
+            cutoff = None
+            training = None
+    else:
+        try:
+            cutoff = cutoff or training_cutoff(definition, content["observations"])
+        except ValueError:
+            # 历史草量快照可能尚不能确定留出边界；未知不冒充零行或回写历史。
+            cutoff = None
+        training = sum(row["business_date"] <= cutoff for row in rows) if cutoff else None
     independent = content.get("independent_test", {})
     test_rows = len(independent.get("observations", {}).get("rows", []))
     return {"total_rows": len(rows) + test_rows, "training_rows": training,

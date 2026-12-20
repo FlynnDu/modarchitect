@@ -70,13 +70,13 @@ def collection_tick(body: CollectionSchedulerInstance, x_collection_trigger_key:
     if len(expected) < 32 or not compare_digest(expected, x_collection_trigger_key):
         raise HTTPException(401, "Collection trigger authentication is required")
     with api_client() as client:
-        cursor, count = None, 0
+        cursor, count, blocked = None, 0, 0
         while True:
             try:
                 # 一批包含资料核验与构表，读取预算独立于普通领取/心跳；不自动重放未知结果。
                 response = client.post("/internal/v1/collection-calendar/trigger", json={
                     **body.model_dump(mode="json"), "paginated": True, "after_study_id": cursor},
-                    timeout=httpx.Timeout(120, connect=10, write=20, pool=20))
+                    timeout=httpx.Timeout(900 if body.purpose == "overview" else 120, connect=10, write=20, pool=20))
             except httpx.ReadTimeout as exc:
                 raise HTTPException(504, detail={"code": "collection_tick_result_unknown",
                     "scheduler_instance_id": body.scheduler_instance_id, "purpose": body.purpose,
@@ -84,7 +84,11 @@ def collection_tick(body: CollectionSchedulerInstance, x_collection_trigger_key:
             response.raise_for_status()
             page = response.json()
             count += len(page["items"])
+            if body.purpose == "overview":
+                blocked += sum(item["status"] in ("blocked", "superseded") for item in page["items"])
             if page["done"]:
+                if blocked:
+                    raise HTTPException(409, detail={"code": "overview_incomplete", "batches": count, "blocked": blocked})
                 return {"status": "completed", "batches": count}
             cursor = page["next_after_study_id"]
 

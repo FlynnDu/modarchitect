@@ -7,7 +7,16 @@
 from hashlib import sha256
 import json
 
-from components.chain_tables import business_date, code, number, read_table
+from components.chain_tables import (
+    apply_feature_matrix,
+    business_date,
+    code,
+    fit_feature_matrix,
+    number,
+    parse_holdout_objects,
+    read_table,
+    split_train_eval,
+)
 from .numerics import evaluate, fit, validate_parameters
 
 
@@ -29,11 +38,19 @@ def _validate_model(model: dict, algorithm: str) -> None:
     """保存状态必须与准确公式、参数版本和科学应用范围一致。"""
     fields = {"format", "algorithm", "x_column", "target_column", "parameters", "diagnostics", "training_end",
               "crop_code", "sampling_kind", "allow_extrapolation", "source_sha256"}
-    if (not isinstance(model, dict) or set(model) != fields or model["format"] != "sigmoid_curve_state_v1"
+    optional = {"x_median", "split_unit", "holdout_objects"}
+    if (not isinstance(model, dict) or not fields <= set(model) or (set(model) - fields - optional)
+            or model["format"] != "sigmoid_curve_state_v1"
             or model["algorithm"] != algorithm or type(model["allow_extrapolation"]) is not bool
             or model["sampling_kind"] not in {"field_season", "point", "plant", "quadrat"}
             or not isinstance(model["crop_code"], str) or not model["crop_code"].strip()):
         raise ValueError("Curve state identity or application contract differs")
+    if "x_median" in model:
+        number(model["x_median"])
+    if "split_unit" in model and model["split_unit"] != "field_season":
+        raise ValueError("Unsupported curve split_unit")
+    if "holdout_objects" in model:
+        parse_holdout_objects(model["holdout_objects"])
     x, target = _column(model["x_column"]), _column(model["target_column"])
     if x["code"] == target["code"] or x["value_kind"] != "observed" or target["value_kind"] != "predicted":
         raise ValueError("Curve state column roles differ")
@@ -55,10 +72,12 @@ def _apply(model: dict, table: dict, rows: list[dict]) -> dict:
     if current is None or current["unit"] != x_column["unit"] or current["value_kind"] != x_column["value_kind"]:
         raise ValueError("Curve prediction driver is missing or its unit/value nature differs")
     cutoff = business_date(model["training_end"])
+    check_cutoff = model.get("split_unit") != "field_season"
     if any(row["object"]["crop_code"] != model["crop_code"] or _kind(row) != model["sampling_kind"]
-           or business_date(row["business_date"]) <= cutoff for row in rows):
+           or (check_cutoff and business_date(row["business_date"]) <= cutoff) for row in rows):
         raise ValueError("Curve prediction crop, sampling scale or time differs")
-    values = [number(row["values"][x_column["code"]]) for row in rows]
+    fill = [model["x_median"]] if "x_median" in model else None
+    values = apply_feature_matrix(rows, [x_column["code"]], fill)[:, 0].tolist() if rows else []
     applied = evaluate(model["parameters"], values, algorithm=model["algorithm"], allow_extrapolation=model["allow_extrapolation"]) if rows else {"values": [], "extrapolated": []}
     state_digest = sha256(json.dumps(model, sort_keys=True, allow_nan=False, separators=(",", ":")).encode()).hexdigest()
     sources = list(dict.fromkeys([*model["source_sha256"], *table["source_sha256"], state_digest]))
@@ -72,9 +91,10 @@ def _apply(model: dict, table: dict, rows: list[dict]) -> dict:
 
 
 def train(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
-    """冻结一个作物/采样尺度的单因素关系，只用截止日前的实测拟合。"""
+    """冻结一个作物/采样尺度的单因素关系，只用训练集实测拟合（支持缺失驱动中位数填补与按季次切分）。"""
     required = {"features", "targets", "training_end"}
-    if set(inputs) != {"observations"} or not isinstance(parameters, dict) or not required <= parameters.keys() or parameters.keys() - required - {"allow_extrapolation"}:
+    optional = {"allow_extrapolation", "holdout_objects"}
+    if set(inputs) != {"observations"} or not isinstance(parameters, dict) or not required <= parameters.keys() or parameters.keys() - required - optional:
         raise ValueError("Invalid curve training ports or parameters")
     for field in ("features", "targets"):
         if not isinstance(parameters[field], list) or len(parameters[field]) != 1:
@@ -94,14 +114,22 @@ def train(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
     if len(kinds) != 1 or len(crops) != 1:
         raise ValueError("One curve dataset must use a single crop and sampling scale")
     cutoff = business_date(parameters["training_end"])
-    history = [row for key, row in keyed.items() if key[3] <= cutoff]
-    fitted = fit([number(row["values"][x]) for row in history], [number(row["values"][target]) for row in history], algorithm=algorithm)
+    holdout_objects = parameters.get("holdout_objects")
+    history, future = split_train_eval(keyed, cutoff, holdout_objects=holdout_objects)
+    x_mat, medians, has_missing = fit_feature_matrix(history, [x])
+    fitted = fit(x_mat[:, 0].tolist(), [number(row["values"][target]) for row in history], algorithm=algorithm)
+    future_missing = any(row["values"][x] is None for row in future)
     model = {"format": "sigmoid_curve_state_v1", "algorithm": algorithm, "x_column": _column(columns[x]),
              "target_column": {**_column(columns[target]), "value_kind": "predicted"}, **fitted,
              "training_end": cutoff.isoformat(), "crop_code": next(iter(crops)), "sampling_kind": next(iter(kinds)),
              "allow_extrapolation": policy, "source_sha256": table["source_sha256"]}
+    if has_missing or future_missing:
+        model["x_median"] = medians[0]
+    if holdout_objects is not None:
+        model["split_unit"] = "field_season"
+        model["holdout_objects"] = holdout_objects
     _validate_model(model, algorithm)
-    return {"trained_model": model, **_apply(model, table, [row for key, row in keyed.items() if key[3] > cutoff])}
+    return {"trained_model": model, **_apply(model, table, future)}
 
 
 def predict(inputs: dict, parameters: dict, *, algorithm: str) -> dict:
