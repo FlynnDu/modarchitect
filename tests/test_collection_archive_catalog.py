@@ -293,4 +293,3 @@ def test_observation_design_allows_automatic_and_whole_field_items_and_rejects_s
     auto_selection = plan_selection(updated)
     auto_refs = [{"item_code": row["item_code"], "item_version": row["item_version"]} for row in updated["collection_plan"]]
     check_plan_items(catalog.read([]), auto_selection, auto_refs, observations=True)
-

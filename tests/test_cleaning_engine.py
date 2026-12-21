@@ -519,6 +519,3 @@ def test_median_and_std_aggregations_across_all_four_modes_and_observation_table
     assert obs_table["rows"][0]["values"]["air_temp_c"] == 20.0
     assert obs_table["rows"][0]["values"]["soil_moist_pct"] == pytest.approx(pstdev([30.0, 36.0]))
     assert obs_table["rows"][0]["values"]["irrigation_mm"] == 0.0
-
-
-

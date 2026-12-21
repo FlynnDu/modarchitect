@@ -386,4 +386,3 @@ def test_progress_summary_live_pg_o1_plan_sync_and_rls(research_client):
             select(ct.progress_summaries.c.study_id).where(ct.progress_summaries.c.study_id == study_id)
         ).all()
     assert leaked == [], json.dumps(leaked, default=str)
-

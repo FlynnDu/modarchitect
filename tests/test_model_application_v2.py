@@ -275,14 +275,16 @@ def test_auto_prediction_reads_only_same_crop_and_company_without_target(trained
     """训练地块可复用。新地块无目标或目标日无实测时按固化回溯规则追溯特征。"""
     client, anchor, _, model_id, site, _ = trained
     body = {"prediction_mode": "asset_pool_auto", "target_site_ids": [site + 1],
-            "model_id": model_id, "start_date": "2025-04-06", "end_date": "2025-04-06"}
+            "model_id": model_id, "start_date": "2025-04-12", "end_date": "2025-04-12"}
+    path = anchor + "/predictions"
+    premature = post(client, path, {**body, "start_date": "2025-04-09", "end_date": "2025-04-09"})
+    assert premature.status_code == 422 and "训练截断日" in premature.text
     for other in ({"company_id": 2}, {"company_source": "foreign"}, {"crop_code": "potato"},
                   {"available_at": "2099-04-05T01:00:00Z"}):
-        ingest(client, site + 1, 5, {SOIL: 55}, **other)
-    path = anchor + "/predictions"
-    ingest(client, site + 1, 1, {SOIL: 99}, season_ref="previous")
+        ingest(client, site + 1, 11, {SOIL: 55}, **other)
+    ingest(client, site + 1, 7, {SOIL: 99}, season_ref="previous")
     assert post(client, path, body).status_code == 422
-    ingest(client, site + 1, 5, {SOIL: 8})
+    ingest(client, site + 1, 11, {SOIL: 8})
     rejected = post(client, path, {**body, "observations": trained[-1]})
     assert rejected.status_code == 422
     response = post(client, path, body)
@@ -291,14 +293,15 @@ def test_auto_prediction_reads_only_same_crop_and_company_without_target(trained
     result = run["result_json"]
     assert result["data_kind"] == "asset_pool_observed" and result["prediction_mode"] == "asset_pool_auto"
     assert result["source_label"] == "资产池实证"
-    assert result["asset_lineage"]["rows"][0]["cells"][SOIL]["observed_on"] == ["2025-04-05"]
+    assert result["asset_lineage"]["rows"][0]["cells"][SOIL]["observed_on"] == ["2025-04-11"]
     assert len(result["asset_lineage"]["records"]) == 1
     prediction, = next(t["rows"] for t in result["outputs"].values() if "rows" in t)
-    assert prediction["business_date"] == "2025-04-06"
+    assert prediction["business_date"] == "2025-04-12"
     assert prediction["values"]["lai"] == pytest.approx(1.8)
     snapshot = get(client, anchor + "/datasets/" + run["dataset_snapshot_id"]).json()
     assert snapshot["asset_lineage"] == result["asset_lineage"]
     assert set(snapshot["observations"]["rows"][0]["values"]) == {SOIL}
+    ingest(client, site, 11, {SOIL: 8})
     assert post(client, path, {**body, "target_site_ids": [site]}).status_code == 202
     calculate_next(client, ScientificRunner())
 
@@ -310,9 +313,9 @@ def test_asset_validation_rejects_any_training_site_before_query_and_scores_new_
     for sites in ([site], [site + 1, site]):
         response = post(client, path, {**body, "site_ids": sites})
         assert response.status_code == 409 and "训练地块" in response.text
-    ingest(client, site + 1, 4, {SOIL: 10})
+    ingest(client, site + 1, 10, {SOIL: 10})
     assert post(client, path, body).status_code == 422
-    ingest(client, site + 1, 6, {"lai": 1.5})
+    ingest(client, site + 1, 12, {"lai": 1.5})
     response = post(client, path, body)
     assert response.status_code == 202, response.text
     run, _ = calculate_next(client, ScientificRunner())
@@ -395,4 +398,3 @@ def test_manual_input_roles_units_and_legacy_contract(potato):
         with pytest.raises(ValueError):
             prepare_prediction(model, ObservationTable.model_validate(invalid), "external_observed",
                                "test", profiles(), [], external_validation=True)
-
