@@ -98,6 +98,41 @@ def test_training_readiness_has_constant_sql_for_completed_shared_tasks(ready_cl
     assert totals[0] == totals[1] and max(totals) <= 150, totals
 
 
+@pytest.mark.parametrize("state", ["current", "pending_refresh", "disabled", "changed", "unadopted"])
+def test_asset_growth_only_reads_matching_published_readiness(monkeypatch, state):
+    """清洗方案不在查询时构表，只有准确范围的有效发布能提供就绪证据。"""
+    from unittest.mock import Mock
+
+    from modarchitect.growth_pipeline import growth_pipeline
+    from modarchitect.persistence.growth_pipeline_store import GrowthPipelineStore
+
+    design, version, study, scope_id = (uuid4() for _ in range(4))
+    plan = {"design_mode": "observations"}
+    loop, owner = Mock(), Mock()
+    runtime = loop.studies.runtime
+    runtime.overview_studies = frozenset()
+    loop.studies.applied.return_value = ({"design_id": design, "design_version_id": version},
+                                         {"definition": {"research_plan": plan}})
+    loop.scopes.read.return_value = None if state == "unadopted" else {
+        "scope_id": scope_id, "scope_json": {"definition": plan, "design_version_id": str(version)}}
+    monkeypatch.setattr(GrowthPipelineStore, "records", lambda *args, **kwargs: ([], []))
+    loop.readiness.side_effect = AssertionError("Growth GET must not build datasets")
+    if state == "disabled":
+        runtime.overviews = None
+    else:
+        runtime.overviews.read.return_value = {"status": "pending_refresh"} if state == "pending_refresh" else {
+            "status": "current", "scope_id": uuid4() if state == "changed" else scope_id,
+            "design_version_id": str(version), "study_id": study,
+            "data": {"status": "ready", "dataset_summary": {"training_rows": 21, "dev_validation_rows": 5,
+                      "independent_test_rows": 0, "total_rows": 26}}}
+    result = growth_pipeline(loop, owner, design, study_id=study, summary_view=True)
+    assert result["training_card"]["can_start_training"] is (state == "current")
+    assert result["dataset_card"]["training_rows"] == (21 if state == "current" else 0)
+    assert result["dataset_snapshots"] == []
+    if state not in {"disabled", "unadopted"}:
+        runtime.overviews.read.assert_called_once_with(owner, study, "readiness")
+
+
 @pytest.mark.parametrize("scoped", [False, True])
 def test_unchanged_growth_pipeline_does_not_rebuild_readiness_and_preserves_response(ready_client, monkeypatch, scoped):
     """已封存且无新资料时不重构实时表；对照强制实时结果逐字段相同。"""

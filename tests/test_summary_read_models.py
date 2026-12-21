@@ -151,23 +151,33 @@ def test_growth_reads_only_new_member_sources(scored_case, monkeypatch):
         event.remove(store.engine, "before_cursor_execute", count)
 
 
-def test_runtime_details_read_a_snapshot_once_and_do_not_cache_next_request(scored_case):
+def test_runtime_details_read_a_snapshot_once_and_do_not_cache_next_request(scored_case, monkeypatch):
     """一次请求不重复取原件，另一次请求和其他企业仍重新进行授权读取。"""
     client, anchor, started, _ = scored_case
     engine = client.app.state.research_runtime.designs.store.engine
     statements = []
+    member_queries = []
 
     def record(_connection, _cursor, statement, _parameters, _context, _many):
         """仅计数准确快照详情SQL，不读取参数。"""
         if "FROM dataset.research_dataset_snapshots" in statement and "WHERE dataset.research_dataset_snapshots.dataset_id =" in statement:
             statements.append(statement)
+        if "FROM research_studies" in statement:
+            member_queries.append(statement)
 
     event.listen(engine, "before_cursor_execute", record)
     try:
+        path = anchor + "/runs/" + started["run_id"]
+        with monkeypatch.context() as disabled:
+            disabled.setenv("MODARCHITECT_DISABLE_SOURCE_READ_REUSE", "1")
+            expected = get(client, path).raise_for_status().content
+            assert len(member_queries) == 3
         for _ in range(2):
+            member_queries.clear()
             count = len(statements)
-            get(client, anchor + "/runs/" + started["run_id"]).raise_for_status()
+            assert get(client, path).raise_for_status().content == expected
             assert len(statements) - count == 1
+            assert len(member_queries) == 1
         assert get(client, anchor + "/runs/" + started["run_id"], company_id=2).status_code == 404
     finally:
         event.remove(engine, "before_cursor_execute", record)

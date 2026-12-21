@@ -56,6 +56,18 @@ def training_summaries(runtime, owner, run: dict, dataset: dict, definition: dic
     return {"dataset_summary": summary, "training_summary": training, "independent_validation": independent}
 
 
+def _published_readiness(runtime, owner, study_id: UUID, scope: dict | None) -> dict:
+    """只认本次授权的同一采用和版本，未发布时保留历史卡片并等待调度。"""
+    if not scope:
+        return {"status": "not_configured", "message": "请先确认训练地块和清洗范围。"}
+    published = runtime.overviews.read(owner, study_id, "readiness") if runtime.overviews else {}
+    if (published.get("status") == "current" and published.get("study_id") == study_id
+            and published.get("scope_id") == scope["scope_id"]
+            and published.get("design_version_id") == scope["scope_json"]["design_version_id"]):
+        return published["data"]
+    return {"status": "pending_refresh", "message": "当前范围的清洗结果尚未发布，请等待后台刷新。"}
+
+
 def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None,
                     study_id: UUID | None = None, summary_view=False, prepared=None) -> dict:
     """方案、版本和研究过滤均在准确授权内；查询无写入或投递副作用。"""
@@ -174,6 +186,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
                                   primary_metric=metric, delta_vs_previous=metric_delta(metric, old_metric))
     anchor_id = study_id or (latest["study_id"] if latest else None) or (snapshot["study_id"] if snapshot else None)
     if anchor_id:
+        from .cleaning import uses_cleaning_pipeline
         from .dataset_snapshots import unchanged_snapshot_readiness
 
         if prepared is None:
@@ -182,14 +195,21 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
 
                 raise DesignConflict("Use the published overview for this study")
             scope = loop.scopes.read(owner, anchor_id)
-            if summary_view and snapshot and snapshot["content_json"].get("training_scope", {}).get("exploration"):
-                qualification_snapshot = frozen_snapshot(snapshot["dataset_id"])
+            plan = (scope["scope_json"]["definition"] if scope else
+                    loop.studies.applied(owner, anchor_id)[1]["definition"]["research_plan"])
+            if uses_cleaning_pipeline(plan):
+                evidence = _published_readiness(runtime, owner, anchor_id, scope)
+                preview = evidence.get("dataset_summary") if evidence["status"] == "ready" else None
             else:
-                qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
-            evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, qualification_snapshot, latest, scope,
-                newer=result["dataset_card"]["has_newer_observations"])
-            prepared = (evidence, None) if evidence is not None else loop.readiness(owner, anchor_id)
-        evidence, preview = prepared
+                if summary_view and snapshot and snapshot["content_json"].get("training_scope", {}).get("exploration"):
+                    qualification_snapshot = frozen_snapshot(snapshot["dataset_id"])
+                else:
+                    qualification_snapshot = runtime.datasets.store.read(owner, snapshot["dataset_id"]) if summary_view and snapshot else snapshot
+                evidence = unchanged_snapshot_readiness(loop, owner, anchor_id, qualification_snapshot, latest, scope,
+                    newer=result["dataset_card"]["has_newer_observations"])
+                evidence, preview = (evidence, None) if evidence is not None else loop.readiness(owner, anchor_id)
+        else:
+            evidence, preview = prepared
         result["training_card"]["can_start_training"] = evidence["status"] == "ready"
         result["training_card"]["recommendation"] = (
             "当前范围资料已就绪，发起训练将一体化冻结并绑定运行；历史快照仅供回查。"

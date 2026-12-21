@@ -14,7 +14,7 @@ from .contracts.identifiers import identity_sha256
 from .contracts.model_center.components import Contract, ComponentReference
 from .runtime.contracts import ObservationTable
 from .datasets import record_key
-from .read_context import source_scope
+from .read_context import source_reuse_enabled, source_scope
 
 
 class TrainingScopeRequest(Contract):
@@ -51,7 +51,15 @@ class TrainingScopeRequest(Contract):
 
 def validate_members(studies, owner, anchor_id: UUID, member_ids: tuple[UUID, ...], independent_test_ids: tuple[UUID, ...] = ()) -> tuple[dict, dict, list[dict]]:
     """逐个复核工作区和准确版本，返回训练成员及独立测试成员，保持两组顺序。"""
-    anchor, version = studies.applied(owner, anchor_id, for_execution=True)
+    identities = sorted((*member_ids, *independent_test_ids), key=str)
+    # 委托采集先按单实施凭证校验工作区。写入与停用读复用时保留逐个读取。
+    batch = {}
+    if source_reuse_enabled() and len(identities) > 1 and not hasattr(owner, "collection_study_id"):
+        ordered = (anchor_id, *(identity for identity in identities if identity != anchor_id))
+        batch, version = studies.applied_members(owner, ordered)
+        anchor = batch[anchor_id]
+    else:
+        anchor, version = studies.applied(owner, anchor_id, for_execution=True)
     if anchor_id not in member_ids:
         raise ValueError("Training scope must include its owning study")
     if set(member_ids) & set(independent_test_ids):
@@ -63,8 +71,9 @@ def validate_members(studies, owner, anchor_id: UUID, member_ids: tuple[UUID, ..
                 (not origin or owner.workspace_subject != origin)):
             raise LookupError("Training scope is outside this collection session")
     tests = []
-    for identity in sorted((*member_ids, *independent_test_ids), key=str):
-        member = anchor if identity == anchor_id else studies.applied(owner, identity, for_execution=True)[0]
+    for identity in identities:
+        member = batch[identity] if batch else (
+            anchor if identity == anchor_id else studies.applied(owner, identity, for_execution=True)[0])
         if (member["design_id"] != anchor["design_id"] or member["design_version_id"] != anchor["design_version_id"]
                 or member["context_json"].get("application_origin", {}).get("workspace") != origin):
             raise ValueError("Training members require the same authorized workspace and exact study version")

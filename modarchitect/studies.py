@@ -248,6 +248,19 @@ class ResearchStudies:
     def applied(self, owner: VerifiedPrincipal, study_id: UUID, *, for_execution: bool = False) -> tuple[dict, dict]:
         """执行前复查选地授权，并从准确版本装配本次方案。"""
         study = self.store.read(owner, study_id)
+        return study, self._applied_version(owner, study, for_execution)
+
+    @request_read
+    def applied_members(self, owner: VerifiedPrincipal, study_ids: tuple[UUID, ...]) -> tuple[dict[UUID, dict], dict]:
+        """按训练锚点的准确版本逐个核验成员，每组只装配一次完整方案。"""
+        rows = self.store.read_many(owner, study_ids)
+        version = self._applied_version(owner, rows[study_ids[0]], True)
+        for identity in study_ids[1:]:
+            self._applied_version(owner, rows[identity], True, version)
+        return rows, version
+
+    def _applied_version(self, owner: VerifiedPrincipal, study: dict, for_execution: bool, version: dict | None = None) -> dict:
+        """单实施与同版本批读共用绑定、选地、观测合同和品种校验。"""
         if study["request_key"] is None:
             raise ValueError("Daily studies use their report batch operations")
         context = study["context_json"]
@@ -261,7 +274,10 @@ class ResearchStudies:
             )
             if evidence != context["field_evidence"]:
                 raise DesignConflict("Study business scope evidence has changed")
-        version = self.runtime.designs.version(owner, version_id=study["design_version_id"])
+        if version is None:
+            version = self.runtime.designs.version(owner, version_id=study["design_version_id"])
+        elif version["design_version_id"] != study["design_version_id"]:
+            raise ValueError("Training members require the same authorized workspace and exact study version")
         plan = version["definition"]["research_plan"]
         if for_execution and context.get("observation_binding") and plan.get("design_mode") != "observations" and plan.get("cleaning_spec") is None:
             raise DesignConflict("Observation bindings require authorized data before execution")
@@ -269,7 +285,7 @@ class ResearchStudies:
             from .crop_varieties import require_study_variety
 
             require_study_variety(context, plan.get("crop_code"))
-        return study, version
+        return version
 
     def frozen_plan(self, owner: VerifiedPrincipal, study_id: UUID) -> dict:
         """按实例准确版本回读历史方案，只公开来源身份而不授予原工作区访问权。"""

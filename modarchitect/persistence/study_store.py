@@ -50,13 +50,16 @@ class StudyStore:
 
     def read(self, owner: VerifiedPrincipal, study_id: UUID) -> dict:
         """只向所属主体返回固定应用上下文。"""
+        return self.read_many(owner, (study_id,))[study_id]
+
+    def read_many(self, owner: VerifiedPrincipal, study_ids: tuple[UUID, ...]) -> dict[UUID, dict]:
+        """同一授权事务批取实施，任一成员缺失或被行权限过滤时整组拒绝。"""
         with self.store.transaction(owner) as tx:
-            row = tx.connection.execute(select(studies).where(
-                studies.c.study_id == study_id,
-            )).mappings().one_or_none()
-            if row is None:
-                raise LookupError("Research study was not found")
-            return dict(row)
+            rows = tx.connection.execute(select(studies).where(studies.c.study_id.in_(study_ids))).mappings()
+            result = {row["study_id"]: dict(row) for row in rows}
+        if result.keys() != set(study_ids):
+            raise LookupError("Research study was not found")
+        return result
 
     def applications(self, owner: VerifiedPrincipal, workspace: str | None) -> list[dict]:
         """企业会话沿原 RLS 列实例，个人入口额外限制来源工作区。"""
