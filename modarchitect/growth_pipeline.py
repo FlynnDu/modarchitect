@@ -69,7 +69,8 @@ def _published_readiness(runtime, owner, study_id: UUID, scope: dict | None) -> 
 
 
 def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | None = None,
-                    study_id: UUID | None = None, summary_view=False, prepared=None) -> dict:
+                    study_id: UUID | None = None, summary_view=False, prepared=None,
+                    checks: dict[str, str] | None = None) -> dict:
     """方案、版本和研究过滤均在准确授权内；查询无写入或投递副作用。"""
     runtime = loop.studies.runtime
     runtime.designs.read(owner, design_id)
@@ -89,6 +90,8 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
     successful = [row for row in training if row["status"] == "succeeded"]
     versions = {row["run_id"]: "V%s" % (index + 1) for index, row in enumerate(successful)}
     by_snapshot = {row["dataset_id"]: row for row in snapshots}
+    requested = {item["latest_run_id"]: item for item in history[-4:]
+                 if item["latest_run_status"] == "succeeded"} if checks is not None else {}
 
     def frozen_snapshot(identity):
         """复用本次历史查询已校验的原件或投影，避免卡片再次读取同一快照。"""
@@ -98,13 +101,26 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
             by_snapshot[identity] = runtime.datasets.store.read(owner, identity)
         return by_snapshot[identity]
 
-    def verify_sources(member_id, content):
-        """本次读取的历史快照先按冻结分区核验，供同范围的就绪检查复用。"""
+    def checked_training(run_id):
+        """卡片和历史共用受权投影、冻结分区校验及已物化的来源标识。"""
+        run = store.run_summary(owner, run_id) if summary_view else runtime.store.read(owner, run_id)
+        frozen = frozen_snapshot(run["dataset_snapshot_id"])
+        member_id = run["study_id"]
+        if frozen["study_id"] != member_id:
+            raise LookupError("Training run and frozen dataset do not match")
+        content = frozen["content_json"]
         if content.get("training_scope"):
             from .training_scope import resolve_dataset_sources
 
             with source_scope(content["training_scope"], remember=True):
                 resolve_dataset_sources(loop.studies, owner, member_id, content)
+        item = requested.pop(run_id, None)
+        if (item and run["status"] == "succeeded" and run["kind"] == "train" and run["result_sha256"]
+                and all(run[key] == item[key] for key in ("study_id", "design_id", "design_version_id", "dataset_snapshot_id"))):
+            base = f"research/studies/{member_id}/"
+            checks[base + f"datasets/{run['dataset_snapshot_id']}"] = frozen["content_sha256"]
+            checks[base + f"runs/{run_id}"] = run["result_sha256"]
+        return run, content
 
     def selected(row):
         """序号分配后过滤，不使同一快照在不同入口拥有不同编号。"""
@@ -161,10 +177,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         result["summary"].update(version_stage=result["training_card"]["model_stage"] or "none",
                                   primary_metric=primary_metric(run["result_json"], empty_independent))
     elif latest:
-        run = store.run_summary(owner, latest["run_id"]) if summary_view else runtime.store.read(owner, latest["run_id"])
-        frozen = frozen_snapshot(run["dataset_snapshot_id"])
-        content = frozen["content_json"]
-        verify_sources(latest["study_id"], content)
+        run, content = checked_training(latest["run_id"])
         _, version = loop.studies.applied(owner, latest["study_id"])
         definition = content.get("training_scope", {}).get("definition", version["definition"]["research_plan"])
         details = training_summaries(runtime, owner, run, content, definition, summary_view=summary_view)
@@ -173,9 +186,7 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         previous = next((row for row in reversed(training[:-1]) if row["status"] == "succeeded"), None)
         old_metric = None
         if previous:
-            prior = store.run_summary(owner, previous["run_id"]) if summary_view else runtime.store.read(owner, previous["run_id"])
-            prior_content = frozen_snapshot(prior["dataset_snapshot_id"])["content_json"]
-            verify_sources(previous["study_id"], prior_content)
+            prior, prior_content = checked_training(previous["run_id"])
             old_metric = primary_metric(prior["result_json"], validation_view(runtime, owner, prior, prior_content, summary=summary_view))
         result["training_card"].update(**details["training_summary"], dataset_snapshot_code=codes.get(run["dataset_snapshot_id"]),
             run_status=run["status"], model_id=latest["model_id"], model_version_code=versions.get(run["run_id"]),
@@ -184,6 +195,12 @@ def growth_pipeline(loop, owner, design_id: UUID, *, design_version_id: UUID | N
         result["independent_validation_card"] = {**independent, "independent_fields": independent["fields"]}
         result["summary"].update(version_stage=result["training_card"]["model_stage"] or "none",
                                   primary_metric=metric, delta_vs_previous=metric_delta(metric, old_metric))
+    for run_id in tuple(requested):
+        try:
+            checked_training(run_id)
+        except (LookupError, ValueError):
+            # 无法确认的历史仍交由调用方逐项回读，按原规则处理撤权和冲突。
+            continue
     anchor_id = study_id or (latest["study_id"] if latest else None) or (snapshot["study_id"] if snapshot else None)
     if anchor_id:
         from .cleaning import uses_cleaning_pipeline

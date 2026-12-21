@@ -5,6 +5,7 @@
 """真实HTTP及低权PG验收统计投影、原子性和历史科学口径。"""
 
 from copy import deepcopy
+import json
 import os
 from uuid import UUID
 
@@ -13,7 +14,7 @@ from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import DBAPIError
 
-from batch_shared_fixtures import research_client as research_client, post, SCOPE
+from batch_shared_fixtures import research_client as research_client, post, SCOPE, BASE, HEADERS
 from test_dataset_snapshot_prebuild import ready_client as ready_client, single, stored_counts
 from test_independent_test_pipeline import get, implement_fields
 from test_research_runtime import ScientificRunner, calculate_next, INTERNAL, WORKER
@@ -43,6 +44,39 @@ def owner():
     from modarchitect.persistence.base import internal_principal
 
     return internal_principal({"source": SCOPE["provider_name"], "company_id": 1, "subject": "business_api"})
+
+
+def test_growth_checks_match_authorized_frozen_versions(scored_case, monkeypatch):
+    """只通过授权投影核对冻结版本，旧客户端和跨企业请求没有摘要。"""
+    from modarchitect.studies import ResearchStudies
+
+    client, anchor, started, _ = scored_case
+    path = "/designs/" + started["design_id"] + "/growth-pipeline"
+    original = get(client, path, view="summary").raise_for_status()
+    header = "X-Growth-Checks"
+    assert header not in original.headers
+
+    def read(company=1):
+        """通过实际业务路由发起带协商头的查询。"""
+        return client.get(BASE + path, params={**SCOPE, "company_id": company, "view": "summary"},
+                          headers={**HEADERS, header: "frozen-v1"})
+
+    dataset = anchor + "/datasets/" + started["dataset_snapshot_id"]
+    run = anchor + "/runs/" + started["run_id"]
+    expected = {"research" + dataset: get(client, dataset).raise_for_status().json()["sha256"],
+                "research" + run: get(client, run).raise_for_status().json()["result_sha256"]}
+
+    def unexpected(*args, **kwargs):
+        """已有投影时不再从详情接口重读原文。"""
+        pytest.fail("应复用已核验的冻结投影")
+
+    monkeypatch.setattr(ResearchStudies, "read_run", unexpected)
+    monkeypatch.setattr(ResearchStudies, "read_dataset", unexpected)
+    checked = read().raise_for_status()
+    assert checked.content == original.content
+    assert json.loads(checked.headers[header]) == expected
+    other = read(2)
+    assert other.status_code == 404 and header not in other.headers
 
 
 def test_summary_view_preserves_frozen_statistics_and_metric_basis(scored_case):

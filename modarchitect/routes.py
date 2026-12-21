@@ -5,6 +5,7 @@
 """声明版本化研究设计 HTTP 接口及可信身份依赖。"""
 
 from datetime import datetime, timedelta, timezone
+import json
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -160,9 +161,10 @@ research = APIRouter(
 
 
 @research.get("/designs/{design_id}/growth-pipeline")
-def read_growth_pipeline(design_id: UUID, principal: Principal, request: Request,
+def read_growth_pipeline(design_id: UUID, principal: Principal, request: Request, response: Response,
                          design_version_id: UUID | None = None, study_id: UUID | None = None,
-                         view: Literal["full", "summary"] = "full") -> dict:
+                         view: Literal["full", "summary"] = "full",
+                         x_growth_checks: str | None = Header(default=None)) -> dict:
     """聚合当前主体准确方案的冻结统计，不执行模型或独立评分。"""
     from .growth_pipeline import growth_pipeline
     from .study_loop import StudyCollectionLoop
@@ -171,8 +173,15 @@ def read_growth_pipeline(design_id: UUID, principal: Principal, request: Request
     runtime = request.app.state.research_runtime
     if runtime is None:
         raise HTTPException(503, "Study persistence is not configured")
-    return growth_pipeline(StudyCollectionLoop(ResearchStudies(runtime)), principal, design_id,
-                           design_version_id=design_version_id, study_id=study_id, summary_view=view == "summary")
+    checks = {} if view == "summary" and x_growth_checks == "frozen-v1" else None
+    result = growth_pipeline(StudyCollectionLoop(ResearchStudies(runtime)), principal, design_id,
+                             design_version_id=design_version_id, study_id=study_id,
+                             summary_view=view == "summary", checks=checks)
+    if checks is not None:
+        response.headers["Cache-Control"] = "no-store"
+        if checks:
+            response.headers["X-Growth-Checks"] = json.dumps(checks, separators=(",", ":"))
+    return result
 
 
 @research.get("/study-templates", dependencies=[Depends(require_platform_template_access)])
